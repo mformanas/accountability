@@ -238,3 +238,15 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 @media (min-width: 860px) {
   .manual { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 }
+
+/* Sign-in */
+.auth-form h2 { margin-bottom: 16px; }
+.field-stack { display: flex; flex-direction: column; margin-bottom: 14px; }
+.field-stack label { font-weight: 600; margin-bottom: 4px; }
+.field-stack .hint { margin-top: 4px; }
+.field-stack input { flex: none; }
+input[type="password"] {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+}
+.link-button { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }

@@ -8,7 +8,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const user = await getCurrentUser();
   if (!user) return unauthorized();
   const { id } = await params;
-  if (!(await getStore().removeFavorite(user.email, id))) {
+  if (!(await getStore().removeFavorite(user.id, id))) {
     return NextResponse.json({ error: "Favorite not found" }, { status: 404 });
   }
   return new NextResponse(null, { status: 204 });

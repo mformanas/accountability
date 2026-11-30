@@ -1,18 +1,23 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions, isAllowed } from "./auth";
+import { authOptions } from "./auth";
 import { getStore } from "./store";
 
-export type CurrentUser = { email: string; name: string };
+export type CurrentUser = { id: string; name: string };
 
-/** The signed-in user, with their default categories created on first visit. */
+// Users confirmed to exist in this server process, to save a Sheet read per request.
+const known = new Set<string>();
+
+/** The signed-in user, or null if not signed in (or the account no longer exists). */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const session = await getServerSession(authOptions);
-  const email = session?.user?.email?.toLowerCase();
-  if (!email || !isAllowed(email)) return null;
-  const name = session?.user?.name ?? email;
-  await getStore().ensureUser(email, name);
-  return { email, name };
+  const id = session?.user?.id;
+  if (!id) return null;
+  if (!known.has(id)) {
+    if (!(await getStore().getUser(id))) return null;
+    known.add(id);
+  }
+  return { id, name: session.user.name || id };
 }
 
 export const unauthorized = () =>

@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const from = url.searchParams.get("from");
   const to = url.searchParams.get("to");
   if (!isDate(from) || !isDate(to)) return badRequest("from and to must be YYYY-MM-DD dates.");
-  return NextResponse.json({ checkIns: await getStore().listCheckIns(user.email, from, to) });
+  return NextResponse.json({ checkIns: await getStore().listCheckIns(user.id, from, to) });
 }
 
 /** PUT /api/checkins  { date, categoryId, done } */
@@ -26,9 +26,9 @@ export async function PUT(req: Request) {
     return badRequest("categoryId and done are required.");
   }
   const store = getStore();
-  if (!(await store.getCategory(user.email, categoryId))) {
+  if (!(await store.getCategory(user.id, categoryId))) {
     return NextResponse.json({ error: "Category not found" }, { status: 404 });
   }
-  const checkIn = await store.setCheckIn(user.email, date, categoryId, done);
+  const checkIn = await store.setCheckIn(user.id, date, categoryId, done);
   return NextResponse.json({ checkIn });
 }

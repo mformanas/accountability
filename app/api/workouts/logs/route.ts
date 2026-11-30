@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
   const limit = Math.min(100, Math.max(1, Number(new URL(req.url).searchParams.get("limit")) || 20));
-  return NextResponse.json({ logs: await getStore().listWorkoutLogs(user.email, limit) });
+  return NextResponse.json({ logs: await getStore().listWorkoutLogs(user.id, limit) });
 }
 
 /**
@@ -29,9 +29,9 @@ export async function POST(req: Request) {
   if (!items) return badRequest("Add at least one exercise from the list.");
 
   const store = getStore();
-  const log = await store.addWorkoutLog(user.email, { date: body.date, name, mode, items });
-  if (typeof body?.categoryId === "string" && (await store.getCategory(user.email, body.categoryId))) {
-    await store.setCheckIn(user.email, body.date, body.categoryId, true);
+  const log = await store.addWorkoutLog(user.id, { date: body.date, name, mode, items });
+  if (typeof body?.categoryId === "string" && (await store.getCategory(user.id, body.categoryId))) {
+    await store.setCheckIn(user.id, body.date, body.categoryId, true);
   }
   return NextResponse.json({ log }, { status: 201 });
 }

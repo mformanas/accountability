@@ -32,7 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <Link href="/categories">Categories</Link>
                 </li>
                 <li>
-                  <span className="who">{session.user.name ?? session.user.email}</span>
+                  <span className="who">{session.user.name ?? session.user.id}</span>
                 </li>
                 <li>
                   <SignOutButton />

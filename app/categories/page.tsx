@@ -9,7 +9,7 @@ export const metadata = { title: "Categories · Accountability" };
 export default async function CategoriesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/signin");
-  const categories = await getStore().listCategories(user.email);
+  const categories = await getStore().listCategories(user.id);
   return (
     <div className="narrow">
       <h1>Categories</h1>

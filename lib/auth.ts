@@ -1,58 +1,89 @@
 import type { NextAuthOptions } from "next-auth";
-import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { getStore } from "./store";
+import {
+  clearFailures,
+  hashPasscode,
+  isLocked,
+  MIN_PASSCODE,
+  recordFailure,
+  USERNAME_RULE,
+  verifyPasscode,
+} from "./passcode";
 
-export const googleEnabled = Boolean(
-  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
-);
+/** Optional: when set, creating an account needs this code, so strangers can't sign up. */
+const signupCode = process.env.SIGNUP_CODE?.trim() || null;
+export const signupNeedsCode = Boolean(signupCode);
 
-/** Email-only sign-in for trying the app locally. Never available in production. */
-export const devLoginEnabled =
-  process.env.NODE_ENV !== "production" && process.env.DEV_LOGIN === "true";
-
-const allowed = (process.env.ALLOWED_EMAILS ?? "")
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
-
-export const isAllowed = (email: string) => allowed.length === 0 || allowed.includes(email);
-
+/**
+ * Sign-in is a username plus a passcode, checked against the users tab in the Sheet.
+ * Errors thrown here are shown to the person on the sign-in page.
+ */
 export const authOptions: NextAuthOptions = {
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 90 },
   pages: { signIn: "/signin", error: "/signin" },
   providers: [
-    ...(googleEnabled
-      ? [
-          GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID!,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-          }),
-        ]
-      : []),
-    ...(devLoginEnabled
-      ? [
-          CredentialsProvider({
-            id: "dev",
-            name: "Dev login",
-            credentials: { email: { label: "Email", type: "email" } },
-            async authorize(credentials) {
-              const email = credentials?.email?.trim().toLowerCase();
-              if (!email || !email.includes("@")) return null;
-              return { id: email, email, name: email.split("@")[0] };
-            },
-          }),
-        ]
-      : []),
+    CredentialsProvider({
+      id: "passcode",
+      name: "Username and passcode",
+      credentials: {
+        mode: { type: "text" },
+        username: { type: "text" },
+        passcode: { type: "password" },
+        name: { type: "text" },
+        signupCode: { type: "text" },
+      },
+      async authorize(c) {
+        const id = c?.username?.trim().toLowerCase() ?? "";
+        const passcode = c?.passcode ?? "";
+        if (!USERNAME_RULE.test(id)) {
+          throw new Error("Usernames are 3 to 30 characters: letters, numbers, dots, dashes or underscores.");
+        }
+        if (passcode.length < MIN_PASSCODE || passcode.length > 128) {
+          throw new Error(`Passcodes are at least ${MIN_PASSCODE} characters.`);
+        }
+        if (isLocked(id)) throw new Error("Too many wrong tries. Wait 15 minutes and try again.");
+
+        const store = getStore();
+        const user = await store.getUser(id);
+
+        if (c?.mode === "signup") {
+          if (signupCode && c?.signupCode?.trim() !== signupCode) {
+            throw new Error("That sign-up code isn't right. Ask the person who runs this app.");
+          }
+          if (user) throw new Error("That username is taken. Pick another, or sign in instead.");
+          const name = c?.name?.trim().slice(0, 40) || id;
+          await store.createUser(id, name, await hashPasscode(passcode));
+          return { id, name };
+        }
+
+        if (!user) {
+          recordFailure(id);
+          throw new Error("That username and passcode don't match.");
+        }
+        // A blank hash means the owner cleared it in the Sheet: this sign-in sets the new passcode.
+        if (!user.passcodeHash) {
+          await store.setPasscode(id, await hashPasscode(passcode));
+        } else if (!(await verifyPasscode(passcode, user.passcodeHash))) {
+          recordFailure(id);
+          throw new Error("That username and passcode don't match.");
+        }
+        clearFailures(id);
+        return { id, name: user.name || id };
+      },
+    }),
   ],
   callbacks: {
-    async signIn({ user, account, profile }) {
-      const email = user.email?.toLowerCase();
-      if (!email) return false;
-      // Google: only accept verified addresses.
-      if (account?.provider === "google" && (profile as { email_verified?: boolean })?.email_verified === false) {
-        return false;
+    async jwt({ token, user }) {
+      if (user) {
+        token.sub = user.id;
+        token.name = user.name;
       }
-      return isAllowed(email);
+      return token;
+    },
+    async session({ session, token }) {
+      session.user = { id: token.sub ?? "", name: (token.name as string) ?? token.sub ?? "" };
+      return session;
     },
   },
 };

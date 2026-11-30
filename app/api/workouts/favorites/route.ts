@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
-  return NextResponse.json({ favorites: await getStore().listFavorites(user.email) });
+  return NextResponse.json({ favorites: await getStore().listFavorites(user.id) });
 }
 
 /** POST { quickId } to favorite a guided routine, or { name, items } to save a custom workout. */
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (!user) return unauthorized();
   const body = await req.json().catch(() => null);
   const store = getStore();
-  const existing = await store.listFavorites(user.email);
+  const existing = await store.listFavorites(user.id);
   if (existing.length >= 100) return badRequest("You can save up to 100 favorites.");
 
   if (typeof body?.quickId === "string") {
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     if (!quick) return badRequest("Unknown workout.");
     const already = existing.find((f) => f.quickId === quick.id);
     if (already) return NextResponse.json({ favorite: already });
-    const favorite = await store.addFavorite(user.email, {
+    const favorite = await store.addFavorite(user.id, {
       name: quick.name,
       source: "quick",
       quickId: quick.id,
@@ -41,6 +41,6 @@ export async function POST(req: Request) {
   if (existing.some((f) => f.name.toLowerCase() === name.toLowerCase())) {
     return badRequest(`You already have a favorite called ${name}.`);
   }
-  const favorite = await store.addFavorite(user.email, { name, source: "custom", quickId: null, items });
+  const favorite = await store.addFavorite(user.id, { name, source: "custom", quickId: null, items });
   return NextResponse.json({ favorite }, { status: 201 });
 }

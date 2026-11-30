@@ -15,26 +15,38 @@ export type CheckIn = {
   updatedAt: string;
 };
 
+export type User = {
+  /** Lowercase username; the key on every row this person owns. */
+  id: string;
+  name: string;
+  /** scrypt hash of the passcode, or "" when it has been cleared for a reset. */
+  passcodeHash: string;
+  createdAt: string;
+};
+
 /**
- * Every method takes the signed-in user's email and only ever reads or
+ * Every data method takes the signed-in user's id and only ever reads or
  * writes that user's rows, so each person's data stays separate.
  */
 export interface Store {
-  ensureUser(email: string, name: string): Promise<void>;
-  listCategories(email: string): Promise<Category[]>;
-  getCategory(email: string, id: string): Promise<Category | null>;
-  addCategory(email: string, name: string): Promise<Category>;
-  removeCategory(email: string, id: string): Promise<boolean>;
-  listCheckIns(email: string, from: string, to: string): Promise<CheckIn[]>;
-  setCheckIn(email: string, date: string, categoryId: string, done: boolean): Promise<CheckIn>;
+  getUser(id: string): Promise<User | null>;
+  /** Creates the user and their default categories. */
+  createUser(id: string, name: string, passcodeHash: string): Promise<User>;
+  setPasscode(id: string, passcodeHash: string): Promise<void>;
+  listCategories(userId: string): Promise<Category[]>;
+  getCategory(userId: string, id: string): Promise<Category | null>;
+  addCategory(userId: string, name: string): Promise<Category>;
+  removeCategory(userId: string, id: string): Promise<boolean>;
+  listCheckIns(userId: string, from: string, to: string): Promise<CheckIn[]>;
+  setCheckIn(userId: string, date: string, categoryId: string, done: boolean): Promise<CheckIn>;
 
   // Workout page
-  listFavorites(email: string): Promise<FavoriteWorkout[]>;
-  addFavorite(email: string, fav: Omit<FavoriteWorkout, "id" | "createdAt">): Promise<FavoriteWorkout>;
-  removeFavorite(email: string, id: string): Promise<boolean>;
+  listFavorites(userId: string): Promise<FavoriteWorkout[]>;
+  addFavorite(userId: string, fav: Omit<FavoriteWorkout, "id" | "createdAt">): Promise<FavoriteWorkout>;
+  removeFavorite(userId: string, id: string): Promise<boolean>;
   /** Newest first. */
-  listWorkoutLogs(email: string, limit: number): Promise<WorkoutLog[]>;
-  addWorkoutLog(email: string, log: Omit<WorkoutLog, "id" | "createdAt">): Promise<WorkoutLog>;
+  listWorkoutLogs(userId: string, limit: number): Promise<WorkoutLog[]>;
+  addWorkoutLog(userId: string, log: Omit<WorkoutLog, "id" | "createdAt">): Promise<WorkoutLog>;
 }
 
 export const DEFAULT_CATEGORIES = ["Workout", "Career", "Protein", "Cooking"];

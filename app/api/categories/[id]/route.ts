@@ -8,7 +8,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const user = await getCurrentUser();
   if (!user) return unauthorized();
   const { id } = await params;
-  const removed = await getStore().removeCategory(user.email, id);
+  const removed = await getStore().removeCategory(user.id, id);
   if (!removed) return NextResponse.json({ error: "Category not found" }, { status: 404 });
   return new NextResponse(null, { status: 204 });
 }

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
-  return NextResponse.json({ categories: await getStore().listCategories(user.email) });
+  return NextResponse.json({ categories: await getStore().listCategories(user.id) });
 }
 
 export async function POST(req: Request) {
@@ -18,10 +18,10 @@ export async function POST(req: Request) {
   if (!name) return badRequest("Enter a category name.");
   if (name.length > 40) return badRequest("Keep the name to 40 characters or fewer.");
   const store = getStore();
-  const existing = await store.listCategories(user.email);
+  const existing = await store.listCategories(user.id);
   if (existing.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
     return badRequest(`You already have a category called ${name}.`);
   }
-  const category = await store.addCategory(user.email, name);
+  const category = await store.addCategory(user.id, name);
   return NextResponse.json({ category }, { status: 201 });
 }

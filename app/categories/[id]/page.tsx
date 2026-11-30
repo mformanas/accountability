@@ -12,7 +12,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const user = await getCurrentUser();
   if (!user) redirect("/signin");
   const { id } = await params;
-  const category = await getStore().getCategory(user.email, id);
+  const category = await getStore().getCategory(user.id, id);
   if (!category) notFound();
 
   return (
