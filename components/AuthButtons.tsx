@@ -1,6 +1,5 @@
 "use client";
 
-import { signIn, signOut } from "next-auth/react";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 const RECENT_KEY = "accountability:recent-names";
@@ -42,14 +41,25 @@ export function NameForm() {
     }
     setBusy(true);
     setError(null);
-    const res = await signIn("name", { redirect: false, name: trimmed });
-    if (res?.ok && !res.error) {
-      rememberName(trimmed);
-      window.location.href = "/";
-      return;
+    let message = "That didn't work. Please try again.";
+    try {
+      const res = await fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      if (res.ok) {
+        rememberName(trimmed);
+        window.location.href = "/";
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (res.status === 400 && typeof data?.error === "string") message = data.error;
+    } catch {
+      // Network error: keep the generic message.
     }
     setBusy(false);
-    setError(res?.error && res.error !== "CredentialsSignin" ? res.error : "That didn't work. Please try again.");
+    setError(message);
     requestAnimationFrame(() => errorRef.current?.focus());
   }
 
@@ -105,7 +115,14 @@ export function NameForm() {
 
 export function SignOutButton() {
   return (
-    <button type="button" className="text-button" onClick={() => signOut({ callbackUrl: "/signin" })}>
+    <button
+      type="button"
+      className="text-button"
+      onClick={async () => {
+        await fetch("/api/session", { method: "DELETE" }).catch(() => null);
+        window.location.href = "/signin";
+      }}
+    >
       Switch person
     </button>
   );

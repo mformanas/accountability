@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/session";
 import { SignOutButton } from "@/components/AuthButtons";
 import "./globals.css";
 
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const session = await getServerSession(authOptions);
+  const user = await getCurrentUser();
   return (
     <html lang="en">
       <body>
@@ -22,7 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link href="/" className="brand">
             Accountability
           </Link>
-          {session?.user && (
+          {user && (
             <nav aria-label="Main">
               <ul>
                 <li>
@@ -32,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <Link href="/categories">Categories</Link>
                 </li>
                 <li>
-                  <span className="who">{session.user.name ?? session.user.id}</span>
+                  <span className="who">{user.name}</span>
                 </li>
                 <li>
                   <SignOutButton />

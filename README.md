@@ -18,20 +18,19 @@ A small web app for keeping yourself on track. Each day has a checklist (Workout
 ## Stack
 
 - [Next.js](https://nextjs.org) 16 (App Router, TypeScript), React 19
-- [NextAuth](https://next-auth.js.org) v4 for the signed cookie that remembers who's using the device
-- Google Sheets API via a service account (`@googleapis/sheets`)
+- A small Google Apps Script attached to the Sheet (`apps-script/Code.gs`), deployed as a web app. The app's server calls it to read and write rows, so there's no Google Cloud project, service account or key.
 - Plain CSS, no UI framework
 
 ## Names
 
 - Typing a name you haven't used before creates that person, with the default categories.
 - Names ignore case and extra spaces, so "Manas", "manas " and "MANAS" are the same person.
-- The device remembers who's using it for a year, or until they tap **Switch person**.
+- The device remembers who's using it for a year in a cookie, or until they tap **Switch person**.
 - **Trade-off:** there's no password, so anyone who opens the site and types your name can see and change your data. Keep the site's address among people you trust.
 
 ## Google Sheet schema
 
-One spreadsheet. The app creates these tabs and their header rows itself the first time it runs, so you only need an empty sheet. Every row carries `user_id` (the name, trimmed and lowercased), and every query filters on the current person.
+One spreadsheet. The script creates any missing tab and header row itself, so an empty sheet works too. Every row carries `user_id` (the name, trimmed and lowercased), and every query filters on the current person.
 
 | Tab | Columns | Notes |
 | --- | --- | --- |
@@ -43,7 +42,7 @@ One spreadsheet. The app creates these tabs and their header rows itself the fir
 
 `items_json` is a JSON list like `[{"exerciseId":"squat","sets":3,"reps":12,"weight":20}]`.
 
-Values are written as plain text (never evaluated as formulas). The sheet is fine for a handful of people; Google allows about 300 API reads a minute per project, and each page load does a few.
+Values are written as plain text (never evaluated as formulas). Writes go through one lock in the script, so two people ticking at once don't collide. This is fine for a handful of people; each page load makes a few calls to the script, and each call takes about a second.
 
 ## Exercise library and videos
 
@@ -54,54 +53,50 @@ The exercises and guided routines live in data files, not in code, so you can ch
 
 ## Setup (things only you can do)
 
-You'll need a Google account (only for the Sheet) and Node.js 20.9 or newer.
+You'll need the Google account that owns the Sheet and Node.js 20.9 or newer. No Google Cloud project is needed.
 
-### 1. Google Cloud project
+### 1. Attach the script to the Sheet
 
-1. Go to the [Google Cloud console](https://console.cloud.google.com/) and create a project (for example "accountability").
-2. In **APIs & Services > Library**, enable the **Google Sheets API**.
+1. Open the Sheet (any Google Sheet works; "Accountability app data" already has the tabs).
+2. Click **Extensions > Apps Script**.
+3. Delete what's in `Code.gs`, paste in the whole of [`apps-script/Code.gs`](apps-script/Code.gs), and click **Save**.
 
-### 2. Service account for the Sheet
+### 2. Deploy it as a web app
 
-1. In **IAM & Admin > Service accounts**, create a service account (no roles needed).
-2. Open it, go to **Keys > Add key > Create new key > JSON**, and download the file. Keep it private and never commit it.
-3. From that JSON you'll need `client_email` and `private_key`.
+1. Click **Deploy > New deployment**, click the gear next to **Select type**, and pick **Web app**.
+2. Set **Execute as** to **Me** and **Who has access** to **Anyone**, then click **Deploy**.
+3. Google asks you to authorize it once: pick your account, and if it says the app isn't verified, click **Advanced** and go to the project. It only asks to see and edit this one spreadsheet.
+4. Copy the **Web app URL** (it ends in `/exec`).
 
-### 3. The Google Sheet
+"Anyone" means anyone who has that URL can read and write the Sheet's rows, so keep it private: it lives only in `.env.local` or your host's settings and is never sent to the browser.
 
-1. Create an empty Google Sheet (for example "Accountability DB").
-2. Click **Share** and add the service account's `client_email` as an **Editor**. Don't share it with anyone else: the app enforces who sees what, so other people should never get direct access to the sheet.
-3. Copy the sheet's ID from its URL: `https://docs.google.com/spreadsheets/d/<SPREADSHEET_ID>/edit`.
+If you change `Code.gs` later, use **Deploy > Manage deployments**, edit the deployment and pick **New version**, so the URL stays the same.
 
-### 4. Environment variables
+### 3. Environment variable
 
-Copy `.env.example` to `.env.local` and fill it in:
+Copy `.env.example` to `.env.local` and set:
 
-| Variable | What it is |
-| --- | --- |
-| `NEXTAUTH_URL` | `http://localhost:3000` locally, your site's URL in production |
-| `NEXTAUTH_SECRET` | A long random string that signs the cookie remembering who's on the device, e.g. from `openssl rand -base64 32` |
-| `SPREADSHEET_ID` | From step 3 |
-| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `client_email` from the JSON key |
-| `GOOGLE_PRIVATE_KEY` | `private_key` from the JSON key, in double quotes, keeping the `\n` sequences |
+```
+APPS_SCRIPT_URL=https://script.google.com/macros/s/<your deployment id>/exec
+```
 
-### 5. Run it locally
+### 4. Run it locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and type your name.
+Open http://localhost:3000 and type your name. Your first tick shows up as a row in the `checkins` tab.
 
-**Trying it before any Google setup:** put only `NEXTAUTH_URL` and `NEXTAUTH_SECRET` in `.env.local`. With no `SPREADSHEET_ID`, the app keeps data in memory (lost on restart). This shortcut doesn't work in a production build.
+**Trying it before any Google setup:** leave `APPS_SCRIPT_URL` empty and the app keeps data in memory (lost on restart). This shortcut doesn't work in a production build.
 
-### 6. Deploy (free)
+### 5. Deploy (free)
 
 [Vercel](https://vercel.com)'s free Hobby plan is the simplest host for a Next.js app:
 
 1. Sign in to Vercel with GitHub and import the `accountability` repo.
-2. Add the same environment variables in **Settings > Environment Variables**, with `NEXTAUTH_URL` set to your Vercel URL (for example `https://accountability-yourname.vercel.app`).
+2. Add `APPS_SCRIPT_URL` in **Settings > Environment Variables**.
 3. Deploy.
 
 Pushing to `main` redeploys automatically.
@@ -110,14 +105,15 @@ Pushing to `main` redeploys automatically.
 
 ```
 app/                 pages and API routes (App Router)
-  api/auth           remembers who's using the device (NextAuth)
+  api/session        type a name to get in, or switch person (a cookie)
   api/categories     list, add, remove categories
   api/checkins       read and set daily check-ins
   api/workouts       favorites and workout logs
   categories/[id]    category detail page (Workout gets the workout panel)
 components/          name entry, calendar, checklist, category and workout UI
+apps-script/Code.gs  the script you paste into the Sheet; reads and writes rows
 data/                exercise library and guided routines (JSON)
-lib/store/           data layer: sheets.ts (Google Sheets) and memory.ts (local dev)
+lib/store/           data layer: sheets.ts (calls the Sheet's script) and memory.ts (local dev)
 lib/auth.ts          name entry rules
 ```
 

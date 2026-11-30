@@ -1,12 +1,11 @@
 import { randomUUID } from "crypto";
-import { sheets as sheetsApi, sheets_v4 } from "@googleapis/sheets";
-import { JWT } from "google-auth-library";
 import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
 
 /**
- * Google Sheets schema. One spreadsheet, three tabs, row 1 is the header.
+ * Google Sheets schema. One spreadsheet, five tabs, row 1 is the header.
  * Every data row carries user_id, and every query filters on it.
+ * apps-script/Code.gs has the same list and creates missing tabs and headers itself.
  */
 export const SCHEMA = {
   users: ["user_id", "display_name", "created_at"],
@@ -17,107 +16,68 @@ export const SCHEMA = {
 } as const;
 
 type Tab = keyof typeof SCHEMA;
+type Cell = string | number;
 
-function client(): sheets_v4.Sheets {
-  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const key = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if (!email || !key) {
-    throw new Error("GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_PRIVATE_KEY must be set.");
+/**
+ * The Sheet is reached through the Apps Script web app attached to it (apps-script/Code.gs),
+ * so no Google Cloud project or key is needed. Called from the server only.
+ */
+type Caller = (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+
+async function callScript(body: Record<string, unknown>) {
+  const url = process.env.APPS_SCRIPT_URL;
+  if (!url) throw new Error("APPS_SCRIPT_URL must be set.");
+  // Apps Script answers a POST with a redirect to the result; fetch follows it.
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    redirect: "follow",
+    cache: "no-store",
+  });
+  const text = await res.text();
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(
+      `The Sheet script didn't answer with data (HTTP ${res.status}). Check that APPS_SCRIPT_URL is the web app URL ending in /exec and that the deployment's access is "Anyone".`,
+    );
   }
-  const auth = new JWT({
-    email,
-    key,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-  });
-  return sheetsApi({ version: "v4", auth });
+  if (!data.ok) throw new Error(`The Sheet script said: ${String(data.error ?? "unknown error")}`);
+  return data;
 }
 
-const spreadsheetId = () => {
-  const id = process.env.SPREADSHEET_ID;
-  if (!id) throw new Error("SPREADSHEET_ID must be set.");
-  return id;
-};
+let call: Caller = callScript;
 
-let api: sheets_v4.Sheets | null = null;
-const getApi = () => (api ??= client());
-
-/** Test hook: swap in a fake Sheets client. */
-export function __setSheetsApiForTests(fake: unknown) {
-  api = fake as sheets_v4.Sheets;
-  schemaReady = null;
-}
-
-let schemaReady: Promise<void> | null = null;
-
-/** Creates any missing tabs and writes their header rows. Runs once per server process. */
-function ensureSchema(): Promise<void> {
-  schemaReady ??= (async () => {
-    const s = getApi();
-    const meta = await s.spreadsheets.get({
-      spreadsheetId: spreadsheetId(),
-      fields: "sheets.properties.title",
-    });
-    const existing = new Set(meta.data.sheets?.map((x) => x.properties?.title) ?? []);
-    const missing = (Object.keys(SCHEMA) as Tab[]).filter((t) => !existing.has(t));
-    if (missing.length) {
-      await s.spreadsheets.batchUpdate({
-        spreadsheetId: spreadsheetId(),
-        requestBody: { requests: missing.map((title) => ({ addSheet: { properties: { title } } })) },
-      });
-    }
-    // (Re)write headers so a hand-made tab still gets the right columns.
-    await s.spreadsheets.values.batchUpdate({
-      spreadsheetId: spreadsheetId(),
-      requestBody: {
-        valueInputOption: "RAW",
-        data: (Object.keys(SCHEMA) as Tab[]).map((t) => ({
-          range: `${t}!A1`,
-          values: [[...SCHEMA[t]]],
-        })),
-      },
-    });
-  })().catch((e) => {
-    schemaReady = null; // retry on the next request
-    throw e;
-  });
-  return schemaReady;
+/** Test hook: swap in a fake script. */
+export function __setScriptForTests(fake: Caller | null) {
+  call = fake ?? callScript;
 }
 
 type Row = { rowNumber: number; cells: string[] };
 
 async function readTab(tab: Tab): Promise<Row[]> {
-  await ensureSchema();
-  const res = await getApi().spreadsheets.values.get({
-    spreadsheetId: spreadsheetId(),
-    range: `${tab}!A2:Z`,
-  });
+  const { rows } = await call({ action: "read", tab });
   const width = SCHEMA[tab].length;
-  return (res.data.values ?? []).map((cells, i) => ({
+  return ((rows as unknown[][]) ?? []).map((cells, i) => ({
     rowNumber: i + 2,
     // Pad short or blank rows so every column is a string.
-    cells: Array.from({ length: width }, (_, j) => String(cells[j] ?? "")),
+    cells: Array.from({ length: width }, (_, j) => String(cells?.[j] ?? "")),
   }));
 }
 
-async function appendRows(tab: Tab, rows: (string | number)[][]) {
-  await ensureSchema();
-  // RAW: values are stored as typed, never evaluated as formulas.
-  await getApi().spreadsheets.values.append({
-    spreadsheetId: spreadsheetId(),
-    range: `${tab}!A1`,
-    valueInputOption: "RAW",
-    insertDataOption: "INSERT_ROWS",
-    requestBody: { values: rows },
-  });
+async function appendRows(tab: Tab, rows: Cell[][]) {
+  await call({ action: "append", tab, rows: rows.map((r) => r.map(String)) });
 }
 
-async function updateRow(tab: Tab, rowNumber: number, row: (string | number)[]) {
-  await getApi().spreadsheets.values.update({
-    spreadsheetId: spreadsheetId(),
-    range: `${tab}!A${rowNumber}`,
-    valueInputOption: "RAW",
-    requestBody: { values: [row] },
-  });
+async function updateRow(tab: Tab, rowNumber: number, row: Cell[]) {
+  await call({ action: "update", tab, row: rowNumber, values: row.map(String) });
+}
+
+/** Replaces the row whose key columns match, or adds it, in one locked step on the script's side. */
+async function upsertRow(tab: Tab, keyColumns: number[], row: Cell[]) {
+  await call({ action: "upsert", tab, keyColumns, values: row.map(String) });
 }
 
 const bool = (v: string) => v.toUpperCase() === "TRUE";
@@ -228,13 +188,7 @@ export const sheetsStore: Store = {
 
   async setCheckIn(userId, date, categoryId, done) {
     const updatedAt = new Date().toISOString();
-    const row = [userId, date, categoryId, done ? "TRUE" : "FALSE", updatedAt];
-    const existing = (await readTab("checkins")).find(
-      ({ cells }) =>
-        cells[0]?.toLowerCase() === userId && cells[1] === date && cells[2] === categoryId,
-    );
-    if (existing) await updateRow("checkins", existing.rowNumber, row);
-    else await appendRows("checkins", [row]);
+    await upsertRow("checkins", [0, 1, 2], [userId, date, categoryId, done ? "TRUE" : "FALSE", updatedAt]);
     return { date, categoryId, done, updatedAt } satisfies CheckIn;
   },
 
