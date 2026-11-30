@@ -16,11 +16,10 @@ export type CheckIn = {
 };
 
 export type User = {
-  /** Lowercase username; the key on every row this person owns. */
+  /** The name, trimmed and lowercased; the key on every row this person owns. */
   id: string;
+  /** The name as first typed, for display. */
   name: string;
-  /** scrypt hash of the passcode, or "" when it has been cleared for a reset. */
-  passcodeHash: string;
   createdAt: string;
 };
 
@@ -31,8 +30,7 @@ export type User = {
 export interface Store {
   getUser(id: string): Promise<User | null>;
   /** Creates the user and their default categories. */
-  createUser(id: string, name: string, passcodeHash: string): Promise<User>;
-  setPasscode(id: string, passcodeHash: string): Promise<void>;
+  createUser(id: string, name: string): Promise<User>;
   listCategories(userId: string): Promise<Category[]>;
   getCategory(userId: string, id: string): Promise<Category | null>;
   addCategory(userId: string, name: string): Promise<Category>;

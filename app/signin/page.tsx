@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation";
-import { signupNeedsCode } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/session";
-import { SignInForm } from "@/components/AuthButtons";
+import { NameForm } from "@/components/AuthButtons";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sign in · Accountability" };
+export const metadata = { title: "Who's here? · Accountability" };
 
 export default async function SignInPage() {
   if (await getCurrentUser()) redirect("/");
@@ -12,9 +11,9 @@ export default async function SignInPage() {
   return (
     <div className="narrow signin">
       <h1>Stay on track, one day at a time</h1>
-      <p>Tick off your daily habits and see your progress on a calendar. Your data is yours alone.</p>
+      <p>Tick off your daily habits and see your progress on a calendar. Each name keeps its own checklist.</p>
       <div className="card">
-        <SignInForm needsCode={signupNeedsCode} />
+        <NameForm />
       </div>
     </div>
   );

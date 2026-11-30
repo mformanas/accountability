@@ -9,7 +9,7 @@ import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
  * Every data row carries user_id, and every query filters on it.
  */
 export const SCHEMA = {
-  users: ["user_id", "display_name", "passcode_hash", "created_at"],
+  users: ["user_id", "display_name", "created_at"],
   categories: ["id", "user_id", "name", "sort_order", "archived", "created_at"],
   checkins: ["user_id", "date", "category_id", "done", "updated_at"],
   favorite_workouts: ["id", "user_id", "name", "source", "quick_id", "items_json", "archived", "created_at"],
@@ -148,10 +148,9 @@ async function userCategories(userId: string) {
   return (await readTab("categories")).map(toCategory).filter((c) => c.userId === userId);
 }
 
-const toUser = ({ cells: [id, name, passcodeHash, createdAt] }: Row): User => ({
+const toUser = ({ cells: [id, name, createdAt] }: Row): User => ({
   id: id.toLowerCase(),
   name,
-  passcodeHash,
   createdAt,
 });
 
@@ -165,22 +164,14 @@ export const sheetsStore: Store = {
     return row ? toUser(row) : null;
   },
 
-  async createUser(id, name, passcodeHash) {
+  async createUser(id, name) {
     const now = new Date().toISOString();
-    await appendRows("users", [[id, name, passcodeHash, now]]);
+    await appendRows("users", [[id, name, now]]);
     await appendRows(
       "categories",
       DEFAULT_CATEGORIES.map((n, i) => [randomUUID(), id, n, i, "FALSE", now]),
     );
-    return { id, name, passcodeHash, createdAt: now };
-  },
-
-  async setPasscode(id, passcodeHash) {
-    const row = await findUserRow(id);
-    if (!row) return;
-    const cells = [...row.cells];
-    cells[2] = passcodeHash;
-    await updateRow("users", row.rowNumber, cells);
+    return { id, name, createdAt: now };
   },
 
   async listCategories(userId) {

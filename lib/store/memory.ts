@@ -40,9 +40,9 @@ export const memoryStore: Store = {
     return data.users.get(id) ?? null;
   },
 
-  async createUser(id, name, passcodeHash) {
+  async createUser(id, name) {
     const now = new Date().toISOString();
-    const user: User = { id, name, passcodeHash, createdAt: now };
+    const user: User = { id, name, createdAt: now };
     data.users.set(id, user);
     DEFAULT_CATEGORIES.forEach((n, i) =>
       data.categories.push({
@@ -55,11 +55,6 @@ export const memoryStore: Store = {
       }),
     );
     return user;
-  },
-
-  async setPasscode(id, passcodeHash) {
-    const u = data.users.get(id);
-    if (u) u.passcodeHash = passcodeHash;
   },
 
   async listCategories(userId) {

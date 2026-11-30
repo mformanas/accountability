@@ -1,10 +1,10 @@
 # Accountability
 
-A small web app for keeping yourself on track. Each day has a checklist (Workout, Career, Protein, Cooking by default, and you can add or remove your own), a calendar shows how each day went, and every category has its own detail page. Several people can use the same app; each person signs in with their own username and passcode and only ever sees their own data. Everything is stored in one Google Sheet.
+A small web app for keeping yourself on track. Each day has a checklist (Workout, Career, Protein, Cooking by default, and you can add or remove your own), a calendar shows how each day went, and every category has its own detail page. Several people can use the same app; each person just types their name to get in and sees only that name's data. Everything is stored in one Google Sheet.
 
 ## What's in it
 
-- **Sign in** (`/signin`): create an account with a username and a passcode, then sign in with them. No Google account or email needed.
+- **Who's here** (`/signin`): type your name to get in. The device remembers you, names used on it show as one-tap buttons, and **Switch person** in the header changes who's using it.
 - **Calendar** (`/`): month view with a progress bar on each day. Pick a day to see and tick its checklist. Keyboard: arrow keys move between days, Page Up and Page Down change month.
 - **Categories** (`/categories`): add or remove categories. Removing one hides it but keeps its past check-ins.
 - **Category detail** (`/categories/<id>`): streak, last 30 days and a two-week strip, plus a section to build out later.
@@ -18,27 +18,25 @@ A small web app for keeping yourself on track. Each day has a checklist (Workout
 ## Stack
 
 - [Next.js](https://nextjs.org) 16 (App Router, TypeScript), React 19
-- [NextAuth](https://next-auth.js.org) v4 for sessions, with a username and passcode sign-in
+- [NextAuth](https://next-auth.js.org) v4 for the signed cookie that remembers who's using the device
 - Google Sheets API via a service account (`@googleapis/sheets`)
 - Plain CSS, no UI framework
 
-## Accounts and passcodes
+## Names
 
-- Usernames are 3 to 30 characters (letters, numbers, dots, dashes, underscores) and are not case-sensitive.
-- Passcodes are at least 6 characters. Only a salted scrypt hash is stored in the Sheet, never the passcode.
-- After 8 wrong passcodes in a row, that username is locked for 15 minutes.
-- Sign-ins last 90 days on a device, or until the person signs out.
-- **Who can sign up:** set `SIGNUP_CODE` and only people you give that code to can create an account. Leave it empty and anyone who finds the site can.
-- **Forgotten passcode:** open the `users` tab, clear that person's `passcode_hash` cell, and tell them to sign in with a new passcode. Their next sign-in sets it.
+- Typing a name you haven't used before creates that person, with the default categories.
+- Names ignore case and extra spaces, so "Manas", "manas " and "MANAS" are the same person.
+- The device remembers who's using it for a year, or until they tap **Switch person**.
+- **Trade-off:** there's no password, so anyone who opens the site and types your name can see and change your data. Keep the site's address among people you trust.
 
 ## Google Sheet schema
 
-One spreadsheet. The app creates these tabs and their header rows itself the first time it runs, so you only need an empty sheet. Every row carries `user_id` (the username), and every query filters on the signed-in user.
+One spreadsheet. The app creates these tabs and their header rows itself the first time it runs, so you only need an empty sheet. Every row carries `user_id` (the name, trimmed and lowercased), and every query filters on the current person.
 
 | Tab | Columns | Notes |
 | --- | --- | --- |
-| `users` | user_id, display_name, passcode_hash, created_at | One row per person, added when they create an account. |
-| `categories` | id, user_id, name, sort_order, archived, created_at | Each person gets Workout, Career, Protein, Cooking when they sign up. Removing sets `archived` to TRUE. |
+| `users` | user_id, display_name, created_at | One row per person, added the first time a name is used. |
+| `categories` | id, user_id, name, sort_order, archived, created_at | Each person starts with Workout, Career, Protein, Cooking. Removing sets `archived` to TRUE. |
 | `checkins` | user_id, date, category_id, done, updated_at | One row per person, day and category. `date` is YYYY-MM-DD in the person's own time zone. |
 | `favorite_workouts` | id, user_id, name, source, quick_id, items_json, archived, created_at | `source` is `quick` (points at a routine by `quick_id`) or `custom` (exercises in `items_json`). |
 | `workout_logs` | id, user_id, date, name, mode, items_json, created_at | Every logged workout. `mode` is `quick` or `manual`. |
@@ -82,11 +80,10 @@ Copy `.env.example` to `.env.local` and fill it in:
 | Variable | What it is |
 | --- | --- |
 | `NEXTAUTH_URL` | `http://localhost:3000` locally, your site's URL in production |
-| `NEXTAUTH_SECRET` | A long random string that signs sign-in cookies, e.g. from `openssl rand -base64 32` |
+| `NEXTAUTH_SECRET` | A long random string that signs the cookie remembering who's on the device, e.g. from `openssl rand -base64 32` |
 | `SPREADSHEET_ID` | From step 3 |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `client_email` from the JSON key |
 | `GOOGLE_PRIVATE_KEY` | `private_key` from the JSON key, in double quotes, keeping the `\n` sequences |
-| `SIGNUP_CODE` | Optional. A code people must enter to create an account. |
 
 ### 5. Run it locally
 
@@ -95,7 +92,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and create your account.
+Open http://localhost:3000 and type your name.
 
 **Trying it before any Google setup:** put only `NEXTAUTH_URL` and `NEXTAUTH_SECRET` in `.env.local`. With no `SPREADSHEET_ID`, the app keeps data in memory (lost on restart). This shortcut doesn't work in a production build.
 
@@ -104,7 +101,7 @@ Open http://localhost:3000 and create your account.
 [Vercel](https://vercel.com)'s free Hobby plan is the simplest host for a Next.js app:
 
 1. Sign in to Vercel with GitHub and import the `accountability` repo.
-2. Add the same environment variables in **Settings > Environment Variables**, with `NEXTAUTH_URL` set to your Vercel URL (for example `https://accountability-yourname.vercel.app`). Setting `SIGNUP_CODE` is a good idea once the site is public.
+2. Add the same environment variables in **Settings > Environment Variables**, with `NEXTAUTH_URL` set to your Vercel URL (for example `https://accountability-yourname.vercel.app`).
 3. Deploy.
 
 Pushing to `main` redeploys automatically.
@@ -113,16 +110,15 @@ Pushing to `main` redeploys automatically.
 
 ```
 app/                 pages and API routes (App Router)
-  api/auth           sign-in and sign-up (NextAuth)
+  api/auth           remembers who's using the device (NextAuth)
   api/categories     list, add, remove categories
   api/checkins       read and set daily check-ins
   api/workouts       favorites and workout logs
   categories/[id]    category detail page (Workout gets the workout panel)
-components/          sign-in, calendar, checklist, category and workout UI
+components/          name entry, calendar, checklist, category and workout UI
 data/                exercise library and guided routines (JSON)
 lib/store/           data layer: sheets.ts (Google Sheets) and memory.ts (local dev)
-lib/auth.ts          sign-in rules
-lib/passcode.ts      passcode hashing and lockout
+lib/auth.ts          name entry rules
 ```
 
 To build out another category's detail page, follow the Workout example: add a component and render it in `app/categories/[id]/page.tsx` when the category matches.
