@@ -133,7 +133,7 @@ export function Calendar({ month, selected, onSelect, onMonthChange, doneCount, 
                   .join(", ");
                 const complete = total > 0 && done >= total;
                 return (
-                  <td key={date} className={inMonth ? undefined : "outside"}>
+                  <td key={date} className={[inMonth ? null : "outside", isToday ? "today-cell" : null].filter(Boolean).join(" ") || undefined}>
                     <button
                       type="button"
                       ref={(el) => {
@@ -158,13 +158,31 @@ export function Calendar({ month, selected, onSelect, onMonthChange, doneCount, 
                       }}
                       onKeyDown={(e) => onKeyDown(e, date)}
                     >
+                      {isToday && (
+                        <span className="today-sticker" aria-hidden="true">
+                          Today
+                        </span>
+                      )}
                       <span className="day-number" aria-hidden="true">
                         {fromISO(date).getDate()}
                       </span>
-                      {total > 0 && done > 0 && (
-                        <span className="day-progress" aria-hidden="true">
-                          <span style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
+                      {complete ? (
+                        <span className="day-star" aria-hidden="true">
+                          🌟
                         </span>
+                      ) : total > 0 && total <= 6 ? (
+                        <span className="day-dots" aria-hidden="true">
+                          {Array.from({ length: total }, (_, i) => (
+                            <span key={i} className={i < done ? "on" : undefined} />
+                          ))}
+                        </span>
+                      ) : (
+                        total > 0 &&
+                        done > 0 && (
+                          <span className="day-progress" aria-hidden="true">
+                            <span style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
+                          </span>
+                        )
                       )}
                     </button>
                   </td>

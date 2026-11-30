@@ -9,6 +9,9 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <Link href="/" className="brand">
+        <span className="brand-mark" aria-hidden="true">
+          🌈
+        </span>
         Accountability
       </Link>
       {user && (
@@ -21,7 +24,10 @@ export function SiteHeader() {
               <Link href="/categories/">Categories</Link>
             </li>
             <li>
-              <span className="who">{user.name}</span>
+              <span className="who">
+                <span aria-hidden="true">👋 </span>
+                {user.name}
+              </span>
             </li>
             <li>
               <SignOutButton />

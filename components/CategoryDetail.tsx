@@ -8,6 +8,7 @@ import { WorkoutPanel } from "@/components/workout/WorkoutPanel";
 import { api } from "@/lib/api";
 import type { Category } from "@/lib/store/types";
 import { isWorkoutCategory } from "@/lib/workouts";
+import { categoryEmoji } from "@/lib/fun";
 
 /** Detail page for one category, picked by ?id= in the address. */
 export function CategoryDetail() {
@@ -42,7 +43,12 @@ export function CategoryDetail() {
       <p>
         <Link href="/">← Back to calendar</Link>
       </p>
-      <h1>{category.name}</h1>
+      <h1>
+        <span className="cat-emoji big" aria-hidden="true">
+          {categoryEmoji(category.name)}
+        </span>
+        {category.name}
+      </h1>
 
       {/*
         Detail page for one category. What goes here is still to be decided;

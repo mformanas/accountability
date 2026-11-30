@@ -6,6 +6,8 @@ import { DayChecklist } from "./DayChecklist";
 import { api } from "@/lib/api";
 import type { Category } from "@/lib/store/types";
 import { Month, monthGrid, monthOf, todayISO } from "@/lib/dates";
+import { greeting } from "@/lib/fun";
+import { useCurrentUser } from "@/lib/session";
 
 const key = (date: string, categoryId: string) => `${date}|${categoryId}`;
 
@@ -16,6 +18,7 @@ export function Tracker() {
   const [done, setDone] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const user = useCurrentUser();
 
   useEffect(() => {
     api.categories().then(setCategories, (e: Error) => setError(e.message));
@@ -85,8 +88,24 @@ export function Tracker() {
     }
   }
 
+  const today = todayISO();
+  const total = categories?.length ?? 0;
+  const doneToday = doneCount(today);
+
   return (
     <div className="tracker">
+      <div className="hello">
+        <p className="hello-line">
+          {greeting()}
+          {user ? `, ${user.name}` : ""}! <span aria-hidden="true">🌼</span>
+        </p>
+        {total > 0 && (
+          <p className="hello-sub">
+            Today: {doneToday} of {total} done
+            <span aria-hidden="true"> {doneToday >= total ? "🎉" : doneToday > 0 ? "🔥" : "🌱"}</span>
+          </p>
+        )}
+      </div>
       <div role="alert" className="error" hidden={!error}>
         {error}
       </div>

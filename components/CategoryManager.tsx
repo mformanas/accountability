@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { categoryEmoji } from "@/lib/fun";
 import type { Category } from "@/lib/store/types";
 
 export function CategoryManager({ initial }: { initial: Category[] }) {
@@ -61,7 +62,12 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
           <ul className="category-list">
             {categories.map((c) => (
               <li key={c.id}>
-                <Link href={`/category/?id=${encodeURIComponent(c.id)}`}>{c.name}</Link>
+                <Link href={`/category/?id=${encodeURIComponent(c.id)}`}>
+                  <span className="cat-emoji" aria-hidden="true">
+                    {categoryEmoji(c.name)}
+                  </span>
+                  {c.name}
+                </Link>
                 <button type="button" className="danger-button" onClick={() => remove(c)}>
                   Remove<span className="visually-hidden"> {c.name}</span>
                 </button>
