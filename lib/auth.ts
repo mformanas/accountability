@@ -17,7 +17,3 @@ export function nameProblem(display: string) {
   if (display.length > 40) return "Keep your name to 40 characters or fewer.";
   return null;
 }
-
-/** The cookie that remembers who's using this device. */
-export const WHO_COOKIE = "who";
-export const WHO_MAX_AGE = 60 * 60 * 24 * 365; // a year, until they switch person

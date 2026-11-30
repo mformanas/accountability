@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+import { newId as randomUUID } from "../id";
 import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User } from "./types";
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
 
@@ -13,17 +13,30 @@ type Data = {
   logs: (WorkoutLog & { userId: string })[];
 };
 
-// Kept on globalThis so data survives hot reloads in `next dev`.
-const g = globalThis as unknown as { __accountabilityMemory?: Data };
-const data: Data = (g.__accountabilityMemory ??= {
-  users: new Map(),
-  categories: [],
-  checkIns: [],
-  favorites: [],
-  logs: [],
-});
-data.favorites ??= [];
-data.logs ??= [];
+const KEY = "accountability:dev-data";
+
+/** Kept in this browser's storage so it survives page reloads while you try the app. */
+function load(): Data {
+  const empty: Data = { users: new Map(), categories: [], checkIns: [], favorites: [], logs: [] };
+  try {
+    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY);
+    if (!raw) return empty;
+    const v = JSON.parse(raw);
+    return { ...empty, ...v, users: new Map(v.users ?? []) };
+  } catch {
+    return empty;
+  }
+}
+
+const data: Data = load();
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...data, users: [...data.users] }));
+  } catch {
+    // Storage blocked: data lasts until the page reloads.
+  }
+}
 
 const own = <T extends { userId: string }>({ userId: _, ...rest }: T) => rest;
 
@@ -34,7 +47,7 @@ const strip = ({ id, name, sortOrder, createdAt }: StoredCategory): Category => 
   createdAt,
 });
 
-/** In-memory store for local development without a Google Sheet. Data is lost on restart. */
+/** Store for local development without a Google Sheet. Data stays in this browser only. */
 export const memoryStore: Store = {
   async getUser(id) {
     return data.users.get(id) ?? null;
@@ -54,6 +67,7 @@ export const memoryStore: Store = {
         createdAt: now,
       }),
     );
+    save();
     return user;
   },
 
@@ -80,6 +94,7 @@ export const memoryStore: Store = {
       createdAt: new Date().toISOString(),
     };
     data.categories.push(c);
+    save();
     return strip(c);
   },
 
@@ -87,6 +102,7 @@ export const memoryStore: Store = {
     const c = data.categories.find((x) => x.userId === userId && x.id === id && !x.archived);
     if (!c) return false;
     c.archived = true;
+    save();
     return true;
   },
 
@@ -107,6 +123,7 @@ export const memoryStore: Store = {
     } else {
       data.checkIns.push({ userId: userId, date, categoryId, done, updatedAt });
     }
+    save();
     return { date, categoryId, done, updatedAt };
   },
 
@@ -117,6 +134,7 @@ export const memoryStore: Store = {
   async addFavorite(userId, fav) {
     const f = { ...fav, id: randomUUID(), createdAt: new Date().toISOString(), userId: userId };
     data.favorites.push(f);
+    save();
     return own(f);
   },
 
@@ -124,6 +142,7 @@ export const memoryStore: Store = {
     const i = data.favorites.findIndex((f) => f.userId === userId && f.id === id);
     if (i < 0) return false;
     data.favorites.splice(i, 1);
+    save();
     return true;
   },
 
@@ -138,6 +157,7 @@ export const memoryStore: Store = {
   async addWorkoutLog(userId, log) {
     const l = { ...log, id: randomUUID(), createdAt: new Date().toISOString(), userId: userId };
     data.logs.push(l);
+    save();
     return own(l);
   },
 };

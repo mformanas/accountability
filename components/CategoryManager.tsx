@@ -61,7 +61,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
           <ul className="category-list">
             {categories.map((c) => (
               <li key={c.id}>
-                <Link href={`/categories/${c.id}`}>{c.name}</Link>
+                <Link href={`/category/?id=${encodeURIComponent(c.id)}`}>{c.name}</Link>
                 <button type="button" className="danger-button" onClick={() => remove(c)}>
                   Remove<span className="visually-hidden"> {c.name}</span>
                 </button>

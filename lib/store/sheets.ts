@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+import { newId as randomUUID } from "../id";
 import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
 
@@ -20,17 +20,19 @@ type Cell = string | number;
 
 /**
  * The Sheet is reached through the Apps Script web app attached to it (apps-script/Code.gs),
- * so no Google Cloud project or key is needed. Called from the server only.
+ * so no Google Cloud project or key is needed. Called straight from the browser.
  */
 type Caller = (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
 
 async function callScript(body: Record<string, unknown>) {
-  const url = process.env.APPS_SCRIPT_URL;
-  if (!url) throw new Error("APPS_SCRIPT_URL must be set.");
-  // Apps Script answers a POST with a redirect to the result; fetch follows it.
+  const url = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
+  if (!url) throw new Error("NEXT_PUBLIC_APPS_SCRIPT_URL must be set.");
+  // Apps Script answers a POST with a redirect to the result; fetch follows it. The body is JSON,
+  // but it's sent as text/plain so the browser makes a "simple" request that Apps Script accepts
+  // (it can't answer the extra CORS check a JSON content type would trigger).
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(body),
     redirect: "follow",
     cache: "no-store",
@@ -41,7 +43,7 @@ async function callScript(body: Record<string, unknown>) {
     data = JSON.parse(text);
   } catch {
     throw new Error(
-      `The Sheet script didn't answer with data (HTTP ${res.status}). Check that APPS_SCRIPT_URL is the web app URL ending in /exec and that the deployment's access is "Anyone".`,
+      `The Sheet script didn't answer with data (HTTP ${res.status}). Check that the script address is the web app URL ending in /exec and that the deployment's access is "Anyone".`,
     );
   }
   if (!data.ok) throw new Error(`The Sheet script said: ${String(data.error ?? "unknown error")}`);

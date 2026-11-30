@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { withBase } from "@/lib/paths";
+import { enterName, forgetUser } from "@/lib/session";
 
 const RECENT_KEY = "accountability:recent-names";
 
@@ -43,20 +45,13 @@ export function NameForm() {
     setError(null);
     let message = "That didn't work. Please try again.";
     try {
-      const res = await fetch("/api/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmed }),
-      });
-      if (res.ok) {
-        rememberName(trimmed);
-        window.location.href = "/";
-        return;
-      }
-      const data = await res.json().catch(() => null);
-      if (res.status === 400 && typeof data?.error === "string") message = data.error;
-    } catch {
-      // Network error: keep the generic message.
+      await enterName(trimmed);
+      rememberName(trimmed);
+      window.location.assign(withBase("/"));
+      return;
+    } catch (err) {
+      // A network failure is a TypeError with a technical message: keep the plain one for that.
+      if (err instanceof Error && !(err instanceof TypeError) && err.message) message = err.message;
     }
     setBusy(false);
     setError(message);
@@ -118,9 +113,9 @@ export function SignOutButton() {
     <button
       type="button"
       className="text-button"
-      onClick={async () => {
-        await fetch("/api/session", { method: "DELETE" }).catch(() => null);
-        window.location.href = "/signin";
+      onClick={() => {
+        forgetUser();
+        window.location.assign(withBase("/signin/"));
       }}
     >
       Switch person

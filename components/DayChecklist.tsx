@@ -22,7 +22,7 @@ export function DayChecklist({ date, categories, isDone, onToggle, pending }: Pr
       </h2>
       {categories.length === 0 ? (
         <p>
-          You have no categories yet. <Link href="/categories">Add one</Link> to start tracking.
+          You have no categories yet. <Link href="/categories/">Add one</Link> to start tracking.
         </p>
       ) : (
         <>
@@ -43,7 +43,7 @@ export function DayChecklist({ date, categories, isDone, onToggle, pending }: Pr
                     onChange={(e) => onToggle(c.id, e.target.checked)}
                   />
                   <label htmlFor={id}>{c.name}</label>
-                  <Link href={`/categories/${c.id}`} className="details-link" aria-label={`${c.name} details`}>
+                  <Link href={`/category/?id=${encodeURIComponent(c.id)}`} className="details-link" aria-label={`${c.name} details`}>
                     Details
                   </Link>
                 </li>
@@ -53,7 +53,7 @@ export function DayChecklist({ date, categories, isDone, onToggle, pending }: Pr
         </>
       )}
       <p>
-        <Link href="/categories">Add or remove categories</Link>
+        <Link href="/categories/">Add or remove categories</Link>
       </p>
     </section>
   );

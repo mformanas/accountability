@@ -1,39 +1,38 @@
-// Small client-side fetch helpers.
+// Data calls for the calendar and categories. They go straight to the Sheet's script from the browser,
+// and only ever touch the rows of the person using this browser.
+import { isDate, requireUser } from "./session";
+import { getStore } from "./store";
 import type { Category, CheckIn } from "./store/types";
 
-async function json<T>(res: Response): Promise<T> {
-  if (res.status === 401) {
-    window.location.href = "/signin";
-    throw new Error("Your session ended. Please sign in again.");
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `Something went wrong (${res.status}).`);
-  }
-  return res.status === 204 ? (undefined as T) : res.json();
-}
-
 export const api = {
-  categories: () =>
-    fetch("/api/categories").then((r) => json<{ categories: Category[] }>(r)).then((r) => r.categories),
-  addCategory: (name: string) =>
-    fetch("/api/categories", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
-    })
-      .then((r) => json<{ category: Category }>(r))
-      .then((r) => r.category),
-  removeCategory: (id: string) =>
-    fetch(`/api/categories/${encodeURIComponent(id)}`, { method: "DELETE" }).then((r) => json<void>(r)),
-  checkIns: (from: string, to: string) =>
-    fetch(`/api/checkins?from=${from}&to=${to}`)
-      .then((r) => json<{ checkIns: CheckIn[] }>(r))
-      .then((r) => r.checkIns),
-  setCheckIn: (date: string, categoryId: string, done: boolean) =>
-    fetch("/api/checkins", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date, categoryId, done }),
-    }).then((r) => json<{ checkIn: CheckIn }>(r)),
+  categories: (): Promise<Category[]> => getStore().listCategories(requireUser().id),
+
+  category: (id: string): Promise<Category | null> => getStore().getCategory(requireUser().id, id),
+
+  async addCategory(raw: string): Promise<Category> {
+    const user = requireUser();
+    const name = raw.trim().replace(/\s+/g, " ");
+    if (!name) throw new Error("Enter a category name.");
+    if (name.length > 40) throw new Error("Keep the name to 40 characters or fewer.");
+    const store = getStore();
+    const existing = await store.listCategories(user.id);
+    if (existing.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+      throw new Error(`You already have a category called ${name}.`);
+    }
+    return store.addCategory(user.id, name);
+  },
+
+  async removeCategory(id: string): Promise<void> {
+    if (!(await getStore().removeCategory(requireUser().id, id))) throw new Error("Category not found.");
+  },
+
+  checkIns(from: string, to: string): Promise<CheckIn[]> {
+    if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
+    return getStore().listCheckIns(requireUser().id, from, to);
+  },
+
+  async setCheckIn(date: string, categoryId: string, done: boolean): Promise<{ checkIn: CheckIn }> {
+    if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
+    return { checkIn: await getStore().setCheckIn(requireUser().id, date, categoryId, done) };
+  },
 };

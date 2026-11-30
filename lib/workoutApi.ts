@@ -1,32 +1,69 @@
-// Client-side helpers for the Workout page.
+// Data calls for the Workout page, straight to the Sheet's script from the browser.
+import { isDate, requireUser } from "./session";
+import { getStore } from "./store";
+import { cleanName, getQuickWorkout, parseItems } from "./workouts";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "./workouts";
 
-async function json<T>(res: Response): Promise<T> {
-  if (res.status === 401) {
-    window.location.href = "/signin";
-    throw new Error("Your session ended. Please sign in again.");
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `Something went wrong (${res.status}).`);
-  }
-  return res.status === 204 ? (undefined as T) : res.json();
-}
-
-const post = (url: string, body: unknown) =>
-  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const MAX_FAVORITES = 100;
 
 export const workoutApi = {
-  favorites: () =>
-    fetch("/api/workouts/favorites").then((r) => json<{ favorites: FavoriteWorkout[] }>(r)).then((r) => r.favorites),
-  favoriteQuick: (quickId: string) =>
-    post("/api/workouts/favorites", { quickId }).then((r) => json<{ favorite: FavoriteWorkout }>(r)).then((r) => r.favorite),
-  saveCustom: (name: string, items: WorkoutItem[]) =>
-    post("/api/workouts/favorites", { name, items }).then((r) => json<{ favorite: FavoriteWorkout }>(r)).then((r) => r.favorite),
-  removeFavorite: (id: string) =>
-    fetch(`/api/workouts/favorites/${encodeURIComponent(id)}`, { method: "DELETE" }).then((r) => json<void>(r)),
-  logs: (limit = 10) =>
-    fetch(`/api/workouts/logs?limit=${limit}`).then((r) => json<{ logs: WorkoutLog[] }>(r)).then((r) => r.logs),
-  log: (body: { date: string; name: string; mode: "quick" | "manual"; items: WorkoutItem[]; categoryId: string }) =>
-    post("/api/workouts/logs", body).then((r) => json<{ log: WorkoutLog }>(r)).then((r) => r.log),
+  favorites: (): Promise<FavoriteWorkout[]> => getStore().listFavorites(requireUser().id),
+
+  /** Favorite a guided routine. */
+  async favoriteQuick(quickId: string): Promise<FavoriteWorkout> {
+    const user = requireUser();
+    const store = getStore();
+    const quick = getQuickWorkout(quickId);
+    if (!quick) throw new Error("Unknown workout.");
+    const existing = await store.listFavorites(user.id);
+    const already = existing.find((f) => f.quickId === quick.id);
+    if (already) return already;
+    if (existing.length >= MAX_FAVORITES) throw new Error("You can save up to 100 favorites.");
+    return store.addFavorite(user.id, { name: quick.name, source: "quick", quickId: quick.id, items: [] });
+  },
+
+  /** Save a custom workout as a favorite. */
+  async saveCustom(rawName: string, rawItems: WorkoutItem[]): Promise<FavoriteWorkout> {
+    const user = requireUser();
+    const store = getStore();
+    const name = cleanName(rawName);
+    if (!name) throw new Error("Give the workout a name of up to 60 characters.");
+    const items = parseItems(rawItems);
+    if (!items) throw new Error("Add at least one exercise from the list.");
+    const existing = await store.listFavorites(user.id);
+    if (existing.length >= MAX_FAVORITES) throw new Error("You can save up to 100 favorites.");
+    if (existing.some((f) => f.name.toLowerCase() === name.toLowerCase())) {
+      throw new Error(`You already have a favorite called ${name}.`);
+    }
+    return store.addFavorite(user.id, { name, source: "custom", quickId: null, items });
+  },
+
+  async removeFavorite(id: string): Promise<void> {
+    if (!(await getStore().removeFavorite(requireUser().id, id))) throw new Error("Favorite not found.");
+  },
+
+  /** Newest first. */
+  logs: (limit = 10): Promise<WorkoutLog[]> =>
+    getStore().listWorkoutLogs(requireUser().id, Math.min(100, Math.max(1, limit))),
+
+  /** Saves the workout and ticks the workout category for that day. */
+  async log(body: {
+    date: string;
+    name: string;
+    mode: "quick" | "manual";
+    items: WorkoutItem[];
+    categoryId: string;
+  }): Promise<WorkoutLog> {
+    const user = requireUser();
+    if (!isDate(body.date)) throw new Error("date must be YYYY-MM-DD.");
+    const mode = body.mode === "quick" ? "quick" : "manual";
+    const name = cleanName(body.name, mode === "manual" ? "Workout" : "");
+    if (!name) throw new Error("Give the workout a name of up to 60 characters.");
+    const items = parseItems(body.items);
+    if (!items) throw new Error("Add at least one exercise from the list.");
+    const store = getStore();
+    const log = await store.addWorkoutLog(user.id, { date: body.date, name, mode, items });
+    if (body.categoryId) await store.setCheckIn(user.id, body.date, body.categoryId, true);
+    return log;
+  },
 };

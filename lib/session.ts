@@ -1,38 +1,71 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { nameToId, WHO_COOKIE } from "./auth";
+"use client";
+
+import { useEffect, useState } from "react";
+import { cleanDisplayName, nameProblem, nameToId } from "./auth";
+import { withBase } from "./paths";
 import { getStore } from "./store";
 
 export type CurrentUser = { id: string; name: string };
 
-// People confirmed to exist in this server process, to save a Sheet read per request.
-const known = new Map<string, string>();
+// This browser remembers who's using it until they tap Switch person.
+const WHO_KEY = "accountability:who";
 
-/** The person using this device, or null if nobody has typed a name yet. */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const raw = (await cookies()).get(WHO_COOKIE)?.value;
-  if (!raw) return null;
-  const id = nameToId(raw);
-  if (!id) return null;
-  let name = known.get(id);
-  if (name === undefined) {
-    const user = await getStore().getUser(id);
-    if (!user) return null;
-    name = user.name || raw;
-    known.set(id, name);
+/** The person using this browser, or null if nobody has typed a name yet. */
+export function getCurrentUser(): CurrentUser | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(WHO_KEY) ?? "null");
+    if (v && typeof v.typed === "string") {
+      const id = nameToId(v.typed);
+      if (id) return { id, name: typeof v.shown === "string" && v.shown ? v.shown : v.typed };
+    }
+  } catch {
+    // Storage blocked or garbled: treat as nobody.
+  }
+  return null;
+}
+
+/** Type a name to get in. A name not seen before becomes a new person with the default categories. */
+export async function enterName(raw: string): Promise<CurrentUser> {
+  const display = cleanDisplayName(raw);
+  const problem = nameProblem(display);
+  if (problem) throw new Error(problem);
+  const id = nameToId(display);
+  const store = getStore();
+  const user = (await store.getUser(id)) ?? (await store.createUser(id, display));
+  const name = user.name || display;
+  try {
+    localStorage.setItem(WHO_KEY, JSON.stringify({ typed: display, shown: name }));
+  } catch {
+    throw new Error("This browser won't let the app remember you. Allow site data and try again.");
   }
   return { id, name };
 }
 
-/** Note a person who was just found or created, so later requests skip the Sheet read. */
-export function rememberUser(id: string, name: string) {
-  known.set(id, name);
+/** Switch person: forget who's using this browser. */
+export function forgetUser() {
+  try {
+    localStorage.removeItem(WHO_KEY);
+  } catch {
+    // Nothing stored.
+  }
 }
 
-export const unauthorized = () =>
-  NextResponse.json({ error: "Type your name first" }, { status: 401 });
+/** The signed-in person, for data calls. Sends anyone without a name to the name page. */
+export function requireUser(): CurrentUser {
+  const user = getCurrentUser();
+  if (!user) {
+    window.location.assign(withBase("/signin/"));
+    throw new Error("Type your name first.");
+  }
+  return user;
+}
 
-export const badRequest = (error: string) => NextResponse.json({ error }, { status: 400 });
+/** The person using this browser, read after the page loads (undefined until then). */
+export function useCurrentUser(): CurrentUser | null | undefined {
+  const [user, setUser] = useState<CurrentUser | null | undefined>(undefined);
+  useEffect(() => setUser(getCurrentUser()), []);
+  return user;
+}
 
 export const isDate = (v: unknown): v is string =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));

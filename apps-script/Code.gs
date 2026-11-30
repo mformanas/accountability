@@ -3,7 +3,7 @@
  *
  * Paste this whole file into Extensions > Apps Script in that Sheet, then
  * Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
- * The web app URL goes in the app's .env.local as APPS_SCRIPT_URL.
+ * The web app URL goes in the repo's Actions variable APPS_SCRIPT_URL (see README: Setup).
  *
  * The app sends one JSON request per call (POST) and gets JSON back:
  *   { action: "read",   tab }                         -> { ok, rows }

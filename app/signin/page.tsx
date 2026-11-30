@@ -1,15 +1,12 @@
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/session";
 import { NameForm } from "@/components/AuthButtons";
+import { SkipIfSignedIn } from "@/components/RequireUser";
 
-export const dynamic = "force-dynamic";
 export const metadata = { title: "Who's here? · Accountability" };
 
-export default async function SignInPage() {
-  if (await getCurrentUser()) redirect("/");
-
+export default function SignInPage() {
   return (
     <div className="narrow signin">
+      <SkipIfSignedIn />
       <h1>Stay on track, one day at a time</h1>
       <p>Tick off your daily habits and see your progress on a calendar. Each name keeps its own checklist.</p>
       <div className="card">
