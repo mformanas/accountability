@@ -170,7 +170,7 @@ export function Calendar({ month, selected, onSelect, onMonthChange, doneCount, 
                         <span className="day-star" aria-hidden="true">
                           🌟
                         </span>
-                      ) : total > 0 && total <= 6 ? (
+                      ) : done > 0 && total <= 6 ? (
                         <span className="day-dots" aria-hidden="true">
                           {Array.from({ length: total }, (_, i) => (
                             <span key={i} className={i < done ? "on" : undefined} />

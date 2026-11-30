@@ -103,6 +103,7 @@ a { color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
 }
 .site-header nav a:hover { transform: translateY(-2px); background: var(--pink-soft); }
 .who { color: var(--muted); font-weight: 700; padding: 0 4px; }
+.who .wave { display: inline-block; margin-right: 0.3em; }
 
 main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 56px; }
 main:focus { outline: none; }

@@ -25,7 +25,7 @@ export function SiteHeader() {
             </li>
             <li>
               <span className="who">
-                <span aria-hidden="true">👋 </span>
+                <span className="wave" aria-hidden="true">👋</span>
                 {user.name}
               </span>
             </li>
