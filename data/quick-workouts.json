@@ -1,0 +1,64 @@
+{
+  "_about": "Guided routines for quick workout mode. Each item points to an exercise id in exercises.json. Use reps for 'reps' exercises, seconds for 'time' ones and minutes for 'cardio'.",
+  "workouts": [
+    {
+      "id": "bodyweight-basics",
+      "name": "Bodyweight basics",
+      "summary": "No equipment. Legs, chest and core.",
+      "minutes": 20,
+      "restSeconds": 45,
+      "items": [
+        { "exerciseId": "squat", "sets": 3, "reps": 12 },
+        { "exerciseId": "lunge", "sets": 3, "reps": 10, "note": "Each leg" },
+        { "exerciseId": "modified-pushup", "sets": 3, "reps": 10 },
+        { "exerciseId": "glute-bridge", "sets": 2, "reps": 12 },
+        { "exerciseId": "crunch", "sets": 3, "reps": 15 },
+        { "exerciseId": "plank", "sets": 2, "seconds": 30 }
+      ]
+    },
+    {
+      "id": "dumbbell-full-body",
+      "name": "Dumbbell full body",
+      "summary": "A pair of dumbbells and a bench.",
+      "minutes": 30,
+      "restSeconds": 60,
+      "items": [
+        { "exerciseId": "dumbbell-squat", "sets": 3, "reps": 10 },
+        { "exerciseId": "chest-press", "sets": 3, "reps": 10 },
+        { "exerciseId": "bent-over-row", "sets": 3, "reps": 10, "note": "Each side" },
+        { "exerciseId": "reverse-fly", "sets": 2, "reps": 12 },
+        { "exerciseId": "biceps-curl", "sets": 2, "reps": 12 },
+        { "exerciseId": "triceps-extension", "sets": 2, "reps": 12 },
+        { "exerciseId": "calf-raise", "sets": 2, "reps": 15 }
+      ]
+    },
+    {
+      "id": "core-ball",
+      "name": "Core with a fitness ball",
+      "summary": "Core and glutes using a fitness ball.",
+      "minutes": 15,
+      "restSeconds": 30,
+      "items": [
+        { "exerciseId": "ball-bridge", "sets": 3, "reps": 10 },
+        { "exerciseId": "ball-plank", "sets": 3, "seconds": 30 },
+        { "exerciseId": "ball-reverse-crunch", "sets": 2, "reps": 10 },
+        { "exerciseId": "crunch", "sets": 2, "reps": 15 },
+        { "exerciseId": "side-plank", "sets": 2, "seconds": 20, "note": "Each side" }
+      ]
+    },
+    {
+      "id": "band-strength",
+      "name": "Resistance band strength",
+      "summary": "One resistance band, great for travel.",
+      "minutes": 20,
+      "restSeconds": 45,
+      "items": [
+        { "exerciseId": "band-squat", "sets": 3, "reps": 12 },
+        { "exerciseId": "band-row", "sets": 3, "reps": 12 },
+        { "exerciseId": "band-seated-row", "sets": 2, "reps": 12 },
+        { "exerciseId": "band-hamstring-curl", "sets": 2, "reps": 10, "note": "Each leg" },
+        { "exerciseId": "band-hip-walk", "sets": 2, "reps": 10, "note": "Steps each way" }
+      ]
+    }
+  ]
+}
