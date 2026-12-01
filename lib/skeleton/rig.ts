@@ -63,7 +63,23 @@ export type Dumbbell = {
   axis?: Target;
 };
 
-export type Anchor = "handL" | "handR" | "ankleL" | "ankleR" | "toeL" | "toeR" | "hips";
+/** Body points for bands and gear. hands is the middle of a bar held in both hands. */
+export type Anchor = "handL" | "handR" | "hands" | "ankleL" | "ankleR" | "toeL" | "toeR" | "hips";
+
+/** A step, bench or seat: centre [x, y, z] and size [width, height, depth]. */
+export type Box = [number, number, number, number, number, number];
+
+/** A point on gym gear: world space, a body point, or a body point plus a world-space offset. */
+export type GearPt = V3 | Anchor | [Anchor, V3];
+
+/**
+ * One straight piece of gym gear from a to b. frame: a machine tube or pad (the default),
+ * metal: a handle or bar in the weight colour, cable: a thin cable.
+ */
+export type Gear = { a: GearPt; b: GearPt; w?: number; kind?: "frame" | "metal" | "cable" };
+
+/** A straight bar held in both hands. half is half its length; plates adds weight plates near the ends. */
+export type Bar = { half: number; plates?: boolean };
 
 export type Motion = {
   keys: Key[];
@@ -78,8 +94,12 @@ export type Motion = {
   mat?: [number, number, number, number];
   /** Which way feet point when no toe is given, world space. Defaults to the pelvis forward. */
   foot?: V3;
-  /** A step or bench: centre [x, y, z] and size [width, height, depth]. */
-  box?: [number, number, number, number, number, number];
+  /** A step, bench or seat, or several. */
+  box?: Box | Box[];
+  /** A barbell, or a straight cable bar, held in both hands. */
+  bar?: Bar;
+  /** Machine frames, pads, handles and cables. */
+  gear?: Gear[];
   /** Effort that never goes away, for holds like a plank. 0 to 1. */
   rest?: number;
   /** Only this side's muscles work, for one-arm or one-leg moves. */
@@ -413,11 +433,13 @@ export function heatTrack(m: Motion): (t: number) => [number, number] {
 }
 
 // ---------- drawing primitives ----------
-export type Paint = "body" | "skin" | "db" | "band";
+export type Paint = "body" | "skin" | "db" | "band" | "frame" | "cable";
 export type Prim =
   /** zb moves it back or forward in the draw order, in metres. */
   | { k: "line"; a: V3; b: V3; w: number; paint: Paint; zb?: number }
   | { k: "ball"; c: V3; r: number; paint: Paint }
+  /** A flat round plate centred on c, facing n. */
+  | { k: "disc"; c: V3; n: V3; r: number; paint: Paint }
   /** A muscle belly from a to b, widest in the middle. s is the side, 0 left, 1 right. */
   | { k: "mus"; a: V3; b: V3; w: number; id?: MuscleId; s: 0 | 1; n?: V3; zb?: number }
   /** A broad muscle lying on the body: its outline, which way it faces, fibre lines, and a lift in the draw order. */
@@ -681,6 +703,8 @@ export function primsAt(m: Motion, t: number): Prim[] {
         return J.wrist[0];
       case "handR":
         return J.wrist[1];
+      case "hands":
+        return lerp3(add(J.wrist[0], mul(J.hand[0], 0.045)), add(J.wrist[1], mul(J.hand[1], 0.045)), 0.5);
       case "ankleL":
         return J.ankle[0];
       case "ankleR":
@@ -694,6 +718,13 @@ export function primsAt(m: Motion, t: number): Prim[] {
     }
   };
   for (const [a, b] of m.bands ?? []) out.push({ k: "line", a: anchor(a), b: anchor(b), w: 0.022, paint: "band" });
+  if (m.bar) addBar(out, m.bar, J);
+  const gearPt = (g: GearPt): V3 =>
+    typeof g === "string" ? anchor(g) : typeof g[0] === "string" ? add(anchor(g[0]), g[1] as V3) : (g as V3);
+  for (const g of m.gear ?? []) {
+    const paint: Paint = g.kind === "cable" ? "cable" : g.kind === "metal" ? "db" : "frame";
+    out.push({ k: "line", a: gearPt(g.a), b: gearPt(g.b), w: g.w ?? (g.kind === "cable" ? 0.008 : 0.045), paint });
+  }
   if (m.ankleBand) {
     const fwd = norm(sub(J.toe[0], J.heel[0]));
     for (const s of [1, -1]) {
@@ -734,6 +765,39 @@ function addDumbbells(out: Prim[], db: Dumbbell, J: Joints) {
   if (db.at === "hips") bar(inFrame(J.P, [0, 0.03, 0.15]), J.P.l);
 }
 
+/** A straight bar through both hands, with weight plates near the ends when it is a barbell. */
+function addBar(out: Prim[], bar: Bar, J: Joints) {
+  const a = add(J.wrist[0], mul(J.hand[0], 0.045));
+  const b = add(J.wrist[1], mul(J.hand[1], 0.045));
+  const c = lerp3(a, b, 0.5);
+  const ax = len(sub(a, b)) < 1e-3 ? J.C.l : norm(sub(a, b));
+  const at = (d: number) => add(c, mul(ax, d));
+  out.push({ k: "line", a: at(-bar.half), b: at(bar.half), w: 0.03, paint: "db" });
+  if (!bar.plates) return;
+  for (const s of [1, -1]) {
+    // Two plates a little apart so they read as thick from the front, and a collar inside them.
+    for (const d of [bar.half - 0.2, bar.half - 0.14]) out.push({ k: "disc", c: at(s * d), n: ax, r: 0.19, paint: "db" });
+    out.push({ k: "line", a: at(s * (bar.half - 0.24)), b: at(s * (bar.half - 0.22)), w: 0.06, paint: "db" });
+  }
+}
+
+/** Points round a disc, for drawing and framing it. */
+function discPoints(c: V3, n: V3, r: number, steps = 18): V3[] {
+  const nn = norm(n);
+  let u = cross(nn, [0, 1, 0]);
+  if (len(u) < 1e-3) u = cross(nn, [1, 0, 0]);
+  u = norm(u);
+  const v = cross(nn, u);
+  const pts: V3[] = [];
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    pts.push(add(c, add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r))));
+  }
+  return pts;
+}
+
+const boxes = (b: Motion["box"]): Box[] => (!b ? [] : Array.isArray(b[0]) ? (b as Box[]) : [b as Box]);
+
 // ---------- camera ----------
 export type View = { yaw: number; pitch: number };
 export type Fit = { centre: V3; across: number; half: number };
@@ -745,6 +809,7 @@ export function fitMotion(m: Motion): Fit {
   for (let i = 0; i < 24; i++) {
     for (const p of primsAt(m, (i / 24) * total)) {
       if (p.k === "pat") pts.push(...p.pts);
+      else if (p.k === "disc") pts.push(...discPoints(p.c, p.n, p.r, 8));
       else if (p.k !== "ball") pts.push(p.a, p.b);
       else pts.push(add(p.c, [0, p.r, 0]), add(p.c, [0, -p.r, 0]));
     }
@@ -865,8 +930,12 @@ export function draw(
     ctx.fill();
   }
 
-  if (m.box) {
-    const [x, y, z, bw, bh, bd] = m.box;
+  // Steps, benches and seats, farthest first.
+  const byDepth = boxes(m.box)
+    .map((b) => ({ b, z: project([b[0], b[1], b[2]])[2] }))
+    .sort((a, b) => a.z - b.z);
+  for (const { b: bx } of byDepth) {
+    const [x, y, z, bw, bh, bd] = bx;
     const c = (i: number, j: number, k: number) => project([x + (i - 0.5) * bw, y + (j - 0.5) * bh, z + (k - 0.5) * bd]);
     const faces: [number, number, number][][] = [
       [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]],
@@ -898,6 +967,11 @@ export function draw(
       const z = pts.reduce((sum, q) => sum + q[2], 0) / pts.length;
       return { p, a: pts[0], b: pts[0], pts, z: z + p.zb };
     }
+    if (p.k === "disc") {
+      const pts = discPoints(p.c, p.n, p.r).map(project);
+      const c = project(p.c);
+      return { p, a: c, b: c, pts, z: c[2] };
+    }
     if (p.k !== "ball") {
       const a = project(p.a);
       const b = project(p.b);
@@ -922,14 +996,28 @@ export function draw(
   const role = (id: MuscleId | undefined) =>
     !id || !work ? null : work.main.includes(id) ? "main" : work.also.includes(id) ? "also" : null;
 
+  /** Gear colours: frames and pads like the mat, cables in the outline colour. */
+  const paint = (k: Paint) => (k === "frame" ? col.mat : k === "cable" ? col.outline : col[k]);
+
   prims.sort((x, y) => x.z - y.z);
   for (const q of prims) {
     const p = q.p;
+    if (p.k === "disc") {
+      ctx.beginPath();
+      q.pts!.forEach((c, i) => (i ? ctx.lineTo(c[0], c[1]) : ctx.moveTo(c[0], c[1])));
+      ctx.closePath();
+      ctx.fillStyle = paint(p.paint);
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = col.outline;
+      ctx.stroke();
+      continue;
+    }
     if (p.k === "ball") {
       const r = p.r * q.a[3];
       ctx.beginPath();
       ctx.arc(q.a[0], q.a[1], r, 0, 2 * Math.PI);
-      ctx.fillStyle = col[p.paint];
+      ctx.fillStyle = paint(p.paint);
       ctx.fill();
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = col.outline;
@@ -957,12 +1045,12 @@ export function draw(
     ctx.beginPath();
     ctx.moveTo(q.a[0], q.a[1]);
     ctx.lineTo(q.b[0], q.b[1]);
-    if (p.paint !== "band") {
+    if (p.paint !== "band" && p.paint !== "cable") {
       ctx.strokeStyle = col.outline;
       ctx.lineWidth = wpx + 2.4;
       ctx.stroke();
     }
-    ctx.strokeStyle = col[p.paint];
+    ctx.strokeStyle = paint(p.paint);
     ctx.lineWidth = wpx;
     ctx.stroke();
   }

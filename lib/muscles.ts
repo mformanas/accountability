@@ -100,6 +100,21 @@ const BY_EXERCISE: Record<string, MuscleWork> = {
   walk: { main: ["quads", "glutes", "calves"], also: ["hamstrings"] },
   run: { main: ["quads", "hamstrings", "glutes", "calves"], also: ["abs"] },
   cycle: { main: ["quads", "glutes"], also: ["hamstrings", "calves"] },
+  // Gym equipment
+  "barbell-back-squat": { main: ["quads", "glutes"], also: ["adductors", "hamstrings", "lower-back", "abs"] },
+  "barbell-deadlift": { main: ["glutes", "hamstrings", "lower-back"], also: ["quads", "traps", "lats", "forearms"] },
+  "barbell-bench-press": { main: ["chest", "triceps"], also: ["front-delts"] },
+  "barbell-row": { main: ["lats", "upper-back"], also: ["rear-delts", "biceps", "lower-back"] },
+  "barbell-overhead-press": { main: ["front-delts", "triceps"], also: ["side-delts", "traps", "abs"] },
+  "barbell-curl": { main: ["biceps"], also: ["forearms"] },
+  "lat-pulldown": { main: ["lats"], also: ["biceps", "upper-back", "rear-delts"] },
+  "cable-seated-row": { main: ["upper-back", "lats"], also: ["rear-delts", "biceps"] },
+  "cable-fly": { main: ["chest"], also: ["front-delts"] },
+  "triceps-pushdown": { main: ["triceps"], also: [] },
+  "leg-press": { main: ["quads", "glutes"], also: ["hamstrings", "adductors"] },
+  "leg-extension": { main: ["quads"], also: [] },
+  "leg-curl": { main: ["hamstrings"], also: ["calves"] },
+  "pull-up": { main: ["lats", "biceps"], also: ["upper-back", "rear-delts", "forearms", "abs"] },
 };
 
 export const musclesFor = (exerciseId: string): MuscleWork | undefined => BY_EXERCISE[exerciseId];

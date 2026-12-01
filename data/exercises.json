@@ -587,6 +587,202 @@
         "Hold still, or walk slowly around the room if you have space.",
         "Set the weights down gently when the time is up."
       ]
+    },
+    {
+      "id": "barbell-back-squat",
+      "name": "Barbell back squat",
+      "group": "Legs",
+      "equipment": "Barbell, squat rack",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the bar in the rack at about shoulder height and step under it so it rests across your upper back, not your neck.",
+        "Grip the bar a little wider than your shoulders, stand up to lift it off the rack and take two small steps back.",
+        "Push your hips back and bend your knees until your thighs are about level with the floor, chest up.",
+        "Drive through your whole foot to stand. Set the safety bars just below your lowest point."
+      ]
+    },
+    {
+      "id": "barbell-deadlift",
+      "name": "Barbell deadlift",
+      "group": "Back",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with the bar over the middle of your feet, feet about hip-width apart.",
+        "Hinge at the hips and bend your knees to grip the bar just outside your legs, back flat, chest up.",
+        "Push the floor away and stand up tall, keeping the bar close to your legs.",
+        "Lower it the same way: hips back first, then bend your knees once the bar passes them."
+      ]
+    },
+    {
+      "id": "barbell-bench-press",
+      "name": "Barbell bench press",
+      "group": "Chest",
+      "equipment": "Barbell, bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on the bench with your eyes under the bar and your feet flat on the floor.",
+        "Grip the bar a little wider than your shoulders and lift it out of the rack over your chest.",
+        "Lower it with control to the middle of your chest, elbows about 45 degrees from your sides.",
+        "Press it back up until your arms are straight. Use a spotter or safety bars for heavy sets."
+      ]
+    },
+    {
+      "id": "barbell-row",
+      "name": "Barbell bent-over row",
+      "group": "Back",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold the bar with hands just wider than your hips and hinge forward until your back is nearly level with the floor.",
+        "Keep your back flat and let the bar hang below your shoulders.",
+        "Pull the bar to your lower ribs, squeezing your shoulder blades together.",
+        "Lower it slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "barbell-overhead-press",
+      "name": "Barbell overhead press",
+      "group": "Shoulders",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold the bar at the top of your chest, hands just wider than your shoulders, elbows slightly in front of the bar.",
+        "Brace your core and squeeze your glutes so your back doesn't arch.",
+        "Press the bar straight up, moving your head back slightly to let it pass, then bring your head through at the top.",
+        "Lower it slowly back to your chest."
+      ]
+    },
+    {
+      "id": "barbell-curl",
+      "name": "Barbell curl",
+      "group": "Arms",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand holding the bar with palms facing forward, hands about shoulder-width apart.",
+        "Keep your elbows at your sides and curl the bar up toward your shoulders.",
+        "Don't swing your body to lift it.",
+        "Lower slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "lat-pulldown",
+      "name": "Lat pulldown",
+      "group": "Back",
+      "equipment": "Cable machine, lat bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with your thighs snug under the pad and grip the bar wider than your shoulders.",
+        "Lean back slightly and pull the bar down to your upper chest, leading with your elbows.",
+        "Squeeze your shoulder blades down and together at the bottom.",
+        "Let the bar rise slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "cable-seated-row",
+      "name": "Seated cable row",
+      "group": "Back",
+      "equipment": "Cable machine, row handle",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with your feet on the foot plate and knees slightly bent, holding the handle with straight arms.",
+        "Sit tall with a flat back.",
+        "Pull the handle to your stomach, squeezing your shoulder blades together.",
+        "Let your arms straighten slowly without rounding your back."
+      ]
+    },
+    {
+      "id": "cable-fly",
+      "name": "Cable fly",
+      "group": "Chest",
+      "equipment": "Cable machine, two high pulleys",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set both pulleys high, take a handle in each hand and step forward between them.",
+        "Lean forward slightly with a soft bend in your elbows, arms out to the sides.",
+        "Bring your hands together in front of your chest in a wide hugging arc.",
+        "Open your arms slowly back out, keeping the same elbow bend."
+      ]
+    },
+    {
+      "id": "triceps-pushdown",
+      "name": "Cable triceps pushdown",
+      "group": "Arms",
+      "equipment": "Cable machine, straight bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Face the cable machine with the pulley set high and hold the bar with palms down.",
+        "Tuck your elbows against your sides, forearms about level with the floor.",
+        "Push the bar down until your arms are straight, moving only your forearms.",
+        "Let it rise slowly back to the start."
+      ]
+    },
+    {
+      "id": "leg-press",
+      "name": "Leg press",
+      "group": "Legs",
+      "equipment": "Leg press machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with your back flat against the pad and your feet hip-width apart on the plate.",
+        "Release the safety handles and lower the plate until your knees are bent about 90 degrees.",
+        "Press through your heels to push the plate back up.",
+        "Stop just short of locking your knees, and lock the safety handles when you finish."
+      ]
+    },
+    {
+      "id": "leg-extension",
+      "name": "Leg extension",
+      "group": "Legs",
+      "equipment": "Leg extension machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with your back against the pad and the roller pad resting on the front of your lower shins.",
+        "Line your knees up with the machine's pivot point and hold the side handles.",
+        "Straighten your legs to lift the pad, then squeeze your thighs at the top.",
+        "Lower slowly."
+      ]
+    },
+    {
+      "id": "leg-curl",
+      "name": "Seated leg curl",
+      "group": "Legs",
+      "equipment": "Leg curl machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with the lower pad behind your ankles and the upper pad snug on top of your thighs.",
+        "Line your knees up with the machine's pivot point and hold the side handles.",
+        "Bend your knees to pull the pad down and back as far as is comfortable.",
+        "Let it rise slowly until your legs are straight."
+      ]
+    },
+    {
+      "id": "pull-up",
+      "name": "Pull-up",
+      "group": "Back",
+      "equipment": "Pull-up bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hang from the bar with your hands a little wider than your shoulders, palms facing away.",
+        "Pull your shoulder blades down, then pull yourself up until your chin is over the bar.",
+        "Lower yourself slowly until your arms are straight.",
+        "Use an assisted machine or a band looped under your knees if you can't do one yet."
+      ]
     }
   ]
 }

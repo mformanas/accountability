@@ -3,6 +3,7 @@
 // Effort: the worked muscles warm up toward each key's `effort` (default 0 for the first key,
 // 1 for the rest), `rest` keeps some effort all the time, and `side` limits it to one side.
 import type { Motion, Pose, V3 } from "./rig";
+import { GYM_MOTIONS } from "./gym";
 
 const STAND = 0.93;
 /** Mirror an [x, y, z] for the right side. */
@@ -570,4 +571,5 @@ export const MOTIONS: Record<string, Motion> = {
   "bicycle-crunch": bicycleCrunch,
   crunch,
   walk: gait(false),
+  ...GYM_MOTIONS,
 };

@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
-import { EXERCISES, getExercise, WorkoutItem } from "@/lib/workouts";
+import { EXERCISES, getExercise, Kit, KITS, kitOf, WorkoutItem } from "@/lib/workouts";
 import { ExerciseDemo } from "./ExerciseDemo";
 
 type Props = {
@@ -15,6 +15,8 @@ type Props = {
 };
 
 const GROUPS = [...new Set(EXERCISES.map((e) => e.group))];
+const USED_KITS = KITS.filter((k) => EXERCISES.some((e) => kitOf(e) === k));
+const kitId = (k: Kit) => `kit-${k.toLowerCase().replace(/[^a-z]+/g, "-")}`;
 
 const defaults = (exerciseId: string): WorkoutItem => {
   const m = getExercise(exerciseId)?.measure;
@@ -26,6 +28,7 @@ const defaults = (exerciseId: string): WorkoutItem => {
 export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavorite }: Props) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
+  const [kit, setKit] = useState("");
   const [date, setDate] = useState(todayISO);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -59,9 +62,15 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
       EXERCISES.filter(
         (e) =>
           (!group || e.group === group) &&
+          (!kit || kitOf(e) === kit) &&
           (!query || `${e.name} ${e.equipment}`.toLowerCase().includes(query.toLowerCase())),
       ),
-    [query, group],
+    [query, group, kit],
+  );
+  // The list is grouped by equipment so gym moves are easy to find.
+  const byKit = useMemo(
+    () => USED_KITS.map((k) => ({ kit: k, list: matches.filter((e) => kitOf(e) === k) })).filter((g) => g.list.length),
+    [matches],
   );
 
   const update = (i: number, patch: Partial<WorkoutItem>) =>
@@ -105,33 +114,51 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
               ))}
             </select>
           </div>
+          <div>
+            <label htmlFor="ex-kit">Equipment</label>
+            <select id="ex-kit" value={kit} onChange={(e) => setKit(e.target.value)}>
+              <option value="">All</option>
+              {USED_KITS.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </div>
         </div>
         <p className="hint" role="status">
           {matches.length} {matches.length === 1 ? "exercise" : "exercises"}
         </p>
-        <ul className="exercise-list">
-          {matches.map((e) => (
-            <li key={e.id}>
-              <span>
-                {e.name} <span className="hint">· {e.equipment}</span>
-              </span>
-              <span className="row-actions">
-                <button
-                  type="button"
-                  className="text-button"
-                  aria-expanded={demo === `pick:${e.id}`}
-                  aria-controls="pick-demo"
-                  onClick={(ev) => toggleDemo(`pick:${e.id}`, ev.currentTarget)}
-                >
-                  Demo<span className="visually-hidden"> {e.name}</span>
-                </button>
-                <button type="button" className="text-button" onClick={() => setItems([...items, defaults(e.id)])}>
-                  Add<span className="visually-hidden"> {e.name}</span>
-                </button>
-              </span>
-            </li>
+        <div className="exercise-list">
+          {byKit.map(({ kit: k, list }) => (
+            <div key={k} className="kit-group">
+              <h4 id={kitId(k)} className="kit-heading">
+                {k} <span className="hint">({list.length})</span>
+              </h4>
+              <ul aria-labelledby={kitId(k)}>
+                {list.map((e) => (
+                  <li key={e.id}>
+                    <span>
+                      {e.name} <span className="hint">· {e.equipment}</span>
+                    </span>
+                    <span className="row-actions">
+                      <button
+                        type="button"
+                        className="text-button"
+                        aria-expanded={demo === `pick:${e.id}`}
+                        aria-controls="pick-demo"
+                        onClick={(ev) => toggleDemo(`pick:${e.id}`, ev.currentTarget)}
+                      >
+                        Demo<span className="visually-hidden"> {e.name}</span>
+                      </button>
+                      <button type="button" className="text-button" onClick={() => setItems([...items, defaults(e.id)])}>
+                        Add<span className="visually-hidden"> {e.name}</span>
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
         <div id="pick-demo">
           {pickDemo && (
             <div className="manual-demo">

@@ -432,7 +432,14 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 }
 .exercise-list { list-style: none; padding: 0; margin: 0 0 16px; max-height: 320px; overflow-y: auto; border: 2px solid var(--border); border-radius: var(--radius); }
 .exercise-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
-.exercise-list li:last-child { border-bottom: 0; }
+.exercise-list ul { list-style: none; padding: 0; margin: 0; }
+.exercise-list .kit-group:last-child li:last-child { border-bottom: 0; }
+/* Equipment headings stay in view while their group scrolls past. */
+.kit-heading {
+  position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 12px;
+  font-size: 0.95rem; background: var(--accent-soft); color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
 .builder { padding-left: 20px; }
 .builder fieldset { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; border: 2px solid var(--border); border-radius: var(--radius); margin: 0 0 8px; padding: 8px 12px 12px; }
 .builder legend { font-weight: 700; padding: 0 4px; }

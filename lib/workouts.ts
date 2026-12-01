@@ -62,6 +62,23 @@ export const EXERCISES = exercisesData.exercises as Exercise[];
 export const QUICK_WORKOUTS = quickData.workouts as QuickWorkout[];
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
+
+/** Equipment groups for the Manual list, in the order they are shown. */
+export const KITS = ["Bodyweight", "Dumbbells", "Barbell", "Cable machine", "Machines", "Resistance band", "Fitness ball", "Other"] as const;
+export type Kit = (typeof KITS)[number];
+
+/** Which equipment group an exercise belongs to, read from its equipment text. */
+export function kitOf(e: Exercise): Kit {
+  const q = e.equipment.toLowerCase();
+  if (q.includes("barbell")) return "Barbell";
+  if (q.includes("cable")) return "Cable machine";
+  if (q.includes("machine")) return "Machines";
+  if (q.includes("dumbbell")) return "Dumbbells";
+  if (q.includes("band")) return "Resistance band";
+  if (q.includes("ball")) return "Fitness ball";
+  if (/bodyweight|none|step|pull-up bar/.test(q)) return "Bodyweight";
+  return "Other";
+}
 export const getExercise = (id: string) => byId.get(id);
 export const getQuickWorkout = (id: string) => QUICK_WORKOUTS.find((w) => w.id === id);
 
