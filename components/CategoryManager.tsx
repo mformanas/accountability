@@ -68,7 +68,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
       </p>
 
       <section aria-labelledby="your-categories" className="card">
-        <h2 id="your-categories" ref={listHeading} tabIndex={-1}>
+        <h2 id="your-categories" ref={listHeading} tabIndex={-1} className="visually-hidden">
           Your items
         </h2>
         {categories.length === 0 ? (

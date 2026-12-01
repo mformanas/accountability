@@ -331,8 +331,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: 0.85rem;
   padding: 6px 12px; min-height: 36px; border-radius: 999px; cursor: pointer;
 }
-.type-switch button.on { background: var(--done-soft); color: var(--text); }
-.type-switch button.on.essential { background: var(--accent-soft); }
+.type-switch button.on { background: var(--accent-soft); color: var(--text); }
+.type-switch button.on.essential { background: var(--done-soft); }
 .type-switch button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 @media (forced-colors: active) {
   .type-switch button.on { outline: 2px solid ButtonText; }
