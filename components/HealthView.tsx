@@ -148,8 +148,8 @@ export function HealthView() {
               &ldquo;yesterday at midnight&rdquo;.
             </li>
             <li>
-              Add <strong>Find Health Samples</strong>: Type is Steps, Start Date <em>is after</em> the second Adjusted
-              Date, Group By Day, Fill Missing off. Avoid &ldquo;is in the last 7 days&rdquo;: its oldest day is only
+              Add <strong>Find Health Samples</strong>: Type is Steps, Start Date <em>is between</em> the second Adjusted
+              Date and Current Date, Group By Day, Fill Missing off. Avoid &ldquo;is in the last 7 days&rdquo;: its oldest day is only
               partly counted and would replace that day&apos;s real total.
             </li>
             <li>

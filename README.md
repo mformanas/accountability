@@ -62,7 +62,7 @@ Setting it up (Shortcuts app on the iPhone):
 
 1. New shortcut, named Send steps.
 2. **Adjust Date**: Subtract 1 days from Current Date, then a second **Adjust Date**: Get Start of Day of the first one (yesterday at midnight).
-3. **Find Health Samples**: Type is Steps, Start Date is after the second *Adjusted Date*, Group By Day, Fill Missing off.
+3. **Find Health Samples**: Type is Steps, Start Date is between the second *Adjusted Date* and Current Date, Group By Day, Fill Missing off.
    Not "is in the last 7 days": its oldest day is only partly counted and would replace that day's real total.
 4. **Repeat with Each** item in *Health Samples*. Inside it:
    - **Format Date**: *Repeat Item*'s Start Date, Custom format `yyyy-MM-dd`.
