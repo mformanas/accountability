@@ -1061,3 +1061,28 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
   color: var(--muted); font-size: 0.92rem; font-weight: 700; cursor: pointer;
 }
 .default-tab input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
+
+/* Quiet arrow on each other checklist row: opens that item's trend. */
+.open-arrow.is-quiet { background: transparent; color: var(--accent); width: 36px; height: 40px; font-size: 1.5rem; }
+.open-arrow.is-quiet:hover { background: var(--accent-soft); color: var(--accent-deep); }
+
+/* One habit's trend: bars per week, month or quarter. */
+.habit-stats { margin-bottom: 16px; }
+.trend-chart { margin: 0; }
+.trend-caption { font-weight: 800; margin: 0 0 8px; }
+.trend-bars { display: grid; gap: 4px; align-items: end; }
+.trend-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.trend-value { font-weight: 900; font-size: 0.8rem; font-variant-numeric: tabular-nums; min-height: 1.2em; line-height: 1.2; }
+.trend-track {
+  display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 130px;
+  background: var(--accent-soft); border-radius: 8px;
+}
+.trend-bar { display: block; width: 100%; min-height: 4px; background: var(--accent); border-radius: 8px; }
+.trend-bar.is-zero { min-height: 0; }
+.trend-col.is-current .trend-bar { opacity: 0.5; }
+.trend-label { color: var(--muted); font-size: 0.7rem; line-height: 1.2; min-height: 1.2em; white-space: nowrap; }
+.trend-unit { margin: 6px 0 0; }
+@media (forced-colors: active) {
+  .trend-bar { background: Highlight; }
+  .trend-track { border: 1px solid CanvasText; }
+}

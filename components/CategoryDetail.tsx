@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BackToCalendar } from "@/components/BackToCalendar";
-import { CategoryStats } from "@/components/CategoryStats";
+import { HabitTrend } from "@/components/HabitTrend";
 import { WorkoutPanel } from "@/components/workout/WorkoutPanel";
 import { api } from "@/lib/api";
 import type { Category } from "@/lib/store/types";
@@ -51,27 +51,13 @@ export function CategoryDetail() {
         </h1>
       </div>
 
-      {/*
-        Detail page for one category. What goes here is still to be decided;
-        add category-specific sections below. `category.id` and `category.name`
-        are available, and api.checkIns gives the day-by-day history.
-      */}
       {isWorkoutCategory(category.name) ? (
-        // Workout goes straight to the routines, without the streak card.
+        // Workout goes straight to the routines; its trend is on the Stats tab.
         <WorkoutPanel categoryId={category.id} />
       ) : (
-        <>
-          <section aria-labelledby="history" className="card">
-            <h2 id="history" className="visually-hidden">
-              History
-            </h2>
-            <CategoryStats categoryId={category.id} />
-          </section>
-          <section aria-labelledby="more" className="card placeholder">
-            <h2 id="more">More details</h2>
-            <p>This space is for {category.name}-specific details. It&apos;s coming soon.</p>
-          </section>
-        </>
+        <section aria-label={`${category.name} trend`} className="card">
+          <HabitTrend categoryId={category.id} name={category.name} createdAt={category.createdAt} />
+        </section>
       )}
     </>
   );

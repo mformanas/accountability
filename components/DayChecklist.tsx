@@ -152,11 +152,20 @@ function ItemList({ date, items, isDone, onToggle, isPending, celebrate, onWeigh
               </span>
               {c.name}
             </label>
-            {isWorkoutCategory(c.name) && (
+            {isWorkoutCategory(c.name) ? (
               <Link
                 href={`/category/?id=${encodeURIComponent(c.id)}`}
                 className="open-arrow"
                 aria-label={`Open ${c.name}`}
+              >
+                <span aria-hidden="true">›</span>
+              </Link>
+            ) : (
+              // Every other item opens its trend over time.
+              <Link
+                href={`/category/?id=${encodeURIComponent(c.id)}`}
+                className="open-arrow is-quiet"
+                aria-label={`${c.name} trend`}
               >
                 <span aria-hidden="true">›</span>
               </Link>
