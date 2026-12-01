@@ -85,6 +85,8 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   // Recent logs, newest first: today's show at the bottom, and all of them give "last time" for each exercise.
   const [recent, setRecent] = useState<WorkoutLog[] | null>(null);
   const [setupFav, setSetupFav] = useState<FavoriteWorkout | null>(null);
+  const setupRef = useRef<FavoriteWorkout | null>(null);
+  setupRef.current = setupFav;
   const [running, setRunning] = useState<Running | null>(null);
   // A started workout can sit paused on the home view; `playing` says whether its player is showing.
   const [playing, setPlaying] = useState(false);
@@ -116,7 +118,11 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       setPlaying(Boolean(e.state?.[PLAYER_STATE]));
-      if (!e.state?.[SETUP_STATE]) setSetupFav(null);
+      if (!e.state?.[SETUP_STATE] && setupRef.current) {
+        // Back from the numbers screen: land on that favorite's card.
+        setFavFocus(setupRef.current.id);
+        setSetupFav(null);
+      }
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -149,9 +155,11 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
 
   function leaveSetup() {
     const id = setupFav?.id;
-    if (inSetupEntry()) window.history.back();
-    else setSetupFav(null);
-    if (id) setFavFocus(id);
+    if (inSetupEntry()) window.history.back(); // popstate closes it and focuses the card
+    else {
+      setSetupFav(null);
+      if (id) setFavFocus(id);
+    }
   }
 
   function startFromSetup(f: FavoriteWorkout, items: WorkoutItem[]) {

@@ -110,7 +110,9 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
                   onClick={() => setEditing((v) => !v)}
                 >
                   {editing ? "Done" : "Change"}
-                  <span className="visually-hidden"> sets, reps and weight for {ex?.name ?? "this exercise"}</span>
+                  <span className="visually-hidden">
+                    {editing ? " changing numbers" : " sets, reps and weight"} for {ex?.name ?? "this exercise"}
+                  </span>
                 </button>
               )}
             </div>
