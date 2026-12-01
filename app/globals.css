@@ -987,9 +987,12 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .weight-value-unit { color: var(--muted); font-weight: 700; font-size: 0.85rem; }
 .weight-value-change { margin-left: 8px; color: var(--muted); font-weight: 700; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .weight-value-edit { margin-left: 8px; color: var(--accent); font-size: 0.95rem; }
-@media (max-width: 359px) {
-  .weight-value-change { display: none; }
+@media (max-width: 359px) { .weight-value-change { display: none; } }
+/* Narrow phones: a little tighter so the edit view (box, Save, Remove) still fits one line. */
+@media (max-width: 389px) {
   .weight-day { padding-left: 10px; padding-right: 4px; }
+  .weight-row { gap: 4px; }
+  .weight-label-link { padding-right: 2px; }
   .weight-save { min-width: 52px; padding: 0 10px; }
 }
 /* Round 44px icon button: Remove. */
