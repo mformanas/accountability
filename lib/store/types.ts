@@ -19,6 +19,9 @@ export type CheckIn = {
   updatedAt: string;
 };
 
+/** Someone who finished their day on this date. */
+export type Finisher = { date: string; userId: string; name: string };
+
 export type User = {
   /** The name, trimmed and lowercased; the key on every row this person owns. */
   id: string;
@@ -46,6 +49,11 @@ export interface Store {
   setCheckIn(userId: string, date: string, categoryId: string, done: boolean, value?: number | null): Promise<CheckIn>;
   /** Adds a category with this name unless the person has (or once had and removed) one. */
   ensureCategory(userId: string, name: string): Promise<void>;
+  /**
+   * Everyone who finished their day (ticked every item that counts) between these dates.
+   * Only names and dates come back, never which items anyone ticked.
+   */
+  listFinishers(from: string, to: string): Promise<Finisher[]>;
 
   // Workout page
   listFavorites(userId: string): Promise<FavoriteWorkout[]>;
@@ -67,3 +75,30 @@ export const categoryName = (name: string) => (isStepsCategory(name) ? STEPS_CAT
 
 /** Items that count toward the day unless the person chose otherwise: Workout, Protein and steps. */
 export const countsByDefault = (name: string) => /^(workout|protein)$/i.test(name.trim()) || isStepsCategory(name);
+
+/**
+ * Who finished which day: a person finishes a day when every item that counts for them is ticked.
+ * People with no counting items never finish. Only finished days and names come out.
+ */
+export function finishersFrom(
+  users: { id: string; name: string }[],
+  countingIds: Map<string, Set<string>>,
+  doneRows: { userId: string; date: string; categoryId: string }[],
+): Finisher[] {
+  const ticked = new Map<string, Set<string>>();
+  for (const r of doneRows) {
+    const k = `${r.userId}|${r.date}`;
+    if (!ticked.has(k)) ticked.set(k, new Set());
+    ticked.get(k)!.add(r.categoryId);
+  }
+  const names = new Map(users.map((u) => [u.id, u.name || u.id]));
+  const out: Finisher[] = [];
+  ticked.forEach((ids, k) => {
+    const [userId, date] = k.split("|");
+    const need = countingIds.get(userId);
+    if (!need || need.size === 0) return;
+    for (const id of need) if (!ids.has(id)) return;
+    out.push({ date, userId, name: names.get(userId) ?? userId });
+  });
+  return out;
+}

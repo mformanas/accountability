@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar, DayPulse } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
 import { api } from "@/lib/api";
-import type { Category } from "@/lib/store/types";
+import type { Category, Finisher } from "@/lib/store/types";
 import { Month, monthGrid, monthOf, todayISO } from "@/lib/dates";
 import { greeting } from "@/lib/fun";
 import { useCurrentUser } from "@/lib/session";
@@ -20,6 +20,7 @@ export function Tracker() {
   const [error, setError] = useState<string | null>(null);
   // The last tick or untick, so that day's calendar square can react to it.
   const [pulse, setPulse] = useState<DayPulse | null>(null);
+  const [others, setOthers] = useState<Map<string, Finisher[]>>(new Map());
   const user = useCurrentUser();
 
   useEffect(() => {
@@ -48,6 +49,29 @@ export function Tracker() {
       cancelled = true;
     };
   }, [month]);
+
+  // Other people's finished days for the visible month: names only. Loaded on its own so the
+  // person's own ticks never wait for it, and a failure just leaves the marks off.
+  useEffect(() => {
+    const days = monthGrid(month).flat();
+    let cancelled = false;
+    api.othersFinished(days[0], days[days.length - 1]).then(
+      (list) => {
+        if (cancelled) return;
+        const byDate = new Map<string, Finisher[]>();
+        list
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .forEach((f) => byDate.set(f.date, [...(byDate.get(f.date) ?? []), f]));
+        setOthers(byDate);
+      },
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [month]);
+
+  const othersOn = useCallback((date: string) => others.get(date) ?? [], [others]);
 
   // Only items that count toward the day decide the "x of y" and the star.
   const activeIds = useMemo(() => new Set(categories?.filter((c) => c.counts).map((c) => c.id)), [categories]);
@@ -136,6 +160,7 @@ export function Tracker() {
         doneCount={doneCount}
         total={total}
         pulse={pulse}
+        others={othersOn}
       />
       <div className="day-panel-wrap">
         {categories === null ? (

@@ -2,7 +2,7 @@
 // and only ever touch the rows of the person using this browser.
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
-import { STEPS_CATEGORY, categoryName, type Category, type CheckIn } from "./store/types";
+import { STEPS_CATEGORY, categoryName, type Category, type CheckIn, type Finisher } from "./store/types";
 
 // Once per page load per person: give people who joined before Steps existed a Steps item.
 // A Steps item they removed stays removed (ensureCategory also looks at removed ones).
@@ -56,6 +56,13 @@ export const api = {
   checkIns(from: string, to: string): Promise<CheckIn[]> {
     if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
     return getStore().listCheckIns(requireUser().id, from, to);
+  },
+
+  /** Other people who finished their day in this range: names and dates only, no items. */
+  async othersFinished(from: string, to: string): Promise<Finisher[]> {
+    if (!isDate(from) || !isDate(to)) throw new Error("Dates must be YYYY-MM-DD.");
+    const me = requireUser().id;
+    return (await getStore().listFinishers(from, to)).filter((f) => f.userId !== me);
   },
 
   async setCheckIn(date: string, categoryId: string, done: boolean): Promise<{ checkIn: CheckIn }> {

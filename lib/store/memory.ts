@@ -1,5 +1,14 @@
 import { newId as randomUUID } from "../id";
-import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User, categoryName, countsByDefault } from "./types";
+import {
+  Category,
+  CheckIn,
+  DEFAULT_CATEGORIES,
+  Store,
+  User,
+  categoryName,
+  countsByDefault,
+  finishersFrom,
+} from "./types";
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
 
 type StoredCategory = Category & { userId: string; archived: boolean };
@@ -121,6 +130,17 @@ export const memoryStore: Store = {
     return data.checkIns
       .filter((c) => c.userId === userId && c.date >= from && c.date <= to)
       .map(own);
+  },
+
+  async listFinishers(from, to) {
+    const counting = new Map<string, Set<string>>();
+    for (const c of data.categories) {
+      if (c.archived || !(c.counts ?? countsByDefault(c.name))) continue;
+      if (!counting.has(c.userId)) counting.set(c.userId, new Set());
+      counting.get(c.userId)!.add(c.id);
+    }
+    const doneRows = data.checkIns.filter((c) => c.done && c.date >= from && c.date <= to);
+    return finishersFrom([...data.users.values()], counting, doneRows);
   },
 
   async setCheckIn(userId, date, categoryId, done, value) {

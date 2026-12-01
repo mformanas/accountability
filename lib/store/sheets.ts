@@ -1,5 +1,14 @@
 import { newId as randomUUID } from "../id";
-import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User, categoryName, countsByDefault } from "./types";
+import {
+  Category,
+  CheckIn,
+  DEFAULT_CATEGORIES,
+  Store,
+  User,
+  categoryName,
+  countsByDefault,
+  finishersFrom,
+} from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
 
 /**
@@ -254,6 +263,29 @@ export const sheetsStore: Store = {
         new Date().toISOString(),
       ],
     ]);
+  },
+
+  async listFinishers(from, to) {
+    const [users, categories, checkins] = await Promise.all([
+      readTab("users"),
+      readTab("categories"),
+      readTab("checkins"),
+    ]);
+    const counting = new Map<string, Set<string>>();
+    for (const c of categories.map(toCategory)) {
+      if (c.archived || !c.counts) continue;
+      if (!counting.has(c.userId)) counting.set(c.userId, new Set());
+      counting.get(c.userId)!.add(c.id);
+    }
+    const doneRows = checkins
+      .map(({ cells: [userId, date, categoryId, done] }) => ({
+        userId: userId.toLowerCase(),
+        date,
+        categoryId,
+        done: readDone(done).done,
+      }))
+      .filter((r) => r.done && r.date >= from && r.date <= to);
+    return finishersFrom(users.map(toUser), counting, doneRows);
   },
 
   async listFavorites(userId) {

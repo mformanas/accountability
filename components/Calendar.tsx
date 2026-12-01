@@ -15,6 +15,7 @@ import {
   toISO,
   todayISO,
 } from "@/lib/dates";
+import type { Finisher } from "@/lib/store/types";
 
 /** One tick or untick on a day's checklist, so that day's square can react. */
 export type DayPulse = {
@@ -42,7 +43,25 @@ type Props = {
   total: number;
   /** The latest tick, if any. */
   pulse?: DayPulse | null;
+  /** Other people who finished this day: shown as small initials, never their items. */
+  others?: (date: string) => Finisher[];
 };
+
+const MAX_FACES = 3;
+
+/** A steady color for each person, so the same friend always has the same dot. */
+function personHue(id: string) {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.codePointAt(0)!) % 360;
+  return h;
+}
+
+const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? "?";
+
+function listNames(names: string[]) {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
 
 export function Calendar({
   month,
@@ -52,6 +71,7 @@ export function Calendar({
   doneCount,
   total,
   pulse,
+  others,
 }: Props) {
   const today = todayISO();
   const weeks = monthGrid(month);
@@ -177,9 +197,11 @@ export function Calendar({
                 const done = doneCount(date);
                 const isToday = date === today;
                 const isSelected = date === selected;
+                const friends = inMonth ? others?.(date) ?? [] : [];
                 const label = [
                   formatLong(date),
                   total ? `${done} of ${total} done` : null,
+                  friends.length ? `${listNames(friends.map((f) => f.name))} finished their day` : null,
                   isToday ? "today" : null,
                 ]
                   .filter(Boolean)
@@ -237,6 +259,23 @@ export function Calendar({
                       {complete && (
                         <span className="day-star" aria-hidden="true">
                           🌟
+                        </span>
+                      )}
+                      {friends.length > 0 && (
+                        <span className="day-people" aria-hidden="true">
+                          {friends.slice(0, friends.length > MAX_FACES ? MAX_FACES - 1 : MAX_FACES).map((f) => (
+                            <span
+                              key={f.userId}
+                              className="face"
+                              style={{ ["--hue" as string]: personHue(f.userId) }}
+                              title={f.name}
+                            >
+                              {initial(f.name)}
+                            </span>
+                          ))}
+                          {friends.length > MAX_FACES && (
+                            <span className="face more">+{friends.length - (MAX_FACES - 1)}</span>
+                          )}
                         </span>
                       )}
                     </div>

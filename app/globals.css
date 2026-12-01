@@ -653,3 +653,29 @@ input[type="password"] {
 @media (forced-colors: active) {
   .day-fill { background: Highlight; opacity: 0.35; }
 }
+
+/* Other people's marks: a small initial for each person who finished that day. No item details. */
+.day-people {
+  position: absolute; left: 0; right: 0; bottom: 4px; z-index: 1; pointer-events: none;
+  display: flex; justify-content: center;
+}
+.day-people .face {
+  --hue: 260;
+  width: 16px; height: 16px; flex: none; margin-left: -4px;
+  display: grid; place-items: center; border-radius: 50%;
+  font-size: 0.6rem; font-weight: 900; line-height: 1;
+  background: hsl(var(--hue) 70% 88%); color: hsl(var(--hue) 60% 28%);
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+.day-people .face:first-child { margin-left: 0; }
+.day-people .face.more { background: var(--border); color: var(--text); font-size: 0.5rem; }
+@media (prefers-color-scheme: dark) {
+  .day-people .face { background: hsl(var(--hue) 45% 32%); color: hsl(var(--hue) 80% 90%); }
+}
+@media (max-width: 600px) {
+  .day-people { bottom: 3px; }
+  .day-people .face { width: 13px; height: 13px; font-size: 0.5rem; margin-left: -3px; box-shadow: 0 0 0 1px var(--surface); }
+}
+@media (forced-colors: active) {
+  .day-people .face { border: 1px solid CanvasText; }
+}
