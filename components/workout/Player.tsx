@@ -63,7 +63,7 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
       <progress max={totalSteps} value={position} aria-label="Workout progress" />
 
       {inWarmup ? (
-        <>
+        <div className="player-body">
           <h2 ref={heading} tabIndex={-1}>
             <span aria-hidden="true">🔥 </span>Warm up first
           </h2>
@@ -73,34 +73,40 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
               <li key={s}>{s}</li>
             ))}
           </ul>
-        </>
+        </div>
       ) : (
         item && (
-          <>
+          <div className="player-body">
             <h2 ref={heading} tabIndex={-1}>
               {ex?.name ?? item.exerciseId}
             </h2>
-            <p className="target">
-              {describeItem(item)}
-              {item.note ? ` · ${item.note}` : ""}
-              {restSeconds ? ` · rest ${restSeconds} sec between sets` : ""}
-            </p>
-            {item.load && (
-              <p className="load-pill">
-                <span aria-hidden="true">🏋️ </span>
-                {item.load}
+            <div className="player-meta">
+              <p className="target">
+                {describeItem(item)}
+                {item.note ? ` · ${item.note}` : ""}
+                {restSeconds ? ` · rest ${restSeconds} sec between sets` : ""}
               </p>
-            )}
+              {item.load && (
+                <p className="load-pill">
+                  <span aria-hidden="true">🏋️ </span>
+                  {item.load}
+                </p>
+              )}
+            </div>
             <ExerciseDemo exerciseId={item.exerciseId} />
-            {ex && (
-              <ol className="instructions">
-                {ex.instructions.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ol>
+            {ex && ex.instructions.length > 0 && (
+              // Folded away so the figure, timer and buttons fit on one phone screen.
+              <details className="how-to">
+                <summary>How to do it</summary>
+                <ol className="instructions">
+                  {ex.instructions.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ol>
+              </details>
             )}
             {item.seconds ? <Timer key={step} seconds={item.seconds} /> : null}
-          </>
+          </div>
         )
       )}
 

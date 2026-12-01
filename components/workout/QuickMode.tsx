@@ -24,7 +24,7 @@ function equipmentOf(w: QuickWorkout) {
 export function QuickMode({ isFavorite, onToggleFavorite, onStart }: Props) {
   return (
     <>
-      <ul className="routine-list">
+      <ul className="routine-list quick-routines">
         {QUICK_WORKOUTS.map((w) => {
           const fav = isFavorite(w.id);
           return (
@@ -32,17 +32,23 @@ export function QuickMode({ isFavorite, onToggleFavorite, onStart }: Props) {
               <h3>
                 <RoutineIcon id={w.id} /> {w.name}
               </h3>
-              <p>{w.summary}</p>
+              <p className="routine-summary">{w.summary}</p>
               <p className="hint">
-                About {w.minutes} min · {w.items.length} exercises · {equipmentOf(w)}
+                {w.minutes} min · {w.items.length} exercises · {equipmentOf(w)}
               </p>
               <div className="row">
                 <button type="button" className="primary-button" onClick={() => onStart(w)}>
                   Start<span className="visually-hidden"> {w.name}</span>
                 </button>
-                <button type="button" className="text-button" aria-pressed={fav} onClick={() => onToggleFavorite(w)}>
-                  <span aria-hidden="true">{fav ? "★ " : "☆ "}</span>
-                  Favorite<span className="visually-hidden"> {w.name}</span>
+                <button
+                  type="button"
+                  className="icon-button fav-star"
+                  aria-pressed={fav}
+                  aria-label={`Favorite ${w.name}`}
+                  title={fav ? "In favorites" : "Add to favorites"}
+                  onClick={() => onToggleFavorite(w)}
+                >
+                  <span aria-hidden="true">{fav ? "★" : "☆"}</span>
                 </button>
               </div>
             </li>
