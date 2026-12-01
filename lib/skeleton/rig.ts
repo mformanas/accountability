@@ -735,7 +735,18 @@ export function primsAt(m: Motion, t: number): Prim[] {
     mus(shin(0.08, 0.016, 0.01), shin(0.85, 0.014, 0.008), 0.034, si, undefined, shin(0.45));
   }
 
-  // Props.
+  addProps(out, m, J);
+  return out;
+}
+
+/** The props for one moment (dumbbells, bars, bands, machines), without the body. */
+export function propsAt(m: Motion, t: number): Prim[] {
+  const out: Prim[] = [];
+  addProps(out, m, jointsAt(m, t));
+  return out;
+}
+
+function addProps(out: Prim[], m: Motion, J: Joints) {
   if (m.db) addDumbbells(out, m.db, J);
   const anchor = (a: Anchor): V3 => {
     switch (a) {
@@ -772,7 +783,6 @@ export function primsAt(m: Motion, t: number): Prim[] {
       out.push({ k: "line", a: add(J.ankle[0], o), b: add(J.ankle[1], o), w: 0.02, paint: "band" });
     }
   }
-  return out;
 }
 
 function addDumbbells(out: Prim[], db: Dumbbell, J: Joints) {
@@ -852,7 +862,7 @@ function discPoints(c: V3, n: V3, r: number, steps = 18): V3[] {
   return pts;
 }
 
-const boxes = (b: Motion["box"]): Box[] => (!b ? [] : Array.isArray(b[0]) ? (b as Box[]) : [b as Box]);
+export const boxes = (b: Motion["box"]): Box[] => (!b ? [] : Array.isArray(b[0]) ? (b as Box[]) : [b as Box]);
 
 // ---------- camera ----------
 export type View = { yaw: number; pitch: number };
@@ -901,15 +911,18 @@ export type Colors = {
  * The same ramp is used for the key under the figure.
  */
 export function heatColor(heat: number, helper = false): string {
-  const h = Math.max(0, Math.min(1, heat));
-  const hue = (215 + 157 * h) % 360;
-  const sat = 70 + 14 * h;
-  const light = 60 - 9 * h + (helper ? 7 : 0);
+  const [hue, sat, light] = heatHsl(heat, helper);
   return `hsl(${hue.toFixed(0)} ${sat.toFixed(0)}% ${light.toFixed(0)}%)`;
 }
 
+/** The same colour as hue in degrees, saturation and lightness in percent. */
+export function heatHsl(heat: number, helper = false): [number, number, number] {
+  const h = Math.max(0, Math.min(1, heat));
+  return [(215 + 157 * h) % 360, 70 + 14 * h, 60 - 9 * h + (helper ? 7 : 0)];
+}
+
 /** How much less helper muscles heat up than the main ones. */
-const HELPER = 0.55;
+export const HELPER = 0.55;
 
 /**
  * Draws one frame. w and h are CSS pixels; the context is already scaled for the device.

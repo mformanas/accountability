@@ -3,6 +3,8 @@
 import { KeyboardEvent, PointerEvent, ReactNode, useEffect, useRef, useState } from "react";
 import type { Colors, Fit, Motion } from "@/lib/skeleton/rig";
 import { musclesFor } from "@/lib/muscles";
+import { BASE_PATH } from "@/lib/paths";
+import type { Figure3D, PropColors } from "@/lib/skeleton/anatomy3d";
 
 type Engine = { rig: typeof import("@/lib/skeleton/rig"); motions: Record<string, Motion> };
 
@@ -14,9 +16,30 @@ const loadEngine = () =>
     motions: m.MOTIONS,
   })));
 
+// The anatomical model and three.js load in parallel with the moves; until both are in, nothing is drawn.
+let anatomy: Promise<typeof import("@/lib/skeleton/anatomy3d")> | null = null;
+const FIGURE_URL = `${BASE_PATH}/anatomy/figure.bin`;
+const loadAnatomy = () =>
+  (anatomy ??= import("@/lib/skeleton/anatomy3d").then(async (a) => {
+    await a.loadFigure(FIGURE_URL);
+    return a;
+  }).catch((e) => {
+    anatomy = null;
+    throw e;
+  }));
+
 const PITCH = 16;
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+const propColors = (c: Colors): PropColors => ({
+  db: c.db,
+  band: c.band,
+  frame: c.mat,
+  cable: c.outline,
+  floor: c.floor,
+  mat: c.mat,
+});
 
 function readColors(el: HTMLElement): Colors {
   const css = getComputedStyle(el);
@@ -47,6 +70,9 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [eng, setEng] = useState<Engine | null>(null);
   const [failed, setFailed] = useState(false);
+  // "gl" draws the anatomical model; "2d" is the flat drawing, used when WebGL or the model can't load.
+  const [mode, setMode] = useState<"gl" | "2d">("gl");
+  const [credit, setCredit] = useState(false);
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
   // View and time live in refs so dragging and playback don't re-render React every frame.
   const view = useRef({ yaw: 0, pitch: PITCH });
@@ -55,6 +81,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
 
   useEffect(() => {
     let live = true;
+    loadAnatomy().catch(() => {});
     loadEngine().then(
       (e) => live && setEng(e),
       () => live && setFailed(true),
@@ -67,8 +94,64 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
   const motion = eng?.motions[exerciseId];
   const work = musclesFor(exerciseId);
 
+  // The anatomical model, drawn with WebGL.
   useEffect(() => {
-    if (!eng || !motion || !canvas.current || !box.current) return;
+    if (!eng || !motion || mode !== "gl" || !canvas.current || !box.current) return;
+    const cv = canvas.current;
+    const el = box.current;
+    let live = true;
+    let fig: Figure3D | null = null;
+    let ro: ResizeObserver | null = null;
+    const scheme = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const recolor = () => {
+      fig?.setColors(propColors(readColors(el)));
+      redraw.current();
+    };
+    const fit: Fit = eng.rig.fitMotion(motion);
+    const heat = eng.rig.heatTrack(motion);
+    view.current = { yaw: motion.view, pitch: PITCH };
+    time.current = eng.rig.stillTime(motion);
+    loadAnatomy()
+      .then((a) =>
+        a.createFigure3D(cv, FIGURE_URL, motion, fit, work, a.twistFor(exerciseId), propColors(readColors(el))),
+      )
+      .then(
+        (f) => {
+          if (!live) return f.dispose();
+          fig = f;
+          setCredit(true);
+          let w = 0;
+          let h = 0;
+          const paint = () => {
+            if (w && h) f.render(time.current, view.current, heat(time.current));
+          };
+          redraw.current = paint;
+          const resize = () => {
+            const r = cv.getBoundingClientRect();
+            w = r.width;
+            h = r.height;
+            f.resize(w, h, Math.min(window.devicePixelRatio || 1, 2));
+            paint();
+          };
+          ro = new ResizeObserver(resize);
+          ro.observe(cv);
+          resize();
+          scheme?.addEventListener?.("change", recolor);
+        },
+        () => live && setMode("2d"),
+      );
+    return () => {
+      live = false;
+      ro?.disconnect();
+      scheme?.removeEventListener?.("change", recolor);
+      redraw.current = () => {};
+      fig?.dispose();
+    };
+  }, [eng, motion, work, mode, exerciseId]);
+
+  // The flat drawing.
+  useEffect(() => {
+    if (!eng || !motion || mode !== "2d" || !canvas.current || !box.current) return;
     const cv = canvas.current;
     const el = box.current;
     const ctx = cv.getContext("2d");
@@ -113,7 +196,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
       scheme?.removeEventListener?.("change", recolor);
       redraw.current = () => {};
     };
-  }, [eng, motion, work]);
+  }, [eng, motion, work, mode]);
 
   // Play only while the figure is on screen and the tab is visible.
   useEffect(() => {
@@ -182,6 +265,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
   return (
     <figure className="exercise-figure" ref={box} aria-label={`How to do ${name}`}>
       <canvas
+        key={mode}
         ref={canvas}
         role="img"
         aria-label={`Muscled figure showing how to do ${name}`}
@@ -211,6 +295,19 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
         )}
         <span className="hint figure-hint">Drag to turn</span>
       </div>
+      {credit && mode === "gl" && (
+        <figcaption className="figure-credit">
+          Muscle model: Z-Anatomy (
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
+            CC BY-SA 4.0
+          </a>
+          ), from BodyParts3D © DBCLS (
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+            CC BY 4.0
+          </a>
+          ), trimmed and posed for this app.
+        </figcaption>
+      )}
     </figure>
   );
 }

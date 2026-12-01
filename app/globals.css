@@ -788,6 +788,7 @@ input[type="password"] {
 .figure-hint { flex-basis: 100%; text-align: center; margin: 2px 0 0; }
 .heat-key { flex-basis: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted, inherit); }
 .heat-bar { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, hsl(215 70% 60%), hsl(254 74% 58%), hsl(293 77% 56%), hsl(332 81% 53%), hsl(12 84% 51%)); }
+.figure-credit { margin: 6px 0 0; text-align: center; font-size: 0.7rem; line-height: 1.3; color: var(--muted, inherit); }
 
 /* Manual: the same 3D demo, opened from an exercise in the list or in Your workout */
 .row-actions { display: flex; flex-shrink: 0; gap: 4px; }
@@ -833,6 +834,7 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .player .heat-key { flex-basis: auto; font-size: 0.8rem; }
 .player .heat-bar { width: 64px; }
 .player .figure-hint { flex-basis: auto; margin: 0; font-size: 0.8rem; }
+.player .figure-credit { flex: none; margin-top: 2px; font-size: 0.65rem; }
 .player .muscle-map { font-size: 0.85rem; line-height: 1.3; gap: 2px 12px; }
 .player .warmup-list { margin: 0; }
 .how-to { flex: none; }
