@@ -85,8 +85,14 @@ async function appendRows(tab: Tab, rows: Cell[][]) {
   await call({ action: "append", tab, rows: rows.map((r) => r.map(String)) });
 }
 
-async function updateRow(tab: Tab, rowNumber: number, row: Cell[]) {
-  await call({ action: "update", tab, row: rowNumber, values: row.map(String) });
+/**
+ * Saves a changed row of this person's (categories, favorite_workouts). The script finds the row by its
+ * id and user_id at write time, under its lock, rather than by a row number read earlier. A row number
+ * can point at someone else's row by then (rows deleted in the Sheet, or another write in between),
+ * so one person's edit could overwrite another person's item. Matching on id + user_id can't.
+ */
+async function saveOwnRow(tab: "categories" | "favorite_workouts", row: Cell[]) {
+  await upsertRow(tab, [0, 1], row);
 }
 
 /** Replaces the row whose key columns match, or adds it, in one locked step on the script's side. */
@@ -202,7 +208,7 @@ export const sheetsStore: Store = {
     // Soft delete: the row is kept (archived = TRUE) so past check-ins still make sense.
     const c = (await userCategories(userId)).find((x) => x.id === id && !x.archived);
     if (!c) return false;
-    await updateRow("categories", c.rowNumber, [
+    await saveOwnRow("categories", [
       c.id,
       userId,
       c.name,
@@ -216,7 +222,7 @@ export const sheetsStore: Store = {
   async setCategoryCounts(userId, id, counts) {
     const c = (await userCategories(userId)).find((x) => x.id === id && !x.archived);
     if (!c) return false;
-    await updateRow("categories", c.rowNumber, [
+    await saveOwnRow("categories", [
       c.id,
       userId,
       c.name,
@@ -316,7 +322,7 @@ export const sheetsStore: Store = {
     if (!row) return false;
     const cells = [...row.cells];
     cells[6] = "TRUE";
-    await updateRow("favorite_workouts", row.rowNumber, cells);
+    await saveOwnRow("favorite_workouts", cells);
     return true;
   },
 
@@ -333,7 +339,7 @@ export const sheetsStore: Store = {
     if (!bool(row.cells[6])) return;
     const cells = [...row.cells];
     cells[6] = "FALSE";
-    await updateRow("favorite_workouts", row.rowNumber, cells);
+    await saveOwnRow("favorite_workouts", cells);
   },
 
   async listWorkoutLogs(userId, limit) {
