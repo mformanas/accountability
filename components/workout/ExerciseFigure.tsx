@@ -392,11 +392,12 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       />
+        {/* aria-disabled, not disabled, so focus stays on a button when it reaches its limit. */}
         <div className="figure-zoom">
-          <button type="button" onClick={() => zoomBy(ZOOM_STEP)} disabled={atMax} aria-label="Zoom in">
+          <button type="button" onClick={() => zoomBy(ZOOM_STEP)} aria-disabled={atMax} aria-label="Zoom in">
             <span aria-hidden="true">+</span>
           </button>
-          <button type="button" onClick={() => zoomBy(1 / ZOOM_STEP)} disabled={!zoomedIn} aria-label="Zoom out">
+          <button type="button" onClick={() => zoomBy(1 / ZOOM_STEP)} aria-disabled={!zoomedIn} aria-label="Zoom out">
             <span aria-hidden="true">−</span>
           </button>
           <button type="button" onClick={resetView} aria-label="Reset view">

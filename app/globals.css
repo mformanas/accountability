@@ -796,7 +796,7 @@ input[type="password"] {
   background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text);
   border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
-.figure-zoom button:disabled { opacity: 0.4; cursor: default; }
+.figure-zoom button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 .figure-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; margin-top: 6px; }
 .figure-controls .icon-button { font-size: 1.2rem; }
 .figure-controls .text-button { min-height: 44px; min-width: 76px; }
