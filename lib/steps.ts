@@ -27,6 +27,12 @@ export function readStepsCell(v: string): number | null {
 
 export type SyncedSteps = { steps: number; updatedAt: string };
 
+/** One day's count from Apple Health. updatedAt is when the Shortcut last sent it (UTC). */
+export type HealthSteps = { date: string } & SyncedSteps;
+
+/** The name the iPhone Shortcut must have, so the app's Sync now button can run it. */
+export const SHORTCUT_NAME = "Send steps";
+
 /**
  * Folds synced counts into the steps item's check-ins: the count is shown as the item's value,
  * and the item is done when it was ticked or the count reached the goal.

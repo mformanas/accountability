@@ -1,5 +1,6 @@
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
 import { WEIGHT_ROW_ID, type WeightEntry } from "../weight";
+import type { HealthSteps } from "../steps";
 
 export type Category = {
   id: string;
@@ -68,6 +69,9 @@ export interface Store {
   listWeights(userId: string, from: string, to: string): Promise<WeightEntry[]>;
   /** Saves the day's weight in pounds, replacing any earlier entry that day. null removes it. */
   setWeight(userId: string, date: string, lb: number | null): Promise<WeightEntry | null>;
+
+  /** Step counts sent from Apple Health by the person's iPhone Shortcut, oldest first. Private. */
+  listHealthSteps(userId: string, from: string, to: string): Promise<HealthSteps[]>;
 
   // People this person added to watch on their calendar. Each person keeps their own list.
   /** The people this person added, oldest first. */

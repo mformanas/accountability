@@ -167,6 +167,11 @@ export const memoryStore: Store = {
     return checkIn;
   },
 
+  async listHealthSteps() {
+    // Only the Sheet receives counts from the iPhone Shortcut.
+    return [];
+  },
+
   async listWeights(userId, from, to) {
     return data.weights
       .filter((w) => w.userId === userId && w.date >= from && w.date <= to)

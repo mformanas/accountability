@@ -1113,3 +1113,24 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 @media (forced-colors: active) {
   .checklist label .item-count { border: 1px solid CanvasText; }
 }
+
+/* Apple Health page */
+.health-big { font-size: 1.15rem; margin: 0 0 4px; }
+.health-big strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.health-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 4px; }
+.health-actions .primary-button { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.health-sub { font-size: 1rem; margin: 18px 0 6px; }
+.health-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.health-days li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 12px; background: var(--bg); font-variant-numeric: tabular-nums; }
+.health-setup summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.health-setup summary h2 { margin: 0; font-size: 1.15rem; }
+.health-copy { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 8px; }
+.health-copy li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.health-copy-label { font-weight: 800; min-width: 10em; }
+.health-copy-value { color: var(--muted); overflow-wrap: anywhere; }
+.health-copy .text-button { min-height: 44px; }
+.health-steps { padding-left: 1.3em; display: grid; gap: 8px; line-height: 1.45; }
+.health-steps ul { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.health-steps code { font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 6px; }
+/* Heart link to the Apple Health page on the 7k steps row. */
+.open-arrow.health-link { font-size: 1.05rem; }

@@ -7,7 +7,7 @@ import { BackToCalendar } from "@/components/BackToCalendar";
 import { HabitTrend } from "@/components/HabitTrend";
 import { WorkoutPanel } from "@/components/workout/WorkoutPanel";
 import { api } from "@/lib/api";
-import type { Category } from "@/lib/store/types";
+import { isStepsCategory, type Category } from "@/lib/store/types";
 import { isWorkoutCategory } from "@/lib/workouts";
 import { categoryEmoji } from "@/lib/fun";
 
@@ -55,9 +55,16 @@ export function CategoryDetail() {
         // Workout goes straight to the routines; its trend is on the Stats tab.
         <WorkoutPanel categoryId={category.id} />
       ) : (
+        <>
+        {isStepsCategory(category.name) && (
+          <p className="card health-card">
+            <Link href="/health/">Connect Apple Health</Link> to fill this in from your iPhone&apos;s step count.
+          </p>
+        )}
         <section aria-label={`${category.name} trend`} className="card">
           <HabitTrend categoryId={category.id} name={category.name} createdAt={category.createdAt} />
         </section>
+        </>
       )}
     </>
   );

@@ -308,6 +308,17 @@ export const sheetsStore: Store = {
     return mergeSyncedSteps(list, synced, stepsItem?.id);
   },
 
+  async listHealthSteps(userId, from, to) {
+    const out = [];
+    for (const { cells } of await readTab("checkins")) {
+      const [rowUser, date, categoryId, cell, updatedAt] = cells;
+      if (categoryId !== STEPS_ROW_ID || rowUser.toLowerCase() !== userId || date < from || date > to) continue;
+      const steps = readStepsCell(cell);
+      if (steps !== null) out.push({ date, steps, updatedAt });
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  },
+
   async listWeights(userId, from, to) {
     const out: WeightEntry[] = [];
     for (const { cells } of await readTab("checkins")) {

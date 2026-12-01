@@ -163,6 +163,11 @@ function ItemList({ date, items, isDone, onToggle, isPending, valueOf, celebrate
                 </span>
               )}
             </label>
+            {isStepsCategory(c.name) && (
+              <Link href="/health/" className="open-arrow is-quiet health-link" aria-label="Apple Health steps">
+                <span aria-hidden="true">♥</span>
+              </Link>
+            )}
             {isWorkoutCategory(c.name) ? (
               <Link
                 href={`/category/?id=${encodeURIComponent(c.id)}`}

@@ -126,6 +126,12 @@ export const api = {
     await getStore().setWeight(requireUser().id, date, null);
   },
 
+  /** This person's step counts from Apple Health (sent by their iPhone Shortcut). Never shared. */
+  healthSteps(from: string, to: string) {
+    if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
+    return getStore().listHealthSteps(requireUser().id, from, to);
+  },
+
   /** Saves the day's step count. null clears it. */
   async setSteps(date: string, categoryId: string, steps: number | null): Promise<{ checkIn: CheckIn }> {
     if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
