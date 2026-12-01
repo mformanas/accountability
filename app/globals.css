@@ -1000,3 +1000,10 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
   .chart-trend { stroke: Highlight; }
   .legend-line { background: Highlight; }
 }
+
+/* Workout tabs: "Make Manual my default tab" at the top of each tab's content. */
+.default-tab {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -6px 0 4px;
+  color: var(--muted); font-size: 0.92rem; font-weight: 700; cursor: pointer;
+}
+.default-tab input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }

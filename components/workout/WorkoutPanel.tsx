@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { lastTimes } from "@/lib/progression";
 import { workoutApi } from "@/lib/workoutApi";
+import { FALLBACK_TAB, getDefaultTab, initialWorkoutTab, setDefaultTab, tabName } from "@/lib/workoutTab";
 import {
   FavoriteWorkout,
   getExercise,
@@ -80,7 +81,9 @@ const hasOwnItems = (f: FavoriteWorkout) => f.source === "custom" || f.items.len
 const itemsOf = (f: FavoriteWorkout) => (hasOwnItems(f) ? f.items : getQuickWorkout(f.quickId ?? "")?.items ?? []);
 
 export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onLogged?: () => void }) {
-  const [tab, setTab] = useState("quick");
+  // Opens on the tab named in the address, else the one this person made their default, else Quick workout.
+  const [tab, setTab] = useState(initialWorkoutTab);
+  const [defaultTab, setDefaultTabState] = useState(() => getDefaultTab() ?? FALLBACK_TAB);
   const [favorites, setFavorites] = useState<FavoriteWorkout[]>([]);
   // Recent logs, newest first: today's show at the bottom, and all of them give "last time" for each exercise.
   const [recent, setRecent] = useState<WorkoutLog[] | null>(null);
@@ -248,6 +251,36 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     }
   }
 
+  function chooseDefault(id: string, on: boolean) {
+    const next = on ? id : FALLBACK_TAB;
+    if (!setDefaultTab(next)) {
+      setError("This browser won't let the app remember your default tab. Allow site data and try again.");
+      return;
+    }
+    setError(null);
+    setDefaultTabState(next);
+    setStatus(
+      on ? `Workout now opens on ${tabName(id)}.` : `Workout now opens on ${tabName(FALLBACK_TAB)}, the usual default.`,
+    );
+  }
+
+  /** "Make this my default tab", at the top of each tab's content. Hidden on Quick workout while it's already the default. */
+  const withDefaultToggle = (id: string, content: ReactNode) => (
+    <>
+      {!(id === FALLBACK_TAB && defaultTab === FALLBACK_TAB) && (
+        <label className="default-tab">
+          <input
+            type="checkbox"
+            checked={defaultTab === id}
+            onChange={(e) => chooseDefault(id, e.target.checked)}
+          />
+          Make {tabName(id)} my default tab
+        </label>
+      )}
+      {content}
+    </>
+  );
+
   async function log(date: string, name: string, mode: "quick" | "manual", items: WorkoutItem[]) {
     const entry = await workoutApi.log({ date, name, mode, items, categoryId });
     setRecent((ls) => [entry, ...(ls ?? [])]);
@@ -349,18 +382,20 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
           {
             id: "quick",
             label: "Quick workout",
-            content: (
+            content: withDefaultToggle(
+              "quick",
               <QuickMode
                 isFavorite={(id) => Boolean(quickFavorite(id))}
                 onToggleFavorite={toggleQuickFavorite}
                 onStart={(w) => start({ name: w.name, items: w.items, restSeconds: w.restSeconds, warmup: w.warmup })}
-              />
+              />,
             ),
           },
           {
             id: "manual",
             label: "Manual",
-            content: (
+            content: withDefaultToggle(
+              "manual",
               <ManualMode
                 items={draft}
                 setItems={setDraft}
@@ -371,13 +406,14 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                   const f = await workoutApi.saveCustom(draftName, draft);
                   setFavorites((fs) => [...fs, f]);
                 }}
-              />
+              />,
             ),
           },
           {
             id: "favorites",
             label: `Favorites (${favorites.length})`,
-            content: (
+            content: withDefaultToggle(
+              "favorites",
               <Favorites
                 favorites={favorites}
                 onStart={openSetup}
@@ -393,13 +429,13 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 onDismiss={() => setFavNotice(null)}
                 focusId={favFocus}
                 onFocused={() => setFavFocus(null)}
-              />
+              />,
             ),
           },
           {
             id: "stats",
             label: "Stats",
-            content: <StatsTab categoryId={categoryId} />,
+            content: withDefaultToggle("stats", <StatsTab categoryId={categoryId} />),
           },
         ]}
       />
