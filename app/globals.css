@@ -405,6 +405,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .fav-notice.is-bad { border-color: var(--danger); }
 .fav-notice-actions { display: flex; gap: 8px; align-items: center; }
 .fav-notice .text-button { min-height: 44px; }
+.fav-notice .text-button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 .spinner {
   display: inline-block; width: 1em; height: 1em; margin-right: 8px; vertical-align: -0.15em;
   border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%;

@@ -143,6 +143,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
    */
   async function removeFavorite(f: FavoriteWorkout) {
     setError(null);
+    setStatus("");
     const index = favorites.findIndex((x) => x.id === f.id);
     if (index < 0) return;
     const rest = favorites.filter((x) => x.id !== f.id);
@@ -413,8 +414,15 @@ function Favorites({
         </p>
         {notice && (
           <div className="fav-notice-actions">
-            {canUndo && (
-              <button ref={undoButton} type="button" className="text-button" onClick={() => onUndo(notice)}>
+            {(canUndo || notice.state === "restoring") && (
+              // Stays in place (marked unavailable) while restoring, so keyboard focus isn't lost.
+              <button
+                ref={undoButton}
+                type="button"
+                className="text-button"
+                aria-disabled={!canUndo || undefined}
+                onClick={() => canUndo && onUndo(notice)}
+              >
                 Undo<span className="visually-hidden"> removing {notice.fav.name}</span>
               </button>
             )}
