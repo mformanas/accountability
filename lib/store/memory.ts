@@ -231,4 +231,18 @@ export const memoryStore: Store = {
     save();
     return own(l);
   },
+
+  async removeWorkoutLog(userId, id) {
+    const i = data.logs.findIndex((l) => l.userId === userId && l.id === id);
+    if (i < 0) return false;
+    data.logs.splice(i, 1);
+    save();
+    return true;
+  },
+
+  async restoreWorkoutLog(userId, log) {
+    if (data.logs.some((l) => l.userId === userId && l.id === log.id)) return;
+    data.logs.push({ ...log, userId });
+    save();
+  },
 };

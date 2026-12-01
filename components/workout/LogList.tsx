@@ -1,0 +1,181 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { fromISO } from "@/lib/dates";
+import { emitLogChange } from "@/lib/logEvents";
+import { workoutApi } from "@/lib/workoutApi";
+import { describeItem, getExercise, WorkoutLog } from "@/lib/workouts";
+
+/** "Mon, Dec 1", plus the year when it isn't this year. */
+const dayLabel = (d: string) => {
+  const date = fromISO(d);
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year });
+};
+
+type Notice = {
+  log: WorkoutLog;
+  state: "removing" | "removed" | "failed" | "restoring" | "restored" | "undoFailed";
+  /** Removing took the day's Workout tick off, so Undo puts it back. */
+  unticked?: boolean;
+  message?: string;
+};
+
+function noticeText(n: Notice, showDate: boolean) {
+  const name = showDate ? `${n.log.name} (${dayLabel(n.log.date)})` : n.log.name;
+  switch (n.state) {
+    case "removing":
+      return `Removed ${name}. Saving…`;
+    case "removed":
+      return `Removed ${name}.${n.unticked ? " Workout is unticked for that day." : ""}`;
+    case "failed":
+      return `Couldn't remove ${name}, so it's back. ${n.message ?? ""}`.trim();
+    case "restoring":
+      return `Bringing back ${name}…`;
+    case "restored":
+      return `${name} is back.`;
+    case "undoFailed":
+      return `Couldn't bring back ${name}. ${n.message ?? ""}`.trim();
+  }
+}
+
+/**
+ * Logged workouts, each with a Remove button for one logged by mistake. Removing hides it at once and
+ * saves in the background, with Undo, the same way removing a favorite works. The parent keeps the list
+ * and follows changes through useLogChanges, so other lists on the page update too.
+ */
+export function LogList({
+  logs,
+  categoryId,
+  idPrefix,
+  showDate = false,
+}: {
+  logs: WorkoutLog[];
+  categoryId: string;
+  /** Keeps element ids unique when two lists are on the page. */
+  idPrefix: string;
+  showDate?: boolean;
+}) {
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const pending = useRef(new Map<string, Promise<{ unticked: boolean }>>());
+  const undoButton = useRef<HTMLButtonElement>(null);
+
+  // After an entry leaves or comes back, put focus on an entry's name so keyboard and screen reader
+  // users aren't dropped at the top of the page.
+  useEffect(() => {
+    if (!focusId) return;
+    const target = focusId === "undo" ? undoButton.current : document.getElementById(`${idPrefix}-${focusId}`);
+    target?.focus();
+    setFocusId(null);
+  }, [focusId, idPrefix]);
+
+  async function remove(log: WorkoutLog) {
+    const index = logs.findIndex((l) => l.id === log.id);
+    if (index < 0) return;
+    const rest = logs.filter((l) => l.id !== log.id);
+    setFocusId(rest[index]?.id ?? rest[index - 1]?.id ?? "undo");
+    setNotice({ log, state: "removing" });
+    emitLogChange({ type: "removed", log });
+    const saving = workoutApi.removeLog(log, categoryId);
+    pending.current.set(log.id, saving);
+    try {
+      const { unticked } = await saving;
+      if (unticked) emitLogChange({ type: "tick", date: log.date, done: false });
+      setNotice((n) => (n?.log.id === log.id && n.state === "removing" ? { ...n, state: "removed", unticked } : n));
+    } catch (e) {
+      emitLogChange({ type: "restored", log });
+      setFocusId(log.id);
+      setNotice({ log, state: "failed", message: (e as Error).message });
+    } finally {
+      pending.current.delete(log.id);
+    }
+  }
+
+  async function undo(n: Notice) {
+    setNotice({ ...n, state: "restoring" });
+    let unticked = Boolean(n.unticked);
+    try {
+      unticked = (await pending.current.get(n.log.id))?.unticked ?? unticked;
+    } catch {
+      return; // The removal failed, so the entry is already back and the notice says so.
+    }
+    try {
+      await workoutApi.restoreLog(n.log, categoryId, unticked);
+      emitLogChange({ type: "restored", log: n.log });
+      if (unticked) emitLogChange({ type: "tick", date: n.log.date, done: true });
+      setFocusId(n.log.id);
+      setNotice({ ...n, state: "restored" });
+    } catch (e) {
+      setNotice({ ...n, state: "undoFailed", message: (e as Error).message });
+    }
+  }
+
+  const canUndo = notice && (notice.state === "removing" || notice.state === "removed");
+  const busy = notice && (notice.state === "removing" || notice.state === "restoring");
+  const bad = notice && (notice.state === "failed" || notice.state === "undoFailed");
+
+  return (
+    <>
+      {logs.length > 0 && (
+        <ul className="log-list">
+          {logs.map((l) => (
+            <li key={l.id} className="log-entry">
+              <div className="log-entry-text">
+                <strong id={`${idPrefix}-${l.id}`} tabIndex={-1}>
+                  {l.name}
+                </strong>
+                {showDate && <span className="hint"> · {dayLabel(l.date)}</span>}
+                <div className="hint">
+                  {l.items
+                    .map((i) => `${getExercise(i.exerciseId)?.name ?? i.exerciseId} ${describeItem(i)}`.trim())
+                    .join("; ")}
+                </div>
+              </div>
+              <button type="button" className="danger-button log-remove" onClick={() => remove(l)}>
+                Remove
+                <span className="visually-hidden">
+                  {" "}
+                  {l.name}
+                  {showDate ? `, ${dayLabel(l.date)}` : ""}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Same notice as removing a favorite. The status line is always in the page so screen readers pick up each change. */}
+      <div className={`fav-notice${notice ? " is-shown" : ""}${bad ? " is-bad" : ""}`} aria-busy={busy || undefined}>
+        <p role="status" className="fav-notice-text">
+          {notice && (
+            <>
+              {busy && <span className="spinner" aria-hidden="true" />}
+              {noticeText(notice, showDate)}
+            </>
+          )}
+        </p>
+        {notice && (
+          <div className="fav-notice-actions">
+            {(canUndo || notice.state === "restoring") && (
+              <button
+                ref={undoButton}
+                type="button"
+                className="text-button"
+                aria-disabled={!canUndo || undefined}
+                onClick={() => canUndo && undo(notice)}
+              >
+                Undo<span className="visually-hidden"> removing {notice.log.name}</span>
+              </button>
+            )}
+            {!busy && (
+              <button type="button" className="icon-button" onClick={() => setNotice(null)} aria-label="Dismiss message">
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
+import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
 import type { WorkoutLog } from "@/lib/workouts";
 import {
@@ -16,6 +17,7 @@ import {
   timeTotals,
   workoutCounts,
 } from "@/lib/workoutStats";
+import { LogList } from "./LogList";
 
 const WEEKS = 8;
 const SESSIONS_IN_CHART = 8;
@@ -54,6 +56,17 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
     );
   }, [categoryId, attempt]);
 
+  // A log removed here or under Today's workout: the charts, counts and list follow at once.
+  useLogChanges(
+    useCallback((c: LogChange) => {
+      if (c.type === "tick") {
+        setTicked((ds) => (c.done ? (ds.includes(c.date) ? ds : [...ds, c.date]) : ds.filter((d) => d !== c.date)));
+      } else {
+        setLogs((ls) => (ls ? applyLogChange(ls, c) : ls));
+      }
+    }, []),
+  );
+
   const days = useMemo(() => new Set([...(logs ?? []).map((l) => l.date), ...ticked]), [logs, ticked]);
 
   if (error)
@@ -69,6 +82,16 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
     );
   if (!logs) return <p role="status">Loading your stats…</p>;
 
+  return (
+    <>
+      <StatsBody logs={logs} days={days} today={today} />
+      {/* Kept in one place whatever shows above, so an Undo notice survives the last log going. */}
+      <LoggedWorkouts logs={logs} categoryId={categoryId} />
+    </>
+  );
+}
+
+function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string>; today: string }) {
   if (days.size === 0) {
     return (
       <div className="card stats-empty">
@@ -134,6 +157,35 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
       {logs.length > 0 && <Breakdowns logs={logs} />}
       {logs.length > 0 && <ExerciseProgress logs={logs} />}
     </div>
+  );
+}
+
+const LOGS_PER_PAGE = 10;
+
+/** Every logged workout, newest first, so one logged by mistake (any day) can be removed. */
+function LoggedWorkouts({ logs, categoryId }: { logs: WorkoutLog[]; categoryId: string }) {
+  const [shown, setShown] = useState(LOGS_PER_PAGE);
+  const visible = logs.slice(0, shown);
+  return (
+    <section
+      className={logs.length > 0 ? "card stat-card logged-workouts" : undefined}
+      aria-labelledby={logs.length > 0 ? "stat-logs" : undefined}
+    >
+      {logs.length > 0 && (
+        <>
+          <h2 id="stat-logs">Logged workouts</h2>
+          <p className="hint">Newest first. Remove one you logged by mistake.</p>
+        </>
+      )}
+      {/* Stays mounted when the list empties, so the Undo notice for the last removal stays too. */}
+      <LogList logs={visible} categoryId={categoryId} idPrefix="stats-log" showDate />
+      {logs.length > shown && (
+        <button type="button" className="text-button show-more" onClick={() => setShown((n) => n + LOGS_PER_PAGE)}>
+          Show {Math.min(LOGS_PER_PAGE, logs.length - shown)} more
+          <span className="visually-hidden"> logged workouts</span>
+        </button>
+      )}
+    </section>
   );
 }
 

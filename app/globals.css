@@ -485,6 +485,11 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 .log-list { list-style: none; padding: 0; margin: 0; }
 .log-list li { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .log-list li:last-child { border-bottom: 0; }
+.log-entry { display: flex; align-items: center; gap: 12px; }
+.log-entry-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.log-entry-text strong:focus { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.log-remove, .show-more { min-height: 44px; min-width: 44px; flex-shrink: 0; }
+.show-more { margin-top: 8px; }
 @media (min-width: 860px) {
   .manual { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 }

@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
+import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { lastTimes } from "@/lib/progression";
 import { workoutApi } from "@/lib/workoutApi";
 import {
-  describeItem,
   FavoriteWorkout,
   getExercise,
   getQuickWorkout,
@@ -14,6 +14,7 @@ import {
   WorkoutLog,
 } from "@/lib/workouts";
 import { FavoriteSetup } from "./FavoriteSetup";
+import { LogList } from "./LogList";
 import { ManualMode } from "./ManualMode";
 import { Player } from "./Player";
 import { QuickMode } from "./QuickMode";
@@ -107,6 +108,9 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     return recent && recent.filter((l) => l.date === today);
   }, [recent]);
   const last = useMemo(() => (recent ? lastTimes(recent) : null), [recent]);
+
+  // A log removed (or brought back) here or on the Stats tab: Today's workout and "last time" follow.
+  useLogChanges(useCallback((c: LogChange) => setRecent((ls) => (ls ? applyLogChange(ls, c) : ls)), []));
 
   // The phone's back gesture (or the browser's Back) leaves the player for this page's home, not the calendar.
   useEffect(() => {
@@ -396,19 +400,14 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         <h2 id="today-heading">Today&apos;s workout</h2>
         {logs === null ? (
           <p>Loading…</p>
-        ) : logs.length === 0 ? (
-          <p>Nothing logged yet today. Finish a quick workout or log one in Manual and it shows up here.</p>
         ) : (
-          <ul className="log-list">
-            {logs.map((l) => (
-              <li key={l.id}>
-                <strong>{l.name}</strong>
-                <div className="hint">
-                  {l.items.map((i) => `${getExercise(i.exerciseId)?.name ?? i.exerciseId} ${describeItem(i)}`.trim()).join("; ")}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <>
+            {logs.length === 0 && (
+              <p>Nothing logged yet today. Finish a quick workout or log one in Manual and it shows up here.</p>
+            )}
+            {/* Stays mounted when the list empties, so the Undo notice for the last removal stays too. */}
+            <LogList logs={logs} categoryId={categoryId} idPrefix="today-log" />
+          </>
         )}
       </section>
     </>

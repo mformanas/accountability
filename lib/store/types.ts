@@ -73,6 +73,10 @@ export interface Store {
   /** Newest first. */
   listWorkoutLogs(userId: string, limit: number): Promise<WorkoutLog[]>;
   addWorkoutLog(userId: string, log: Omit<WorkoutLog, "id" | "createdAt">): Promise<WorkoutLog>;
+  /** Hides one of this person's logs (kept in the Sheet, marked removed). False if it isn't theirs or is gone. */
+  removeWorkoutLog(userId: string, id: string): Promise<boolean>;
+  /** Undo for removeWorkoutLog: brings the same log back (same id), adding it again if it's gone. */
+  restoreWorkoutLog(userId: string, log: WorkoutLog): Promise<void>;
 }
 
 export const STEPS_CATEGORY = "7k steps";

@@ -80,4 +80,33 @@ export const workoutApi = {
     if (body.categoryId) await store.setCheckIn(user.id, body.date, body.categoryId, true);
     return log;
   },
+
+  /**
+   * Removes one of this person's logs. If it was the last workout logged that day, the day's Workout
+   * tick comes off too (logging put it there). Says whether it did, so Undo can put it back.
+   */
+  async removeLog(log: WorkoutLog, categoryId: string): Promise<{ unticked: boolean }> {
+    const user = requireUser();
+    const store = getStore();
+    // Each script call takes a second or two, so the reads run alongside the removal.
+    const [removed, logs, ticks] = await Promise.all([
+      store.removeWorkoutLog(user.id, log.id),
+      categoryId ? store.listWorkoutLogs(user.id, 5000) : Promise.resolve([]),
+      categoryId ? store.listCheckIns(user.id, log.date, log.date) : Promise.resolve([]),
+    ]);
+    if (!removed) throw new Error("That workout was already removed.");
+    if (!categoryId) return { unticked: false };
+    if (logs.some((l) => l.id !== log.id && l.date === log.date)) return { unticked: false };
+    if (!ticks.some((c) => c.categoryId === categoryId && c.done)) return { unticked: false };
+    await store.setCheckIn(user.id, log.date, categoryId, false);
+    return { unticked: true };
+  },
+
+  /** Undo for removeLog: the same log comes back, and the Workout tick too if removing took it off. */
+  async restoreLog(log: WorkoutLog, categoryId: string, retick: boolean): Promise<void> {
+    const user = requireUser();
+    const store = getStore();
+    await store.restoreWorkoutLog(user.id, log);
+    if (retick && categoryId) await store.setCheckIn(user.id, log.date, categoryId, true);
+  },
 };

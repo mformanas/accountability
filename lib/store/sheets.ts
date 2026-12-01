@@ -23,6 +23,9 @@ import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
  *
  * checkins.done holds TRUE or FALSE for a tick, or a whole number for a number item such as
  * Steps (the day's step count; above 0 counts as done). That keeps the script and columns unchanged.
+ *
+ * A removed workout log stays in workout_logs with "REMOVED " before its mode (REMOVED quick,
+ * REMOVED manual), so Undo can bring it back and no column or script change is needed.
  */
 export const SCHEMA = {
   users: ["user_id", "display_name", "created_at"],
@@ -91,12 +94,12 @@ async function appendRows(tab: Tab, rows: Cell[][]) {
 }
 
 /**
- * Saves a changed row of this person's (categories, favorite_workouts). The script finds the row by its
+ * Saves a changed row of this person's (categories, favorite_workouts, workout_logs). The script finds the row by its
  * id and user_id at write time, under its lock, rather than by a row number read earlier. A row number
  * can point at someone else's row by then (rows deleted in the Sheet, or another write in between),
  * so one person's edit could overwrite another person's item. Matching on id + user_id can't.
  */
-async function saveOwnRow(tab: "categories" | "favorite_workouts", row: Cell[]) {
+async function saveOwnRow(tab: "categories" | "favorite_workouts" | "workout_logs", row: Cell[]) {
   await upsertRow(tab, [0, 1], row);
 }
 
@@ -106,6 +109,12 @@ async function upsertRow(tab: Tab, keyColumns: number[], row: Cell[]) {
 }
 
 const bool = (v: string) => v.toUpperCase() === "TRUE";
+
+const REMOVED = "REMOVED ";
+const isRemovedLog = (mode: string) => mode.toUpperCase().startsWith(REMOVED);
+const logRow = (userId: string, l: WorkoutLog): Cell[] => [
+  l.id, userId, l.date, l.name, l.mode, JSON.stringify(l.items), l.createdAt,
+];
 
 /** A done cell is TRUE/FALSE for a tick, or a whole number for a number item like Steps. */
 function readDone(v: string): { done: boolean; value?: number } {
@@ -409,7 +418,7 @@ export const sheetsStore: Store = {
 
   async listWorkoutLogs(userId, limit) {
     return (await readTab("workout_logs"))
-      .filter(({ cells }) => cells[1].toLowerCase() === userId)
+      .filter(({ cells }) => cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]))
       .map(({ cells: [id, , date, name, mode, itemsJson, createdAt] }) => ({
         id,
         date,
@@ -424,10 +433,30 @@ export const sheetsStore: Store = {
 
   async addWorkoutLog(userId, log) {
     const l: WorkoutLog = { ...log, id: randomUUID(), createdAt: new Date().toISOString() };
-    await appendRows("workout_logs", [
-      [l.id, userId, l.date, l.name, l.mode, JSON.stringify(l.items), l.createdAt],
-    ]);
+    await appendRows("workout_logs", [logRow(userId, l)]);
     return l;
+  },
+
+  async removeWorkoutLog(userId, id) {
+    const row = (await readTab("workout_logs")).find(
+      ({ cells }) => cells[0] === id && cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]),
+    );
+    if (!row) return false;
+    const cells = [...row.cells];
+    cells[4] = REMOVED + cells[4];
+    await saveOwnRow("workout_logs", cells);
+    return true;
+  },
+
+  async restoreWorkoutLog(userId, log) {
+    const row = (await readTab("workout_logs")).find(
+      ({ cells }) => cells[0] === log.id && cells[1].toLowerCase() === userId,
+    );
+    if (!row) return appendRows("workout_logs", [logRow(userId, log)]);
+    if (!isRemovedLog(row.cells[4])) return;
+    const cells = [...row.cells];
+    cells[4] = cells[4].slice(REMOVED.length);
+    await saveOwnRow("workout_logs", cells);
   },
 };
 
