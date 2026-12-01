@@ -3,7 +3,24 @@
 const BITS = ["🎉", "✨", "💖", "⭐", "🌸"];
 const COLORS = ["#ff6fa5", "#ffb84d", "#6fd3a6", "#8f7bff", "#5cc8ff"];
 
-export function burst(from: Element | null, count = 16) {
+// Gold stars for items that count toward the day.
+export const STAR_BITS = ["⭐", "🌟", "✨", "⭐"];
+export const STAR_COLORS = ["#ffb000", "#ffd166", "#ff8a3d", "#ffe08a"];
+
+type BurstOptions = {
+  bits?: string[];
+  colors?: string[];
+  /** Every nth piece is an emoji; 0 means dots only. */
+  emojiEvery?: number;
+  /** How far pieces fly, in px (a random extra up to the same again is added). */
+  reach?: number;
+};
+
+export function burst(from: Element | null, count = 16, opts: BurstOptions = {}) {
+  const bits = opts.bits ?? BITS;
+  const colors = opts.colors ?? COLORS;
+  const emojiEvery = opts.emojiEvery ?? 3;
+  const reach = opts.reach ?? 60;
   if (typeof window === "undefined" || !from) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const r = from.getBoundingClientRect();
@@ -13,17 +30,17 @@ export function burst(from: Element | null, count = 16) {
     const el = document.createElement("span");
     el.setAttribute("aria-hidden", "true");
     el.className = "confetti-bit";
-    if (i % 3 === 0) {
-      el.textContent = BITS[i % BITS.length];
+    if (emojiEvery > 0 && i % emojiEvery === 0) {
+      el.textContent = bits[i % bits.length];
     } else {
-      el.style.background = COLORS[i % COLORS.length];
+      el.style.background = colors[i % colors.length];
       el.classList.add("dot");
     }
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     document.body.appendChild(el);
     const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
-    const dist = 50 + Math.random() * 70;
+    const dist = reach * (0.85 + Math.random());
     const dx = Math.cos(angle) * dist;
     const dy = Math.sin(angle) * dist - 30;
     const anim = el.animate(

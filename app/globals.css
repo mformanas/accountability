@@ -14,6 +14,7 @@
   --pink: #d6336c;
   --pink-soft: #ffe0ec;
   --sun-soft: #ffe9c7;
+  --star: #b85f00;
   --done: #17804f;
   --done-soft: #dcf6e8;
   --danger: #b3261e;
@@ -38,6 +39,7 @@
     --pink: #ff8fb8;
     --pink-soft: #4a2140;
     --sun-soft: #4a3216;
+    --star: #ffc24d;
     --done: #7fe0b0;
     --done-soft: #1d3a2d;
     --danger: #ffb4ab;
@@ -544,3 +546,30 @@ input[type="password"] {
 .counts-choice { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 700; }
 .counts-choice input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 .add-form .counts-choice label { display: inline; margin: 0; }
+
+/* Tick look per kind: gold star pop for items that count, a calm green tick for the rest. */
+.check-group.goals .checklist input { border-color: var(--star); }
+.check-group.goals .checklist input:checked {
+  background: var(--star); border-color: var(--star);
+  animation: star-pop 0.6s cubic-bezier(.3,1.6,.5,1), star-glow 0.7s ease-out;
+}
+.check-group.goals .checklist li.checked { background: var(--sun-soft); }
+.check-group.extras .checklist input { border-color: var(--done); }
+.check-group.extras .checklist input:checked { animation: soft-pop 0.3s ease-out; }
+.check-group.extras .checklist input::after { transition-timing-function: ease-out; }
+
+@keyframes star-pop {
+  0% { transform: scale(0.6) rotate(0deg); }
+  45% { transform: scale(1.35) rotate(-14deg); }
+  70% { transform: scale(0.95) rotate(8deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes star-glow {
+  0% { box-shadow: 0 0 0 0 rgba(255, 176, 0, 0.6); }
+  100% { box-shadow: 0 0 0 14px rgba(255, 176, 0, 0); }
+}
+@keyframes soft-pop {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}

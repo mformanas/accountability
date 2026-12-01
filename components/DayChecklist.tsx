@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import type { Category } from "@/lib/store/types";
 import { formatLong, todayISO } from "@/lib/dates";
-import { burst } from "@/lib/confetti";
+import { burst, STAR_BITS, STAR_COLORS } from "@/lib/confetti";
 import { categoryEmoji } from "@/lib/fun";
 
 type Props = {
@@ -33,7 +33,13 @@ export function DayChecklist({
   const isToday = date === todayISO();
 
   function celebrate(from: Element | null, c: Category) {
-    burst(from, 12);
+    if (c.counts) {
+      // Items that count get a big burst of gold stars.
+      burst(from, 18, { bits: STAR_BITS, colors: STAR_COLORS, emojiEvery: 2, reach: 70 });
+    } else {
+      // Everything else gets a small, quiet puff of green dots.
+      burst(from, 6, { colors: ["#6fd3a6", "#9be7c4"], emojiEvery: 0, reach: 28 });
+    }
     if (c.counts && done + 1 >= total) setTimeout(() => burst(ring.current, 28), 150);
   }
 
