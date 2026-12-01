@@ -516,21 +516,11 @@ input[type="password"] {
 }
 
 /* Muscle diagram: front and back body with worked muscles colored in and labeled */
-.muscle-map { margin: 4px 0 16px; padding: 10px 8px 8px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
-.muscle-map svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
-.muscle-map .mm-body,
-.muscle-map .mm-muscle { fill: var(--border); stroke: var(--surface); stroke-width: 0.8; stroke-linejoin: round; }
-.muscle-map .mm-main { fill: var(--pink); }
-.muscle-map .mm-also { fill: var(--pink); fill-opacity: 0.4; }
-.muscle-map text { font: 800 11px "Nunito", ui-rounded, system-ui, sans-serif; fill: var(--text); }
-.muscle-map .mm-label-also text { font-weight: 700; fill: var(--muted); }
-.muscle-map .mm-view { font-size: 9px; font-weight: 700; fill: var(--muted); text-anchor: middle; letter-spacing: 0.06em; text-transform: uppercase; }
-.muscle-map polyline { fill: none; stroke: var(--muted); stroke-width: 0.8; stroke-linejoin: round; }
-.muscle-map .mm-label circle { fill: var(--text); }
-.muscle-map figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin-top: 6px; font-size: 0.95rem; }
+.muscle-map { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0; font-size: 0.95rem; text-align: center; }
 .mm-key { display: inline-flex; align-items: center; gap: 6px; }
-.mm-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--pink); }
-.mm-swatch.mm-also { opacity: 0.4; }
+/* Same colours the figure uses: solid working colour for main muscles, a lighter wash for helpers. */
+.mm-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(90, 12, 30, 0.8); background: linear-gradient(135deg, hsl(332 81% 53%), hsl(12 84% 51%)); }
+.mm-swatch.mm-also { border-color: rgba(45, 36, 64, 0.55); background: linear-gradient(135deg, hsl(270 75% 72%), hsl(300 70% 72%)); }
 
 @media (max-width: 600px) {
   .calendar { padding: 10px; }
@@ -709,9 +699,7 @@ input[type="password"] {
 .paused-run p { margin: 0; }
 
 /* 3D skeleton demo, side by side with the muscle diagram on wider screens */
-.exercise-visuals { display: grid; gap: 12px; margin: 4px 0 16px; align-items: start; }
-.exercise-visuals .muscle-map { margin: 0; }
-@media (min-width: 720px) { .exercise-visuals { grid-template-columns: 1fr 1fr; } }
+.exercise-visuals { display: grid; gap: 8px; margin: 4px 0 16px; align-items: start; }
 .exercise-figure { margin: 0; padding: 8px 8px 10px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
 .exercise-figure canvas { display: block; width: 100%; aspect-ratio: 5 / 4; max-height: 340px; touch-action: pan-y; cursor: grab; border-radius: 10px; }
 .exercise-figure canvas:active { cursor: grabbing; }

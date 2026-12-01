@@ -415,10 +415,13 @@ export function heatTrack(m: Motion): (t: number) => [number, number] {
 // ---------- drawing primitives ----------
 export type Paint = "body" | "skin" | "db" | "band";
 export type Prim =
-  | { k: "line"; a: V3; b: V3; w: number; paint: Paint }
+  /** zb moves it back or forward in the draw order, in metres. */
+  | { k: "line"; a: V3; b: V3; w: number; paint: Paint; zb?: number }
   | { k: "ball"; c: V3; r: number; paint: Paint }
   /** A muscle belly from a to b, widest in the middle. s is the side, 0 left, 1 right. */
-  | { k: "mus"; a: V3; b: V3; w: number; id?: MuscleId; s: 0 | 1 };
+  | { k: "mus"; a: V3; b: V3; w: number; id?: MuscleId; s: 0 | 1; n?: V3; zb?: number }
+  /** A broad muscle lying on the body: its outline, which way it faces, fibre lines, and a lift in the draw order. */
+  | { k: "pat"; pts: V3[]; n: V3; id?: MuscleId; s: 0 | 1; fib: [V3, V3][]; zb: number };
 
 /** Point on a limb segment: t along it, then `fo` toward `front` and `lo` toward `out`, both made square to the limb. */
 function limb(a: V3, b: V3, front: V3, out: V3) {
@@ -443,23 +446,56 @@ export function primsAt(m: Motion, t: number): Prim[] {
   const J = jointsAt(m, t);
   const out: Prim[] = [];
   const line = (a: V3, b: V3, w: number, paint: Paint = "body") => out.push({ k: "line", a, b, w, paint });
-  const mus = (a: V3, b: V3, w: number, s: 0 | 1, id?: MuscleId) => out.push({ k: "mus", a, b, w: w * 1.22, id, s });
+  /** A spindle-shaped belly from a to b. `core` is the point on the bone under it, for shading; `zb` lifts it in the draw order. */
+  const mus = (a: V3, b: V3, w: number, s: 0 | 1, id?: MuscleId, core?: V3, zb = 0) =>
+    out.push({ k: "mus", a, b, w: w * 1.22, id, s, n: core ? norm(sub(lerp3(a, b, 0.5), core)) : undefined, zb });
+  /** A broad muscle lying on the body, given by its outline. `zb` lifts it in the draw order. */
+  const pat = (pts: V3[], n: V3, s: 0 | 1, id: MuscleId, fib: [V3, V3][] = [], zb = 0) =>
+    out.push({ k: "pat", pts, n, s, id, fib, zb });
 
   const N = J.C.o;
-  // Trunk underneath the muscles. The chest frame's origin is the spine at the base of the neck,
-  // so the body's front is about +0.17 and its back about -0.03 along C.f.
   const ch = (v: V3, s = 1): V3 => inFrame(J.C, [v[0] * s, v[1], v[2]]);
   const pel = (v: V3, s = 1): V3 => inFrame(J.P, [v[0] * s, v[1], v[2]]);
-  line(pel([0, 0.05, 0.035]), ch([0, -0.32, 0.07]), 0.23);
-  line(ch([0, -0.3, 0.07]), ch([0, -0.08, 0.07]), 0.27);
-  line(J.hip[0], J.hip[1], 0.17);
-  line(J.shoulder[0], J.shoulder[1], 0.1);
 
-  // Neck and head.
-  line(N, J.neckTop, 0.085, "skin");
+  // The trunk's surface, as an oval tube around the spine. th is the angle round it:
+  // 0 is the front midline, PI/2 the side, PI the back midline. y is height in the frame.
+  // The chest frame's origin is the spine at the base of the neck, so the chest's front is about +0.18
+  // and its back about -0.04 along C.f. The pelvis frame's origin is the centre of the hip joints.
+  const oval = (F: Frame, ys: number[], wide: number[], front: number[], back: number[], mid: number) => {
+    const at = (y: number, v: number[]) => {
+      if (y >= ys[0]) return v[0];
+      for (let i = 1; i < ys.length; i++) {
+        if (y >= ys[i]) return lerp(v[i - 1], v[i], (ys[i - 1] - y) / (ys[i - 1] - ys[i]));
+      }
+      return v[v.length - 1];
+    };
+    const normalAt = (th: number, y: number, s: number): V3 => {
+      const a = at(y, wide);
+      const b = Math.cos(th) >= 0 ? at(y, front) : at(y, back);
+      return dirInFrame(F, norm([(s * Math.sin(th)) / a, 0, Math.cos(th) / b]));
+    };
+    const point = (th: number, y: number, s: number, lift = 0.008): V3 => {
+      const a = at(y, wide);
+      const b = Math.cos(th) >= 0 ? at(y, front) : at(y, back);
+      return add(inFrame(F, [s * a * Math.sin(th), y, mid + b * Math.cos(th)]), mul(normalAt(th, y, s), lift));
+    };
+    return { point, normalAt };
+  };
+  const chest = oval(J.C, [0.02, -0.1, -0.22, -0.32, -0.46], [0.15, 0.17, 0.16, 0.135, 0.13], [0.09, 0.112, 0.108, 0.098, 0.095], [0.09, 0.105, 0.1, 0.09, 0.09], 0.07);
+  const hips = oval(J.P, [0.16, 0.06, -0.04, -0.14], [0.135, 0.15, 0.16, 0.15], [0.09, 0.095, 0.09, 0.08], [0.09, 0.11, 0.125, 0.11], 0.02);
+  const BK = Math.PI;
+
+  // Trunk underneath the muscles: two tubes side by side make an oval, wider than it is deep.
+  for (const k of [1, -1]) {
+    line(ch([k * 0.055, -0.085, 0.07]), ch([k * 0.05, -0.3, 0.07]), 0.215);
+    line(ch([k * 0.04, -0.3, 0.07]), pel([k * 0.04, 0.09, 0.025]), 0.19);
+    line(pel([k * 0.045, 0.09, 0.02]), pel([k * 0.05, -0.02, 0.0]), 0.17);
+  }
+  line(J.hip[0], J.hip[1], 0.13);
+
+  // Neck and head. The neck is always drawn behind the head and the trapezius.
+  out.push({ k: "line", a: add(N, mul(J.C.f, 0.03)), b: J.neckTop, w: 0.085, paint: "skin", zb: -0.15 });
   out.push({ k: "ball", c: J.head, r: BODY.skull * 0.88, paint: "skin" });
-  const jaw = add(add(J.head, mul(J.C.f, 0.045)), mul(J.C.u, -0.06));
-  out.push({ k: "ball", c: jaw, r: 0.045, paint: "skin" });
 
   for (let i = 0; i < 2; i++) {
     const side = (i === 0 ? 1 : -1) as 1 | -1;
@@ -475,8 +511,13 @@ export function primsAt(m: Motion, t: number): Prim[] {
     const thigh = limb(J.hip[i], J.knee[i], J.kneeDir[i], outP);
     const shin = limb(J.knee[i], J.ankle[i], J.kneeDir[i], outP);
     const armAxis = sub(el, sh);
+    const T = (th: number, y: number, lift?: number) => chest.point(th, y, side, lift);
+    const TN = (th: number, y: number) => chest.normalAt(th, y, side);
+    const H = (th: number, y: number, lift?: number) => hips.point(th, y, side, lift);
+    const HN = (th: number, y: number) => hips.normalAt(th, y, side);
 
-    // Limbs underneath.
+    // Limbs underneath, and the shoulder girdle.
+    line(ch([0.07, -0.03, 0.05], side), sh, 0.1);
     line(sh, el, 0.08);
     line(el, wr, 0.06);
     line(J.hip[i], J.knee[i], 0.11);
@@ -487,54 +528,149 @@ export function primsAt(m: Motion, t: number): Prim[] {
     line(J.heel[i], J.toe[i], 0.05, "skin");
     line(J.ankle[i], J.heel[i], 0.05, "skin");
 
-    // Chest: two fans from the breastbone to the front of the armpit.
-    const armpitFront = beside(lerp3(sh, el, 0.16), armAxis, J.C.f, 0.035);
-    mus(ch([0.035, -0.07, 0.17], side), armpitFront, 0.095, si, "chest");
-    mus(ch([0.045, -0.19, 0.165], side), armpitFront, 0.09, si, "chest");
+    // Chest: a fan from the collarbone and breastbone, gathering into a tendon at the front of the armpit.
+    const apF = beside(lerp3(sh, el, 0.2), armAxis, J.C.f, 0.03);
+    pat(
+      [T(0.04, -0.03), T(0.42, -0.01), T(0.85, -0.03), apF, T(1.02, -0.16), T(0.75, -0.235), T(0.4, -0.25), T(0.06, -0.21)],
+      TN(0.45, -0.12),
+      si,
+      "chest",
+      [T(0.05, -0.05), T(0.05, -0.11), T(0.07, -0.17), T(0.25, -0.22), T(0.45, -0.02)].map((p) => [p, apF] as [V3, V3]),
+      0.01,
+    );
 
-    // Shoulder caps: front, side and rear heads.
-    const capTop = add(sh, mul(J.C.u, 0.03));
-    const delt = lerp3(sh, el, 0.42);
-    mus(add(capTop, mul(J.C.f, 0.045)), beside(delt, armAxis, J.C.f, 0.03), 0.075, si, "front-delts");
-    mus(add(capTop, mul(outC, 0.04)), beside(delt, armAxis, outC, 0.035), 0.075, si, "side-delts");
-    mus(add(capTop, mul(J.C.f, -0.045)), beside(delt, armAxis, mul(J.C.f, -1), 0.03), 0.075, si, "rear-delts");
+    // Shoulder caps: front, side and rear heads over the joint, meeting in one tendon partway down the arm.
+    // Points are [along the upper arm, angle round it (0 front, 90 outside, 180 back), distance from the bone].
+    // "Front" here follows the chest, not the elbow: it turns up as the arm reaches forward and down as it goes back.
+    const armDir = norm(armAxis);
+    // Likewise its outside turns up as the arm lifts out to the side.
+    const shoulderCap = limb(sh, el, add(J.C.f, mul(J.C.u, dot(armDir, J.C.f))), add(outC, mul(J.C.u, Math.max(0, dot(armDir, outC)))));
+    const cap = (t: number, deg: number, r: number) => shoulderCap(t, r * Math.cos(deg * D), r * Math.sin(deg * D));
+    // Round bellies, so each head stays visible as a bulge from any side.
+    mus(cap(-0.04, 22, 0.056), cap(0.42, 68, 0.036), 0.088, si, "front-delts", shoulderCap(0.18), 0.06);
+    mus(cap(-0.07, 90, 0.05), cap(0.44, 90, 0.038), 0.095, si, "side-delts", shoulderCap(0.18), 0.06);
+    mus(cap(-0.04, 162, 0.056), cap(0.42, 115, 0.036), 0.088, si, "rear-delts", shoulderCap(0.18), 0.06);
 
     // Upper arm and forearm.
-    mus(upper(0.22, -0.032), upper(0.9, -0.026), 0.085, si, "biceps");
-    mus(upper(0.12, 0.034), upper(0.92, 0.026), 0.09, si, "triceps");
-    mus(fore(0.04, -0.02, -0.01), fore(0.7, -0.012), 0.07, si, "forearms");
-    mus(fore(0.0, 0.018, 0.016), fore(0.64, 0.012, 0.01), 0.066, si, "forearms");
+    mus(upper(0.22, -0.032), upper(0.9, -0.026), 0.085, si, "biceps", upper(0.55));
+    mus(upper(0.12, 0.034), upper(0.92, 0.026), 0.09, si, "triceps", upper(0.5));
+    mus(fore(0.04, -0.02, -0.01), fore(0.7, -0.012), 0.07, si, "forearms", fore(0.35));
+    mus(fore(0.0, 0.018, 0.016), fore(0.64, 0.012, 0.01), 0.066, si, "forearms", fore(0.32));
 
-    // Back.
-    mus(ch([0.03, 0.075, 0.0], side), ch([0.17, -0.02, 0.03], side), 0.08, si, "traps");
-    mus(ch([0.035, -0.09, -0.035], side), ch([0.028, -0.3, -0.03], side), 0.055, si, "traps");
-    mus(ch([0.03, -0.07, -0.03], side), ch([0.125, -0.17, -0.02], side), 0.085, si, "upper-back");
-    const armpitBack = beside(lerp3(sh, el, 0.12), armAxis, mul(J.C.f, -1), 0.03);
-    mus(armpitBack, ch([0.075, -0.4, 0.0], side), 0.13, si, "lats");
-    mus(ch([0.04, -0.28, -0.025], side), pel([0.04, 0.08, -0.04], side), 0.065, si, "lower-back");
+    // Trapezius: the upper part slopes from the skull to the shoulder tip; the rest is a kite down the spine.
+    const back = (v: V3) => ch(v, side);
+    pat(
+      [back([0.0, 0.1, 0.0]), back([0.035, 0.1, 0.004]), back([0.08, 0.035, 0.03]), back([0.155, 0.005, 0.04]), back([0.18, -0.025, 0.005]), T(BK - 0.95, -0.03, 0.012), T(BK - 0.45, -0.05, 0.012), T(BK, -0.03, 0.012)],
+      dirInFrame(J.C, norm([side * 0.25, 0.65, -0.72])),
+      si,
+      "traps",
+      [[back([0.02, 0.08, 0.0]), back([0.15, -0.005, 0.03])], [back([0.0, 0.03, -0.02]), back([0.16, -0.02, 0.01])]],
+      0.012,
+    );
+    pat(
+      [T(BK, -0.04, 0.012), T(BK - 0.45, -0.055, 0.012), T(BK - 1.0, -0.05, 0.012), T(BK - 0.62, -0.15, 0.012), T(BK - 0.28, -0.3, 0.012), T(BK, -0.43, 0.012)],
+      TN(BK - 0.4, -0.18),
+      si,
+      "traps",
+      [[T(BK, -0.08), T(BK - 0.9, -0.06)], [T(BK, -0.2), T(BK - 0.75, -0.1)], [T(BK, -0.36), T(BK - 0.6, -0.14)]],
+      0.012,
+    );
 
-    // Belly: three blocks of abs, and the obliques on the side.
-    const abs = [ch([0.045, -0.22, 0.165], side), ch([0.045, -0.31, 0.16], side), ch([0.045, -0.4, 0.145], side), pel([0.045, 0.04, 0.11], side)];
-    for (let k = 0; k < 3; k++) mus(abs[k], abs[k + 1], 0.072, si, "abs");
-    mus(ch([0.13, -0.27, 0.12], side), pel([0.12, 0.1, 0.06], side), 0.085, si, "obliques");
+    // Upper back: the muscles over the shoulder blade, partly under the trapezius.
+    pat(
+      [T(BK - 0.25, -0.08), T(BK - 1.12, -0.08), T(BK - 1.28, -0.17), T(BK - 0.95, -0.255), T(BK - 0.28, -0.24)],
+      TN(BK - 0.7, -0.16),
+      si,
+      "upper-back",
+      [[T(BK - 0.3, -0.12), T(BK - 1.1, -0.11)], [T(BK - 0.3, -0.2), T(BK - 1.15, -0.18)]],
+      0.004,
+    );
 
-    // Hips.
-    mus(pel([0.08, 0.06, -0.06], side), pel([0.1, -0.1, -0.045], side), 0.16, si, "glutes");
-    mus(pel([0.135, 0.11, 0], side), pel([0.15, -0.01, -0.005], side), 0.09, si, "glute-med");
-    mus(pel([0.06, 0.1, 0.08], side), thigh(0.22, 0.035, -0.01), 0.05, si, "hip-flexors");
+    // Lats: a wide wing from the armpit, round the side and down to the lower back.
+    const apB = beside(lerp3(sh, el, 0.14), armAxis, mul(J.C.f, -1), 0.03);
+    pat(
+      [apB, T(BK - 1.05, -0.17), T(BK - 0.42, -0.27), T(BK - 0.08, -0.43), H(BK - 0.12, 0.12), H(BK - 0.85, 0.14), T(1.66, -0.37), T(1.52, -0.21), T(1.56, -0.11)],
+      TN(BK - 0.9, -0.28),
+      si,
+      "lats",
+      [T(BK - 0.35, -0.3), T(BK - 0.15, -0.4), H(BK - 0.5, 0.13), T(1.7, -0.3)].map((p) => [p, apB] as [V3, V3]),
+      0.004,
+    );
+
+    // Lower back: the long columns either side of the spine.
+    pat(
+      [T(BK - 0.04, -0.24, 0.012), T(BK - 0.3, -0.26, 0.012), T(BK - 0.36, -0.42, 0.012), H(BK - 0.38, 0.1, 0.012), H(BK - 0.28, 0.0, 0.012), H(BK - 0.04, -0.02, 0.012)],
+      TN(BK - 0.2, -0.36),
+      si,
+      "lower-back",
+      [[T(BK - 0.17, -0.26), H(BK - 0.17, 0.0)]],
+      0.008,
+    );
+
+    // Abs: three blocks on each side of the midline, then a longer one down to the pubic bone.
+    for (const [y0, y1] of [[-0.205, -0.28], [-0.29, -0.365], [-0.375, -0.45]]) {
+      const ym = (y0 + y1) / 2;
+      pat(
+        [T(0.035, y0 - 0.006, 0.011), T(0.2, y0, 0.011), T(0.37, y0 - 0.004, 0.011), T(0.41, ym, 0.011), T(0.37, y1 + 0.004, 0.011), T(0.2, y1, 0.011), T(0.035, y1 + 0.006, 0.011)],
+        TN(0.22, ym),
+        si,
+        "abs",
+        [],
+        0.006,
+      );
+    }
+    pat(
+      [T(0.035, -0.462, 0.011), T(0.37, -0.462, 0.011), H(0.34, 0.07, 0.011), H(0.15, -0.02, 0.011), H(0.035, -0.035, 0.011)],
+      HN(0.15, 0.05),
+      si,
+      "abs",
+      [],
+      0.006,
+    );
+
+    // Obliques: down and forward from the lower ribs to the hip bone and the edge of the abs.
+    pat(
+      [T(0.62, -0.2), T(1.05, -0.17), T(1.45, -0.25), H(1.4, 0.12), H(0.95, 0.11), H(0.5, 0.04), T(0.44, -0.43), T(0.44, -0.3)],
+      TN(0.95, -0.34),
+      si,
+      "obliques",
+      [[T(1.0, -0.19), T(0.5, -0.33)], [T(1.35, -0.27), T(0.46, -0.44)], [T(1.42, -0.36), H(0.58, 0.05)]],
+      0.002,
+    );
+
+    // Hips: the big glute over the buttock, the outer glute above it at the side.
+    const gIns = thigh(0.2, -0.035, 0.05);
+    pat(
+      [H(BK - 0.04, 0.12, 0.012), H(BK - 0.75, 0.13, 0.012), H(BK - 1.3, 0.03, 0.012), gIns, H(BK - 0.95, -0.12, 0.012), H(BK - 0.4, -0.15, 0.012), H(BK - 0.04, -0.09, 0.012)],
+      HN(BK - 0.55, -0.01),
+      si,
+      "glutes",
+      [H(BK - 0.08, 0.08), H(BK - 0.1, 0.0), H(BK - 0.25, -0.08), H(BK - 0.5, 0.12)].map((p) => [p, gIns] as [V3, V3]),
+      0.01,
+    );
+    const gMed = thigh(0.03, 0.0, 0.06);
+    pat(
+      [H(BK - 0.8, 0.16), H(1.45, 0.15), H(1.3, 0.07), gMed, H(BK - 1.25, 0.04)],
+      HN(BK - 1.4, 0.1),
+      si,
+      "glute-med",
+      [[H(BK - 1.0, 0.14), gMed], [H(1.5, 0.13), gMed]],
+      0.002,
+    );
+    mus(pel([0.06, 0.1, 0.08], side), thigh(0.22, 0.035, -0.01), 0.05, si, "hip-flexors", pel([0.06, 0.05, 0.0], side));
 
     // Thigh: three quad heads in front, hamstrings behind, inner thigh between.
-    mus(thigh(0.08, 0.038), thigh(0.94, 0.03), 0.1, si, "quads");
-    mus(thigh(0.25, 0.012, 0.042), thigh(0.9, 0.012, 0.035), 0.075, si, "quads");
-    mus(thigh(0.55, 0.026, -0.036), thigh(0.95, 0.02, -0.03), 0.068, si, "quads");
-    mus(pel([0.04, -0.02, 0.03], side), thigh(0.6, 0, -0.04), 0.085, si, "adductors");
-    mus(thigh(0.1, -0.036, 0.018), thigh(0.93, -0.03, 0.02), 0.075, si, "hamstrings");
-    mus(thigh(0.1, -0.036, -0.018), thigh(0.93, -0.03, -0.02), 0.075, si, "hamstrings");
+    mus(thigh(0.08, 0.038), thigh(0.94, 0.03), 0.1, si, "quads", thigh(0.5));
+    mus(thigh(0.25, 0.012, 0.042), thigh(0.9, 0.012, 0.035), 0.075, si, "quads", thigh(0.55));
+    mus(thigh(0.55, 0.026, -0.036), thigh(0.95, 0.02, -0.03), 0.068, si, "quads", thigh(0.75));
+    mus(pel([0.04, -0.02, 0.03], side), thigh(0.6, 0, -0.04), 0.085, si, "adductors", thigh(0.3));
+    mus(thigh(0.1, -0.036, 0.018), thigh(0.93, -0.03, 0.02), 0.075, si, "hamstrings", thigh(0.5));
+    mus(thigh(0.1, -0.036, -0.018), thigh(0.93, -0.03, -0.02), 0.075, si, "hamstrings", thigh(0.5));
 
     // Lower leg: two calf heads behind, the shin muscle in front.
-    mus(shin(0.04, -0.035, 0.016), shin(0.6, -0.03, 0.01), 0.085, si, "calves");
-    mus(shin(0.04, -0.035, -0.016), shin(0.55, -0.03, -0.01), 0.08, si, "calves");
-    mus(shin(0.08, 0.022, 0.014), shin(0.85, 0.018, 0.01), 0.045, si);
+    mus(shin(0.04, -0.035, 0.016), shin(0.6, -0.03, 0.01), 0.085, si, "calves", shin(0.3));
+    mus(shin(0.04, -0.035, -0.016), shin(0.55, -0.03, -0.01), 0.08, si, "calves", shin(0.3));
+    mus(shin(0.08, 0.022, 0.014), shin(0.85, 0.018, 0.01), 0.045, si, undefined, shin(0.45));
   }
 
   // Props.
@@ -608,7 +744,8 @@ export function fitMotion(m: Motion): Fit {
   const total = cycleLength(m);
   for (let i = 0; i < 24; i++) {
     for (const p of primsAt(m, (i / 24) * total)) {
-      if (p.k !== "ball") pts.push(p.a, p.b);
+      if (p.k === "pat") pts.push(...p.pts);
+      else if (p.k !== "ball") pts.push(p.a, p.b);
       else pts.push(add(p.c, [0, p.r, 0]), add(p.c, [0, -p.r, 0]));
     }
   }
@@ -753,14 +890,21 @@ export function draw(
     }
   }
 
+  // Turns a direction into camera space, where +z points at the viewer.
+  const turnDir = (v: V3): V3 => rotX(rotY(v, -yaw), pitch);
   const prims = primsAt(m, t).map((p) => {
+    if (p.k === "pat") {
+      const pts = p.pts.map(project);
+      const z = pts.reduce((sum, q) => sum + q[2], 0) / pts.length;
+      return { p, a: pts[0], b: pts[0], pts, z: z + p.zb };
+    }
     if (p.k !== "ball") {
       const a = project(p.a);
       const b = project(p.b);
-      return { p, a, b, z: (a[2] + b[2]) / 2 };
+      return { p, a, b, pts: undefined, z: (a[2] + b[2]) / 2 + (p.zb ?? 0) };
     }
     const c = project(p.c);
-    return { p, a: c, b: c, z: c[2] };
+    return { p, a: c, b: c, pts: undefined, z: c[2] };
   });
 
   // Soft shadow under the body.
@@ -792,11 +936,21 @@ export function draw(
       ctx.stroke();
       continue;
     }
-    if (p.k === "mus") {
+    if (p.k === "mus" || p.k === "pat") {
       const idle = (m.side === "L" && p.s === 1) || (m.side === "R" && p.s === 0);
       const r = idle ? null : role(p.id);
-      const fill = r === "main" ? heatColor(heat[p.s]) : r === "also" ? heatColor(heat[p.s] * HELPER, true) : col.muscle;
-      spindle(ctx, q.a, q.b, p.w, fill, col.seam);
+      const n = p.n ? turnDir(p.n) : null;
+      // Broad muscles facing away are hidden behind the body anyway.
+      if (p.k === "pat" && n && n[2] < -0.2) continue;
+      const look: Look = {
+        fill: r === "main" ? heatColor(heat[p.s]) : r === "also" ? heatColor(heat[p.s] * HELPER, true) : col.muscle,
+        under: r === "also" ? col.muscle : null,
+        seam: r === "main" ? MAIN_SEAM : col.seam,
+        seamWidth: r === "main" ? 1.4 : 1,
+        light: n ? Math.max(0, dot(n, LIGHT)) : 0.6,
+      };
+      if (p.k === "mus") spindle(ctx, q.a, q.b, p.w, look);
+      else patch(ctx, q.pts!, p.fib.map(([a, b]) => [project(a), project(b)]), look);
       continue;
     }
     const wpx = Math.max(1.2, p.w * ((q.a[3] + q.b[3]) / 2));
@@ -816,27 +970,83 @@ export function draw(
 
 type Projected = [number, number, number, number];
 
-/** A muscle belly: pointed at the tendons, full in the middle, with a faint fibre highlight. */
-function spindle(ctx: CanvasRenderingContext2D, a: Projected, b: Projected, w: number, fill: string, outline: string) {
+/** How one muscle is painted. */
+type Look = {
+  fill: string;
+  /** Painted first when the fill is see-through, so helper muscles read as a lighter wash of the working colour. */
+  under: string | null;
+  seam: string;
+  seamWidth: number;
+  /** 0 when the muscle faces away from the light, 1 when it faces it. */
+  light: number;
+};
+
+/** Light from the upper left, in front of the viewer, in camera space. */
+const LIGHT: V3 = norm([-0.45, 0.6, 0.66]);
+/** Screen direction the light comes from (screen y points down). */
+const LIGHT_2D: [number, number] = (() => {
+  const l = Math.hypot(LIGHT[0], LIGHT[1]);
+  return [LIGHT[0] / l, -LIGHT[1] / l];
+})();
+const MAIN_SEAM = "rgba(90, 12, 30, 0.8)";
+const SHADE = "20, 8, 30";
+
+/** Fills the current path with the muscle colour, then a soft light-to-shadow wash across it. */
+function paintMuscle(ctx: CanvasRenderingContext2D, look: Look, cx: number, cy: number, r: number) {
+  if (look.under) {
+    ctx.fillStyle = look.under;
+    ctx.fill();
+    ctx.globalAlpha = 0.72;
+  }
+  ctx.fillStyle = look.fill;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  // Round it off: lit on the side facing the light, shaded on the far side,
+  // and darker overall when the whole muscle faces away.
+  const g = ctx.createLinearGradient(cx + LIGHT_2D[0] * r, cy + LIGHT_2D[1] * r, cx - LIGHT_2D[0] * r, cy - LIGHT_2D[1] * r);
+  const dim = 0.2 * (1 - look.light);
+  g.addColorStop(0, `rgba(255, 255, 255, ${(0.3 * look.light).toFixed(3)})`);
+  g.addColorStop(0.5, `rgba(${SHADE}, ${dim.toFixed(3)})`);
+  g.addColorStop(1, `rgba(${SHADE}, ${(dim + 0.18).toFixed(3)})`);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = look.seam;
+  ctx.lineWidth = look.seamWidth;
+  ctx.stroke();
+}
+
+/** Faint strands along the muscle, the way its fibres run. */
+function fibres(ctx: CanvasRenderingContext2D, lines: [number, number, number, number][]) {
+  ctx.beginPath();
+  for (const [x0, y0, x1, y1] of lines) {
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+  }
+  ctx.strokeStyle = `rgba(${SHADE}, 0.16)`;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+}
+
+/** A muscle belly: pointed at the tendons, fullest a little above the middle, shaded round. */
+function spindle(ctx: CanvasRenderingContext2D, a: Projected, b: Projected, w: number, look: Look) {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const l = Math.hypot(dx, dy);
   const half = (w * (a[3] + b[3])) / 4;
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = 1;
+  const mx = (a[0] + b[0]) / 2;
+  const my = (a[1] + b[1]) / 2;
   if (l < half * 0.9) {
     // Seen end on: a round bulge.
     ctx.beginPath();
-    ctx.arc((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(half, l / 2), 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.stroke();
+    ctx.arc(mx, my, Math.max(half, l / 2), 0, 2 * Math.PI);
+    paintMuscle(ctx, look, mx, my, Math.max(half, l / 2));
     return;
   }
   const nx = -dy / l;
   const ny = dx / l;
-  const STEPS = 8;
-  const width = (u: number) => half * (0.12 + 0.88 * Math.pow(Math.sin(Math.PI * u), 0.7));
+  const STEPS = 10;
+  // Tendon at each end, the belly swelling toward the upper part.
+  const width = (u: number) => half * (0.1 + 0.9 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.85)), 0.75));
   ctx.beginPath();
   ctx.moveTo(a[0], a[1]);
   for (let i = 1; i < STEPS; i++) {
@@ -851,15 +1061,48 @@ function spindle(ctx: CanvasRenderingContext2D, a: Projected, b: Projected, w: n
     ctx.lineTo(a[0] + dx * u - nx * r, a[1] + dy * u - ny * r);
   }
   ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // Fibre highlight along the belly.
-  if (half > 2.5) {
-    ctx.beginPath();
-    ctx.moveTo(a[0] + dx * 0.22 + nx * half * 0.3, a[1] + dy * 0.22 + ny * half * 0.3);
-    ctx.lineTo(a[0] + dx * 0.78 + nx * half * 0.3, a[1] + dy * 0.78 + ny * half * 0.3);
-    ctx.strokeStyle = "rgba(255,255,255,0.35)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  paintMuscle(ctx, look, mx, my, half);
+  if (half > 3) {
+    const lines: [number, number, number, number][] = [];
+    for (const k of [-0.45, 0, 0.45]) {
+      lines.push([a[0] + dx * 0.15 + nx * half * k * 0.5, a[1] + dy * 0.15 + ny * half * k * 0.5, a[0] + dx * 0.85 + nx * half * k * 0.5, a[1] + dy * 0.85 + ny * half * k * 0.5]);
+    }
+    fibres(ctx, lines);
+  }
+}
+
+/** A broad, flat muscle: a smooth outline through its points, shaded, with its fibres. */
+function patch(ctx: CanvasRenderingContext2D, pts: Projected[], fib: [Projected, Projected][], look: Look) {
+  const n = pts.length;
+  let cx = 0;
+  let cy = 0;
+  for (const p of pts) {
+    cx += p[0] / n;
+    cy += p[1] / n;
+  }
+  let r = 0;
+  for (const p of pts) r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cy));
+  if (r < 0.5) return;
+  // Curve through the midpoints of the outline, using each corner as the control point.
+  const mid = (i: number) => {
+    const p = pts[i % n];
+    const q = pts[(i + 1) % n];
+    return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  };
+  ctx.beginPath();
+  const m0 = mid(n - 1);
+  ctx.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++) {
+    const m1 = mid(i);
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], m1[0], m1[1]);
+  }
+  ctx.closePath();
+  paintMuscle(ctx, look, cx, cy, r);
+  if (fib.length && r > 6) {
+    // Keep the strands inside the muscle: start and stop them short of the ends.
+    fibres(
+      ctx,
+      fib.map(([a, b]) => [lerp(a[0], b[0], 0.12), lerp(a[1], b[1], 0.12), lerp(a[0], b[0], 0.8), lerp(a[1], b[1], 0.8)]),
+    );
   }
 }
