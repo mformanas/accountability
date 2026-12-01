@@ -478,7 +478,8 @@ input[type="password"] {
 
 /* Steps row in the day's list */
 .steps-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; margin: 0; }
-.steps-form label { flex: 1; font-weight: 700; font-size: 1.05rem; }
+.steps-form label { flex: 1 1 auto; font-weight: 700; font-size: 1.05rem; }
+.steps-controls { display: inline-flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
 .steps-badge {
   width: 30px; height: 30px; flex: none; border-radius: 10px;
   display: grid; place-items: center; font-weight: 900;
@@ -488,7 +489,7 @@ input[type="password"] {
 .steps-form .cat-emoji { margin-right: 4px; }
 .checklist input.steps-input {
   appearance: auto; -webkit-appearance: auto; display: inline-block;
-  width: 6.5em; height: auto; flex: none; cursor: text;
+  width: 5.5em; height: auto; flex: none; cursor: text;
   font: inherit; font-weight: 800; text-align: right;
   color: var(--text); background: var(--surface);
   border: 2px solid var(--border); border-radius: 12px; padding: 6px 10px;

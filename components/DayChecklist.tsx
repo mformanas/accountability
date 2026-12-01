@@ -21,7 +21,16 @@ type Props = {
   focusSteps: number;
 };
 
-export function DayChecklist({ date, categories, isDone, valueOf, onToggle, onSaveSteps, isPending, focusSteps }: Props) {
+export function DayChecklist({
+  date,
+  categories,
+  isDone,
+  valueOf,
+  onToggle,
+  onSaveSteps,
+  isPending,
+  focusSteps,
+}: Props) {
   const done = categories.filter((c) => isDone(c.id)).length;
   const total = categories.length;
   const pct = total ? Math.round((done / total) * 100) : 0;
@@ -35,7 +44,10 @@ export function DayChecklist({ date, categories, isDone, valueOf, onToggle, onSa
   }
 
   return (
-    <section className={`day-panel${allDone ? " all-done" : ""}`} aria-labelledby="day-heading">
+    <section
+      className={`day-panel${allDone ? " all-done" : ""}`}
+      aria-labelledby="day-heading"
+    >
       <div className="day-panel-top">
         <h2 id="day-heading">
           {formatLong(date)}
@@ -55,7 +67,8 @@ export function DayChecklist({ date, categories, isDone, valueOf, onToggle, onSa
 
       {total === 0 ? (
         <p>
-          You have no categories yet. <Link href="/categories/">Add one</Link> to start tracking.
+          You have no categories yet. <Link href="/categories/">Add one</Link>{" "}
+          to start tracking.
         </p>
       ) : (
         <>
@@ -70,7 +83,10 @@ export function DayChecklist({ date, categories, isDone, valueOf, onToggle, onSa
               const checked = isDone(c.id);
               if (isStepsCategory(c.name)) {
                 return (
-                  <li key={c.id} className={`steps-row${checked ? " checked" : ""}`}>
+                  <li
+                    key={c.id}
+                    className={`steps-row${checked ? " checked" : ""}`}
+                  >
                     <StepsEntry
                       key={date}
                       category={c}
@@ -137,7 +153,14 @@ type StepsProps = {
 };
 
 /** The day's step count: a number box that saves on Enter, on the Save button or when you leave it. */
-function StepsEntry({ category, value, done, busy, focusSignal, onSave }: StepsProps) {
+function StepsEntry({
+  category,
+  value,
+  done,
+  busy,
+  focusSignal,
+  onSave,
+}: StepsProps) {
   const [text, setText] = useState(value ? String(value) : "");
   const [msg, setMsg] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -146,7 +169,8 @@ function StepsEntry({ category, value, done, busy, focusSignal, onSave }: StepsP
 
   // Pick up a value that loads after the box first shows.
   useEffect(() => {
-    if (document.activeElement !== input.current) setText(value ? String(value) : "");
+    if (document.activeElement !== input.current)
+      setText(value ? String(value) : "");
   }, [value]);
 
   useEffect(() => {
@@ -183,24 +207,26 @@ function StepsEntry({ category, value, done, busy, focusSignal, onSave }: StepsP
         </span>
         {category.name}
       </label>
-      <input
-        ref={input}
-        id={id}
-        className="steps-input"
-        type="text"
-        inputMode="numeric"
-        pattern="[0-9,]*"
-        autoComplete="off"
-        placeholder="0"
-        value={text}
-        aria-busy={busy || undefined}
-        aria-describedby={`${id}-msg`}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => save()}
-      />
-      <button type="submit" className="text-button steps-save">
-        Save<span className="visually-hidden"> steps</span>
-      </button>
+      <span className="steps-controls">
+        <input
+          ref={input}
+          id={id}
+          className="steps-input"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9,]*"
+          autoComplete="off"
+          placeholder="0"
+          value={text}
+          aria-busy={busy || undefined}
+          aria-describedby={`${id}-msg`}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => save()}
+        />
+        <button type="submit" className="text-button steps-save">
+          Save<span className="visually-hidden"> steps</span>
+        </button>
+      </span>
       <span id={`${id}-msg`} className="steps-msg" role="status">
         {msg}
       </span>
