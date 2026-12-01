@@ -1,9 +1,11 @@
-// A small pseudo-3D skeleton: poses are keyframed, solved with two-bone IK, projected
+// A small pseudo-3D muscled figure: poses are keyframed, solved with two-bone IK, projected
 // with a simple perspective camera and drawn as depth-sorted strokes on a 2D canvas.
 // No libraries, so it stays light on phones.
 //
 // World axes: +y is up, the figure faces +z by default, and its left side is +x.
 // Units are metres. Angles in poses are degrees.
+
+import type { MuscleId, MuscleWork } from "../muscles";
 
 export type V3 = [number, number, number];
 /** [pitch, yaw, roll, twist]. Pitch tips the top forward, roll leans it sideways, twist turns about the spine. */
@@ -45,6 +47,11 @@ export type Key = {
   hold?: number;
   /** Seconds to move from this pose to the next one. */
   move: number;
+  /**
+   * How hard the worked muscles are working in this pose, 0 to 1, or [left, right].
+   * Defaults to 0 for the first key (the start) and 1 for the others.
+   */
+  effort?: number | [number, number];
 };
 
 export type Dumbbell = {
@@ -73,6 +80,10 @@ export type Motion = {
   foot?: V3;
   /** A step or bench: centre [x, y, z] and size [width, height, depth]. */
   box?: [number, number, number, number, number, number];
+  /** Effort that never goes away, for holds like a plank. 0 to 1. */
+  rest?: number;
+  /** Only this side's muscles work, for one-arm or one-leg moves. */
+  side?: "L" | "R";
 };
 
 // ---------- vector helpers ----------
@@ -198,8 +209,8 @@ function lerpPose(a: Full, b: Full, t: number): Full {
   };
 }
 
-/** Two-bone IK: returns the middle joint and the (reachable) end point. */
-function ik(root: V3, target: V3, a: number, b: number, pole: V3): [V3, V3] {
+/** Two-bone IK: returns the middle joint, the (reachable) end point and the way the middle joint points. */
+function ik(root: V3, target: V3, a: number, b: number, pole: V3): [V3, V3, V3] {
   const d0 = sub(target, root);
   const n = norm(d0);
   const d = Math.min(Math.max(len(d0), Math.abs(a - b) + 1e-3), a + b - 1e-4);
@@ -209,7 +220,7 @@ function ik(root: V3, target: V3, a: number, b: number, pole: V3): [V3, V3] {
   if (len(p) < 1e-6) p = Math.abs(n[1]) < 0.9 ? cross(n, [0, 1, 0]) : cross(n, [1, 0, 0]);
   p = norm(p);
   const mid = add(root, add(mul(n, a * cosA), mul(p, a * sinA)));
-  return [mid, add(root, mul(n, d))];
+  return [mid, add(root, mul(n, d)), p];
 }
 
 export type Joints = {
@@ -228,6 +239,10 @@ export type Joints = {
   ankle: [V3, V3];
   toe: [V3, V3];
   heel: [V3, V3];
+  /** Which way each elbow points (the back of the arm). */
+  elbowDir: [V3, V3];
+  /** Which way each knee points (the front of the leg). */
+  kneeDir: [V3, V3];
 };
 
 function solve(p: Full, footHint?: V3): Joints {
@@ -292,6 +307,8 @@ function solve(p: Full, footHint?: V3): Joints {
     ankle: [legs[0][1], legs[1][1]],
     toe: toe as [V3, V3],
     heel: heel as [V3, V3],
+    elbowDir: [arms[0][2], arms[1][2]],
+    kneeDir: [legs[0][2], legs[1][2]],
   };
 }
 
@@ -327,79 +344,197 @@ export function stillTime(m: Motion) {
   return (k.hold ?? 0) + k.move;
 }
 
+// ---------- effort and heat ----------
+/** How hard the worked muscles on each side are working at time t, 0 to 1. */
+export function effortAt(m: Motion, t: number): [number, number] {
+  const total = cycleLength(m);
+  const keyEffort = (i: number): [number, number] => {
+    const e = m.keys[i].effort ?? (i === 0 ? 0 : 1);
+    return typeof e === "number" ? [e, e] : e;
+  };
+  let x = ((t % total) + total) % total;
+  let e: [number, number] = keyEffort(0);
+  for (let i = 0; i < m.keys.length; i++) {
+    const k = m.keys[i];
+    const h = k.hold ?? 0;
+    if (x < h) {
+      e = keyEffort(i);
+      break;
+    }
+    x -= h;
+    if (x < k.move || i === m.keys.length - 1) {
+      const a = keyEffort(i);
+      const b = keyEffort((i + 1) % m.keys.length);
+      const f = ease(Math.min(1, x / k.move));
+      e = [lerp(a[0], b[0], f), lerp(a[1], b[1], f)];
+      break;
+    }
+    x -= k.move;
+  }
+  const rest = m.rest ?? 0;
+  const out: [number, number] = [rest + (1 - rest) * e[0], rest + (1 - rest) * e[1]];
+  if (m.side === "L") out[1] = 0;
+  if (m.side === "R") out[0] = 0;
+  return out;
+}
+
+/** Muscles warm up quickly while they work and cool down more slowly as they relax. */
+const WARM_UP = 0.3;
+const COOL_DOWN = 0.9;
+
+/**
+ * Heat of the worked muscles over the loop, per side, 0 (relaxed) to 1 (working hard).
+ * It trails the effort a little, so a muscle keeps some warmth after a hard part.
+ */
+export function heatTrack(m: Motion): (t: number) => [number, number] {
+  const total = cycleLength(m);
+  const n = Math.max(60, Math.ceil(total * 30));
+  const dt = total / n;
+  const table = new Float32Array(n * 2);
+  const h = effortAt(m, 0);
+  // Run the loop a few times so the start of the stored loop matches its end.
+  for (let lap = 0; lap < 4; lap++) {
+    for (let i = 0; i < n; i++) {
+      const e = effortAt(m, i * dt);
+      for (let s = 0; s < 2; s++) {
+        const tau = e[s] > h[s] ? WARM_UP : COOL_DOWN;
+        h[s] += (e[s] - h[s]) * (1 - Math.exp(-dt / tau));
+        if (lap === 3) table[i * 2 + s] = h[s];
+      }
+    }
+  }
+  return (t: number) => {
+    const x = ((((t % total) + total) % total) / dt) % n;
+    const i = Math.floor(x);
+    const j = (i + 1) % n;
+    const f = x - i;
+    return [lerp(table[i * 2], table[j * 2], f), lerp(table[i * 2 + 1], table[j * 2 + 1], f)];
+  };
+}
+
 // ---------- drawing primitives ----------
-export type Paint = "bone" | "rib" | "db" | "band" | "joint";
+export type Paint = "body" | "skin" | "db" | "band";
 export type Prim =
   | { k: "line"; a: V3; b: V3; w: number; paint: Paint }
-  | { k: "ball"; c: V3; r: number; paint: Paint };
+  | { k: "ball"; c: V3; r: number; paint: Paint }
+  /** A muscle belly from a to b, widest in the middle. s is the side, 0 left, 1 right. */
+  | { k: "mus"; a: V3; b: V3; w: number; id?: MuscleId; s: 0 | 1 };
 
-function loop(F: Frame, centre: V3, rx: number, rz: number, from: number, to: number, steps: number): V3[] {
-  const pts: V3[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const a = lerp(from, to, i / steps);
-    pts.push(inFrame(F, [centre[0] + Math.sin(a) * rx, centre[1], centre[2] + Math.cos(a) * rz]));
-  }
-  return pts;
+/** Point on a limb segment: t along it, then `fo` toward `front` and `lo` toward `out`, both made square to the limb. */
+function limb(a: V3, b: V3, front: V3, out: V3) {
+  const ax = norm(sub(b, a));
+  let f = sub(front, mul(ax, dot(front, ax)));
+  if (len(f) < 1e-4) f = Math.abs(ax[1]) < 0.9 ? cross(ax, [0, 1, 0]) : cross(ax, [1, 0, 0]);
+  f = norm(f);
+  let l = cross(ax, f);
+  if (dot(l, out) < 0) l = mul(l, -1);
+  return (t: number, fo = 0, lo = 0): V3 => add(lerp3(a, b, t), add(mul(f, fo), mul(l, lo)));
 }
 
-function polyline(out: Prim[], pts: V3[], w: number, paint: Paint) {
-  for (let i = 0; i < pts.length - 1; i++) out.push({ k: "line", a: pts[i], b: pts[i + 1], w, paint });
+/** A point beside a limb axis, pushed `r` toward `dir` (made square to the limb). */
+function beside(p: V3, axis: V3, dir: V3, r: number): V3 {
+  const ax = norm(axis);
+  const d = sub(dir, mul(ax, dot(dir, ax)));
+  return len(d) < 1e-4 ? p : add(p, mul(norm(d), r));
 }
 
-/** Builds the strokes for one moment of a motion. */
+/** Builds the shapes for one moment of a motion. */
 export function primsAt(m: Motion, t: number): Prim[] {
   const J = jointsAt(m, t);
   const out: Prim[] = [];
-  const bone = (a: V3, b: V3, w = 0.045) => out.push({ k: "line", a, b, w, paint: "bone" });
+  const line = (a: V3, b: V3, w: number, paint: Paint = "body") => out.push({ k: "line", a, b, w, paint });
+  const mus = (a: V3, b: V3, w: number, s: 0 | 1, id?: MuscleId) => out.push({ k: "mus", a, b, w: w * 1.22, id, s });
 
-  // Spine: lumbar and thoracic segments with a slight curve.
   const N = J.C.o;
-  const mid = add(add(J.L1, mul(J.C.u, BODY.thorax * 0.5)), mul(J.C.f, -0.015));
-  const spine = [J.P.o, J.L1, mid, N, J.neckTop];
-  for (let i = 0; i < spine.length - 1; i++) {
-    // Short vertebra-like pieces.
-    const a = spine[i];
-    const b = spine[i + 1];
-    for (let j = 0; j < 3; j++) bone(lerp3(a, b, j / 3 + 0.03), lerp3(a, b, (j + 1) / 3 - 0.03), 0.036);
-  }
+  // Trunk underneath the muscles. The chest frame's origin is the spine at the base of the neck,
+  // so the body's front is about +0.17 and its back about -0.03 along C.f.
+  const ch = (v: V3, s = 1): V3 => inFrame(J.C, [v[0] * s, v[1], v[2]]);
+  const pel = (v: V3, s = 1): V3 => inFrame(J.P, [v[0] * s, v[1], v[2]]);
+  line(pel([0, 0.05, 0.035]), ch([0, -0.32, 0.07]), 0.23);
+  line(ch([0, -0.3, 0.07]), ch([0, -0.08, 0.07]), 0.27);
+  line(J.hip[0], J.hip[1], 0.17);
+  line(J.shoulder[0], J.shoulder[1], 0.1);
 
-  // Rib cage: open loops around the chest, plus a sternum.
-  const ribF: Frame = { ...J.C, o: N };
-  for (let i = 0; i < 5; i++) {
-    const y = -0.07 - i * 0.055;
-    const rx = 0.12 + Math.sin((i / 4) * Math.PI) * 0.035 - i * 0.004;
-    const rz = 0.085 + (i < 3 ? 0.01 : 0);
-    const pts = loop(ribF, [0, y, 0.085], rx, rz, Math.PI + 0.25, 3 * Math.PI - 0.25 - (i > 2 ? 0.4 : 0), 14);
-    polyline(out, pts, 0.016, "rib");
-  }
-  bone(inFrame(ribF, [0, -0.05, 0.17]), inFrame(ribF, [0, -0.26, 0.17]), 0.03);
-  // Collar bones.
-  const sternumTop = inFrame(ribF, [0, -0.04, 0.15]);
-  bone(sternumTop, J.shoulder[0], 0.026);
-  bone(sternumTop, J.shoulder[1], 0.026);
+  // Neck and head.
+  line(N, J.neckTop, 0.085, "skin");
+  out.push({ k: "ball", c: J.head, r: BODY.skull * 0.88, paint: "skin" });
+  const jaw = add(add(J.head, mul(J.C.f, 0.045)), mul(J.C.u, -0.06));
+  out.push({ k: "ball", c: jaw, r: 0.045, paint: "skin" });
 
-  // Pelvis: a bowl and the hip sockets.
-  const pelF: Frame = { ...J.P, o: J.P.o };
-  polyline(out, loop(pelF, [0, 0.07, 0.03], 0.13, 0.075, 0, 2 * Math.PI, 16), 0.024, "bone");
-  bone(inFrame(pelF, [0.13, 0.07, 0.03]), J.hip[0], 0.03);
-  bone(inFrame(pelF, [-0.13, 0.07, 0.03]), J.hip[1], 0.03);
-
-  // Skull and jaw.
-  out.push({ k: "ball", c: J.head, r: BODY.skull, paint: "bone" });
-  const jaw = add(add(J.head, mul(J.C.f, 0.06)), mul(J.C.u, -0.07));
-  out.push({ k: "ball", c: jaw, r: 0.045, paint: "bone" });
-
-  // Limbs.
   for (let i = 0; i < 2; i++) {
-    bone(J.shoulder[i], J.elbow[i], 0.04);
-    bone(J.elbow[i], J.wrist[i], 0.032);
-    out.push({ k: "ball", c: add(J.wrist[i], mul(J.hand[i], 0.045)), r: 0.033, paint: "bone" });
-    bone(J.hip[i], J.knee[i], 0.05);
-    bone(J.knee[i], J.ankle[i], 0.04);
-    bone(J.ankle[i], J.toe[i], 0.03);
-    bone(J.heel[i], J.toe[i], 0.026);
-    bone(J.ankle[i], J.heel[i], 0.03);
-    for (const c of [J.shoulder[i], J.elbow[i], J.knee[i], J.hip[i]]) out.push({ k: "ball", c, r: 0.03, paint: "joint" });
+    const side = (i === 0 ? 1 : -1) as 1 | -1;
+    const si = i as 0 | 1;
+    const sh = J.shoulder[i];
+    const el = J.elbow[i];
+    const wr = J.wrist[i];
+    const outC = mul(J.C.l, side);
+    const outP = mul(J.P.l, side);
+    // The elbow points to the back of the arm; the knee points to the front of the leg.
+    const upper = limb(sh, el, J.elbowDir[i], outC);
+    const fore = limb(el, wr, J.elbowDir[i], outC);
+    const thigh = limb(J.hip[i], J.knee[i], J.kneeDir[i], outP);
+    const shin = limb(J.knee[i], J.ankle[i], J.kneeDir[i], outP);
+    const armAxis = sub(el, sh);
+
+    // Limbs underneath.
+    line(sh, el, 0.08);
+    line(el, wr, 0.06);
+    line(J.hip[i], J.knee[i], 0.11);
+    line(J.knee[i], J.ankle[i], 0.075);
+
+    // Hands and feet.
+    line(wr, add(wr, mul(J.hand[i], 0.09)), 0.055, "skin");
+    line(J.heel[i], J.toe[i], 0.05, "skin");
+    line(J.ankle[i], J.heel[i], 0.05, "skin");
+
+    // Chest: two fans from the breastbone to the front of the armpit.
+    const armpitFront = beside(lerp3(sh, el, 0.16), armAxis, J.C.f, 0.035);
+    mus(ch([0.035, -0.07, 0.17], side), armpitFront, 0.095, si, "chest");
+    mus(ch([0.045, -0.19, 0.165], side), armpitFront, 0.09, si, "chest");
+
+    // Shoulder caps: front, side and rear heads.
+    const capTop = add(sh, mul(J.C.u, 0.03));
+    const delt = lerp3(sh, el, 0.42);
+    mus(add(capTop, mul(J.C.f, 0.045)), beside(delt, armAxis, J.C.f, 0.03), 0.075, si, "front-delts");
+    mus(add(capTop, mul(outC, 0.04)), beside(delt, armAxis, outC, 0.035), 0.075, si, "side-delts");
+    mus(add(capTop, mul(J.C.f, -0.045)), beside(delt, armAxis, mul(J.C.f, -1), 0.03), 0.075, si, "rear-delts");
+
+    // Upper arm and forearm.
+    mus(upper(0.22, -0.032), upper(0.9, -0.026), 0.085, si, "biceps");
+    mus(upper(0.12, 0.034), upper(0.92, 0.026), 0.09, si, "triceps");
+    mus(fore(0.04, -0.02, -0.01), fore(0.7, -0.012), 0.07, si, "forearms");
+    mus(fore(0.0, 0.018, 0.016), fore(0.64, 0.012, 0.01), 0.066, si, "forearms");
+
+    // Back.
+    mus(ch([0.03, 0.075, 0.0], side), ch([0.17, -0.02, 0.03], side), 0.08, si, "traps");
+    mus(ch([0.035, -0.09, -0.035], side), ch([0.028, -0.3, -0.03], side), 0.055, si, "traps");
+    mus(ch([0.03, -0.07, -0.03], side), ch([0.125, -0.17, -0.02], side), 0.085, si, "upper-back");
+    const armpitBack = beside(lerp3(sh, el, 0.12), armAxis, mul(J.C.f, -1), 0.03);
+    mus(armpitBack, ch([0.075, -0.4, 0.0], side), 0.13, si, "lats");
+    mus(ch([0.04, -0.28, -0.025], side), pel([0.04, 0.08, -0.04], side), 0.065, si, "lower-back");
+
+    // Belly: three blocks of abs, and the obliques on the side.
+    const abs = [ch([0.045, -0.22, 0.165], side), ch([0.045, -0.31, 0.16], side), ch([0.045, -0.4, 0.145], side), pel([0.045, 0.04, 0.11], side)];
+    for (let k = 0; k < 3; k++) mus(abs[k], abs[k + 1], 0.072, si, "abs");
+    mus(ch([0.13, -0.27, 0.12], side), pel([0.12, 0.1, 0.06], side), 0.085, si, "obliques");
+
+    // Hips.
+    mus(pel([0.08, 0.06, -0.06], side), pel([0.1, -0.1, -0.045], side), 0.16, si, "glutes");
+    mus(pel([0.135, 0.11, 0], side), pel([0.15, -0.01, -0.005], side), 0.09, si, "glute-med");
+    mus(pel([0.06, 0.1, 0.08], side), thigh(0.22, 0.035, -0.01), 0.05, si, "hip-flexors");
+
+    // Thigh: three quad heads in front, hamstrings behind, inner thigh between.
+    mus(thigh(0.08, 0.038), thigh(0.94, 0.03), 0.1, si, "quads");
+    mus(thigh(0.25, 0.012, 0.042), thigh(0.9, 0.012, 0.035), 0.075, si, "quads");
+    mus(thigh(0.55, 0.026, -0.036), thigh(0.95, 0.02, -0.03), 0.068, si, "quads");
+    mus(pel([0.04, -0.02, 0.03], side), thigh(0.6, 0, -0.04), 0.085, si, "adductors");
+    mus(thigh(0.1, -0.036, 0.018), thigh(0.93, -0.03, 0.02), 0.075, si, "hamstrings");
+    mus(thigh(0.1, -0.036, -0.018), thigh(0.93, -0.03, -0.02), 0.075, si, "hamstrings");
+
+    // Lower leg: two calf heads behind, the shin muscle in front.
+    mus(shin(0.04, -0.035, 0.016), shin(0.6, -0.03, 0.01), 0.085, si, "calves");
+    mus(shin(0.04, -0.035, -0.016), shin(0.55, -0.03, -0.01), 0.08, si, "calves");
+    mus(shin(0.08, 0.022, 0.014), shin(0.85, 0.018, 0.01), 0.045, si);
   }
 
   // Props.
@@ -473,7 +608,7 @@ export function fitMotion(m: Motion): Fit {
   const total = cycleLength(m);
   for (let i = 0; i < 24; i++) {
     for (const p of primsAt(m, (i / 24) * total)) {
-      if (p.k === "line") pts.push(p.a, p.b);
+      if (p.k !== "ball") pts.push(p.a, p.b);
       else pts.push(add(p.c, [0, p.r, 0]), add(p.c, [0, -p.r, 0]));
     }
   }
@@ -486,10 +621,53 @@ export function fitMotion(m: Motion): Fit {
   return { centre, across: across + 0.05, half: (hi[1] - lo[1]) / 2 + 0.05 };
 }
 
-export type Colors = { bone: string; outline: string; rib: string; db: string; band: string; floor: string; mat: string };
+export type Colors = {
+  /** Head, hands and feet. */
+  skin: string;
+  /** The body under the muscles. */
+  body: string;
+  /** Muscles this exercise doesn't work. */
+  muscle: string;
+  /** Thin line around each muscle. */
+  seam: string;
+  outline: string;
+  db: string;
+  band: string;
+  floor: string;
+  mat: string;
+};
 
-/** Draws one frame. w and h are CSS pixels; the context is already scaled for the device. */
-export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, m: Motion, t: number, view: View, fit: Fit, col: Colors) {
+/**
+ * Colour for a worked muscle: cool blue when relaxed, through violet, to red-orange at full effort.
+ * The same ramp is used for the key under the figure.
+ */
+export function heatColor(heat: number, helper = false): string {
+  const h = Math.max(0, Math.min(1, heat));
+  const hue = (215 + 157 * h) % 360;
+  const sat = 70 + 14 * h;
+  const light = 60 - 9 * h + (helper ? 7 : 0);
+  return `hsl(${hue.toFixed(0)} ${sat.toFixed(0)}% ${light.toFixed(0)}%)`;
+}
+
+/** How much less helper muscles heat up than the main ones. */
+const HELPER = 0.55;
+
+/**
+ * Draws one frame. w and h are CSS pixels; the context is already scaled for the device.
+ * `work` says which muscles this exercise uses and `heat` how warm they are right now, per side.
+ */
+export function draw(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  m: Motion,
+  t: number,
+  view: View,
+  fit: Fit,
+  col: Colors,
+  work?: MuscleWork,
+  heat: [number, number] = [0, 0],
+) {
   const yaw = view.yaw * D;
   const pitch = view.pitch * D;
   const dist = 5;
@@ -576,7 +754,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, m: Mot
   }
 
   const prims = primsAt(m, t).map((p) => {
-    if (p.k === "line") {
+    if (p.k !== "ball") {
       const a = project(p.a);
       const b = project(p.b);
       return { p, a, b, z: (a[2] + b[2]) / 2 };
@@ -589,7 +767,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, m: Mot
   ctx.fillStyle = col.floor;
   ctx.globalAlpha = 0.5;
   for (const q of prims) {
-    if (q.p.k !== "line" || q.p.paint !== "bone") continue;
+    if (q.p.k !== "line" || q.p.paint !== "body") continue;
     const s = project([(q.p.a[0] + q.p.b[0]) / 2, 0, (q.p.a[2] + q.p.b[2]) / 2]);
     ctx.beginPath();
     ctx.ellipse(s[0], s[1], 0.05 * s[3], 0.02 * s[3], 0, 0, 2 * Math.PI);
@@ -597,31 +775,91 @@ export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, m: Mot
   }
   ctx.globalAlpha = 1;
 
+  const role = (id: MuscleId | undefined) =>
+    !id || !work ? null : work.main.includes(id) ? "main" : work.also.includes(id) ? "also" : null;
+
   prims.sort((x, y) => x.z - y.z);
   for (const q of prims) {
-    const paint = col[q.p.paint === "joint" ? "bone" : q.p.paint];
-    if (q.p.k === "ball") {
-      const r = q.p.r * q.a[3];
+    const p = q.p;
+    if (p.k === "ball") {
+      const r = p.r * q.a[3];
       ctx.beginPath();
       ctx.arc(q.a[0], q.a[1], r, 0, 2 * Math.PI);
-      ctx.fillStyle = paint;
+      ctx.fillStyle = col[p.paint];
       ctx.fill();
-      ctx.lineWidth = q.p.paint === "joint" ? 1 : 1.6;
+      ctx.lineWidth = 1.4;
       ctx.strokeStyle = col.outline;
       ctx.stroke();
       continue;
     }
-    const wpx = Math.max(1.2, q.p.w * ((q.a[3] + q.b[3]) / 2));
+    if (p.k === "mus") {
+      const idle = (m.side === "L" && p.s === 1) || (m.side === "R" && p.s === 0);
+      const r = idle ? null : role(p.id);
+      const fill = r === "main" ? heatColor(heat[p.s]) : r === "also" ? heatColor(heat[p.s] * HELPER, true) : col.muscle;
+      spindle(ctx, q.a, q.b, p.w, fill, col.seam);
+      continue;
+    }
+    const wpx = Math.max(1.2, p.w * ((q.a[3] + q.b[3]) / 2));
     ctx.beginPath();
     ctx.moveTo(q.a[0], q.a[1]);
     ctx.lineTo(q.b[0], q.b[1]);
-    if (q.p.paint !== "band") {
+    if (p.paint !== "band") {
       ctx.strokeStyle = col.outline;
       ctx.lineWidth = wpx + 2.4;
       ctx.stroke();
     }
-    ctx.strokeStyle = paint;
+    ctx.strokeStyle = col[p.paint];
     ctx.lineWidth = wpx;
+    ctx.stroke();
+  }
+}
+
+type Projected = [number, number, number, number];
+
+/** A muscle belly: pointed at the tendons, full in the middle, with a faint fibre highlight. */
+function spindle(ctx: CanvasRenderingContext2D, a: Projected, b: Projected, w: number, fill: string, outline: string) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const l = Math.hypot(dx, dy);
+  const half = (w * (a[3] + b[3])) / 4;
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 1;
+  if (l < half * 0.9) {
+    // Seen end on: a round bulge.
+    ctx.beginPath();
+    ctx.arc((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(half, l / 2), 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+    return;
+  }
+  const nx = -dy / l;
+  const ny = dx / l;
+  const STEPS = 8;
+  const width = (u: number) => half * (0.12 + 0.88 * Math.pow(Math.sin(Math.PI * u), 0.7));
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  for (let i = 1; i < STEPS; i++) {
+    const u = i / STEPS;
+    const r = width(u);
+    ctx.lineTo(a[0] + dx * u + nx * r, a[1] + dy * u + ny * r);
+  }
+  ctx.lineTo(b[0], b[1]);
+  for (let i = STEPS - 1; i > 0; i--) {
+    const u = i / STEPS;
+    const r = width(u);
+    ctx.lineTo(a[0] + dx * u - nx * r, a[1] + dy * u - ny * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Fibre highlight along the belly.
+  if (half > 2.5) {
+    ctx.beginPath();
+    ctx.moveTo(a[0] + dx * 0.22 + nx * half * 0.3, a[1] + dy * 0.22 + ny * half * 0.3);
+    ctx.lineTo(a[0] + dx * 0.78 + nx * half * 0.3, a[1] + dy * 0.78 + ny * half * 0.3);
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 1;
     ctx.stroke();
   }
 }

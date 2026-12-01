@@ -2,6 +2,7 @@
 
 import { KeyboardEvent, PointerEvent, ReactNode, useEffect, useRef, useState } from "react";
 import type { Colors, Fit, Motion } from "@/lib/skeleton/rig";
+import { musclesFor } from "@/lib/muscles";
 
 type Engine = { rig: typeof import("@/lib/skeleton/rig"); motions: Record<string, Motion> };
 
@@ -21,8 +22,10 @@ function readColors(el: HTMLElement): Colors {
   const css = getComputedStyle(el);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   return {
-    bone: "#f8f1e4",
-    rib: "#efe4cf",
+    skin: "#f3dccb",
+    body: "#d8bdb1",
+    muscle: "#efdcd3",
+    seam: "rgba(45, 36, 64, 0.55)",
     outline: "#2d2440",
     db: v("--accent", "#6c3fd1"),
     band: v("--pink", "#d6336c"),
@@ -38,7 +41,7 @@ type Props = {
   fallback?: ReactNode;
 };
 
-/** A turnable 3D skeleton that loops through one exercise. */
+/** A turnable 3D muscled figure that loops through one exercise. Worked muscles warm up as they work. */
 export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
   const box = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -62,6 +65,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
   }, []);
 
   const motion = eng?.motions[exerciseId];
+  const work = musclesFor(exerciseId);
 
   useEffect(() => {
     if (!eng || !motion || !canvas.current || !box.current) return;
@@ -70,6 +74,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     const fit: Fit = eng.rig.fitMotion(motion);
+    const heat = eng.rig.heatTrack(motion);
     view.current = { yaw: motion.view, pitch: PITCH };
     time.current = eng.rig.stillTime(motion);
     let colors = readColors(el);
@@ -80,7 +85,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
       if (!w || !h) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      eng.rig.draw(ctx, w, h, motion, time.current, view.current, fit, colors);
+      eng.rig.draw(ctx, w, h, motion, time.current, view.current, fit, colors, work, heat(time.current));
     };
     redraw.current = paint;
 
@@ -108,7 +113,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
       scheme?.removeEventListener?.("change", recolor);
       redraw.current = () => {};
     };
-  }, [eng, motion]);
+  }, [eng, motion, work]);
 
   // Play only while the figure is on screen and the tab is visible.
   useEffect(() => {
@@ -179,7 +184,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
       <canvas
         ref={canvas}
         role="img"
-        aria-label={`Skeleton showing how to do ${name}`}
+        aria-label={`Muscled figure showing how to do ${name}`}
         tabIndex={0}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
@@ -197,6 +202,13 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
         <button type="button" className="icon-button" onClick={() => turn(-45)} aria-label="Turn right">
           <span aria-hidden="true">↻</span>
         </button>
+        {work && (
+          <span className="heat-key">
+            <span>Relaxed</span>
+            <span className="heat-bar" aria-hidden="true" />
+            <span>Working</span>
+          </span>
+        )}
         <span className="hint figure-hint">Drag to turn</span>
       </div>
     </figure>

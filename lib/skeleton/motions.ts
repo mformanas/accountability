@@ -1,5 +1,7 @@
 // Keyframed moves for the skeleton, one per exercise id in data/exercises.json.
 // Coordinates: metres, +y up, the figure faces +z, its left side is +x. See rig.ts.
+// Effort: the worked muscles warm up toward each key's `effort` (default 0 for the first key,
+// 1 for the rest), `rest` keeps some effort all the time, and `side` limits it to one side.
 import type { Motion, Pose, V3 } from "./rig";
 
 const STAND = 0.93;
@@ -89,9 +91,9 @@ const lungeKeys = (forward: boolean, withWeights: boolean): Motion["keys"] => {
   });
   return [
     { pose: stand, hold: 0.4, move: 1.1 },
-    { pose: bottom(1), hold: 0.3, move: 1.0 },
-    { pose: stand, hold: 0.4, move: 1.1 },
-    { pose: bottom(-1), hold: 0.3, move: 1.0 },
+    { pose: bottom(1), hold: 0.3, move: 1.0, effort: [1, 0.5] },
+    { pose: stand, hold: 0.4, move: 1.1, effort: 0 },
+    { pose: bottom(-1), hold: 0.3, move: 1.0, effort: [0.5, 1] },
   ];
 };
 
@@ -146,6 +148,7 @@ const hipWalkPose = (x: number, lx: number, ly: number, rx: number, ry: number):
 const bandHipWalk: Motion = {
   view: 20,
   ankleBand: true,
+  rest: 0.55,
   keys: [
     { pose: hipWalkPose(0, 0.17, 0.08, -0.17, 0.08), hold: 0.2, move: 0.45 },
     { pose: hipWalkPose(0.06, 0.29, 0.13, -0.17, 0.08), move: 0.45 },
@@ -172,9 +175,9 @@ const stepUp: Motion = {
   box: [0, 0.15, 0.32, 0.6, 0.3, 0.42],
   keys: [
     { pose: { pel: [0, STAND, -0.1], ...feetW([0.11, 0.08, -0.1]), ...hands([0.21, -0.5, 0.04]) }, hold: 0.3, move: 0.8 },
-    { pose: { pel: [0, 0.9, -0.12], pr: [10], fL: [0.11, 0.38, 0.28], fR: [-0.11, 0.08, -0.1] }, hold: 0.2, move: 1.1 },
-    { pose: { pel: [0, 1.24, 0.24], fL: [0.11, 0.38, 0.28], fR: [-0.11, 0.38, 0.28] }, hold: 0.4, move: 1.0 },
-    { pose: { pel: [0, 0.9, -0.12], pr: [10], fL: [0.11, 0.38, 0.28], fR: [-0.11, 0.08, -0.1] }, hold: 0.1, move: 0.8 },
+    { pose: { pel: [0, 0.9, -0.12], pr: [10], fL: [0.11, 0.38, 0.28], fR: [-0.11, 0.08, -0.1] }, hold: 0.2, move: 1.1, effort: [0.6, 0.3] },
+    { pose: { pel: [0, 1.24, 0.24], fL: [0.11, 0.38, 0.28], fR: [-0.11, 0.38, 0.28] }, hold: 0.4, move: 1.0, effort: [1, 0.5] },
+    { pose: { pel: [0, 0.9, -0.12], pr: [10], fL: [0.11, 0.38, 0.28], fR: [-0.11, 0.08, -0.1] }, hold: 0.1, move: 0.8, effort: [0.6, 0.3] },
   ],
 };
 
@@ -195,8 +198,8 @@ const pushupKeys = (knees: boolean): Motion["keys"] => {
     { pose: bottom, hold: 0.2, move: 1.0 },
   ];
 };
-const pushup: Motion = { view: 70, mat: [0, -0.15, 0.7, 1.9], foot: [0, -1, 0], keys: pushupKeys(false) };
-const modifiedPushup: Motion = { view: 70, mat: [0, -0.15, 0.7, 1.9], foot: [0, 0.2, -1], keys: pushupKeys(true) };
+const pushup: Motion = { view: 70, mat: [0, -0.15, 0.7, 1.9], foot: [0, -1, 0], rest: 0.2, keys: pushupKeys(false) };
+const modifiedPushup: Motion = { view: 70, mat: [0, -0.15, 0.7, 1.9], foot: [0, 0.2, -1], rest: 0.15, keys: pushupKeys(true) };
 
 const pressFeet = { ...feetW([0.13, 0.08, 0.42]) };
 const floorPress: Motion = {
@@ -244,6 +247,7 @@ const rowHinge = { pel: [0, 0.86, -0.12] as V3, pr: [65] as [number], head: -25,
 const bentOverRow: Motion = {
   view: 60,
   db: { at: "R", grip: "u" },
+  side: "R",
   keys: [
     { pose: { ...rowHinge, hL: [0.14, 0.62, 0.06], hR: [-0.2, 0.52, 0.4], eR: [-0.3, -0.2, -1] }, hold: 0.3, move: 1.0 },
     { pose: { ...rowHinge, hL: [0.14, 0.62, 0.06], hR: [-0.24, 0.86, 0.18], eR: [-0.2, -0.3, -1] }, hold: 0.3, move: 1.3 },
@@ -253,6 +257,7 @@ const bentOverRow: Motion = {
 const bandRow: Motion = {
   ...bentOverRow,
   db: undefined,
+  side: undefined,
   bands: [
     ["toeL", "handL"],
     ["toeR", "handR"],
@@ -312,6 +317,7 @@ const curl = (grip: "n" | "x"): Motion => ({
 
 const bandHamstringCurl: Motion = {
   view: 85,
+  side: "R",
   keys: [
     { pose: { pel: [0, STAND, 0], ...hands([0.21, -0.42, 0.03]), ...elbows([1, 0, -0.3]) }, hold: 0.3, move: 1.0 },
     {
@@ -336,10 +342,11 @@ const deadBugRest: Pose = {
 const deadBug: Motion = {
   view: 70,
   mat: coreMat,
+  rest: 0.35,
   keys: [
     { pose: deadBugRest, hold: 0.3, move: 1.4 },
     { pose: { ...deadBugRest, hR: [-0.19, 0.14, -1.04], fL: [0.11, 0.16, 0.86] }, hold: 0.3, move: 1.2 },
-    { pose: deadBugRest, hold: 0.3, move: 1.4 },
+    { pose: deadBugRest, hold: 0.3, move: 1.4, effort: 0 },
     { pose: { ...deadBugRest, hL: [0.19, 0.14, -1.04], fR: [-0.11, 0.16, 0.86] }, hold: 0.3, move: 1.2 },
   ],
 };
@@ -355,6 +362,7 @@ const plankPose = (lift: number): Pose => ({
 const plank: Motion = {
   view: 65,
   mat: coreMat,
+  rest: 0.8,
   foot: [0, -1, 0],
   keys: [
     { pose: plankPose(0), hold: 0.6, move: 1.6 },
@@ -395,10 +403,11 @@ const russianTwist: Motion = {
   view: 30,
   mat: [0, 0.1, 0.8, 1.4],
   db: { at: "one", axis: { c: [1, 0, 0] } },
+  rest: 0.45,
   keys: [
     { pose: twistBase, move: 0.8 },
     { pose: { ...twistBase, cr: [-40, 0, 0, 38] }, hold: 0.2, move: 0.8 },
-    { pose: twistBase, move: 0.8 },
+    { pose: twistBase, move: 0.8, effort: 0 },
     { pose: { ...twistBase, cr: [-40, 0, 0, -38] }, hold: 0.2, move: 0.8 },
   ],
 };
@@ -415,11 +424,13 @@ const out = (s: 1 | -1): V3 => [0.11 * s, 0.22, 0.86];
 const bicycleCrunch: Motion = {
   view: 60,
   mat: coreMat,
+  rest: 0.5,
   keys: [
     {
       pose: { ...bikeBase, cr: [-62, 0, 0, -28], fL: tucked(1), fR: out(-1), kL: [0, 0.6, 1], kR: [0, 0.6, 1] },
       hold: 0.2,
       move: 1.0,
+      effort: 0.6,
     },
     {
       pose: { ...bikeBase, cr: [-62, 0, 0, 28], fL: out(1), fR: tucked(-1), kL: [0, 0.6, 1], kR: [0, 0.6, 1] },
@@ -461,9 +472,10 @@ const gait = (run: boolean): Motion => {
   const t = run ? 0.32 : 0.55;
   return {
     view: 80,
+    rest: 0.3,
     keys: [
-      { pose: stride(1, run), move: t },
-      { pose: { ...stride(-1, run), fL: [0.11, run ? 0.3 : 0.12, 0.6 * (run ? 0.36 : 0.26)], fR: [-0.11, 0.08, -(run ? 0.36 : 0.26)] }, move: t },
+      { pose: stride(1, run), move: t, effort: [1, 0.3] },
+      { pose: { ...stride(-1, run), fL: [0.11, run ? 0.3 : 0.12, 0.6 * (run ? 0.36 : 0.26)], fR: [-0.11, 0.08, -(run ? 0.36 : 0.26)] }, move: t, effort: [0.3, 1] },
     ],
   };
 };
@@ -510,6 +522,7 @@ const wristCurl: Motion = {
 
 const farmersHold: Motion = {
   view: 30,
+  rest: 0.75,
   db: { at: "both", grip: "n" },
   keys: [
     { pose: { pel: [0, STAND, 0], ...hands([0.23, -0.62, 0.0]) }, hold: 0.6, move: 1.8 },
