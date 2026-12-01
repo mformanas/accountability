@@ -451,9 +451,13 @@ export async function createFigure3D(
     const sp = Math.abs(Math.sin(pitch));
     const tall = fit.half * Math.cos(pitch) + fit.across * sp;
     const near = dist - fit.across;
-    const scale = Math.min(((w / 2) * 0.98) / fit.across, ((h / 2) * 0.97) / tall) * near;
+    const scale = Math.min(((w / 2) * 0.98) / fit.across, ((h / 2) * 0.97) / tall) * near * (view.zoom ?? 1);
     camera.fov = (2 * Math.atan(h / 2 / scale)) / D;
     camera.aspect = w / h;
+    // Zooming narrows the lens instead of moving the camera, so it never ends up inside the body.
+    // A pan shifts the picture sideways on screen, the same as the flat drawing.
+    if (view.panX || view.panY) camera.setViewOffset(w, h, -(view.panX ?? 0), -(view.panY ?? 0), w, h);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     const c = fit.centre;
     camera.position.set(

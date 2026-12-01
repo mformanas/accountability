@@ -1159,7 +1159,8 @@ function discPoints(c: V3, n: V3, r: number, steps = 18): V3[] {
 export const boxes = (b: Motion["box"]): Box[] => (!b ? [] : Array.isArray(b[0]) ? (b as Box[]) : [b as Box]);
 
 // ---------- camera ----------
-export type View = { yaw: number; pitch: number };
+/** zoom 1 fits the whole move; panX/panY shift the zoomed picture in CSS pixels. */
+export type View = { yaw: number; pitch: number; zoom?: number; panX?: number; panY?: number };
 export type Fit = { centre: V3; across: number; half: number };
 
 /** Centre and extent that hold every pose of the motion, so it never leaves the frame when turned. */
@@ -1242,9 +1243,9 @@ export function draw(
   const sp = Math.abs(Math.sin(pitch));
   const tall = fit.half * Math.cos(pitch) + fit.across * sp;
   const near = dist - fit.across;
-  const scale = Math.min((w / 2) * 0.98 / fit.across, (h / 2) * 0.97 / tall) * near;
-  const cx = w / 2;
-  const cy = h / 2;
+  const scale = Math.min((w / 2) * 0.98 / fit.across, (h / 2) * 0.97 / tall) * near * (view.zoom ?? 1);
+  const cx = w / 2 + (view.panX ?? 0);
+  const cy = h / 2 + (view.panY ?? 0);
   const project = (p: V3): [number, number, number, number] => {
     let v = sub(p, fit.centre);
     v = rotY(v, -yaw);

@@ -787,6 +787,16 @@ input[type="password"] {
 .exercise-figure { margin: 0; padding: 8px 8px 10px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
 .exercise-figure canvas { display: block; width: 100%; aspect-ratio: 5 / 4; max-height: 340px; touch-action: pan-y; cursor: grab; border-radius: 10px; }
 .exercise-figure canvas:active { cursor: grabbing; }
+.figure-stage { position: relative; }
+.exercise-figure canvas.zoomed { touch-action: none; }
+.figure-zoom { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+.figure-zoom button {
+  width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.25rem; line-height: 1; font-weight: 700;
+  background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text);
+  border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.figure-zoom button:disabled { opacity: 0.4; cursor: default; }
 .figure-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; margin-top: 6px; }
 .figure-controls .icon-button { font-size: 1.2rem; }
 .figure-controls .text-button { min-height: 44px; min-width: 76px; }
@@ -834,6 +844,7 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .player .load-pill { margin: 0; padding: 2px 10px; font-size: 0.9rem; }
 .player .exercise-visuals { flex: 1 1 0; display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .player .exercise-figure { flex: 1 1 0; display: flex; flex-direction: column; padding: 4px 6px 6px; }
+.player .figure-stage { flex: 1 1 0; display: flex; flex-direction: column; min-height: 120px; }
 .player .exercise-figure canvas { flex: 1 1 0; min-height: 120px; height: auto; aspect-ratio: auto; max-height: none; }
 .player .figure-controls { flex: none; margin-top: 4px; gap: 2px 8px; }
 .player .heat-key { flex-basis: auto; font-size: 0.8rem; }
@@ -860,7 +871,8 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 }
 .player .how-to .instructions li { margin-bottom: 2px; }
 .player .how-to .instructions:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.player-body:has(.how-to[open]) .exercise-figure canvas { min-height: 100px; }
+.player-body:has(.how-to[open]) .exercise-figure canvas,
+.player-body:has(.how-to[open]) .figure-stage { min-height: 100px; }
 .player .timer { flex: none; margin: 0; gap: 10px; }
 .player .timer-value { font-size: 1.8rem; }
 .player-nav { flex: none; margin-top: 0; }

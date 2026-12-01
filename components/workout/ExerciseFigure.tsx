@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyboardEvent, PointerEvent, ReactNode, useEffect, useRef, useState } from "react";
-import type { Colors, Fit, Motion } from "@/lib/skeleton/rig";
+import type { Colors, Fit, Motion, View } from "@/lib/skeleton/rig";
 import { musclesFor } from "@/lib/muscles";
 import { BASE_PATH } from "@/lib/paths";
 import type { Figure3D, PropColors } from "@/lib/skeleton/anatomy3d";
@@ -29,6 +29,9 @@ const loadAnatomy = () =>
   }));
 
 const PITCH = 16;
+// Zoom 1 shows the whole move; 4 is close enough to read one muscle without the picture going blurry.
+const MAX_ZOOM = 4;
+const ZOOM_STEP = 1.5;
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -77,9 +80,12 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
   const [glError, setGlError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
   // View and time live in refs so dragging and playback don't re-render React every frame.
-  const view = useRef({ yaw: 0, pitch: PITCH });
+  const view = useRef<View>({ yaw: 0, pitch: PITCH, zoom: 1, panX: 0, panY: 0 });
   const time = useRef(0);
   const redraw = useRef<() => void>(() => {});
+  // Only what the zoom buttons need to know, so pinching doesn't re-render more than it must.
+  const [zoomedIn, setZoomedIn] = useState(false);
+  const [atMax, setAtMax] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -111,7 +117,8 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
     };
     const fit: Fit = eng.rig.fitMotion(motion);
     const heat = eng.rig.heatTrack(motion);
-    view.current = { yaw: motion.view, pitch: PITCH };
+    view.current = { yaw: motion.view, pitch: PITCH, zoom: 1, panX: 0, panY: 0 };
+    syncZoom();
     time.current = eng.rig.stillTime(motion);
     loadAnatomy()
       .then((a) =>
@@ -164,7 +171,8 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
     if (!ctx) return;
     const fit: Fit = eng.rig.fitMotion(motion);
     const heat = eng.rig.heatTrack(motion);
-    view.current = { yaw: motion.view, pitch: PITCH };
+    view.current = { yaw: motion.view, pitch: PITCH, zoom: 1, panX: 0, panY: 0 };
+    syncZoom();
     time.current = eng.rig.stillTime(motion);
     let colors = readColors(el);
     let w = 0;
@@ -236,24 +244,115 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
     };
   }, [eng, motion, playing]);
 
-  // Drag sideways to turn the figure. Vertical swipes still scroll the page on phones.
-  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
-  const onPointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
+  // Keep the zoomed picture over the figure: the frame may move anywhere inside the zoomed-in whole view,
+  // so some of the figure always stays on screen.
+  const clampView = () => {
     const v = view.current;
-    v.yaw -= (e.clientX - d.x) * 0.6;
-    v.pitch = Math.max(0, Math.min(60, v.pitch + (e.clientY - d.y) * 0.3));
-    d.x = e.clientX;
-    d.y = e.clientY;
+    const r = canvas.current?.getBoundingClientRect();
+    const z = Math.max(1, Math.min(MAX_ZOOM, v.zoom ?? 1));
+    const mx = r ? (r.width / 2) * (z - 1) : 0;
+    const my = r ? (r.height / 2) * (z - 1) : 0;
+    v.zoom = z;
+    v.panX = Math.max(-mx, Math.min(mx, v.panX ?? 0));
+    v.panY = Math.max(-my, Math.min(my, v.panY ?? 0));
+  };
+  const syncZoom = () => {
+    const z = view.current.zoom ?? 1;
+    setZoomedIn(z > 1.001);
+    setAtMax(z >= MAX_ZOOM - 0.001);
+  };
+  /** Zoom by a factor, keeping the point under (px, py) — canvas pixels from its centre — in place. */
+  const zoomBy = (factor: number, px = 0, py = 0) => {
+    const v = view.current;
+    const z1 = v.zoom ?? 1;
+    const z2 = Math.max(1, Math.min(MAX_ZOOM, z1 * factor));
+    if (z2 === z1) return;
+    v.panX = px - (px - (v.panX ?? 0)) * (z2 / z1);
+    v.panY = py - (py - (v.panY ?? 0)) * (z2 / z1);
+    v.zoom = z2;
+    clampView();
+    syncZoom();
     redraw.current();
   };
-  const endDrag = () => {
-    drag.current = null;
+  const resetView = () => {
+    view.current = { yaw: motion?.view ?? 0, pitch: PITCH, zoom: 1, panX: 0, panY: 0 };
+    syncZoom();
+    redraw.current();
+  };
+  const fromCentre = (x: number, y: number): [number, number] => {
+    const r = canvas.current!.getBoundingClientRect();
+    return [x - r.left - r.width / 2, y - r.top - r.height / 2];
+  };
+
+  // Scroll or trackpad pinch to zoom. A trackpad pinch (or Ctrl/⌘ + scroll) always zooms; a plain mouse wheel
+  // zooms only once the figure has been clicked or tabbed to, or when the page has nothing to scroll,
+  // so scrolling past the figure still scrolls the page.
+  useEffect(() => {
+    const cv = canvas.current;
+    if (!cv) return;
+    const onWheel = (e: WheelEvent) => {
+      const page = document.scrollingElement;
+      const pageScrolls = !!page && page.scrollHeight > page.clientHeight + 1;
+      if (!e.ctrlKey && !e.metaKey && pageScrolls && document.activeElement !== cv) return;
+      e.preventDefault();
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      const [px, py] = fromCentre(e.clientX, e.clientY);
+      zoomBy(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002)), px, py);
+    };
+    cv.addEventListener("wheel", onWheel, { passive: false });
+    return () => cv.removeEventListener("wheel", onWheel);
+  });
+
+  // One finger or the mouse turns the figure; vertical swipes still scroll the page on phones.
+  // Two fingers pinch to zoom and slide to move the zoomed picture. Shift + drag moves it with a mouse.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; x: number; y: number } | null>(null);
+  const pinchState = () => {
+    const [a, b] = [...pointers.current.values()];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  };
+  const onPointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (pointers.current.size === 2) pinch.current = pinchState();
+  };
+  const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    const p = pointers.current.get(e.pointerId);
+    if (!p) return;
+    const v = view.current;
+    if (pointers.current.size >= 2) {
+      p.x = e.clientX;
+      p.y = e.clientY;
+      const was = pinch.current;
+      const now = pinchState();
+      if (was && was.dist > 0) {
+        v.panX = (v.panX ?? 0) + now.x - was.x;
+        v.panY = (v.panY ?? 0) + now.y - was.y;
+        const [px, py] = fromCentre(now.x, now.y);
+        zoomBy(now.dist / was.dist, px, py);
+        clampView();
+        redraw.current();
+      }
+      pinch.current = now;
+      return;
+    }
+    const dx = e.clientX - p.x;
+    const dy = e.clientY - p.y;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (e.shiftKey && (v.zoom ?? 1) > 1) {
+      v.panX = (v.panX ?? 0) + dx;
+      v.panY = (v.panY ?? 0) + dy;
+      clampView();
+    } else {
+      v.yaw -= dx * 0.6;
+      v.pitch = Math.max(0, Math.min(60, v.pitch + dy * 0.3));
+    }
+    redraw.current();
+  };
+  const endDrag = (e: PointerEvent<HTMLCanvasElement>) => {
+    pointers.current.delete(e.pointerId);
+    pinch.current = null;
   };
   const turn = (deg: number) => {
     view.current.yaw += deg;
@@ -263,6 +362,15 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       turn(e.key === "ArrowLeft" ? 20 : -20);
+    } else if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      zoomBy(ZOOM_STEP);
+    } else if (e.key === "-" || e.key === "_") {
+      e.preventDefault();
+      zoomBy(1 / ZOOM_STEP);
+    } else if (e.key === "0") {
+      e.preventDefault();
+      resetView();
     }
   };
 
@@ -270,9 +378,11 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
 
   return (
     <figure className="exercise-figure" ref={box} aria-label={`How to do ${name}`}>
+      <div className="figure-stage">
       <canvas
         key={mode}
         ref={canvas}
+        className={zoomedIn ? "zoomed" : undefined}
         role="img"
         aria-label={`Muscled figure showing how to do ${name}`}
         tabIndex={0}
@@ -282,6 +392,18 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       />
+        <div className="figure-zoom">
+          <button type="button" onClick={() => zoomBy(ZOOM_STEP)} disabled={atMax} aria-label="Zoom in">
+            <span aria-hidden="true">+</span>
+          </button>
+          <button type="button" onClick={() => zoomBy(1 / ZOOM_STEP)} disabled={!zoomedIn} aria-label="Zoom out">
+            <span aria-hidden="true">−</span>
+          </button>
+          <button type="button" onClick={resetView} aria-label="Reset view">
+            <span aria-hidden="true">⟲</span>
+          </button>
+        </div>
+      </div>
       <div className="figure-controls">
         <button type="button" className="icon-button" onClick={() => turn(45)} aria-label="Turn left">
           <span aria-hidden="true">↺</span>
@@ -299,7 +421,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
             <span>Working</span>
           </span>
         )}
-        <span className="hint figure-hint">Drag to turn</span>
+        <span className="hint figure-hint">Drag to turn, pinch or scroll to zoom</span>
       </div>
       {glError && typeof location !== "undefined" && location.search.includes("figdebug") && (
         <p className="hint">3D model unavailable: {glError}</p>
