@@ -24,10 +24,6 @@ function equipmentOf(w: QuickWorkout) {
 export function QuickMode({ isFavorite, onToggleFavorite, onStart }: Props) {
   return (
     <>
-      <p>
-        Pick a routine and follow it step by step. Each one starts with a short warm-up, and every exercise says which
-        weight or band to use and has a how-to video.
-      </p>
       <ul className="routine-list">
         {QUICK_WORKOUTS.map((w) => {
           const fav = isFavorite(w.id);
