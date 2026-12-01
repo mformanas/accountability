@@ -42,6 +42,9 @@ export const workoutApi = {
     if (!(await getStore().removeFavorite(requireUser().id, id))) throw new Error("Favorite not found.");
   },
 
+  /** Undo a removal. */
+  restoreFavorite: (fav: FavoriteWorkout): Promise<void> => getStore().restoreFavorite(requireUser().id, fav),
+
   /** Newest first. */
   logs: (limit = 10): Promise<WorkoutLog[]> =>
     getStore().listWorkoutLogs(requireUser().id, Math.min(100, Math.max(1, limit))),

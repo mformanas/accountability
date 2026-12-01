@@ -59,6 +59,8 @@ export interface Store {
   listFavorites(userId: string): Promise<FavoriteWorkout[]>;
   addFavorite(userId: string, fav: Omit<FavoriteWorkout, "id" | "createdAt">): Promise<FavoriteWorkout>;
   removeFavorite(userId: string, id: string): Promise<boolean>;
+  /** Undo for removeFavorite: brings the same favorite back (same id), adding it again if it's gone. */
+  restoreFavorite(userId: string, fav: FavoriteWorkout): Promise<void>;
   /** Newest first. */
   listWorkoutLogs(userId: string, limit: number): Promise<WorkoutLog[]>;
   addWorkoutLog(userId: string, log: Omit<WorkoutLog, "id" | "createdAt">): Promise<WorkoutLog>;

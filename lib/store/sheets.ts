@@ -320,6 +320,22 @@ export const sheetsStore: Store = {
     return true;
   },
 
+  async restoreFavorite(userId, fav) {
+    const row = (await readTab("favorite_workouts")).find(
+      ({ cells }) => cells[0] === fav.id && cells[1].toLowerCase() === userId,
+    );
+    if (!row) {
+      await appendRows("favorite_workouts", [
+        [fav.id, userId, fav.name, fav.source, fav.quickId ?? "", JSON.stringify(fav.items), "FALSE", fav.createdAt],
+      ]);
+      return;
+    }
+    if (!bool(row.cells[6])) return;
+    const cells = [...row.cells];
+    cells[6] = "FALSE";
+    await updateRow("favorite_workouts", row.rowNumber, cells);
+  },
+
   async listWorkoutLogs(userId, limit) {
     return (await readTab("workout_logs"))
       .filter(({ cells }) => cells[1].toLowerCase() === userId)

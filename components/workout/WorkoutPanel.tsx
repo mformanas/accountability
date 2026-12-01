@@ -32,6 +32,34 @@ function pausedAt(r: Running) {
 const withCurrentName = (f: FavoriteWorkout) =>
   f.source === "quick" ? { ...f, name: getQuickWorkout(f.quickId ?? "")?.name ?? f.name } : f;
 
+type FavNotice = {
+  fav: FavoriteWorkout;
+  /** Where the card sat, so Undo or a failed save puts it back in the same place. */
+  index: number;
+  state: "removing" | "removed" | "failed" | "restoring" | "restored" | "undoFailed";
+  message?: string;
+};
+
+const insertAt = <T,>(list: T[], item: T, index: number) => [...list.slice(0, index), item, ...list.slice(index)];
+
+function noticeText(n: FavNotice) {
+  const name = n.fav.name;
+  switch (n.state) {
+    case "removing":
+      return `Removed ${name}. Saving…`;
+    case "removed":
+      return `Removed ${name}.`;
+    case "failed":
+      return `Couldn't remove ${name}, so it's back in your list. ${n.message ?? ""}`.trim();
+    case "restoring":
+      return `Bringing back ${name}…`;
+    case "restored":
+      return `${name} is back in your favorites.`;
+    case "undoFailed":
+      return `Couldn't bring back ${name}. ${n.message ?? ""}`.trim();
+  }
+}
+
 const itemsOf = (f: FavoriteWorkout) => (f.source === "quick" ? getQuickWorkout(f.quickId ?? "")?.items ?? [] : f.items);
 
 export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onLogged?: () => void }) {
@@ -46,6 +74,9 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   const [draftName, setDraftName] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [favNotice, setFavNotice] = useState<FavNotice | null>(null);
+  const [favFocus, setFavFocus] = useState<string | null>(null);
+  const pendingRemovals = useRef(new Map<string, Promise<void>>());
 
   useEffect(() => {
     workoutApi.favorites().then((fs) => setFavorites(fs.map(withCurrentName)), (e: Error) => setError(e.message));
@@ -106,14 +137,47 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     }
   }
 
+  /**
+   * Removing a favorite takes a few seconds to reach the Sheet, so the card leaves the list at once and a
+   * notice under the list says what's happening, with Undo. If the save fails, the card comes back.
+   */
   async function removeFavorite(f: FavoriteWorkout) {
     setError(null);
+    const index = favorites.findIndex((x) => x.id === f.id);
+    if (index < 0) return;
+    const rest = favorites.filter((x) => x.id !== f.id);
+    setFavorites(rest);
+    // Focus goes to the card that slid into this spot, else the one above, else Undo.
+    setFavFocus(rest[index]?.id ?? rest[index - 1]?.id ?? "undo");
+    setFavNotice({ fav: f, index, state: "removing" });
+    const saving = workoutApi.removeFavorite(f.id);
+    pendingRemovals.current.set(f.id, saving);
     try {
-      await workoutApi.removeFavorite(f.id);
-      setFavorites((fs) => fs.filter((x) => x.id !== f.id));
-      setStatus(`Removed ${f.name} from favorites.`);
+      await saving;
+      setFavNotice((n) => (n?.fav.id === f.id && n.state === "removing" ? { ...n, state: "removed" } : n));
     } catch (e) {
-      setError((e as Error).message);
+      setFavorites((fs) => (fs.some((x) => x.id === f.id) ? fs : insertAt(fs, f, index)));
+      setFavFocus(f.id);
+      setFavNotice({ fav: f, index, state: "failed", message: (e as Error).message });
+    } finally {
+      pendingRemovals.current.delete(f.id);
+    }
+  }
+
+  async function undoRemove(n: FavNotice) {
+    setFavNotice({ ...n, state: "restoring" });
+    try {
+      await pendingRemovals.current.get(n.fav.id);
+    } catch {
+      return; // The removal failed, so the card is already back and the notice says so.
+    }
+    try {
+      await workoutApi.restoreFavorite(n.fav);
+      setFavorites((fs) => (fs.some((x) => x.id === n.fav.id) ? fs : insertAt(fs, n.fav, n.index)));
+      setFavFocus(n.fav.id);
+      setFavNotice({ ...n, state: "restored" });
+    } catch (e) {
+      setFavNotice({ ...n, state: "undoFailed", message: (e as Error).message });
     }
   }
 
@@ -228,6 +292,11 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                   setStatus(`Loaded ${f.name} into Manual. Change anything, then log it.`);
                 }}
                 onRemove={removeFavorite}
+                notice={favNotice}
+                onUndo={undoRemove}
+                onDismiss={() => setFavNotice(null)}
+                focusId={favFocus}
+                onFocused={() => setFavFocus(null)}
               />
             ),
           },
@@ -262,40 +331,101 @@ function Favorites({
   onStart,
   onEdit,
   onRemove,
+  notice,
+  onUndo,
+  onDismiss,
+  focusId,
+  onFocused,
 }: {
   favorites: FavoriteWorkout[];
   onStart: (f: FavoriteWorkout) => void;
   onEdit: (f: FavoriteWorkout) => void;
   onRemove: (f: FavoriteWorkout) => void;
+  notice: FavNotice | null;
+  onUndo: (n: FavNotice) => void;
+  onDismiss: () => void;
+  focusId: string | null;
+  onFocused: () => void;
 }) {
-  if (favorites.length === 0) {
-    return <p>No favorites yet. Star a quick workout, or build one in Manual and save it.</p>;
-  }
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const emptyNote = useRef<HTMLParagraphElement>(null);
+
+  // After a card leaves or comes back, put focus on a card heading so keyboard and screen reader users
+  // aren't dropped at the top of the page.
+  useEffect(() => {
+    if (!focusId) return;
+    const target =
+      focusId === "undo" ? undoButton.current ?? emptyNote.current : document.getElementById(`fav-${focusId}`);
+    target?.focus();
+    onFocused();
+  }, [focusId, onFocused]);
+
+  const canUndo = notice && (notice.state === "removing" || notice.state === "removed");
+  const busy = notice && (notice.state === "removing" || notice.state === "restoring");
+  const bad = notice && (notice.state === "failed" || notice.state === "undoFailed");
+
   return (
-    <ul className="routine-list">
-      {favorites.map((f) => {
-        const items = itemsOf(f);
-        return (
-          <li key={f.id} className="routine">
-            <h3>{f.name}</h3>
-            <p className="hint">
-              {f.source === "quick" ? "Guided routine" : "Your workout"} ·{" "}
-              {items.map((i) => getExercise(i.exerciseId)?.name).join(", ")}
-            </p>
-            <div className="row">
-              <button type="button" className="primary-button" onClick={() => onStart(f)} disabled={!items.length}>
-                Start<span className="visually-hidden"> {f.name}</span>
+    <>
+      {favorites.length === 0 ? (
+        <p ref={emptyNote} tabIndex={-1}>
+          No favorites yet. Star a quick workout, or build one in Manual and save it.
+        </p>
+      ) : (
+        <ul className="routine-list">
+          {favorites.map((f) => {
+            const items = itemsOf(f);
+            return (
+              <li key={f.id} className="routine">
+                <h3 id={`fav-${f.id}`} tabIndex={-1}>
+                  {f.name}
+                </h3>
+                <p className="hint">
+                  {f.source === "quick" ? "Guided routine" : "Your workout"} ·{" "}
+                  {items.map((i) => getExercise(i.exerciseId)?.name).join(", ")}
+                </p>
+                <div className="row">
+                  <button type="button" className="primary-button" onClick={() => onStart(f)} disabled={!items.length}>
+                    Start<span className="visually-hidden"> {f.name}</span>
+                  </button>
+                  <button type="button" className="text-button" onClick={() => onEdit(f)}>
+                    Edit and log<span className="visually-hidden"> {f.name}</span>
+                  </button>
+                  <button type="button" className="danger-button" onClick={() => onRemove(f)}>
+                    Remove<span className="visually-hidden"> {f.name}</span>
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* Stays on screen at the bottom while the list scrolls. The status line is always in the page so
+          screen readers pick up each change. */}
+      <div className={`fav-notice${notice ? " is-shown" : ""}${bad ? " is-bad" : ""}`} aria-busy={busy || undefined}>
+        <p role="status" className="fav-notice-text">
+          {notice && (
+            <>
+              {busy && <span className="spinner" aria-hidden="true" />}
+              {noticeText(notice)}
+            </>
+          )}
+        </p>
+        {notice && (
+          <div className="fav-notice-actions">
+            {canUndo && (
+              <button ref={undoButton} type="button" className="text-button" onClick={() => onUndo(notice)}>
+                Undo<span className="visually-hidden"> removing {notice.fav.name}</span>
               </button>
-              <button type="button" className="text-button" onClick={() => onEdit(f)}>
-                Edit and log<span className="visually-hidden"> {f.name}</span>
+            )}
+            {!busy && (
+              <button type="button" className="icon-button" onClick={onDismiss} aria-label="Dismiss message">
+                <span aria-hidden="true">✕</span>
               </button>
-              <button type="button" className="danger-button" onClick={() => onRemove(f)}>
-                Remove<span className="visually-hidden"> {f.name}</span>
-              </button>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

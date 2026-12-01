@@ -182,6 +182,12 @@ export const memoryStore: Store = {
     return true;
   },
 
+  async restoreFavorite(userId, fav) {
+    if (data.favorites.some((f) => f.userId === userId && f.id === fav.id)) return;
+    data.favorites.push({ ...fav, userId });
+    save();
+  },
+
   async listWorkoutLogs(userId, limit) {
     return data.logs
       .filter((l) => l.userId === userId)
