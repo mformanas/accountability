@@ -73,6 +73,8 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
   // "gl" draws the anatomical model; "2d" is the flat drawing, used when WebGL or the model can't load.
   const [mode, setMode] = useState<"gl" | "2d">("gl");
   const [credit, setCredit] = useState(false);
+  // Why the model couldn't be drawn; shown only with ?figdebug in the address, for troubleshooting.
+  const [glError, setGlError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
   // View and time live in refs so dragging and playback don't re-render React every frame.
   const view = useRef({ yaw: 0, pitch: PITCH });
@@ -138,7 +140,11 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
           resize();
           scheme?.addEventListener?.("change", recolor);
         },
-        () => live && setMode("2d"),
+        (e: unknown) => {
+          if (!live) return;
+          setGlError(e instanceof Error ? e.message : String(e));
+          setMode("2d");
+        },
       );
     return () => {
       live = false;
@@ -295,6 +301,9 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
         )}
         <span className="hint figure-hint">Drag to turn</span>
       </div>
+      {glError && typeof location !== "undefined" && location.search.includes("figdebug") && (
+        <p className="hint">3D model unavailable: {glError}</p>
+      )}
       {credit && mode === "gl" && (
         <figcaption className="figure-credit">
           Muscle model: Z-Anatomy (
