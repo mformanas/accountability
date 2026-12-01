@@ -38,18 +38,35 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
   const [error, setError] = useState<string | null>(null);
   const today = todayISO();
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
-    workoutApi.history().then(setLogs, (e: Error) => setError(e.message));
+    setError(null);
+    // The Sheet's script sometimes drops a request, so try once more by itself before showing an error.
+    workoutApi
+      .history()
+      .catch(() => new Promise<void>((r) => setTimeout(r, 1500)).then(() => workoutApi.history()))
+      .then(setLogs, (e: Error) => setError(e.message));
     // Ticks are extra: if they fail to load, the stats still show from the logs.
     api.checkIns(addDays(todayISO(), -730), todayISO()).then(
       (rows) => setTicked(rows.filter((r) => r.done && r.categoryId === categoryId).map((r) => r.date)),
       () => {},
     );
-  }, [categoryId]);
+  }, [categoryId, attempt]);
 
   const days = useMemo(() => new Set([...(logs ?? []).map((l) => l.date), ...ticked]), [logs, ticked]);
 
-  if (error) return <p role="alert" className="error">Couldn&apos;t load your stats. {error}</p>;
+  if (error)
+    return (
+      <>
+        <p role="alert" className="error">
+          Couldn&apos;t load your stats. {error}
+        </p>
+        <button type="button" className="primary-button" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </button>
+      </>
+    );
   if (!logs) return <p role="status">Loading your stats…</p>;
 
   if (days.size === 0) {

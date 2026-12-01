@@ -86,13 +86,17 @@ export function timeTotals(logs: WorkoutLog[]) {
   return { guided, guidedCount, cardio };
 }
 
-/** Exercises that appear in the logs, most logged first. */
+/** Exercises that appear in the logs: most logged first, then ones with a weight logged, then by name. */
 export function loggedExercises(logs: WorkoutLog[]) {
   const counts = new Map<string, number>();
-  for (const l of logs) for (const id of new Set(l.items.map((i) => i.exerciseId))) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const weighted = new Set<string>();
+  for (const l of logs) {
+    for (const id of new Set(l.items.map((i) => i.exerciseId))) counts.set(id, (counts.get(id) ?? 0) + 1);
+    for (const i of l.items) if (i.weight) weighted.add(i.exerciseId);
+  }
   return [...counts]
-    .map(([id, sessions]) => ({ id, name: getExercise(id)?.name ?? id, sessions }))
-    .sort((a, b) => b.sessions - a.sessions || a.name.localeCompare(b.name));
+    .map(([id, sessions]) => ({ id, name: getExercise(id)?.name ?? id, sessions, weighted: weighted.has(id) }))
+    .sort((a, b) => b.sessions - a.sessions || Number(b.weighted) - Number(a.weighted) || a.name.localeCompare(b.name));
 }
 
 export type Metric = "weight" | "reps" | "seconds" | "minutes";
