@@ -19,6 +19,8 @@ export function Tracker() {
   const [month, setMonth] = useState<Month>(() => monthOf(todayISO()));
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
+  // Numbers saved for a day, such as the step count from Apple Health, keyed like done.
+  const [values, setValues] = useState<Map<string, number>>(new Map());
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   // The last tick or untick, so that day's calendar square can react to it.
@@ -48,6 +50,11 @@ export function Tracker() {
         setDone((prev) => {
           const next = new Set([...prev].filter(outside));
           rows.filter((r) => r.done).forEach((r) => next.add(key(r.date, r.categoryId)));
+          return next;
+        });
+        setValues((prev) => {
+          const next = new Map([...prev].filter(([k]) => outside(k)));
+          rows.forEach((r) => typeof r.value === "number" && next.set(key(r.date, r.categoryId), r.value));
           return next;
         });
       },
@@ -209,6 +216,7 @@ export function Tracker() {
             date={selected}
             categories={categories}
             isDone={(id) => isDone(selected, id)}
+            valueOf={(id) => values.get(key(selected, id))}
             onToggle={(id, v) => toggle(selected, id, v)}
             isPending={(id) => pending.has(key(selected, id))}
             onWeightLogged={() => pulseDay(selected, WEIGHT_ROW_ID, true)}

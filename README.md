@@ -37,7 +37,7 @@ One spreadsheet. The script creates any missing tab and header row itself, so an
 | --- | --- | --- |
 | `users` | user_id, display_name, created_at | One row per person, added the first time a name is used. |
 | `categories` | id, user_id, name, sort_order, archived, created_at, updated_at | Each person starts with Workout, Career, Protein, Cooking and 7k steps. `archived` is TRUE once removed; otherwise COUNTS or NO says whether the item counts toward the day (older FALSE or blank rows count only for Workout, Protein and steps). |
-| `checkins` | user_id, date, category_id, done, updated_at, created_at | One row per person, day and category. `date` is YYYY-MM-DD in the person's own time zone. `done` is TRUE or FALSE. Older Steps rows may hold a step count; above 0 reads as done. |
+| `checkins` | user_id, date, category_id, done, updated_at, created_at | One row per person, day and category. `date` is YYYY-MM-DD in the person's own time zone. `done` is TRUE or FALSE. Older Steps rows may hold a step count; above 0 reads as done. Rows with `category_id` `steps` hold a step count from Apple Health (see Apple Health steps); 7,000 or more marks 7k steps done. Rows with `category_id` `weight` hold that day's weight in pounds. |
 | `favorite_workouts` | id, user_id, name, source, quick_id, items_json, archived, created_at, updated_at | `source` is `quick` (points at a routine by `quick_id`) or `custom` (exercises in `items_json`). |
 | `workout_logs` | id, user_id, date, name, mode, items_json, created_at, updated_at | Every logged workout. `mode` is `quick` or `manual`. |
 
@@ -46,6 +46,36 @@ Times: every row has `created_at` (when it was first saved), and rows that can c
 `items_json` is a JSON list like `[{"exerciseId":"squat","sets":3,"reps":12,"weight":20}]`.
 
 Values are written as plain text (never evaluated as formulas). Writes go through one lock in the script, so two people ticking at once don't collide. This is fine for a handful of people; each page load makes a few calls to the script, and each call takes about a second.
+
+## Apple Health steps (iPhone Shortcut)
+
+Apple Health has no web link, so an iPhone Shortcut reads the step count and sends it to the
+Sheet's script with the script's existing `upsert` action. No script change or redeploy is needed.
+Each run sends yesterday's and today's totals, one row per day in `checkins` with `category_id`
+`steps` and the count in `done` (running again the same day replaces that day's row). The app shows
+the count beside **7k steps** and marks it done once the count reaches 7,000. A manual tick still
+works on short days. Synced rows never overwrite the tick, and people who follow you see only
+finished days, never counts.
+
+Setting it up (Shortcuts app on the iPhone):
+
+1. New shortcut, named Send steps.
+2. **Date** (Current Date), then **Adjust Date**: Subtract 1 day, then **Adjust Date**: Get Start of Day.
+3. **Find Health Samples**: Type is Steps, Start Date is after *Adjusted Date*, Group By Day.
+4. **Repeat with Each** item in *Health Samples*. Inside it:
+   - **Format Date**: *Repeat Item*'s Start Date, Custom format `yyyy-MM-dd`.
+   - **Round Number**: *Repeat Item*'s Value, to Ones Place.
+   - **Get Contents of URL**: the script's web app URL (ends in `/exec`), Method POST, Request Body JSON:
+     `action` (Text) `upsert`; `tab` (Text) `checkins`; `keyColumns` (Array of Numbers) `0`, `1`, `2`;
+     `values` (Array of Text) your user id (your name in lowercase), *Formatted Date*, `steps`, *Rounded Number*.
+5. Run it once and allow Health (Steps) access.
+6. Automation tab: Time of Day, daily, Run Immediately, Send steps. Add an evening and a morning
+   time: the iPhone keeps Health data locked while the phone is locked, so a run then can fail, and the
+   morning run fills in yesterday's final total.
+
+Group By Day matters: it adds up iPhone and Apple Watch steps without counting them twice.
+The Shortcut uses the same script link the website already uses, so it adds no new way in; anyone
+with that link could already write to the Sheet (see Names).
 
 ## Exercise library and videos
 

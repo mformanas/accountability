@@ -1089,3 +1089,15 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .trend-bars.is-dense { gap: 3px; }
 .trend-bars.is-dense .trend-value { font-size: 0.68rem; }
 .trend-col.is-before .trend-track { background: transparent; border: 2px dashed var(--accent-soft); }
+
+/* Step count beside the 7k steps item (from Apple Health). Not struck through when the item is done. */
+.checklist label .item-count {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--text);
+  font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  vertical-align: 0.1em;
+}
+.checklist li.checked label .item-count { text-decoration: none; display: inline-block; }
+@media (forced-colors: active) {
+  .checklist label .item-count { border: 1px solid CanvasText; }
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { isWeightItem, type Category } from "@/lib/store/types";
+import { isStepsCategory, isWeightItem, type Category } from "@/lib/store/types";
 import { WeightDay } from "./WeightDay";
 import { formatLong, todayISO } from "@/lib/dates";
 import { burst, STAR_BITS, STAR_COLORS } from "@/lib/confetti";
@@ -15,6 +15,8 @@ type Props = {
   isDone: (categoryId: string) => boolean;
   onToggle: (categoryId: string, done: boolean) => void;
   isPending: (categoryId: string) => boolean;
+  /** The number saved for an item that day, such as the step count from Apple Health. */
+  valueOf?: (categoryId: string) => number | undefined;
   /** A weight was saved for a day that had none (the Weight item is now done). */
   onWeightLogged?: () => void;
 };
@@ -25,6 +27,7 @@ export function DayChecklist({
   isDone,
   onToggle,
   isPending,
+  valueOf,
   onWeightLogged,
 }: Props) {
   // Only items that count toward the day go into the "x of y" and the ring.
@@ -83,13 +86,13 @@ export function DayChecklist({
           {counted.length > 0 && (
             <div className="check-group goals">
               <h3 className="visually-hidden">Counts toward your day</h3>
-              <ItemList items={counted} {...{ date, isDone, onToggle, isPending, celebrate, onWeightLogged }} />
+              <ItemList items={counted} {...{ date, isDone, onToggle, isPending, valueOf, celebrate, onWeightLogged }} />
             </div>
           )}
           {others.length > 0 && (
             <div className="check-group extras">
               <h3 className="visually-hidden">Other items</h3>
-              <ItemList items={others} {...{ date, isDone, onToggle, isPending, celebrate, onWeightLogged }} />
+              <ItemList items={others} {...{ date, isDone, onToggle, isPending, valueOf, celebrate, onWeightLogged }} />
             </div>
           )}
         </>
@@ -107,11 +110,12 @@ type ListProps = {
   isDone: (categoryId: string) => boolean;
   onToggle: (categoryId: string, done: boolean) => void;
   isPending: (categoryId: string) => boolean;
+  valueOf?: (categoryId: string) => number | undefined;
   celebrate: (from: Element | null, c: Category) => void;
   onWeightLogged?: () => void;
 };
 
-function ItemList({ date, items, isDone, onToggle, isPending, celebrate, onWeightLogged }: ListProps) {
+function ItemList({ date, items, isDone, onToggle, isPending, valueOf, celebrate, onWeightLogged }: ListProps) {
   return (
     <ul className="checklist">
       {items.map((c) => {
@@ -133,6 +137,7 @@ function ItemList({ date, items, isDone, onToggle, isPending, celebrate, onWeigh
           );
         }
         const id = `check-${c.id}`;
+        const steps = isStepsCategory(c.name) ? valueOf?.(c.id) : undefined;
         return (
           <li key={c.id} className={checked ? "checked" : undefined}>
             <input
@@ -151,6 +156,12 @@ function ItemList({ date, items, isDone, onToggle, isPending, celebrate, onWeigh
                 {categoryEmoji(c.name)}
               </span>
               {c.name}
+              {steps !== undefined && (
+                <span className="item-count">
+                  <span className="visually-hidden">, </span>
+                  {steps.toLocaleString()} steps
+                </span>
+              )}
             </label>
             {isWorkoutCategory(c.name) ? (
               <Link

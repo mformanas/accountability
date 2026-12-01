@@ -8,10 +8,12 @@ import {
   categoryName,
   countsByDefault,
   finishersFrom,
+  isStepsCategory,
   WEIGHT_ITEM_NAME,
 } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
+import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
 
 /**
  * Google Sheets schema. One spreadsheet, five tabs, row 1 is the header.
@@ -25,6 +27,10 @@ import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
  *
  * checkins.done holds TRUE or FALSE for a tick, or a whole number for a number item such as
  * Steps (the day's step count; above 0 counts as done). That keeps the script and columns unchanged.
+ *
+ * Step counts from Apple Health (an iPhone Shortcut, see README) are kept in checkins too:
+ * category_id is "steps" and the done cell holds the day's count. They mark the person's
+ * steps item done when the count reaches 7,000, and the count shows beside it.
  *
  * Body weight is kept in checkins too: category_id is "weight" and the done cell holds the pounds
  * (blank once removed). The Weight item is a categories row whose id is "weight", so those rows are
@@ -285,16 +291,21 @@ export const sheetsStore: Store = {
   },
 
   async listCheckIns(userId, from, to) {
-    return (await readTab("checkins"))
-      .map(({ cells: [userId, date, categoryId, done, updatedAt] }) => ({
-        userId: (userId ?? "").toLowerCase(),
-        date: date ?? "",
-        categoryId: categoryId ?? "",
-        ...readDone(done ?? ""),
-        updatedAt: updatedAt ?? "",
-      }))
-      .filter((c) => c.userId === userId && c.date >= from && c.date <= to && c.categoryId !== WEIGHT_ROW_ID)
-      .map(({ userId: _, ...c }) => c);
+    const [rows, mine] = await Promise.all([readTab("checkins"), userCategories(userId)]);
+    const list: CheckIn[] = [];
+    const synced = new Map<string, SyncedSteps>();
+    for (const { cells } of rows) {
+      const [rowUser, date, categoryId, done, updatedAt] = cells;
+      if (rowUser.toLowerCase() !== userId || date < from || date > to || categoryId === WEIGHT_ROW_ID) continue;
+      if (categoryId === STEPS_ROW_ID) {
+        const steps = readStepsCell(done);
+        if (steps !== null) synced.set(date, { steps, updatedAt });
+        continue;
+      }
+      list.push({ date, categoryId, ...readDone(done), updatedAt });
+    }
+    const stepsItem = mine.find((c) => !c.archived && isStepsCategory(c.name));
+    return mergeSyncedSteps(list, synced, stepsItem?.id);
   },
 
   async listWeights(userId, from, to) {
@@ -385,14 +396,26 @@ export const sheetsStore: Store = {
       if (!counting.has(c.userId)) counting.set(c.userId, new Set());
       counting.get(c.userId)!.add(c.id);
     }
+    // A synced step count of 7,000 or more marks that person's steps item done (only that, never the count).
+    const stepsItem = new Map<string, string>();
+    for (const c of itemRows(categories)) {
+      if (!c.archived && isStepsCategory(c.name)) stepsItem.set(c.userId, c.id);
+    }
     const doneRows = checkins
-      .map(({ cells: [userId, date, categoryId, done] }) => ({
-        userId: userId.toLowerCase(),
-        date,
-        categoryId,
-        // A weight row is done when it holds a weight. Only that it's done is used, never the pounds.
-        done: categoryId === WEIGHT_ROW_ID ? readWeightCell(done) !== null : readDone(done).done,
-      }))
+      .map(({ cells: [userId, date, categoryId, done] }) => {
+        const user = userId.toLowerCase();
+        if (categoryId === STEPS_ROW_ID) {
+          const steps = readStepsCell(done);
+          return { userId: user, date, categoryId: stepsItem.get(user) ?? STEPS_ROW_ID, done: steps !== null && steps >= STEPS_GOAL };
+        }
+        return {
+          userId: user,
+          date,
+          categoryId,
+          // A weight row is done when it holds a weight. Only that it's done is used, never the pounds.
+          done: categoryId === WEIGHT_ROW_ID ? readWeightCell(done) !== null : readDone(done).done,
+        };
+      })
       .filter((r) => r.done && r.date >= from && r.date <= to);
     return finishersFrom(users.map(toUser), counting, doneRows);
   },
