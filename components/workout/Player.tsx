@@ -95,10 +95,11 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
             </div>
             <ExerciseDemo exerciseId={item.exerciseId} />
             {ex && ex.instructions.length > 0 && (
-              // Folded away so the figure, timer and buttons fit on one phone screen.
-              <details className="how-to">
+              // Open on every exercise (key resets it as the workout moves on); the figure shrinks to make room.
+              // The list scrolls inside itself on short screens so the timer and buttons stay in view.
+              <details className="how-to" key={step} open>
                 <summary>How to do it</summary>
-                <ol className="instructions">
+                <ol className="instructions" tabIndex={0} aria-label={`How to do ${ex.name}`}>
                   {ex.instructions.map((s) => (
                     <li key={s}>{s}</li>
                   ))}

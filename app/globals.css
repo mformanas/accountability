@@ -811,6 +811,13 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .how-to summary:hover { background: var(--accent-soft); }
 .how-to summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .how-to .instructions { margin: 0 0 4px; }
+.player .how-to .instructions {
+  max-height: 26vh; max-height: 26dvh; overflow-y: auto; overscroll-behavior: contain;
+  font-size: 0.95rem; line-height: 1.35; padding-right: 4px; border-radius: 8px;
+}
+.player .how-to .instructions li { margin-bottom: 2px; }
+.player .how-to .instructions:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.player-body:has(.how-to[open]) .exercise-figure canvas { min-height: 100px; }
 .player .timer { flex: none; margin: 0; gap: 10px; }
 .player .timer-value { font-size: 1.8rem; }
 .player-nav { flex: none; margin-top: 0; }
