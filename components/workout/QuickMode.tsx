@@ -48,7 +48,9 @@ export function QuickMode({ isFavorite, onToggleFavorite, onStart }: Props) {
                   title={fav ? "In favorites" : "Add to favorites"}
                   onClick={() => onToggleFavorite(w)}
                 >
-                  <span aria-hidden="true">{fav ? "★" : "☆"}</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" />
+                  </svg>
                 </button>
               </div>
             </li>

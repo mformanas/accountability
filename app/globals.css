@@ -804,7 +804,7 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
   min-height: 44px; display: flex; align-items: center; gap: 6px;
   font-weight: 800; cursor: pointer; border-radius: 12px; padding: 0 6px;
 }
-.how-to summary::before { content: "▸"; display: inline-block; transition: transform 0.15s; }
+.how-to summary::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.15s; }
 .how-to[open] summary::before { transform: rotate(90deg); }
 .how-to summary::-webkit-details-marker { display: none; }
 .how-to summary { list-style: none; }
@@ -828,15 +828,17 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .quick-routines { gap: 8px; }
 .quick-routines .routine {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px;
-  grid-template-areas: "name actions" "sum sum" "meta meta";
+  grid-template-areas: "name actions" "meta actions" "sum sum";
   align-items: center; padding: 8px 12px 10px;
 }
-.quick-routines .routine h3 { grid-area: name; margin: 0; font-size: 1.15rem; }
-.quick-routines .routine-summary { grid-area: sum; margin: 0; font-size: 0.92rem; line-height: 1.3; }
-.quick-routines .routine .hint { grid-area: meta; margin: 0; font-size: 0.82rem; line-height: 1.3; }
+.quick-routines .routine h3 { grid-area: name; align-self: end; margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.quick-routines .routine-summary { grid-area: sum; margin: 2px 0 0; font-size: 0.92rem; line-height: 1.3; }
+.quick-routines .routine .hint { grid-area: meta; align-self: start; margin: 0; font-size: 0.82rem; line-height: 1.3; }
 .quick-routines .routine .row { grid-area: actions; flex-wrap: nowrap; gap: 6px; }
 .quick-routines .primary-button { min-height: 44px; padding: 8px 18px; }
-.fav-star { font-size: 1.3rem; }
+.fav-star svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.fav-star[aria-pressed="true"] svg { fill: #f5b301; stroke: #8a5a00; }
+@media (forced-colors: active) { .fav-star[aria-pressed="true"] svg { fill: ButtonText; stroke: ButtonText; } }
 @media (max-width: 600px) {
   .title-row ~ .tabs .tablist { margin-top: 4px; }
   .tabs .tabpanel { padding-top: 10px; }
