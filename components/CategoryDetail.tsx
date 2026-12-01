@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BackToCalendar } from "@/components/BackToCalendar";
 import { CategoryStats } from "@/components/CategoryStats";
 import { WorkoutPanel } from "@/components/workout/WorkoutPanel";
 import { api } from "@/lib/api";
@@ -40,15 +41,15 @@ export function CategoryDetail() {
 
   return (
     <>
-      <p>
-        <Link href="/">← Back to calendar</Link>
-      </p>
-      <h1>
-        <span className="cat-emoji big" aria-hidden="true">
-          {categoryEmoji(category.name)}
-        </span>
-        {category.name}
-      </h1>
+      <div className="title-row">
+        <BackToCalendar />
+        <h1>
+          <span className="cat-emoji big" aria-hidden="true">
+            {categoryEmoji(category.name)}
+          </span>
+          {category.name}
+        </h1>
+      </div>
 
       {/*
         Detail page for one category. What goes here is still to be decided;

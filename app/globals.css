@@ -337,7 +337,20 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 @media (forced-colors: active) {
   .type-switch button.on { outline: 2px solid ButtonText; }
 }
-.back-link { margin: 0 0 8px; }
+/* Page title with a compact back arrow on the same row */
+.title-row { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.title-row h1 { margin: 0; min-width: 0; }
+.back-icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--border); color: var(--text);
+  font-size: 1.3rem; font-weight: 900; line-height: 1; text-decoration: none;
+  transition: background 0.15s, transform 0.15s;
+}
+.back-icon:hover { background: var(--accent-soft); transform: translateX(-2px); }
+.back-icon:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .back-icon, .back-icon:hover { transition: none; transform: none; } }
+@media (forced-colors: active) { .back-icon { border-color: LinkText; color: LinkText; } }
 .add-form label { display: block; font-weight: 800; margin-bottom: 6px; }
 .add-form .row { display: flex; gap: 8px; }
 .add-form { margin-top: 12px; }
