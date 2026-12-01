@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { categoryEmoji } from "@/lib/fun";
-import type { Category } from "@/lib/store/types";
+import { isWeightItem, type Category } from "@/lib/store/types";
 
 export function CategoryManager({ initial }: { initial: Category[] }) {
   const [categories, setCategories] = useState(initial);
@@ -22,7 +22,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
     setBusy(true);
     try {
       const c = await api.addCategory(name, counts);
-      setCategories((cs) => [...cs, c]);
+      setCategories((cs) => [...cs.filter((x) => x.id !== c.id), c].sort((a, b) => a.sortOrder - b.sortOrder));
       setName("");
       setCounts(false);
       setStatus(`Added ${c.name}${c.counts ? " as an essential" : ""}.`);
@@ -48,7 +48,10 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
   }
 
   async function remove(c: Category) {
-    if (!window.confirm(`Delete ${c.name}? Past check-ins are kept but it won't show on your checklist.`)) {
+    const kept = isWeightItem(c)
+      ? "Your weigh-ins are kept, and adding an item called Weight brings it back."
+      : "Past check-ins are kept but it won't show on your checklist.";
+    if (!window.confirm(`Delete ${c.name}? ${kept}`)) {
       return;
     }
     try {
@@ -77,7 +80,10 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
           <ul className="category-list">
             {categories.map((c) => (
               <li key={c.id}>
-                <Link href={`/category/?id=${encodeURIComponent(c.id)}`} className="category-name">
+                <Link
+                  href={isWeightItem(c) ? "/weight/" : `/category/?id=${encodeURIComponent(c.id)}`}
+                  className="category-name"
+                >
                   <span className="cat-emoji" aria-hidden="true">
                     {categoryEmoji(c.name)}
                   </span>

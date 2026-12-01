@@ -6,6 +6,7 @@ const KEYWORDS: [RegExp, string][] = [
   [/career|work|job|study|learn|read|course|code/i, "💼"],
   [/protein|food|eat|meal|nutrition|diet|veg/i, "🥚"],
   [/cook|bake|kitchen|recipe/i, "🍳"],
+  [/^\s*weight\s*$|weigh-?in/i, "⚖️"],
   [/water|hydrat|drink/i, "💧"],
   [/sleep|rest|bed/i, "😴"],
   [/meditat|mind|journal|gratitude|calm/i, "🧘"],

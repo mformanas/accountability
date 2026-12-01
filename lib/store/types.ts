@@ -1,5 +1,5 @@
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
-import type { WeightEntry } from "../weight";
+import { WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 
 export type Category = {
   id: string;
@@ -51,6 +51,13 @@ export interface Store {
   /** Adds a category with this name unless the person has (or once had and removed) one. */
   ensureCategory(userId: string, name: string): Promise<void>;
   /**
+   * Adds the Weight item (id "weight", an other item) unless the person has, or once had and
+   * removed, one. Its done state for a day is whether a weight was saved that day.
+   */
+  ensureWeightItem(userId: string): Promise<void>;
+  /** Brings the Weight item back (or adds it) with this type. Returns it. */
+  restoreWeightItem(userId: string, counts: boolean): Promise<Category>;
+  /**
    * Everyone who finished their day (ticked every item that counts) between these dates.
    * Only names and dates come back, never which items anyone ticked.
    */
@@ -94,6 +101,11 @@ export const isStepsCategory = (name: string) => /^(\d+k\s+)?steps?$/i.test(name
 
 /** Shown name: the steps item always reads "7k steps". */
 export const categoryName = (name: string) => (isStepsCategory(name) ? STEPS_CATEGORY : name);
+
+/** The Weight item: a real checklist item whose id matches the weight rows in checkins. */
+export const WEIGHT_ITEM_NAME = "Weight";
+export const isWeightItem = (c: { id: string }) => c.id === WEIGHT_ROW_ID;
+export const isWeightName = (name: string) => /^weight$/i.test(name.trim());
 
 /** Items that count toward the day unless the person chose otherwise: Workout, Protein and steps. */
 export const countsByDefault = (name: string) => /^(workout|protein)$/i.test(name.trim()) || isStepsCategory(name);

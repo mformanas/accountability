@@ -995,6 +995,16 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
   .weight-label-link { padding-right: 2px; }
   .weight-save { min-width: 52px; padding: 0 10px; }
 }
+/* Weight as a checklist item: the row is the li itself, coloured like the other items in its group. */
+.checklist li.weight-item { display: block; padding: 0; }
+.checklist li.weight-item:hover { transform: none; }
+.weight-item .weight-day { margin: 0; background: transparent; }
+.check-group.goals .weight-item .weight-label { font-weight: 700; font-size: 1.05rem; }
+@media (max-width: 389px) {
+  /* The essentials box adds its own edge, so give the Weight row back a few pixels to stay on one line. */
+  .check-group.goals { padding: 6px; }
+  .weight-item .weight-day { padding-left: 8px; padding-right: 2px; }
+}
 /* Round 44px icon button: Remove. */
 .weight-icon-button {
   flex: none; display: inline-flex; align-items: center; justify-content: center;

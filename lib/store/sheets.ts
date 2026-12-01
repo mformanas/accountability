@@ -8,6 +8,7 @@ import {
   categoryName,
   countsByDefault,
   finishersFrom,
+  WEIGHT_ITEM_NAME,
 } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
@@ -26,7 +27,8 @@ import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
  * Steps (the day's step count; above 0 counts as done). That keeps the script and columns unchanged.
  *
  * Body weight is kept in checkins too: category_id is "weight" and the done cell holds the pounds
- * (blank once removed). Those rows are never items and never count toward a day.
+ * (blank once removed). The Weight item is a categories row whose id is "weight", so those rows are
+ * its check-ins: a day with a weight is done. They count toward the day only if Weight is an essential.
  *
  * A removed workout log stays in workout_logs with "REMOVED " before its mode (REMOVED quick,
  * REMOVED manual), so Undo can bring it back and no column or script change is needed.
@@ -340,6 +342,37 @@ export const sheetsStore: Store = {
     ]);
   },
 
+  async ensureWeightItem(userId) {
+    // Any Weight row, even a removed one, means the person already has (or chose to remove) it.
+    const mine = await userCategories(userId);
+    if (mine.some((c) => c.id === WEIGHT_ROW_ID)) return;
+    const now = nowIso();
+    await saveOwnRow("categories", [
+      WEIGHT_ROW_ID,
+      userId,
+      WEIGHT_ITEM_NAME,
+      mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0),
+      statusCell(false, false),
+      now,
+      now,
+    ]);
+  },
+
+  async restoreWeightItem(userId, counts) {
+    const mine = await userCategories(userId);
+    const old = mine.find((c) => c.id === WEIGHT_ROW_ID);
+    const now = nowIso();
+    const c: Category = {
+      id: WEIGHT_ROW_ID,
+      name: WEIGHT_ITEM_NAME,
+      sortOrder: old?.sortOrder ?? mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0),
+      counts,
+      createdAt: old?.createdAt || now,
+    };
+    await saveOwnRow("categories", [c.id, userId, c.name, c.sortOrder, statusCell(false, counts), c.createdAt, now]);
+    return c;
+  },
+
   async listFinishers(from, to) {
     const [users, categories, checkins] = await Promise.all([
       readTab("users"),
@@ -357,7 +390,8 @@ export const sheetsStore: Store = {
         userId: userId.toLowerCase(),
         date,
         categoryId,
-        done: readDone(done).done,
+        // A weight row is done when it holds a weight. Only that it's done is used, never the pounds.
+        done: categoryId === WEIGHT_ROW_ID ? readWeightCell(done) !== null : readDone(done).done,
       }))
       .filter((r) => r.done && r.date >= from && r.date <= to);
     return finishersFrom(users.map(toUser), counting, doneRows);

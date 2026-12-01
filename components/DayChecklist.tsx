@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import type { Category } from "@/lib/store/types";
+import { isWeightItem, type Category } from "@/lib/store/types";
+import { WeightDay } from "./WeightDay";
 import { formatLong, todayISO } from "@/lib/dates";
 import { burst, STAR_BITS, STAR_COLORS } from "@/lib/confetti";
 import { categoryEmoji } from "@/lib/fun";
@@ -14,8 +15,8 @@ type Props = {
   isDone: (categoryId: string) => boolean;
   onToggle: (categoryId: string, done: boolean) => void;
   isPending: (categoryId: string) => boolean;
-  /** Shown under the items, such as the day's weight. */
-  extra?: React.ReactNode;
+  /** A weight was saved for a day that had none (the Weight item is now done). */
+  onWeightLogged?: () => void;
 };
 
 export function DayChecklist({
@@ -24,7 +25,7 @@ export function DayChecklist({
   isDone,
   onToggle,
   isPending,
-  extra,
+  onWeightLogged,
 }: Props) {
   // Only items that count toward the day go into the "x of y" and the ring.
   const counted = categories.filter((c) => c.counts);
@@ -82,18 +83,17 @@ export function DayChecklist({
           {counted.length > 0 && (
             <div className="check-group goals">
               <h3 className="visually-hidden">Counts toward your day</h3>
-              <ItemList items={counted} {...{ isDone, onToggle, isPending, celebrate }} />
+              <ItemList items={counted} {...{ date, isDone, onToggle, isPending, celebrate, onWeightLogged }} />
             </div>
           )}
           {others.length > 0 && (
             <div className="check-group extras">
               <h3 className="visually-hidden">Other items</h3>
-              <ItemList items={others} {...{ isDone, onToggle, isPending, celebrate }} />
+              <ItemList items={others} {...{ date, isDone, onToggle, isPending, celebrate, onWeightLogged }} />
             </div>
           )}
         </>
       )}
-      {extra}
       <p className="panel-foot">
         <Link href="/categories/">Edit, add or delete items</Link>
       </p>
@@ -102,18 +102,36 @@ export function DayChecklist({
 }
 
 type ListProps = {
+  date: string;
   items: Category[];
   isDone: (categoryId: string) => boolean;
   onToggle: (categoryId: string, done: boolean) => void;
   isPending: (categoryId: string) => boolean;
   celebrate: (from: Element | null, c: Category) => void;
+  onWeightLogged?: () => void;
 };
 
-function ItemList({ items, isDone, onToggle, isPending, celebrate }: ListProps) {
+function ItemList({ date, items, isDone, onToggle, isPending, celebrate, onWeightLogged }: ListProps) {
   return (
     <ul className="checklist">
       {items.map((c) => {
         const checked = isDone(c.id);
+        if (isWeightItem(c)) {
+          // Weight is done for the day once a weight is saved; its row is the one-line weight entry.
+          // It shows nothing for days still to come, as there's no weight to log yet.
+          if (date > todayISO()) return null;
+          return (
+            <li key={c.id} className={`weight-item${checked ? " checked" : ""}`}>
+              <WeightDay
+                date={date}
+                onLogged={(from) => {
+                  celebrate(from, c);
+                  onWeightLogged?.();
+                }}
+              />
+            </li>
+          );
+        }
         const id = `check-${c.id}`;
         return (
           <li key={c.id} className={checked ? "checked" : undefined}>

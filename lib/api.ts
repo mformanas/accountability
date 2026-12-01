@@ -4,17 +4,19 @@ import { cleanDisplayName, nameProblem, nameToId } from "./auth";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
 import { parseWeight, type WeightEntry } from "./weight";
-import { STEPS_CATEGORY, categoryName, type Category, type CheckIn, type Finisher, type User } from "./store/types";
+import { STEPS_CATEGORY, categoryName, isWeightName, type Category, type CheckIn, type Finisher, type User } from "./store/types";
 
-// Once per page load per person: give people who joined before Steps existed a Steps item.
-// A Steps item they removed stays removed (ensureCategory also looks at removed ones).
+// Once per page load per person: give people who joined before Steps or the Weight item existed
+// those items. One they removed stays removed (both checks also look at removed ones).
 const ensured = new Map<string, Promise<void>>();
-function ensureSteps(userId: string) {
+function ensureItems(userId: string) {
   if (!ensured.has(userId)) {
+    const store = getStore();
     ensured.set(
       userId,
-      getStore()
+      store
         .ensureCategory(userId, STEPS_CATEGORY)
+        .then(() => store.ensureWeightItem(userId))
         .catch(() => {
           ensured.delete(userId);
         }),
@@ -28,7 +30,7 @@ export const MAX_STEPS = 200000;
 export const api = {
   async categories(): Promise<Category[]> {
     const id = requireUser().id;
-    await ensureSteps(id);
+    await ensureItems(id);
     return getStore().listCategories(id);
   },
 
@@ -44,6 +46,8 @@ export const api = {
     if (existing.some((c) => c.name.toLowerCase() === categoryName(name).toLowerCase())) {
       throw new Error(`You already have a category called ${name}.`);
     }
+    // "Weight" brings back the Weight item (with its weigh-ins) rather than making a plain tick box.
+    if (isWeightName(name)) return store.restoreWeightItem(user.id, counts);
     return store.addCategory(user.id, name, counts);
   },
 

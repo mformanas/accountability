@@ -8,9 +8,10 @@ import {
   categoryName,
   countsByDefault,
   finishersFrom,
+  WEIGHT_ITEM_NAME,
 } from "./types";
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
-import type { WeightEntry } from "../weight";
+import { WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 
 type StoredCategory = Category & { userId: string; archived: boolean };
 type StoredCheckIn = CheckIn & { userId: string };
@@ -142,7 +143,13 @@ export const memoryStore: Store = {
       if (!counting.has(c.userId)) counting.set(c.userId, new Set());
       counting.get(c.userId)!.add(c.id);
     }
-    const doneRows = data.checkIns.filter((c) => c.done && c.date >= from && c.date <= to);
+    const doneRows = [
+      ...data.checkIns.filter((c) => c.done && c.date >= from && c.date <= to),
+      // A saved weight marks the Weight item done that day (only that, never the pounds).
+      ...data.weights
+        .filter((w) => w.date >= from && w.date <= to)
+        .map((w) => ({ userId: w.userId, date: w.date, categoryId: WEIGHT_ROW_ID })),
+    ];
     return finishersFrom([...data.users.values()], counting, doneRows);
   },
 
@@ -179,6 +186,33 @@ export const memoryStore: Store = {
     const mine = data.categories.filter((c) => c.userId === userId);
     if (mine.some((c) => categoryName(c.name).toLowerCase() === categoryName(name).toLowerCase())) return;
     await this.addCategory(userId, name, countsByDefault(name));
+  },
+
+  async ensureWeightItem(userId) {
+    if (data.categories.some((c) => c.userId === userId && c.id === WEIGHT_ROW_ID)) return;
+    const mine = data.categories.filter((c) => c.userId === userId);
+    data.categories.push({
+      id: WEIGHT_ROW_ID,
+      userId,
+      name: WEIGHT_ITEM_NAME,
+      sortOrder: mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0),
+      archived: false,
+      counts: false,
+      createdAt: new Date().toISOString(),
+    });
+    save();
+  },
+
+  async restoreWeightItem(userId, counts) {
+    let c = data.categories.find((x) => x.userId === userId && x.id === WEIGHT_ROW_ID);
+    if (!c) {
+      await this.ensureWeightItem(userId);
+      c = data.categories.find((x) => x.userId === userId && x.id === WEIGHT_ROW_ID)!;
+    }
+    c.archived = false;
+    c.counts = counts;
+    save();
+    return strip(c);
   },
 
   async listWatching(userId) {

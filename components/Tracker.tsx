@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar, DayPulse, initial, personHue } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
-import { WeightDay } from "./WeightDay";
 import { api } from "@/lib/api";
 import type { Category, Finisher, User } from "@/lib/store/types";
 import { Month, monthGrid, monthOf, todayISO } from "@/lib/dates";
 import { greeting } from "@/lib/fun";
 import { useCurrentUser } from "@/lib/session";
+import { useWeights } from "@/lib/useWeights";
+import { WEIGHT_ROW_ID } from "@/lib/weight";
 
 const key = (date: string, categoryId: string) => `${date}|${categoryId}`;
 
@@ -25,6 +26,9 @@ export function Tracker() {
   const [others, setOthers] = useState<Map<string, Finisher[]>>(new Map());
   const [following, setFollowing] = useState<User[] | null>(null);
   const user = useCurrentUser();
+  // The Weight item is done on days with a saved weight. Only whether it's done is used here.
+  const { entries: weights } = useWeights();
+  const weightDays = useMemo(() => new Set(weights?.map((w) => w.date)), [weights]);
 
   useEffect(() => {
     api.categories().then(setCategories, (e: Error) => setError(e.message));
@@ -80,16 +84,33 @@ export function Tracker() {
   // Only items that count toward the day decide the "x of y" and the star.
   const activeIds = useMemo(() => new Set(categories?.filter((c) => c.counts).map((c) => c.id)), [categories]);
 
+  const isDone = useCallback(
+    (date: string, id: string) => (id === WEIGHT_ROW_ID ? weightDays.has(date) : done.has(key(date, id))),
+    [done, weightDays],
+  );
+
   const doneCount = useCallback(
     (date: string) => {
       let n = 0;
-      activeIds.forEach((id) => done.has(key(date, id)) && n++);
+      activeIds.forEach((id) => isDone(date, id) && n++);
       return n;
     },
-    [done, activeIds],
+    [isDone, activeIds],
   );
 
-  const isDone = useCallback((date: string, id: string) => done.has(key(date, id)), [done]);
+  /** Lets that day's calendar square react to a tick, an untick or a logged weight. */
+  function pulseDay(date: string, categoryId: string, value: boolean) {
+    const counts = activeIds.has(categoryId);
+    const before = doneCount(date);
+    const after = counts ? before + (value ? 1 : -1) : before;
+    setPulse((p) => ({
+      date,
+      up: value,
+      counts,
+      completed: counts && value && total > 0 && after >= total,
+      n: (p?.n ?? 0) + 1,
+    }));
+  }
 
   function markPending(k: string, on: boolean) {
     setPending((p) => {
@@ -113,16 +134,7 @@ export function Tracker() {
     const k = key(date, categoryId);
     setError(null);
     setDoneKey(k, value);
-    const counts = activeIds.has(categoryId);
-    const before = doneCount(date);
-    const after = counts ? before + (value ? 1 : -1) : before;
-    setPulse((p) => ({
-      date,
-      up: value,
-      counts,
-      completed: counts && value && total > 0 && after >= total,
-      n: (p?.n ?? 0) + 1,
-    }));
+    pulseDay(date, categoryId, value);
     markPending(k, true);
     try {
       await api.setCheckIn(date, categoryId, value);
@@ -199,7 +211,7 @@ export function Tracker() {
             isDone={(id) => isDone(selected, id)}
             onToggle={(id, v) => toggle(selected, id, v)}
             isPending={(id) => pending.has(key(selected, id))}
-            extra={<WeightDay date={selected} />}
+            onWeightLogged={() => pulseDay(selected, WEIGHT_ROW_ID, true)}
           />
         )}
       </div>

@@ -11,8 +11,9 @@ export type WeightEntry = {
 
 /**
  * Weight rows live in the checkins tab with this in the category_id column and the pounds
- * in the done column, so no new tab or script redeploy is needed. Category ids are random ids,
- * so this can never clash with a real item, and it never counts toward anyone's day.
+ * in the done column, so no new tab or script redeploy is needed. The Weight checklist item uses
+ * this same id (other items have random ids), so a day with a weight counts as Weight done. It counts
+ * toward the day only when the person makes Weight an essential; the pounds are never shared.
  */
 export const WEIGHT_ROW_ID = "weight";
 

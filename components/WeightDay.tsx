@@ -23,7 +23,16 @@ type Notice =
  * Once saved it collapses to the value; tap the value to edit (and to reach Remove).
  * Weight is private: it's never shown to people who follow you.
  */
-export function WeightDay({ date, showTrendLink = true }: { date: string; showTrendLink?: boolean }) {
+export function WeightDay({
+  date,
+  showTrendLink = true,
+  onLogged,
+}: {
+  date: string;
+  showTrendLink?: boolean;
+  /** Called when a day with no weight gets one, with the element to celebrate from. */
+  onLogged?: (from: Element | null) => void;
+}) {
   const { entries } = useWeights();
   const current = entries?.find((e) => e.date === date) ?? null;
   const [draft, setDraft] = useState("");
@@ -105,8 +114,11 @@ export function WeightDay({ date, showTrendLink = true }: { date: string; showTr
       return;
     }
     setNotice({ kind: "saving" });
+    const form = e.currentTarget;
+    const wasEmpty = current === null;
     try {
       const entry = await api.setWeight(date, parsed.lb);
+      if (wasEmpty) onLogged?.(form);
       setLocalWeight(date, entry);
       setNotice({ kind: "saved", lb: entry.lb });
       setEditing(false);
@@ -147,6 +159,7 @@ export function WeightDay({ date, showTrendLink = true }: { date: string; showTr
     }
     try {
       const back = await api.setWeight(entry.date, entry.lb);
+      if (entry.date === date) onLogged?.(undoButton.current);
       setLocalWeight(entry.date, back);
       setNotice({ kind: "restored", entry: back });
       focusNext.current = "value";
