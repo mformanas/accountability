@@ -2,10 +2,33 @@
 // and only ever touch the rows of the person using this browser.
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
-import type { Category, CheckIn } from "./store/types";
+import { STEPS_CATEGORY, type Category, type CheckIn } from "./store/types";
+
+// Once per page load per person: give people who joined before Steps existed a Steps item.
+// A Steps item they removed stays removed (ensureCategory also looks at removed ones).
+const ensured = new Map<string, Promise<void>>();
+function ensureSteps(userId: string) {
+  if (!ensured.has(userId)) {
+    ensured.set(
+      userId,
+      getStore()
+        .ensureCategory(userId, STEPS_CATEGORY)
+        .catch(() => {
+          ensured.delete(userId);
+        }),
+    );
+  }
+  return ensured.get(userId)!;
+}
+
+export const MAX_STEPS = 200000;
 
 export const api = {
-  categories: (): Promise<Category[]> => getStore().listCategories(requireUser().id),
+  async categories(): Promise<Category[]> {
+    const id = requireUser().id;
+    await ensureSteps(id);
+    return getStore().listCategories(id);
+  },
 
   category: (id: string): Promise<Category | null> => getStore().getCategory(requireUser().id, id),
 
@@ -34,5 +57,15 @@ export const api = {
   async setCheckIn(date: string, categoryId: string, done: boolean): Promise<{ checkIn: CheckIn }> {
     if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
     return { checkIn: await getStore().setCheckIn(requireUser().id, date, categoryId, done) };
+  },
+
+  /** Saves the day's step count. null clears it. */
+  async setSteps(date: string, categoryId: string, steps: number | null): Promise<{ checkIn: CheckIn }> {
+    if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
+    const value = steps ?? 0;
+    if (!Number.isInteger(value) || value < 0 || value > MAX_STEPS) {
+      throw new Error(`Enter a whole number of steps from 0 to ${MAX_STEPS.toLocaleString()}.`);
+    }
+    return { checkIn: await getStore().setCheckIn(requireUser().id, date, categoryId, value > 0, value) };
   },
 };

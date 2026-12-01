@@ -17,7 +17,7 @@ import { Player } from "./Player";
 import { QuickMode } from "./QuickMode";
 import { Tabs } from "./Tabs";
 
-type Running = { name: string; items: WorkoutItem[]; restSeconds?: number };
+type Running = { name: string; items: WorkoutItem[]; restSeconds?: number; warmup?: string[] };
 
 const itemsOf = (f: FavoriteWorkout) => (f.source === "quick" ? getQuickWorkout(f.quickId ?? "")?.items ?? [] : f.items);
 
@@ -79,6 +79,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         name={running.name}
         items={running.items}
         restSeconds={running.restSeconds}
+        warmup={running.warmup}
         onExit={() => setRunning(null)}
         onFinish={async () => {
           await log(todayISO(), running.name, "quick", running.items);
@@ -112,7 +113,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
               <QuickMode
                 isFavorite={(id) => Boolean(quickFavorite(id))}
                 onToggleFavorite={toggleQuickFavorite}
-                onStart={(w) => setRunning({ name: w.name, items: w.items, restSeconds: w.restSeconds })}
+                onStart={(w) => setRunning({ name: w.name, items: w.items, restSeconds: w.restSeconds, warmup: w.warmup })}
               />
             ),
           },
@@ -141,7 +142,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 favorites={favorites}
                 onStart={(f) => {
                   const quick = f.quickId ? getQuickWorkout(f.quickId) : undefined;
-                  setRunning({ name: f.name, items: itemsOf(f), restSeconds: quick?.restSeconds });
+                  setRunning({ name: f.name, items: itemsOf(f), restSeconds: quick?.restSeconds, warmup: quick?.warmup });
                 }}
                 onEdit={(f) => {
                   setDraft(itemsOf(f).map((i) => ({ ...i })));

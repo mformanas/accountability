@@ -109,22 +109,27 @@ export const memoryStore: Store = {
   async listCheckIns(userId, from, to) {
     return data.checkIns
       .filter((c) => c.userId === userId && c.date >= from && c.date <= to)
-      .map(({ date, categoryId, done, updatedAt }) => ({ date, categoryId, done, updatedAt }));
+      .map(own);
   },
 
-  async setCheckIn(userId, date, categoryId, done) {
+  async setCheckIn(userId, date, categoryId, done, value) {
     const updatedAt = new Date().toISOString();
-    const existing = data.checkIns.find(
-      (c) => c.userId === userId && c.date === date && c.categoryId === categoryId,
-    );
-    if (existing) {
-      existing.done = done;
-      existing.updatedAt = updatedAt;
-    } else {
-      data.checkIns.push({ userId: userId, date, categoryId, done, updatedAt });
+    const checkIn: CheckIn = { date, categoryId, done, updatedAt };
+    if (typeof value === "number") {
+      checkIn.value = value;
+      checkIn.done = value > 0;
     }
+    const i = data.checkIns.findIndex((c) => c.userId === userId && c.date === date && c.categoryId === categoryId);
+    if (i >= 0) data.checkIns[i] = { ...checkIn, userId };
+    else data.checkIns.push({ ...checkIn, userId });
     save();
-    return { date, categoryId, done, updatedAt };
+    return checkIn;
+  },
+
+  async ensureCategory(userId, name) {
+    const mine = data.categories.filter((c) => c.userId === userId);
+    if (mine.some((c) => c.name.toLowerCase() === name.toLowerCase())) return;
+    await this.addCategory(userId, name);
   },
 
   async listFavorites(userId) {

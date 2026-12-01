@@ -24,6 +24,8 @@ export type WorkoutItem = {
   /** Weight in pounds, for manual logs. */
   weight?: number;
   note?: string;
+  /** Which dumbbells or band to use, e.g. "Two 15 lb dumbbells". */
+  load?: string;
 };
 
 export type QuickWorkout = {
@@ -32,6 +34,8 @@ export type QuickWorkout = {
   summary: string;
   minutes: number;
   restSeconds: number;
+  /** Short warm-up moves done before the first exercise. */
+  warmup?: string[];
   items: WorkoutItem[];
 };
 
@@ -95,6 +99,7 @@ export function parseItems(input: unknown): WorkoutItem[] | null {
       if (n > 0) (item as Record<string, unknown>)[k] = Math.round(n * 10) / 10;
     }
     if (typeof r.note === "string" && r.note.trim()) item.note = r.note.trim().slice(0, 80);
+    if (typeof r.load === "string" && r.load.trim()) item.load = r.load.trim().slice(0, 60);
     out.push(item);
   }
   return out;

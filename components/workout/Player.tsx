@@ -8,23 +8,30 @@ type Props = {
   name: string;
   items: WorkoutItem[];
   restSeconds?: number;
+  /** Warm-up moves, shown as a first step before the exercises. */
+  warmup?: string[];
   onFinish: () => Promise<void>;
   onExit: () => void;
 };
 
-/** Guided, step-by-step run through a workout. */
-export function Player({ name, items, restSeconds, onFinish, onExit }: Props) {
-  const [step, setStep] = useState(0);
+/** Guided, step-by-step run through a workout. Step -1 is the warm-up, when there is one. */
+export function Player({ name, items, restSeconds, warmup, onFinish, onExit }: Props) {
+  const hasWarmup = !!warmup?.length;
+  const first = hasWarmup ? -1 : 0;
+  const [step, setStep] = useState(first);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  // Move focus to the new exercise so keyboard and screen reader users land on it.
+  // Move focus to the new step so keyboard and screen reader users land on it.
   useEffect(() => heading.current?.focus(), [step]);
 
-  const item = items[step];
-  const ex = getExercise(item.exerciseId);
+  const inWarmup = step < 0;
+  const item = inWarmup ? undefined : items[step];
+  const ex = item ? getExercise(item.exerciseId) : undefined;
   const last = step === items.length - 1;
+  const totalSteps = items.length + (hasWarmup ? 1 : 0);
+  const position = step + (hasWarmup ? 2 : 1);
 
   async function finish() {
     setSaving(true);
@@ -41,41 +48,65 @@ export function Player({ name, items, restSeconds, onFinish, onExit }: Props) {
     <section className="card player" aria-labelledby="player-title">
       <div className="player-top">
         <p id="player-title" className="eyebrow">
-          {name} · Exercise {step + 1} of {items.length}
+          {name} · {inWarmup ? "Warm-up" : `Exercise ${step + 1} of ${items.length}`}
         </p>
         <button type="button" className="text-button" onClick={onExit}>
           Exit workout
         </button>
       </div>
-      <progress max={items.length} value={step + 1} aria-label="Workout progress" />
+      <progress max={totalSteps} value={position} aria-label="Workout progress" />
 
-      <h2 ref={heading} tabIndex={-1}>
-        {ex?.name ?? item.exerciseId}
-      </h2>
-      <p className="target">
-        {describeItem(item)}
-        {item.note ? ` · ${item.note}` : ""}
-        {restSeconds ? ` · rest ${restSeconds} sec between sets` : ""}
-      </p>
-      {ex && (
+      {inWarmup ? (
         <>
-          <ol className="instructions">
-            {ex.instructions.map((s) => (
+          <h2 ref={heading} tabIndex={-1}>
+            <span aria-hidden="true">🔥 </span>Warm up first
+          </h2>
+          <p className="target">About 4 minutes, at an easy pace</p>
+          <ul className="instructions warmup-list">
+            {warmup!.map((s) => (
               <li key={s}>{s}</li>
             ))}
-          </ol>
-          {ex.videoUrl ? (
-            <p>
-              <a href={ex.videoUrl} target="_blank" rel="noopener noreferrer">
-                Watch the how-to video<span className="visually-hidden"> for {ex.name} (opens in a new tab)</span>
-              </a>
-            </p>
-          ) : (
-            <p className="hint">No video for this one yet.</p>
-          )}
+          </ul>
         </>
+      ) : (
+        item && (
+          <>
+            <h2 ref={heading} tabIndex={-1}>
+              {ex?.name ?? item.exerciseId}
+            </h2>
+            <p className="target">
+              {describeItem(item)}
+              {item.note ? ` · ${item.note}` : ""}
+              {restSeconds ? ` · rest ${restSeconds} sec between sets` : ""}
+            </p>
+            {item.load && (
+              <p className="load-pill">
+                <span aria-hidden="true">🏋️ </span>
+                {item.load}
+              </p>
+            )}
+            {ex && (
+              <>
+                <ol className="instructions">
+                  {ex.instructions.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ol>
+                {ex.videoUrl ? (
+                  <p>
+                    <a href={ex.videoUrl} target="_blank" rel="noopener noreferrer">
+                      Watch the how-to video<span className="visually-hidden"> for {ex.name} (opens in a new tab)</span>
+                    </a>
+                  </p>
+                ) : (
+                  <p className="hint">No video for this one yet.</p>
+                )}
+              </>
+            )}
+            {item.seconds ? <Timer key={step} seconds={item.seconds} /> : null}
+          </>
+        )
       )}
-      {item.seconds ? <Timer key={step} seconds={item.seconds} /> : null}
 
       {error && (
         <p role="alert" className="error">
@@ -83,7 +114,7 @@ export function Player({ name, items, restSeconds, onFinish, onExit }: Props) {
         </p>
       )}
       <div className="player-nav">
-        <button type="button" className="text-button" onClick={() => setStep(step - 1)} disabled={step === 0}>
+        <button type="button" className="text-button" onClick={() => setStep(step - 1)} disabled={step === first}>
           Previous
         </button>
         {last ? (
@@ -92,7 +123,7 @@ export function Player({ name, items, restSeconds, onFinish, onExit }: Props) {
           </button>
         ) : (
           <button type="button" className="primary-button" onClick={() => setStep(step + 1)}>
-            Next exercise
+            {inWarmup ? "Start exercises" : "Next exercise"}
           </button>
         )}
       </div>

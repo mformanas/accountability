@@ -9,7 +9,7 @@ A small web app for keeping yourself on track. Each day has a checklist (Workout
 - **Categories** (`/categories/`): add or remove categories. Removing one hides it but keeps its past check-ins.
 - **Category detail** (`/category/?id=<id>`): streak, last 30 days and a two-week strip, plus a section to build out later.
 - **Workout page**: the detail page of any category named "Workout" has three tabs:
-  - *Quick workout*: guided routines you follow one exercise at a time, with instructions, a timer for timed moves, and a link to a how-to video. Finishing logs the workout and ticks Workout for today.
+  - *Quick workout*: guided routines you follow one exercise at a time, with instructions, a timer for timed moves, and a link to a how-to video. Each starts with a warm-up and says which dumbbells or band to use. Finishing logs the workout and ticks Workout for today.
   - *Manual*: build your own workout from the exercise list (search or filter by body area), set sets, reps, seconds, weight or minutes, pick a date and log it. You can also save it as a favorite.
   - *Favorites*: star a guided routine or save your own; start, edit or remove them.
   - *Recent workouts* lists your last 10 logs.
@@ -37,7 +37,7 @@ One spreadsheet. The script creates any missing tab and header row itself, so an
 | --- | --- | --- |
 | `users` | user_id, display_name, created_at | One row per person, added the first time a name is used. |
 | `categories` | id, user_id, name, sort_order, archived, created_at | Each person starts with Workout, Career, Protein, Cooking. Removing sets `archived` to TRUE. |
-| `checkins` | user_id, date, category_id, done, updated_at | One row per person, day and category. `date` is YYYY-MM-DD in the person's own time zone. |
+| `checkins` | user_id, date, category_id, done, updated_at | One row per person, day and category. `date` is YYYY-MM-DD in the person's own time zone. `done` is TRUE or FALSE for a tick, or the day's step count (a whole number) for the Steps item. |
 | `favorite_workouts` | id, user_id, name, source, quick_id, items_json, archived, created_at | `source` is `quick` (points at a routine by `quick_id`) or `custom` (exercises in `items_json`). |
 | `workout_logs` | id, user_id, date, name, mode, items_json, created_at | Every logged workout. `mode` is `quick` or `manual`. |
 
@@ -50,7 +50,7 @@ Values are written as plain text (never evaluated as formulas). Writes go throug
 The exercises and guided routines live in data files, not in code, so you can change them without touching components:
 
 - `data/exercises.json`: name, body area, equipment, how it's measured (`reps`, `time` or `cardio`), step-by-step instructions and `videoUrl`. Video links currently point to Mayo Clinic's how-to videos; set any `videoUrl` to another link or to `null`.
-- `data/quick-workouts.json`: the guided routines, each a list of exercise ids with sets and reps or seconds.
+- `data/quick-workouts.json`: the guided routines (Leg, Push, Pull, Core), built for 15 lb and 25 lb dumbbells and resistance bands. Each has a warm-up, and each exercise has sets and reps or seconds, rest, and which weight or band to use.
 
 ## Setup (things only you can do)
 

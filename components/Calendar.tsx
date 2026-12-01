@@ -1,6 +1,10 @@
 "use client";
 
 import { KeyboardEvent, useEffect, useRef } from "react";
+import type { Category } from "@/lib/store/types";
+import { isStepsCategory } from "@/lib/store/types";
+import { categoryEmoji } from "@/lib/fun";
+import { burst } from "@/lib/confetti";
 import {
   addDays,
   formatLong,
@@ -24,10 +28,37 @@ type Props = {
   onMonthChange: (month: Month) => void;
   /** Number of categories done on each date. */
   doneCount: (date: string) => number;
-  total: number;
+  categories: Category[];
+  isDone: (date: string, categoryId: string) => boolean;
+  valueOf: (date: string, categoryId: string) => number | undefined;
+  /** Keys "date|categoryId" that are saving. */
+  pending: Set<string>;
+  onToggle: (date: string, categoryId: string, done: boolean) => void;
+  /** The Steps chip on a day: opens that day's step box. */
+  onStepsPress: (date: string) => void;
 };
 
-export function Calendar({ month, selected, onSelect, onMonthChange, doneCount, total }: Props) {
+/** 8200 -> "8.2k", 12000 -> "12k", 950 -> "950". */
+export function shortSteps(n: number) {
+  if (n < 1000) return String(n);
+  const k = n / 1000;
+  return `${k >= 10 ? Math.round(k) : Math.round(k * 10) / 10}k`;
+}
+
+export function Calendar({
+  month,
+  selected,
+  onSelect,
+  onMonthChange,
+  doneCount,
+  categories,
+  isDone,
+  valueOf,
+  pending,
+  onToggle,
+  onStepsPress,
+}: Props) {
+  const total = categories.length;
   const today = todayISO();
   const weeks = monthGrid(month);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
@@ -132,32 +163,43 @@ export function Calendar({ month, selected, onSelect, onMonthChange, doneCount, 
                   .filter(Boolean)
                   .join(", ");
                 const complete = total > 0 && done >= total;
+                const canTick = inMonth && date <= today && total > 0;
+                // Only the selected day's boxes are in the Tab order; arrow keys move between days.
+                const tickTab = isSelected ? 0 : -1;
+                const short = formatLong(date).replace(/^\w+, /, "");
                 return (
-                  <td key={date} className={[inMonth ? null : "outside", isToday ? "today-cell" : null].filter(Boolean).join(" ") || undefined}>
-                    <button
-                      type="button"
-                      ref={(el) => {
-                        if (el) buttons.current.set(date, el);
-                        else buttons.current.delete(date);
-                      }}
-                      tabIndex={date === tabbable ? 0 : -1}
-                      aria-label={label}
-                      aria-pressed={isSelected}
-                      aria-current={isToday ? "date" : undefined}
+                  <td
+                    key={date}
+                    className={[inMonth ? null : "outside", isToday ? "today-cell" : null].filter(Boolean).join(" ") || undefined}
+                  >
+                    <div
                       className={[
                         "day",
                         isSelected && "selected",
                         isToday && "today",
                         complete && "complete",
+                        inMonth && date > today && "future",
                       ]
                         .filter(Boolean)
                         .join(" ")}
-                      onClick={() => {
-                        if (!inMonth) onMonthChange(monthOf(date));
-                        onSelect(date);
-                      }}
-                      onKeyDown={(e) => onKeyDown(e, date)}
                     >
+                      <button
+                        type="button"
+                        className="day-pick"
+                        ref={(el) => {
+                          if (el) buttons.current.set(date, el);
+                          else buttons.current.delete(date);
+                        }}
+                        tabIndex={date === tabbable ? 0 : -1}
+                        aria-label={label}
+                        aria-pressed={isSelected}
+                        aria-current={isToday ? "date" : undefined}
+                        onClick={() => {
+                          if (!inMonth) onMonthChange(monthOf(date));
+                          onSelect(date);
+                        }}
+                        onKeyDown={(e) => onKeyDown(e, date)}
+                      />
                       {isToday && (
                         <span className="today-sticker" aria-hidden="true">
                           Today
@@ -166,25 +208,58 @@ export function Calendar({ month, selected, onSelect, onMonthChange, doneCount, 
                       <span className="day-number" aria-hidden="true">
                         {fromISO(date).getDate()}
                       </span>
-                      {complete ? (
+                      {complete && (
                         <span className="day-star" aria-hidden="true">
                           🌟
                         </span>
-                      ) : done > 0 && total <= 6 ? (
-                        <span className="day-dots" aria-hidden="true">
-                          {Array.from({ length: total }, (_, i) => (
-                            <span key={i} className={i < done ? "on" : undefined} />
-                          ))}
-                        </span>
-                      ) : (
-                        total > 0 &&
-                        done > 0 && (
-                          <span className="day-progress" aria-hidden="true">
-                            <span style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
-                          </span>
-                        )
                       )}
-                    </button>
+                      {canTick && (
+                        <div className="day-ticks">
+                          {categories.map((c) => {
+                            const k = `${date}|${c.id}`;
+                            const on = isDone(date, c.id);
+                            if (isStepsCategory(c.name)) {
+                              const steps = valueOf(date, c.id);
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  tabIndex={tickTab}
+                                  className={`tick tick-steps${on ? " on" : ""}`}
+                                  aria-label={`${c.name} on ${short}: ${
+                                    steps ? `${steps.toLocaleString()} steps` : "not entered"
+                                  }. Enter steps`}
+                                  aria-busy={pending.has(k) || undefined}
+                                  onClick={() => onStepsPress(date)}
+                                >
+                                  <span aria-hidden="true">
+                                    👟{steps ? <span className="tick-num"> {shortSteps(steps)}</span> : null}
+                                  </span>
+                                </button>
+                              );
+                            }
+                            return (
+                              <span key={c.id} className={`tick${on ? " on" : ""}`} title={c.name}>
+                                <input
+                                  type="checkbox"
+                                  tabIndex={tickTab}
+                                  checked={on}
+                                  aria-label={`${c.name} on ${short}`}
+                                  aria-busy={pending.has(k) || undefined}
+                                  onChange={(e) => {
+                                    if (e.target.checked) burst(e.target, 8);
+                                    onToggle(date, c.id, e.target.checked);
+                                  }}
+                                />
+                                <span className="tick-face" aria-hidden="true">
+                                  {categoryEmoji(c.name)}
+                                </span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   </td>
                 );
               })}
@@ -193,7 +268,8 @@ export function Calendar({ month, selected, onSelect, onMonthChange, doneCount, 
         </tbody>
       </table>
       <p id="cal-help" className="hint">
-        Arrow keys move between days. Page Up and Page Down change the month.
+        Tap a little box on any day to tick it off. With a keyboard, arrow keys move between days, Tab moves into
+        that day&apos;s boxes, and Page Up and Page Down change the month.
       </p>
     </div>
   );

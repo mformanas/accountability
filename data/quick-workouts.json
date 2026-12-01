@@ -1,63 +1,199 @@
 {
-  "_about": "Guided routines for quick workout mode. Each item points to an exercise id in exercises.json. Use reps for 'reps' exercises, seconds for 'time' ones and minutes for 'cardio'.",
+  "_about": "Guided routines for quick workout mode, built for a pair of 15 lb and a pair of 25 lb dumbbells plus resistance bands. Each item points to an exercise id in exercises.json; load says which weight or band to use. Use reps for 'reps' exercises and seconds for 'time' ones.",
   "workouts": [
     {
-      "id": "bodyweight-basics",
-      "name": "Bodyweight basics",
-      "summary": "No equipment. Legs, chest and core.",
-      "minutes": 20,
+      "id": "leg-day",
+      "name": "Leg day",
+      "summary": "Squats, hinges and lunges for legs and glutes.",
+      "minutes": 25,
       "restSeconds": 45,
+      "warmup": [
+        "March in place for 1 minute",
+        "10 bodyweight squats",
+        "10 leg swings each leg",
+        "5 slow reverse lunges each leg, no weight"
+      ],
       "items": [
-        { "exerciseId": "squat", "sets": 3, "reps": 12 },
-        { "exerciseId": "lunge", "sets": 3, "reps": 10, "note": "Each leg" },
-        { "exerciseId": "modified-pushup", "sets": 3, "reps": 10 },
-        { "exerciseId": "glute-bridge", "sets": 2, "reps": 12 },
-        { "exerciseId": "crunch", "sets": 3, "reps": 15 },
-        { "exerciseId": "plank", "sets": 2, "seconds": 30 }
+        {
+          "exerciseId": "goblet-squat",
+          "sets": 3,
+          "reps": 12,
+          "load": "One 25 lb dumbbell"
+        },
+        {
+          "exerciseId": "dumbbell-rdl",
+          "sets": 3,
+          "reps": 10,
+          "load": "Two 25 lb dumbbells"
+        },
+        {
+          "exerciseId": "reverse-lunge",
+          "sets": 2,
+          "reps": 8,
+          "note": "Each leg",
+          "load": "Two 15 lb dumbbells"
+        },
+        {
+          "exerciseId": "glute-bridge",
+          "sets": 3,
+          "reps": 12,
+          "load": "One 25 lb dumbbell on your hips"
+        },
+        {
+          "exerciseId": "band-hip-walk",
+          "sets": 2,
+          "reps": 10,
+          "note": "Steps each way",
+          "load": "Loop band around your ankles"
+        },
+        {
+          "exerciseId": "calf-raise",
+          "sets": 2,
+          "reps": 15,
+          "load": "Two 25 lb dumbbells"
+        }
       ]
     },
     {
-      "id": "dumbbell-full-body",
-      "name": "Dumbbell full body",
-      "summary": "A pair of dumbbells and a bench.",
-      "minutes": 30,
-      "restSeconds": 60,
+      "id": "push-day",
+      "name": "Push day",
+      "summary": "Chest, shoulders and triceps.",
+      "minutes": 25,
+      "restSeconds": 45,
+      "warmup": [
+        "Arm circles, 30 seconds each way",
+        "10 band pull-aparts with a light band",
+        "10 push-ups from your knees",
+        "10 shoulder taps in a high plank"
+      ],
       "items": [
-        { "exerciseId": "dumbbell-squat", "sets": 3, "reps": 10 },
-        { "exerciseId": "chest-press", "sets": 3, "reps": 10 },
-        { "exerciseId": "bent-over-row", "sets": 3, "reps": 10, "note": "Each side" },
-        { "exerciseId": "reverse-fly", "sets": 2, "reps": 12 },
-        { "exerciseId": "biceps-curl", "sets": 2, "reps": 12 },
-        { "exerciseId": "triceps-extension", "sets": 2, "reps": 12 },
-        { "exerciseId": "calf-raise", "sets": 2, "reps": 15 }
+        {
+          "exerciseId": "pushup",
+          "sets": 3,
+          "reps": 10,
+          "note": "Drop to your knees when it gets hard",
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "floor-press",
+          "sets": 3,
+          "reps": 10,
+          "load": "Two 25 lb dumbbells"
+        },
+        {
+          "exerciseId": "shoulder-press",
+          "sets": 3,
+          "reps": 10,
+          "load": "Two 15 lb dumbbells"
+        },
+        {
+          "exerciseId": "lateral-raise",
+          "sets": 2,
+          "reps": 12,
+          "load": "Two 15 lb dumbbells, or a light band"
+        },
+        {
+          "exerciseId": "triceps-extension",
+          "sets": 3,
+          "reps": 12,
+          "note": "Lying on the floor",
+          "load": "One 15 lb dumbbell"
+        }
       ]
     },
     {
-      "id": "core-ball",
-      "name": "Core with a fitness ball",
-      "summary": "Core and glutes using a fitness ball.",
-      "minutes": 15,
+      "id": "pull-day",
+      "name": "Pull day",
+      "summary": "Back, rear shoulders and biceps.",
+      "minutes": 25,
+      "restSeconds": 45,
+      "warmup": [
+        "Arm circles, 30 seconds each way",
+        "10 band pull-aparts with a light band",
+        "10 cat-cows on hands and knees",
+        "10 slow good mornings, hands on your hips"
+      ],
+      "items": [
+        {
+          "exerciseId": "bent-over-row",
+          "sets": 3,
+          "reps": 10,
+          "note": "Each side",
+          "load": "One 25 lb dumbbell"
+        },
+        {
+          "exerciseId": "band-seated-row",
+          "sets": 3,
+          "reps": 12,
+          "load": "Medium band around your feet"
+        },
+        {
+          "exerciseId": "reverse-fly",
+          "sets": 3,
+          "reps": 12,
+          "load": "Two 15 lb dumbbells"
+        },
+        {
+          "exerciseId": "band-pull-apart",
+          "sets": 2,
+          "reps": 15,
+          "load": "Light band"
+        },
+        {
+          "exerciseId": "hammer-curl",
+          "sets": 3,
+          "reps": 10,
+          "load": "Two 15 lb dumbbells, 25 lb if easy"
+        }
+      ]
+    },
+    {
+      "id": "core-day",
+      "name": "Core",
+      "summary": "Abs, obliques and a steady middle.",
+      "minutes": 20,
       "restSeconds": 30,
+      "warmup": [
+        "March in place for 1 minute",
+        "10 cat-cows on hands and knees",
+        "10 glute bridges",
+        "20 seconds of easy plank"
+      ],
       "items": [
-        { "exerciseId": "ball-bridge", "sets": 3, "reps": 10 },
-        { "exerciseId": "ball-plank", "sets": 3, "seconds": 30 },
-        { "exerciseId": "ball-reverse-crunch", "sets": 2, "reps": 10 },
-        { "exerciseId": "crunch", "sets": 2, "reps": 15 },
-        { "exerciseId": "side-plank", "sets": 2, "seconds": 20, "note": "Each side" }
-      ]
-    },
-    {
-      "id": "band-strength",
-      "name": "Resistance band strength",
-      "summary": "One resistance band, great for travel.",
-      "minutes": 20,
-      "restSeconds": 45,
-      "items": [
-        { "exerciseId": "band-squat", "sets": 3, "reps": 12 },
-        { "exerciseId": "band-row", "sets": 3, "reps": 12 },
-        { "exerciseId": "band-seated-row", "sets": 2, "reps": 12 },
-        { "exerciseId": "band-hamstring-curl", "sets": 2, "reps": 10, "note": "Each leg" },
-        { "exerciseId": "band-hip-walk", "sets": 2, "reps": 10, "note": "Steps each way" }
+        {
+          "exerciseId": "dead-bug",
+          "sets": 3,
+          "reps": 8,
+          "note": "Each side",
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "plank",
+          "sets": 3,
+          "seconds": 40,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "side-plank",
+          "sets": 2,
+          "seconds": 25,
+          "note": "Each side",
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "russian-twist",
+          "sets": 3,
+          "reps": 12,
+          "note": "Each side",
+          "load": "One 15 lb dumbbell"
+        },
+        {
+          "exerciseId": "bicycle-crunch",
+          "sets": 2,
+          "reps": 12,
+          "note": "Each side",
+          "load": "Bodyweight"
+        }
       ]
     }
   ]

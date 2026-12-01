@@ -6,6 +6,9 @@ import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
  * Google Sheets schema. One spreadsheet, five tabs, row 1 is the header.
  * Every data row carries user_id, and every query filters on it.
  * apps-script/Code.gs has the same list and creates missing tabs and headers itself.
+ *
+ * checkins.done holds TRUE or FALSE for a tick, or a whole number for a number item such as
+ * Steps (the day's step count; above 0 counts as done). That keeps the script and columns unchanged.
  */
 export const SCHEMA = {
   users: ["user_id", "display_name", "created_at"],
@@ -83,6 +86,16 @@ async function upsertRow(tab: Tab, keyColumns: number[], row: Cell[]) {
 }
 
 const bool = (v: string) => v.toUpperCase() === "TRUE";
+
+/** A done cell is TRUE/FALSE for a tick, or a whole number for a number item like Steps. */
+function readDone(v: string): { done: boolean; value?: number } {
+  const t = v.trim();
+  if (/^\d+$/.test(t)) {
+    const value = Number(t);
+    return { done: value > 0, value };
+  }
+  return { done: bool(t) };
+}
 
 type CategoryRow = Category & { userId: string; archived: boolean; rowNumber: number };
 
@@ -181,17 +194,29 @@ export const sheetsStore: Store = {
         userId: (userId ?? "").toLowerCase(),
         date: date ?? "",
         categoryId: categoryId ?? "",
-        done: bool(done ?? ""),
+        ...readDone(done ?? ""),
         updatedAt: updatedAt ?? "",
       }))
       .filter((c) => c.userId === userId && c.date >= from && c.date <= to)
-      .map(({ date, categoryId, done, updatedAt }) => ({ date, categoryId, done, updatedAt }));
+      .map(({ userId: _, ...c }) => c);
   },
 
-  async setCheckIn(userId, date, categoryId, done) {
+  async setCheckIn(userId, date, categoryId, done, value) {
     const updatedAt = new Date().toISOString();
-    await upsertRow("checkins", [0, 1, 2], [userId, date, categoryId, done ? "TRUE" : "FALSE", updatedAt]);
-    return { date, categoryId, done, updatedAt } satisfies CheckIn;
+    const hasValue = typeof value === "number";
+    const cell = hasValue ? String(value) : done ? "TRUE" : "FALSE";
+    await upsertRow("checkins", [0, 1, 2], [userId, date, categoryId, cell, updatedAt]);
+    const checkIn: CheckIn = { date, categoryId, done: hasValue ? value > 0 : done, updatedAt };
+    if (hasValue) checkIn.value = value;
+    return checkIn;
+  },
+
+  async ensureCategory(userId, name) {
+    const mine = await userCategories(userId);
+    if (mine.some((c) => c.name.toLowerCase() === name.toLowerCase())) return;
+    await appendRows("categories", [
+      [randomUUID(), userId, name, mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0), "FALSE", new Date().toISOString()],
+    ]);
   },
 
   async listFavorites(userId) {

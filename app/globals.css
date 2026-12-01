@@ -419,3 +419,101 @@ input[type="password"] {
 .recent-names h2 { font-size: 1rem; }
 .recent-names ul { list-style: none; padding: 0; margin: 0; }
 .auth-form .row input { flex: 1; }
+
+/* Tick boxes inside each calendar day, like a paper calendar. */
+@media (min-width: 1000px) {
+  .tracker { grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr); }
+}
+.day-panel-wrap { min-width: 0; }
+.day {
+  aspect-ratio: auto; min-height: 92px;
+  justify-content: flex-start; padding: 6px 4px 6px;
+}
+.day:hover { transform: translateY(-2px); }
+.day.future { background: transparent; border-style: dashed; border-color: var(--border); }
+.day-pick {
+  position: absolute; inset: 0; z-index: 0;
+  background: transparent; border: 0; border-radius: inherit; padding: 0;
+}
+.day-pick:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.day-number { position: relative; z-index: 1; pointer-events: none; line-height: 1.2; }
+.day-star { position: absolute; top: 3px; right: 4px; z-index: 1; pointer-events: none; }
+.day.today { transform: scale(1.1); }
+.day.today:hover { transform: scale(1.13); }
+.day.today .day-number { font-size: 1.25rem; }
+.day-ticks {
+  position: relative; z-index: 2;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 3px;
+  margin-top: 4px; width: 100%;
+}
+.tick { position: relative; width: 26px; height: 26px; flex: none; }
+.tick input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  opacity: 0; cursor: pointer; z-index: 1;
+}
+.tick-face {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  border-radius: 8px; border: 2px solid var(--accent-soft); background: var(--surface);
+  font-size: 0.8rem; line-height: 1; filter: grayscale(0.85); opacity: 0.75;
+  transition: transform 0.15s, background 0.15s, filter 0.15s, opacity 0.15s;
+}
+.tick.on .tick-face {
+  background: var(--done-soft); border-color: var(--done);
+  filter: none; opacity: 1; animation: pop 0.35s cubic-bezier(.3,1.8,.5,1);
+}
+.tick input:hover + .tick-face { transform: scale(1.12); }
+.tick input:focus-visible + .tick-face { outline: 3px solid var(--accent); outline-offset: 1px; }
+.tick input[aria-busy="true"] + .tick-face { opacity: 0.5; }
+.tick-steps {
+  width: 100%; height: 24px; padding: 0 4px;
+  border-radius: 999px; border: 2px solid var(--accent-soft); background: var(--surface);
+  font-size: 0.75rem; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden;
+}
+.tick-steps.on { background: var(--done-soft); border-color: var(--done); }
+.tick-steps:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+@media (forced-colors: active) {
+  .tick input { opacity: 1; appearance: auto; }
+  .tick-face { display: none; }
+}
+
+/* Steps row in the day's list */
+.steps-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; margin: 0; }
+.steps-form label { flex: 1; font-weight: 700; font-size: 1.05rem; }
+.steps-badge {
+  width: 30px; height: 30px; flex: none; border-radius: 10px;
+  display: grid; place-items: center; font-weight: 900;
+  border: 2.5px solid var(--accent); background: var(--surface); color: var(--surface);
+}
+.steps-badge:not(.on) { color: inherit; font-size: 0.9rem; }
+.steps-badge.on { background: var(--done); border-color: var(--done); }
+.steps-form .cat-emoji { margin-right: 4px; }
+.steps-input {
+  width: 6.5em; font: inherit; font-weight: 800; text-align: right;
+  color: var(--text); background: var(--surface);
+  border: 2px solid var(--border); border-radius: 12px; padding: 6px 10px;
+}
+.steps-input:focus { border-color: var(--accent); outline: 3px solid var(--accent-soft); }
+.steps-save { padding: 6px 12px; }
+.steps-msg { flex-basis: 100%; font-size: 0.85rem; color: var(--muted); }
+.steps-msg:empty { display: none; }
+.checklist li.steps-row.checked label { text-decoration: none; color: var(--text); }
+
+/* Workout player extras */
+.load-pill {
+  display: inline-block; margin: 0 0 12px; padding: 4px 12px; border-radius: 999px;
+  background: var(--sun-soft); font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .calendar { padding: 10px; }
+  .calendar table { border-spacing: 2px; }
+  .day { min-height: 84px; padding: 4px 1px; border-radius: 10px; }
+  .day.today { transform: scale(1.06); }
+  .day.today:hover { transform: scale(1.06); }
+  .tick { width: 20px; height: 20px; }
+  .tick-face { font-size: 0.65rem; border-radius: 6px; border-width: 1.5px; }
+  .tick-steps { height: 20px; font-size: 0.6rem; padding: 0 2px; border-width: 1.5px; }
+  .day-ticks { gap: 2px; }
+  .day-star { font-size: 0.65rem; top: 1px; right: 1px; }
+  .calendar th { font-size: 0.65rem; }
+}
