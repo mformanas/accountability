@@ -34,11 +34,11 @@ export function DayChecklist({
 
   function celebrate(from: Element | null, c: Category) {
     if (c.counts) {
-      // Items that count get a big burst of gold stars.
+      // Items that count get a big burst of green and stars.
       burst(from, 18, { bits: STAR_BITS, colors: STAR_COLORS, emojiEvery: 2, reach: 70 });
     } else {
-      // Everything else gets a small, quiet puff of green dots.
-      burst(from, 6, { colors: ["#6fd3a6", "#9be7c4"], emojiEvery: 0, reach: 28 });
+      // Everything else gets a small, quiet puff of purple dots.
+      burst(from, 6, { colors: ["#8f7bff", "#b9a0ff"], emojiEvery: 0, reach: 28 });
     }
     if (c.counts && done + 1 >= total) setTimeout(() => burst(ring.current, 28), 150);
   }

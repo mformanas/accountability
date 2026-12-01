@@ -3,9 +3,9 @@
 const BITS = ["🎉", "✨", "💖", "⭐", "🌸"];
 const COLORS = ["#ff6fa5", "#ffb84d", "#6fd3a6", "#8f7bff", "#5cc8ff"];
 
-// Gold stars for items that count toward the day.
-export const STAR_BITS = ["⭐", "🌟", "✨", "⭐"];
-export const STAR_COLORS = ["#ffb000", "#ffd166", "#ff8a3d", "#ffe08a"];
+// Bright green with stars for items that count toward the day.
+export const STAR_BITS = ["⭐", "💚", "✨", "🌟"];
+export const STAR_COLORS = ["#22c55e", "#4ade80", "#16a34a", "#ffd166"];
 
 type BurstOptions = {
   bits?: string[];
