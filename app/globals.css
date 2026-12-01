@@ -984,7 +984,7 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .chart-grid { stroke: var(--border); stroke-width: 1; }
 .chart-tick { fill: var(--muted); font-size: 11px; font-family: inherit; }
 .chart-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
-.chart-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 2; opacity: 0.75; }
+.chart-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 2; }
 .chart-dot.is-hover { fill: var(--accent); opacity: 1; }
 .chart-trend { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .chart-tip {

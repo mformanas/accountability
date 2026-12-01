@@ -156,7 +156,7 @@ const H = 210;
 const PAD = { left: 42, right: 12, top: 12, bottom: 26 };
 
 function niceStep(span: number) {
-  for (const s of [0.5, 1, 2, 5, 10, 20, 50]) if (span / s <= 5) return s;
+  for (const s of [0.5, 1, 2, 5, 10, 20, 50]) if (span / s <= 4) return s;
   return 100;
 }
 
@@ -245,10 +245,10 @@ function WeightChart({ points }: { points: TrendPoint[] }) {
               </text>
             ))}
           {h && <line className="chart-cross" x1={x(h.date)} x2={x(h.date)} y1={PAD.top} y2={H - PAD.bottom} />}
+          {points.length > 1 && <path className="chart-trend" d={trendPath} />}
           {points.map((p) => (
             <circle key={p.date} className="chart-dot" cx={x(p.date)} cy={y(p.lb)} r={4} />
           ))}
-          {points.length > 1 && <path className="chart-trend" d={trendPath} />}
           {h && <circle className="chart-dot is-hover" cx={x(h.date)} cy={y(h.lb)} r={6} />}
         </svg>
         {h && (
