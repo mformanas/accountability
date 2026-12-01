@@ -524,7 +524,19 @@ input[type="password"] {
 }
 
 /* Which items count toward the day */
-.counts-note { margin: -4px 0 12px; color: var(--muted); font-size: 0.9rem; }
+.check-group { margin: 12px 0; }
+.check-group .checklist { margin: 0; }
+.check-group.goals {
+  padding: 10px; border-radius: 22px;
+  background: var(--accent-soft); border: 2px solid var(--accent);
+}
+.check-group.goals .checklist li { background: var(--surface); }
+.check-group.goals .checklist li.checked { background: var(--done-soft); }
+.check-group.goals + .check-group.extras {
+  margin-top: 18px; padding-top: 16px; border-top: 2px dashed var(--accent-soft);
+}
+.check-group.extras .checklist li { padding-top: 8px; padding-bottom: 8px; }
+.check-group.extras .checklist label { font-weight: 600; font-size: 1rem; }
 .counts-chip {
   display: inline-block; margin-left: auto; margin-right: 8px; padding: 2px 10px; border-radius: 999px;
   background: var(--accent-soft); color: var(--text); font-size: 0.8rem; font-weight: 800; white-space: nowrap;

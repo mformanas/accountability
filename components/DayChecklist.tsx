@@ -5,7 +5,7 @@ import { useRef } from "react";
 import type { Category } from "@/lib/store/types";
 import { formatLong, todayISO } from "@/lib/dates";
 import { burst } from "@/lib/confetti";
-import { categoryEmoji, cheer } from "@/lib/fun";
+import { categoryEmoji } from "@/lib/fun";
 
 type Props = {
   date: string;
@@ -24,6 +24,7 @@ export function DayChecklist({
 }: Props) {
   // Only items that count toward the day go into the "x of y" and the ring.
   const counted = categories.filter((c) => c.counts);
+  const others = categories.filter((c) => !c.counts);
   const done = counted.filter((c) => isDone(c.id)).length;
   const total = counted.length;
   const pct = total ? Math.round((done / total) * 100) : 0;
@@ -65,59 +66,21 @@ export function DayChecklist({
         </p>
       ) : (
         <>
-          {total > 0 ? (
-            <>
-              <p className="progress-text" aria-live="polite">
-                <strong>
-                  {done} of {total} done.
-                </strong>{" "}
-                {cheer(done, total)}
-              </p>
-              <p className="counts-note">
-                <span aria-hidden="true">⭐ </span>
-                {listNames(counted.map((c) => c.name))} {counted.length === 1 ? "counts" : "count"} toward your day.
-              </p>
-            </>
-          ) : (
-            <p className="counts-note">
-              Nothing counts toward your day yet. You can choose this when you{" "}
-              <Link href="/categories/">add a category</Link>.
-            </p>
+          <p className="visually-hidden" aria-live="polite">
+            {total > 0 ? `${done} of ${total} done.` : ""}
+          </p>
+          {counted.length > 0 && (
+            <div className="check-group goals">
+              <h3 className="visually-hidden">Counts toward your day</h3>
+              <ItemList items={counted} {...{ isDone, onToggle, isPending, celebrate }} />
+            </div>
           )}
-          <ul className="checklist">
-            {categories.map((c) => {
-              const checked = isDone(c.id);
-              const id = `check-${c.id}`;
-              return (
-                <li key={c.id} className={checked ? "checked" : undefined}>
-                  <input
-                    id={id}
-                    type="checkbox"
-                    checked={checked}
-                    aria-busy={isPending(c.id) || undefined}
-                    onChange={(e) => {
-                      const value = e.target.checked;
-                      if (value) celebrate(e.target, c);
-                      onToggle(c.id, value);
-                    }}
-                  />
-                  <label htmlFor={id}>
-                    <span className="cat-emoji" aria-hidden="true">
-                      {categoryEmoji(c.name)}
-                    </span>
-                    {c.name}
-                  </label>
-                  <Link
-                    href={`/category/?id=${encodeURIComponent(c.id)}`}
-                    className="details-link"
-                    aria-label={`${c.name} details`}
-                  >
-                    Details
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {others.length > 0 && (
+            <div className="check-group extras">
+              <h3 className="visually-hidden">Other items</h3>
+              <ItemList items={others} {...{ isDone, onToggle, isPending, celebrate }} />
+            </div>
+          )}
         </>
       )}
       <p className="panel-foot">
@@ -127,7 +90,49 @@ export function DayChecklist({
   );
 }
 
-/** ["A"] -> "A", ["A", "B"] -> "A and B", ["A", "B", "C"] -> "A, B and C". */
-function listNames(names: string[]) {
-  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+type ListProps = {
+  items: Category[];
+  isDone: (categoryId: string) => boolean;
+  onToggle: (categoryId: string, done: boolean) => void;
+  isPending: (categoryId: string) => boolean;
+  celebrate: (from: Element | null, c: Category) => void;
+};
+
+function ItemList({ items, isDone, onToggle, isPending, celebrate }: ListProps) {
+  return (
+    <ul className="checklist">
+      {items.map((c) => {
+        const checked = isDone(c.id);
+        const id = `check-${c.id}`;
+        return (
+          <li key={c.id} className={checked ? "checked" : undefined}>
+            <input
+              id={id}
+              type="checkbox"
+              checked={checked}
+              aria-busy={isPending(c.id) || undefined}
+              onChange={(e) => {
+                const value = e.target.checked;
+                if (value) celebrate(e.target, c);
+                onToggle(c.id, value);
+              }}
+            />
+            <label htmlFor={id}>
+              <span className="cat-emoji" aria-hidden="true">
+                {categoryEmoji(c.name)}
+              </span>
+              {c.name}
+            </label>
+            <Link
+              href={`/category/?id=${encodeURIComponent(c.id)}`}
+              className="details-link"
+              aria-label={`${c.name} details`}
+            >
+              Details
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
