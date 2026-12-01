@@ -143,11 +143,14 @@ export function HealthView() {
               In the Shortcuts app, make a new shortcut named exactly <strong>{SHORTCUT_NAME}</strong>.
             </li>
             <li>
-              Add <strong>Date</strong> (Current Date), then <strong>Adjust Date</strong> set to Subtract 1 day, then
-              another <strong>Adjust Date</strong> set to Get Start of Day.
+              Add <strong>Adjust Date</strong>: Subtract 1 days from Current Date. Then add a second{" "}
+              <strong>Adjust Date</strong>: Get Start of Day of the first Adjusted Date. Together they mean
+              &ldquo;yesterday at midnight&rdquo;.
             </li>
             <li>
-              Add <strong>Find Health Samples</strong>: Type is Steps, Start Date is after Adjusted Date, Group By Day.
+              Add <strong>Find Health Samples</strong>: Type is Steps, Start Date <em>is after</em> the second Adjusted
+              Date, Group By Day, Fill Missing off. Avoid &ldquo;is in the last 7 days&rdquo;: its oldest day is only
+              partly counted and would replace that day&apos;s real total.
             </li>
             <li>
               Add <strong>Repeat with Each</strong> over Health Samples, and inside it:
