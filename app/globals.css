@@ -707,3 +707,15 @@ input[type="password"] {
   background: var(--sun-soft); border: 2px solid var(--border);
 }
 .paused-run p { margin: 0; }
+
+/* 3D skeleton demo, side by side with the muscle diagram on wider screens */
+.exercise-visuals { display: grid; gap: 12px; margin: 4px 0 16px; align-items: start; }
+.exercise-visuals .muscle-map { margin: 0; }
+@media (min-width: 720px) { .exercise-visuals { grid-template-columns: 1fr 1fr; } }
+.exercise-figure { margin: 0; padding: 8px 8px 10px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
+.exercise-figure canvas { display: block; width: 100%; aspect-ratio: 6 / 5; max-height: 360px; touch-action: pan-y; cursor: grab; border-radius: 10px; }
+.exercise-figure canvas:active { cursor: grabbing; }
+.figure-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; margin-top: 6px; }
+.figure-controls .icon-button { font-size: 1.2rem; }
+.figure-controls .text-button { min-height: 44px; min-width: 76px; }
+.figure-hint { flex-basis: 100%; text-align: center; margin: 2px 0 0; }

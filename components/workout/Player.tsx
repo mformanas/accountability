@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { describeItem, getExercise, WorkoutItem } from "@/lib/workouts";
 import { MuscleMap } from "./MuscleMap";
+import { ExerciseFigure } from "./ExerciseFigure";
 import { Timer } from "./Timer";
 
 type Props = {
@@ -91,24 +92,31 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
                 {item.load}
               </p>
             )}
-            <MuscleMap exerciseId={item.exerciseId} />
+            <div className="exercise-visuals">
+              {ex && (
+                <ExerciseFigure
+                  key={ex.id}
+                  exerciseId={ex.id}
+                  name={ex.name}
+                  fallback={
+                    ex.videoUrl ? (
+                      <p>
+                        <a href={ex.videoUrl} target="_blank" rel="noopener noreferrer">
+                          Watch the how-to video<span className="visually-hidden"> for {ex.name} (opens in a new tab)</span>
+                        </a>
+                      </p>
+                    ) : null
+                  }
+                />
+              )}
+              <MuscleMap exerciseId={item.exerciseId} />
+            </div>
             {ex && (
-              <>
-                <ol className="instructions">
-                  {ex.instructions.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ol>
-                {ex.videoUrl ? (
-                  <p>
-                    <a href={ex.videoUrl} target="_blank" rel="noopener noreferrer">
-                      Watch the how-to video<span className="visually-hidden"> for {ex.name} (opens in a new tab)</span>
-                    </a>
-                  </p>
-                ) : (
-                  <p className="hint">No video for this one yet.</p>
-                )}
-              </>
+              <ol className="instructions">
+                {ex.instructions.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ol>
             )}
             {item.seconds ? <Timer key={step} seconds={item.seconds} /> : null}
           </>
