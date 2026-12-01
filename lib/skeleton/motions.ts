@@ -492,16 +492,16 @@ const closeGripPress: Motion = {
 
 const seated: Pose = {
   pel: [0, 0.52, -0.15],
-  pr: [50],
-  head: -20,
-  ...feetW([0.15, 0.08, 0.42]),
-  ...handsW([0.14, 0.6, 0.5]),
-  ...elbows([0.1, -1, -0.4]),
+  cr: [55],
+  head: -15,
+  ...feetW([0.15, 0.08, 0.3]),
+  ...handsW([0.14, 0.6, 0.39]),
+  ...elbows([0.1, -1, 0]),
 };
 const wristCurl: Motion = {
   view: 75,
   db: { at: "both", grip: "x" },
-  box: [0, 0.22, -0.12, 0.45, 0.44, 0.38],
+  box: [0, 0.22, -0.15, 0.45, 0.44, 0.36],
   keys: [
     { pose: { ...seated, wr: -40 }, hold: 0.2, move: 1.0 },
     { pose: { ...seated, wr: 50 }, hold: 0.3, move: 1.2 },
