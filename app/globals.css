@@ -515,6 +515,23 @@ input[type="password"] {
   background: var(--sun-soft); font-weight: 800;
 }
 
+/* Muscle diagram: front and back body with worked muscles colored in and labeled */
+.muscle-map { margin: 4px 0 16px; padding: 10px 8px 8px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
+.muscle-map svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
+.muscle-map .mm-body,
+.muscle-map .mm-muscle { fill: var(--border); stroke: var(--surface); stroke-width: 0.8; stroke-linejoin: round; }
+.muscle-map .mm-main { fill: var(--pink); }
+.muscle-map .mm-also { fill: var(--pink); fill-opacity: 0.4; }
+.muscle-map text { font: 800 11px "Nunito", ui-rounded, system-ui, sans-serif; fill: var(--text); }
+.muscle-map .mm-label-also text { font-weight: 700; fill: var(--muted); }
+.muscle-map .mm-view { font-size: 9px; font-weight: 700; fill: var(--muted); text-anchor: middle; letter-spacing: 0.06em; text-transform: uppercase; }
+.muscle-map polyline { fill: none; stroke: var(--muted); stroke-width: 0.8; stroke-linejoin: round; }
+.muscle-map .mm-label circle { fill: var(--text); }
+.muscle-map figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin-top: 6px; font-size: 0.95rem; }
+.mm-key { display: inline-flex; align-items: center; gap: 6px; }
+.mm-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--pink); }
+.mm-swatch.mm-also { opacity: 0.4; }
+
 @media (max-width: 600px) {
   .calendar { padding: 10px; }
   .calendar table { border-spacing: 2px; }

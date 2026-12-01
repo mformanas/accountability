@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { describeItem, getExercise, WorkoutItem } from "@/lib/workouts";
+import { MuscleMap } from "./MuscleMap";
 import { Timer } from "./Timer";
 
 type Props = {
@@ -90,6 +91,7 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
                 {item.load}
               </p>
             )}
+            <MuscleMap exerciseId={item.exerciseId} />
             {ex && (
               <>
                 <ol className="instructions">
