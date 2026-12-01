@@ -185,7 +185,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .tracker { display: grid; gap: 20px; grid-template-columns: 1fr; }
 .tracker > .error { grid-column: 1 / -1; }
 @media (min-width: 860px) {
-  .tracker { grid-template-columns: 1fr; }
+  .tracker { grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); align-items: start; }
 }
 .tracker .calendar, .tracker .day-panel { margin: 0; }
 
@@ -422,7 +422,7 @@ input[type="password"] {
 
 /* Tick boxes inside each calendar day, like a paper calendar. */
 @media (min-width: 1000px) {
-  .tracker { grid-template-columns: 1fr; }
+  .tracker { grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr); }
 }
 .day-panel-wrap { min-width: 0; }
 .day {
@@ -522,19 +522,3 @@ input[type="password"] {
   .day-star { font-size: 0.65rem; top: 1px; right: 1px; }
   .calendar th { font-size: 0.65rem; }
 }
-
-/* Steps pop-up, opened from the shoe on a calendar day */
-.steps-dialog {
-  border: 2.5px solid var(--border); border-radius: 22px; padding: 20px;
-  background: var(--surface); color: var(--text);
-  width: min(340px, calc(100vw - 32px)); box-shadow: 0 12px 40px rgba(60, 30, 90, 0.25);
-}
-.steps-dialog::backdrop { background: rgba(40, 20, 60, 0.35); }
-.steps-dialog h2 { margin: 0 0 12px; font-size: 1.15rem; }
-.steps-dialog .steps-input {
-  display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 1.3rem; font-weight: 800;
-  color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 14px; padding: 10px 14px;
-}
-.steps-dialog .steps-input:focus { border-color: var(--accent); outline: 3px solid var(--accent-soft); }
-.steps-dialog .steps-msg { min-height: 1.2em; margin: 6px 0 10px; color: var(--muted); font-size: 0.9rem; }
-.steps-actions { display: flex; justify-content: flex-end; gap: 10px; }
