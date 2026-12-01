@@ -35,16 +35,18 @@ function PullUp() {
 
 function Abs() {
   return (
-    <svg viewBox="0 0 26 30" {...svgProps}>
-      <circle cx="13" cy="4.2" r="2.7" fill="var(--pink-soft)" />
-      <path d="M5.5,10 Q13,7.8 20.5,10 L18.5,27.5 L7.5,27.5 Z" />
+    <svg viewBox="0 0 30 30" {...svgProps}>
+      <circle cx="15" cy="4.6" r="2.7" fill="var(--pink-soft)" />
+      <polyline points="9,10.5 3.5,12.5 3,7" />
+      <polyline points="21,10.5 26.5,12.5 27,7" />
+      <path d="M9,10 L21,10 L19,27 L11,27 Z" />
       <g fill="var(--accent)" stroke="none">
-        <rect x="9" y="12.2" width="3.3" height="3.6" rx="1.1" />
-        <rect x="13.7" y="12.2" width="3.3" height="3.6" rx="1.1" />
-        <rect x="9.2" y="16.9" width="3.1" height="3.6" rx="1.1" />
-        <rect x="13.7" y="16.9" width="3.1" height="3.6" rx="1.1" />
-        <rect x="9.5" y="21.6" width="2.8" height="3.6" rx="1.1" />
-        <rect x="13.7" y="21.6" width="2.8" height="3.6" rx="1.1" />
+        <rect x="11.1" y="12.2" width="3.5" height="3.6" rx="1.2" />
+        <rect x="15.4" y="12.2" width="3.5" height="3.6" rx="1.2" />
+        <rect x="11.5" y="16.6" width="3.1" height="3.6" rx="1.2" />
+        <rect x="15.4" y="16.6" width="3.1" height="3.6" rx="1.2" />
+        <rect x="11.9" y="21" width="2.7" height="3.6" rx="1.2" />
+        <rect x="15.4" y="21" width="2.7" height="3.6" rx="1.2" />
       </g>
     </svg>
   );
