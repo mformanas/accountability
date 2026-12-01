@@ -90,7 +90,7 @@ export function DayChecklist({
         </>
       )}
       <p className="panel-foot">
-        <Link href="/categories/">Add or remove categories</Link>
+        <Link href="/categories/">Edit, add or delete items</Link>
       </p>
     </section>
   );

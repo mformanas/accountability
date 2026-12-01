@@ -310,6 +310,24 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 14px; border-radius: 18px; background: var(--bg);
 }
+.category-list li { flex-wrap: wrap; }
+.category-name { font-weight: 800; }
+.category-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.type-switch {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px;
+  background: var(--surface); border: 2px solid var(--border);
+}
+.type-switch button {
+  border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: 0.85rem;
+  padding: 6px 12px; min-height: 36px; border-radius: 999px; cursor: pointer;
+}
+.type-switch button.on { background: var(--done-soft); color: var(--text); }
+.type-switch button.on.essential { background: var(--accent-soft); }
+.type-switch button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+@media (forced-colors: active) {
+  .type-switch button.on { outline: 2px solid ButtonText; }
+}
+.back-link { margin: 0 0 8px; }
 .add-form label { display: block; font-weight: 800; margin-bottom: 6px; }
 .add-form .row { display: flex; gap: 8px; }
 .add-form { margin-top: 12px; }

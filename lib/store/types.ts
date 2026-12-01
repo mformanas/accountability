@@ -39,6 +39,8 @@ export interface Store {
   getCategory(userId: string, id: string): Promise<Category | null>;
   addCategory(userId: string, name: string, counts: boolean): Promise<Category>;
   removeCategory(userId: string, id: string): Promise<boolean>;
+  /** Switches whether a category counts toward the day (an essential). */
+  setCategoryCounts(userId: string, id: string, counts: boolean): Promise<boolean>;
   listCheckIns(userId: string, from: string, to: string): Promise<CheckIn[]>;
   /** With a value (for Steps), the value is saved and the day counts as done when it's above 0. */
   setCheckIn(userId: string, date: string, categoryId: string, done: boolean, value?: number | null): Promise<CheckIn>;

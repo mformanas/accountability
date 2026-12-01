@@ -49,6 +49,10 @@ export const api = {
     if (!(await getStore().removeCategory(requireUser().id, id))) throw new Error("Category not found.");
   },
 
+  async setCategoryCounts(id: string, counts: boolean): Promise<void> {
+    if (!(await getStore().setCategoryCounts(requireUser().id, id, counts))) throw new Error("Category not found.");
+  },
+
   checkIns(from: string, to: string): Promise<CheckIn[]> {
     if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
     return getStore().listCheckIns(requireUser().id, from, to);

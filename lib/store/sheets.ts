@@ -204,6 +204,20 @@ export const sheetsStore: Store = {
     return true;
   },
 
+  async setCategoryCounts(userId, id, counts) {
+    const c = (await userCategories(userId)).find((x) => x.id === id && !x.archived);
+    if (!c) return false;
+    await updateRow("categories", c.rowNumber, [
+      c.id,
+      userId,
+      c.name,
+      c.sortOrder,
+      statusCell(false, counts),
+      c.createdAt,
+    ]);
+    return true;
+  },
+
   async listCheckIns(userId, from, to) {
     return (await readTab("checkins"))
       .map(({ cells: [userId, date, categoryId, done, updatedAt] }) => ({

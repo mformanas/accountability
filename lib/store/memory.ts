@@ -109,6 +109,14 @@ export const memoryStore: Store = {
     return true;
   },
 
+  async setCategoryCounts(userId, id, counts) {
+    const c = data.categories.find((x) => x.userId === userId && x.id === id && !x.archived);
+    if (!c) return false;
+    c.counts = counts;
+    save();
+    return true;
+  },
+
   async listCheckIns(userId, from, to) {
     return data.checkIns
       .filter((c) => c.userId === userId && c.date >= from && c.date <= to)
