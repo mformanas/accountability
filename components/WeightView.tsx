@@ -206,7 +206,7 @@ function WeightChart({ points }: { points: TrendPoint[] }) {
   const tipLeft = h ? `${(x(h.date) / W) * 100}%` : undefined;
 
   return (
-    <figure className="weight-chart">
+    <div className="weight-chart">
       <ul className="chart-legend" aria-hidden="true">
         <li>
           <span className="legend-dot" /> Weigh-in
@@ -259,11 +259,11 @@ function WeightChart({ points }: { points: TrendPoint[] }) {
           </div>
         )}
       </div>
-      <figcaption id={`${uid}-cap`} className="visually-hidden">
+      <p id={`${uid}-cap`} className="visually-hidden">
         Chart of your weigh-ins and trend from {longDate(first)} to {longDate(last)}. The table below lists every
         value.
-      </figcaption>
-    </figure>
+      </p>
+    </div>
   );
 }
 

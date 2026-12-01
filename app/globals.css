@@ -966,7 +966,7 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .weight-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; margin-top: 4px; }
 .weight-foot .hint-inline { margin-right: auto; font-size: 0.9rem; }
 .weight-small-button { min-height: 44px; padding: 4px 14px; font-size: 0.9rem; }
-.weight-trend-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.weight-trend-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; }
 .weight-view .weight-day { margin-bottom: 0; }
 .weight-stats { margin-bottom: 4px; }
 .weight-stats dd { font-variant-numeric: tabular-nums; font-size: 1.3rem; }
