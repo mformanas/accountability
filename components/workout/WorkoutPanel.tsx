@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
+import { lastTimes } from "@/lib/progression";
 import { workoutApi } from "@/lib/workoutApi";
 import {
   describeItem,
@@ -12,17 +13,29 @@ import {
   WorkoutItem,
   WorkoutLog,
 } from "@/lib/workouts";
+import { FavoriteSetup } from "./FavoriteSetup";
 import { ManualMode } from "./ManualMode";
 import { Player } from "./Player";
 import { QuickMode } from "./QuickMode";
 import { StatsTab } from "./StatsTab";
 import { Tabs } from "./Tabs";
 
-type Running = { name: string; items: WorkoutItem[]; restSeconds?: number; warmup?: string[]; step?: number };
+type Running = {
+  name: string;
+  items: WorkoutItem[];
+  restSeconds?: number;
+  warmup?: string[];
+  step?: number;
+  /** Set when started from a favorite: finishing saves the numbers used back to it. */
+  favId?: string;
+};
 
 /** Marks the browser history entry added while a workout is open, so the phone's back gesture returns here. */
 const PLAYER_STATE = "workoutPlayer";
 const inPlayerEntry = () => typeof window !== "undefined" && Boolean(window.history.state?.[PLAYER_STATE]);
+/** Same for the "today's numbers" screen shown before a favorite starts. */
+const SETUP_STATE = "workoutSetup";
+const inSetupEntry = () => typeof window !== "undefined" && Boolean(window.history.state?.[SETUP_STATE]);
 
 function pausedAt(r: Running) {
   if (r.step === undefined || r.step < 0) return r.warmup?.length ? "the warm-up" : "the start";
@@ -61,12 +74,16 @@ function noticeText(n: FavNotice) {
   }
 }
 
-const itemsOf = (f: FavoriteWorkout) => (f.source === "quick" ? getQuickWorkout(f.quickId ?? "")?.items ?? [] : f.items);
+/** A starred guided routine uses the routine's numbers until you save your own. */
+const hasOwnItems = (f: FavoriteWorkout) => f.source === "custom" || f.items.length > 0;
+const itemsOf = (f: FavoriteWorkout) => (hasOwnItems(f) ? f.items : getQuickWorkout(f.quickId ?? "")?.items ?? []);
 
 export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onLogged?: () => void }) {
   const [tab, setTab] = useState("quick");
   const [favorites, setFavorites] = useState<FavoriteWorkout[]>([]);
-  const [logs, setLogs] = useState<WorkoutLog[] | null>(null);
+  // Recent logs, newest first: today's show at the bottom, and all of them give "last time" for each exercise.
+  const [recent, setRecent] = useState<WorkoutLog[] | null>(null);
+  const [setupFav, setSetupFav] = useState<FavoriteWorkout | null>(null);
   const [running, setRunning] = useState<Running | null>(null);
   // A started workout can sit paused on the home view; `playing` says whether its player is showing.
   const [playing, setPlaying] = useState(false);
@@ -81,14 +98,22 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
 
   useEffect(() => {
     workoutApi.favorites().then((fs) => setFavorites(fs.map(withCurrentName)), (e: Error) => setError(e.message));
-    // Newest first, so today's logs sit at the top; keep only those dated today on this device.
-    const today = todayISO();
-    workoutApi.logs(100).then((ls) => setLogs(ls.filter((l) => l.date === today)), (e: Error) => setError(e.message));
+    workoutApi.logs(100).then(setRecent, (e: Error) => setError(e.message));
   }, []);
+
+  // Newest first, so today's logs sit at the top; keep only those dated today on this device.
+  const logs = useMemo(() => {
+    const today = todayISO();
+    return recent && recent.filter((l) => l.date === today);
+  }, [recent]);
+  const last = useMemo(() => (recent ? lastTimes(recent) : null), [recent]);
 
   // The phone's back gesture (or the browser's Back) leaves the player for this page's home, not the calendar.
   useEffect(() => {
-    const onPop = (e: PopStateEvent) => setPlaying(Boolean(e.state?.[PLAYER_STATE]));
+    const onPop = (e: PopStateEvent) => {
+      setPlaying(Boolean(e.state?.[PLAYER_STATE]));
+      if (!e.state?.[SETUP_STATE]) setSetupFav(null);
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -108,6 +133,34 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     setStatus("");
     setRunning(r);
     openPlayer();
+  }
+
+  function openSetup(f: FavoriteWorkout) {
+    setStatus("");
+    setError(null);
+    if (!inSetupEntry()) window.history.pushState({ ...window.history.state, [SETUP_STATE]: true }, "");
+    setSetupFav(f);
+    window.scrollTo(0, 0);
+  }
+
+  function leaveSetup() {
+    const id = setupFav?.id;
+    if (inSetupEntry()) window.history.back();
+    else setSetupFav(null);
+    if (id) setFavFocus(id);
+  }
+
+  function startFromSetup(f: FavoriteWorkout, items: WorkoutItem[]) {
+    // The player takes the setup screen's place in history, so Back from the player returns to Favorites.
+    window.history.replaceState({ ...window.history.state, [SETUP_STATE]: false, [PLAYER_STATE]: true }, "");
+    setSetupFav(null);
+    const quick = f.quickId ? getQuickWorkout(f.quickId) : undefined;
+    start({ name: f.name, items, restSeconds: quick?.restSeconds, warmup: quick?.warmup, favId: f.id });
+  }
+
+  async function saveFavoriteItems(id: string, items: WorkoutItem[]) {
+    const saved = await workoutApi.updateFavorite(id, items);
+    setFavorites((fs) => fs.map((f) => (f.id === id ? { ...f, items: saved } : f)));
   }
 
   function leavePlayer() {
@@ -185,7 +238,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
 
   async function log(date: string, name: string, mode: "quick" | "manual", items: WorkoutItem[]) {
     const entry = await workoutApi.log({ date, name, mode, items, categoryId });
-    if (entry.date === todayISO()) setLogs((ls) => [entry, ...(ls ?? [])]);
+    setRecent((ls) => [entry, ...(ls ?? [])]);
     onLogged?.();
   }
 
@@ -198,13 +251,45 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         warmup={running.warmup}
         initialStep={running.step}
         onStepChange={rememberStep}
+        onChangeItem={(i, patch) =>
+          setRunning((r) => (r ? { ...r, items: r.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) } : r))
+        }
         onBack={leavePlayer}
         onFinish={async () => {
-          await log(todayISO(), running.name, "quick", running.items);
+          const r = running;
+          // Save the numbers used back to the favorite at the same time, so next time starts from them.
+          const [, kept] = await Promise.all([
+            log(todayISO(), r.name, "quick", r.items),
+            r.favId
+              ? saveFavoriteItems(r.favId, r.items).then(
+                  () => true,
+                  () => false,
+                )
+              : Promise.resolve(true),
+          ]);
           setRunning(null);
           leavePlayer();
-          setStatus(`Nice work. ${running.name} is logged and today's Workout is ticked off.`);
+          setStatus(
+            `Nice work. ${r.name} is logged and today's Workout is ticked off.` +
+              (kept ? "" : ` Your new numbers weren't saved to the favorite, so check them next time.`),
+          );
         }}
+      />
+    );
+  }
+
+  if (setupFav) {
+    const f = setupFav;
+    return (
+      <FavoriteSetup
+        key={f.id}
+        name={f.name}
+        items={itemsOf(f)}
+        hasOwnNumbers={hasOwnItems(f)}
+        last={last}
+        onBack={leaveSetup}
+        onStart={(items) => startFromSetup(f, items)}
+        onSave={(items) => saveFavoriteItems(f.id, items)}
       />
     );
   }
@@ -283,10 +368,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
             content: (
               <Favorites
                 favorites={favorites}
-                onStart={(f) => {
-                  const quick = f.quickId ? getQuickWorkout(f.quickId) : undefined;
-                  start({ name: f.name, items: itemsOf(f), restSeconds: quick?.restSeconds, warmup: quick?.warmup });
-                }}
+                onStart={openSetup}
                 onEdit={(f) => {
                   setDraft(itemsOf(f).map((i) => ({ ...i })));
                   setDraftName(f.source === "custom" ? f.name : `${f.name} (my version)`);

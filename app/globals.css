@@ -912,3 +912,31 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 @media (forced-colors: active) {
   .person-face { border: 1px solid CanvasText; }
 }
+
+/* Today's numbers: shown before a favorite starts (progressive overload). */
+.setup h2 { margin: 4px 0 0; }
+.setup h2:focus { outline: none; }
+.setup h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.setup-intro { margin: 4px 0 12px; }
+.setup-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.setup-list fieldset { border: 2px solid var(--border); border-radius: var(--radius); margin: 0; padding: 6px 12px 12px; min-width: 0; }
+.setup-list legend { font-weight: 800; padding: 0 4px; }
+.last-time { margin: 0 0 4px; }
+.last-time:empty { display: none; }
+.nudge {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
+  margin: 0 0 8px; padding: 4px 4px 4px 10px; border-radius: 14px;
+  background: var(--done-soft); color: var(--text);
+}
+.nudge .text-button { min-height: 44px; }
+.item-numbers { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.item-numbers .field input { width: 84px; min-height: 44px; box-sizing: border-box; }
+.setup-load { margin: 6px 0 0; }
+.setup-actions { margin-top: 4px; }
+.setup .text-button, .setup .primary-button { min-height: 44px; }
+/* In the player: the Change button sits with the target line; the boxes open under it. */
+.player .change-numbers { padding: 4px 12px; }
+.player-numbers:empty { display: none; }
+.player-numbers { flex: none; }
+.player-numbers .item-numbers .field input { width: 76px; }
+@media (forced-colors: active) { .nudge { border: 1px solid CanvasText; } }

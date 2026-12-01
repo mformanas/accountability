@@ -380,6 +380,17 @@ export const sheetsStore: Store = {
     return true;
   },
 
+  async updateFavoriteItems(userId, id, items) {
+    const row = (await readTab("favorite_workouts")).find(
+      ({ cells }) => cells[0] === id && cells[1].toLowerCase() === userId && !bool(cells[6]),
+    );
+    if (!row) return false;
+    const cells = [...row.cells];
+    cells[5] = JSON.stringify(items);
+    await saveOwnRow("favorite_workouts", cells);
+    return true;
+  },
+
   async restoreFavorite(userId, fav) {
     const row = (await readTab("favorite_workouts")).find(
       ({ cells }) => cells[0] === fav.id && cells[1].toLowerCase() === userId,

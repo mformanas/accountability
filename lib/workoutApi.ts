@@ -42,6 +42,14 @@ export const workoutApi = {
     if (!(await getStore().removeFavorite(requireUser().id, id))) throw new Error("Favorite not found.");
   },
 
+  /** New numbers (or exercises) for a saved favorite. Returns the cleaned items that were saved. */
+  async updateFavorite(id: string, rawItems: WorkoutItem[]): Promise<WorkoutItem[]> {
+    const items = parseItems(rawItems);
+    if (!items) throw new Error("Each exercise needs numbers between 0 and the usual limits.");
+    if (!(await getStore().updateFavoriteItems(requireUser().id, id, items))) throw new Error("Favorite not found.");
+    return items;
+  },
+
   /** Undo a removal. */
   restoreFavorite: (fav: FavoriteWorkout): Promise<void> => getStore().restoreFavorite(requireUser().id, fav),
 

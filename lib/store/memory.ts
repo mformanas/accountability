@@ -203,6 +203,14 @@ export const memoryStore: Store = {
     return true;
   },
 
+  async updateFavoriteItems(userId, id, items) {
+    const f = data.favorites.find((x) => x.userId === userId && x.id === id);
+    if (!f) return false;
+    f.items = items;
+    save();
+    return true;
+  },
+
   async restoreFavorite(userId, fav) {
     if (data.favorites.some((f) => f.userId === userId && f.id === fav.id)) return;
     data.favorites.push({ ...fav, userId });

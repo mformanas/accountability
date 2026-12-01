@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { describeItem, getExercise, WorkoutItem } from "@/lib/workouts";
 import { ExerciseDemo } from "./ExerciseDemo";
+import { ItemNumbers } from "./ItemNumbers";
 import { Timer } from "./Timer";
 
 type Props = {
@@ -17,19 +18,26 @@ type Props = {
   /** Step to open on, for a resumed run. */
   initialStep?: number;
   onStepChange?: (step: number) => void;
+  /** Change this exercise's numbers mid-workout, so the log says what you really did. */
+  onChangeItem?: (index: number, patch: Partial<WorkoutItem>) => void;
 };
 
 /** Guided, step-by-step run through a workout. Step -1 is the warm-up, when there is one. */
-export function Player({ name, items, restSeconds, warmup, onFinish, onBack, initialStep, onStepChange }: Props) {
+export function Player({ name, items, restSeconds, warmup, onFinish, onBack, initialStep, onStepChange, onChangeItem }: Props) {
   const hasWarmup = !!warmup?.length;
   const first = hasWarmup ? -1 : 0;
   const [step, setStep] = useState(initialStep ?? first);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The number boxes stay closed until asked for, so the exercise still fits on one phone screen.
+  const [editing, setEditing] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Move focus to the new step so keyboard and screen reader users land on it.
-  useEffect(() => heading.current?.focus(), [step]);
+  useEffect(() => {
+    heading.current?.focus();
+    setEditing(false);
+  }, [step]);
   useEffect(() => onStepChange?.(step), [step, onStepChange]);
 
   const inWarmup = step < 0;
@@ -86,11 +94,29 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
                 {item.note ? ` · ${item.note}` : ""}
                 {restSeconds ? ` · rest ${restSeconds} sec between sets` : ""}
               </p>
-              {item.load && (
+              {/* A typed weight replaces the routine's suggested dumbbells; band and setup notes still show. */}
+              {item.load && !(item.weight && /\blb\b/i.test(item.load)) && (
                 <p className="load-pill">
                   <span aria-hidden="true">🏋️ </span>
                   {item.load}
                 </p>
+              )}
+              {onChangeItem && (
+                <button
+                  type="button"
+                  className="text-button change-numbers"
+                  aria-expanded={editing}
+                  aria-controls="player-numbers"
+                  onClick={() => setEditing((v) => !v)}
+                >
+                  {editing ? "Done" : "Change"}
+                  <span className="visually-hidden"> sets, reps and weight for {ex?.name ?? "this exercise"}</span>
+                </button>
+              )}
+            </div>
+            <div id="player-numbers" className="player-numbers">
+              {editing && onChangeItem && (
+                <ItemNumbers idPrefix={`player-${step}`} item={item} onChange={(p) => onChangeItem(step, p)} />
               )}
             </div>
             <ExerciseDemo exerciseId={item.exerciseId} />
