@@ -1086,3 +1086,5 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
   .trend-bar { background: Highlight; }
   .trend-track { border: 1px solid CanvasText; }
 }
+.trend-bars.is-dense { gap: 3px; }
+.trend-bars.is-dense .trend-value { font-size: 0.68rem; }

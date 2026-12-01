@@ -138,7 +138,7 @@ function TrendBars({ trend }: { trend: Trend }) {
   const { unit, periods } = trend;
   const count = periods.length;
   // Labels under every bar when they fit, else every second or third one.
-  const every = unit === "week" ? (count > 8 ? 2 : 1) : Math.max(1, Math.ceil(count / 12));
+  const every = count <= 7 ? 1 : count <= 13 ? 2 : Math.ceil(count / 6);
   const showValues = count <= 13;
   const word = unit === "week" ? "Days done each week" : `Share of days done each ${UNIT_WORD[unit]}`;
 
@@ -149,7 +149,7 @@ function TrendBars({ trend }: { trend: Trend }) {
         {periods.some((p) => p.current) && <span className="hint-inline"> · lighter bar is still under way</span>}
       </figcaption>
       <div
-        className="trend-bars"
+        className={`trend-bars${count > 8 ? " is-dense" : ""}`}
         style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
         aria-hidden="true"
       >
