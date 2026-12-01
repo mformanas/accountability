@@ -36,10 +36,12 @@ One spreadsheet. The script creates any missing tab and header row itself, so an
 | Tab | Columns | Notes |
 | --- | --- | --- |
 | `users` | user_id, display_name, created_at | One row per person, added the first time a name is used. |
-| `categories` | id, user_id, name, sort_order, archived, created_at | Each person starts with Workout, Career, Protein, Cooking and 7k steps. `archived` is TRUE once removed; otherwise COUNTS or NO says whether the item counts toward the day (older FALSE or blank rows count only for Workout, Protein and steps). |
-| `checkins` | user_id, date, category_id, done, updated_at | One row per person, day and category. `date` is YYYY-MM-DD in the person's own time zone. `done` is TRUE or FALSE. Older Steps rows may hold a step count; above 0 reads as done. |
-| `favorite_workouts` | id, user_id, name, source, quick_id, items_json, archived, created_at | `source` is `quick` (points at a routine by `quick_id`) or `custom` (exercises in `items_json`). |
-| `workout_logs` | id, user_id, date, name, mode, items_json, created_at | Every logged workout. `mode` is `quick` or `manual`. |
+| `categories` | id, user_id, name, sort_order, archived, created_at, updated_at | Each person starts with Workout, Career, Protein, Cooking and 7k steps. `archived` is TRUE once removed; otherwise COUNTS or NO says whether the item counts toward the day (older FALSE or blank rows count only for Workout, Protein and steps). |
+| `checkins` | user_id, date, category_id, done, updated_at, created_at | One row per person, day and category. `date` is YYYY-MM-DD in the person's own time zone. `done` is TRUE or FALSE. Older Steps rows may hold a step count; above 0 reads as done. |
+| `favorite_workouts` | id, user_id, name, source, quick_id, items_json, archived, created_at, updated_at | `source` is `quick` (points at a routine by `quick_id`) or `custom` (exercises in `items_json`). |
+| `workout_logs` | id, user_id, date, name, mode, items_json, created_at, updated_at | Every logged workout. `mode` is `quick` or `manual`. |
+
+Times: every row has `created_at` (when it was first saved), and rows that can change also have `updated_at` (the last save, including a removal or Undo). Both are UTC, in ISO 8601 (for example `2026-12-01T19:10:00.000Z`), and the script stamps them with its own clock. `date` stays the day key the calendar uses. Columns added later sit at the end of a tab, so rows saved before then have them blank.
 
 `items_json` is a JSON list like `[{"exerciseId":"squat","sets":3,"reps":12,"weight":20}]`.
 

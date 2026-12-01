@@ -12,15 +12,21 @@
  *   { action: "upsert", tab, keyColumns, values }     -> { ok, row }
  * Every value is stored as plain text, never as a formula.
  *
+ * Times: the script stamps them itself, in UTC (ISO 8601, e.g. 2026-12-01T19:10:00.000Z).
+ *   updated_at  is set to now on every write of that row.
+ *   created_at  keeps the existing row's value on upsert/update (blank stays blank for rows made
+ *               before the column existed); a new row uses the time the app sent, or now.
+ * New columns are added at the end of a tab, so older rows still read the same.
+ *
  * @OnlyCurrentDoc  Limits the script's access to this one spreadsheet.
  */
 
 var SCHEMA = {
   users: ["user_id", "display_name", "created_at"],
-  categories: ["id", "user_id", "name", "sort_order", "archived", "created_at"],
-  checkins: ["user_id", "date", "category_id", "done", "updated_at"],
-  favorite_workouts: ["id", "user_id", "name", "source", "quick_id", "items_json", "archived", "created_at"],
-  workout_logs: ["id", "user_id", "date", "name", "mode", "items_json", "created_at"],
+  categories: ["id", "user_id", "name", "sort_order", "archived", "created_at", "updated_at"],
+  checkins: ["user_id", "date", "category_id", "done", "updated_at", "created_at"],
+  favorite_workouts: ["id", "user_id", "name", "source", "quick_id", "items_json", "archived", "created_at", "updated_at"],
+  workout_logs: ["id", "user_id", "date", "name", "mode", "items_json", "created_at", "updated_at"],
 };
 
 function doGet() {
@@ -51,7 +57,8 @@ function handle_(req) {
       return { ok: true, rows: readRows_(sheet, width) };
 
     case "append": {
-      var rows = (req.rows || []).map(function (r) { return cleanRow_(r, width); });
+      var now = nowIso_();
+      var rows = (req.rows || []).map(function (r) { return stamp_(tab, cleanRow_(r, width), null, now); });
       if (rows.length) writeRows_(sheet, sheet.getLastRow() + 1, rows);
       return { ok: true };
     }
@@ -59,7 +66,8 @@ function handle_(req) {
     case "update": {
       var row = Number(req.row);
       if (!(row >= 2) || row > sheet.getLastRow()) throw new Error("No such row: " + req.row);
-      writeRows_(sheet, row, [cleanRow_(req.values, width)]);
+      var before = sheet.getRange(row, 1, 1, width).getDisplayValues()[0];
+      writeRows_(sheet, row, [stamp_(tab, cleanRow_(req.values, width), before, nowIso_())]);
       return { ok: true };
     }
 
@@ -78,13 +86,31 @@ function handle_(req) {
         if (match) found = i + 2;
       }
       var target = found > 0 ? found : sheet.getLastRow() + 1;
-      writeRows_(sheet, target, [values]);
+      writeRows_(sheet, target, [stamp_(tab, values, found > 0 ? all[found - 2] : null, nowIso_())]);
       return { ok: true, row: target };
     }
 
     default:
       throw new Error("Unknown action: " + req.action);
   }
+}
+
+function nowIso_() {
+  return new Date().toISOString();
+}
+
+/**
+ * Sets the row's time columns. before is the row being replaced (null for a new row).
+ * updated_at is always now. created_at is kept from the row being replaced, even when that is blank
+ * (an old row's creation time is unknown, so none is made up); a new row keeps the time sent, or now.
+ */
+function stamp_(tab, values, before, now) {
+  var header = SCHEMA[tab];
+  var c = header.indexOf("created_at");
+  var u = header.indexOf("updated_at");
+  if (c >= 0) values[c] = before ? String(before[c] || "") : values[c] || now;
+  if (u >= 0) values[u] = now;
+  return values;
 }
 
 /** The tab, created with its header row if it's missing. */

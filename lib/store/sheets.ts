@@ -30,17 +30,25 @@ import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
  *
  * A removed workout log stays in workout_logs with "REMOVED " before its mode (REMOVED quick,
  * REMOVED manual), so Undo can bring it back and no column or script change is needed.
+ *
+ * Times: every row has created_at, and every row that can change has updated_at (UTC ISO 8601).
+ * The day key (date) is unchanged; times sit beside it. Newer columns sit at the end of each tab,
+ * so rows written before they existed simply have them blank. The app fills them on every write,
+ * and the script (Code.gs) stamps them too, using its own clock, once redeployed. An older script
+ * drops the extra cells, so writes still work before it is redeployed.
  */
 export const SCHEMA = {
   users: ["user_id", "display_name", "created_at"],
-  categories: ["id", "user_id", "name", "sort_order", "archived", "created_at"],
-  checkins: ["user_id", "date", "category_id", "done", "updated_at"],
-  favorite_workouts: ["id", "user_id", "name", "source", "quick_id", "items_json", "archived", "created_at"],
-  workout_logs: ["id", "user_id", "date", "name", "mode", "items_json", "created_at"],
+  categories: ["id", "user_id", "name", "sort_order", "archived", "created_at", "updated_at"],
+  checkins: ["user_id", "date", "category_id", "done", "updated_at", "created_at"],
+  favorite_workouts: ["id", "user_id", "name", "source", "quick_id", "items_json", "archived", "created_at", "updated_at"],
+  workout_logs: ["id", "user_id", "date", "name", "mode", "items_json", "created_at", "updated_at"],
 } as const;
 
 type Tab = keyof typeof SCHEMA;
 type Cell = string | number;
+
+const nowIso = () => new Date().toISOString();
 
 /**
  * The Sheet is reached through the Apps Script web app attached to it (apps-script/Code.gs),
@@ -116,8 +124,8 @@ const bool = (v: string) => v.toUpperCase() === "TRUE";
 
 const REMOVED = "REMOVED ";
 const isRemovedLog = (mode: string) => mode.toUpperCase().startsWith(REMOVED);
-const logRow = (userId: string, l: WorkoutLog): Cell[] => [
-  l.id, userId, l.date, l.name, l.mode, JSON.stringify(l.items), l.createdAt,
+const logRow = (userId: string, l: WorkoutLog, updatedAt: string): Cell[] => [
+  l.id, userId, l.date, l.name, l.mode, JSON.stringify(l.items), l.createdAt, updatedAt,
 ];
 
 /** A done cell is TRUE/FALSE for a tick, or a whole number for a number item like Steps. */
@@ -213,7 +221,7 @@ export const sheetsStore: Store = {
     await appendRows("users", [[id, name, now]]);
     await appendRows(
       "categories",
-      DEFAULT_CATEGORIES.map((n, i) => [randomUUID(), id, n, i, statusCell(false, countsByDefault(n)), now]),
+      DEFAULT_CATEGORIES.map((n, i) => [randomUUID(), id, n, i, statusCell(false, countsByDefault(n)), now, now]),
     );
     return { id, name, createdAt: now };
   },
@@ -239,7 +247,7 @@ export const sheetsStore: Store = {
       counts,
       createdAt: new Date().toISOString(),
     };
-    await appendRows("categories", [[c.id, userId, c.name, c.sortOrder, statusCell(false, counts), c.createdAt]]);
+    await appendRows("categories", [[c.id, userId, c.name, c.sortOrder, statusCell(false, counts), c.createdAt, c.createdAt]]);
     return c;
   },
 
@@ -254,6 +262,7 @@ export const sheetsStore: Store = {
       c.sortOrder,
       "TRUE",
       c.createdAt,
+      nowIso(),
     ]);
     return true;
   },
@@ -268,6 +277,7 @@ export const sheetsStore: Store = {
       c.sortOrder,
       statusCell(false, counts),
       c.createdAt,
+      nowIso(),
     ]);
     return true;
   },
@@ -297,16 +307,18 @@ export const sheetsStore: Store = {
   },
 
   async setWeight(userId, date, lb) {
-    const updatedAt = new Date().toISOString();
-    await upsertRow("checkins", [0, 1, 2], [userId, date, WEIGHT_ROW_ID, lb === null ? "" : lb.toFixed(1), updatedAt]);
+    // The last cell is created_at. For a day that already has a row, the script keeps that row's
+    // created_at (blank on rows older than the column), so only a new row takes this time.
+    const updatedAt = nowIso();
+    await upsertRow("checkins", [0, 1, 2], [userId, date, WEIGHT_ROW_ID, lb === null ? "" : lb.toFixed(1), updatedAt, updatedAt]);
     return lb === null ? null : { date, lb, updatedAt };
   },
 
   async setCheckIn(userId, date, categoryId, done, value) {
-    const updatedAt = new Date().toISOString();
+    const updatedAt = nowIso();
     const hasValue = typeof value === "number";
     const cell = hasValue ? String(value) : done ? "TRUE" : "FALSE";
-    await upsertRow("checkins", [0, 1, 2], [userId, date, categoryId, cell, updatedAt]);
+    await upsertRow("checkins", [0, 1, 2], [userId, date, categoryId, cell, updatedAt, updatedAt]);
     const checkIn: CheckIn = { date, categoryId, done: hasValue ? value > 0 : done, updatedAt };
     if (hasValue) checkIn.value = value;
     return checkIn;
@@ -322,7 +334,8 @@ export const sheetsStore: Store = {
         name,
         mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0),
         statusCell(false, countsByDefault(name)),
-        new Date().toISOString(),
+        nowIso(),
+        nowIso(),
       ],
     ]);
   },
@@ -363,18 +376,18 @@ export const sheetsStore: Store = {
     const rows = await watchRows(userId);
     const existing = rows.find((w) => w.otherId === otherId);
     if (existing?.active) return;
-    const createdAt = new Date().toISOString();
+    const now = nowIso();
     if (existing) {
-      await saveOwnRow("categories", [existing.id, userId, otherId, 0, WATCH, createdAt]);
+      await saveOwnRow("categories", [existing.id, userId, otherId, 0, WATCH, existing.createdAt, now]);
     } else {
-      await appendRows("categories", [[randomUUID(), userId, otherId, 0, WATCH, createdAt]]);
+      await appendRows("categories", [[randomUUID(), userId, otherId, 0, WATCH, now, now]]);
     }
   },
 
   async unwatch(userId, otherId) {
     const w = (await watchRows(userId)).find((x) => x.otherId === otherId && x.active);
     if (!w) return false;
-    await saveOwnRow("categories", [w.id, userId, otherId, 0, UNWATCH, w.createdAt]);
+    await saveOwnRow("categories", [w.id, userId, otherId, 0, UNWATCH, w.createdAt, nowIso()]);
     return true;
   },
 
@@ -392,9 +405,9 @@ export const sheetsStore: Store = {
   },
 
   async addFavorite(userId, fav) {
-    const f: FavoriteWorkout = { ...fav, id: randomUUID(), createdAt: new Date().toISOString() };
+    const f: FavoriteWorkout = { ...fav, id: randomUUID(), createdAt: nowIso() };
     await appendRows("favorite_workouts", [
-      [f.id, userId, f.name, f.source, f.quickId ?? "", JSON.stringify(f.items), "FALSE", f.createdAt],
+      [f.id, userId, f.name, f.source, f.quickId ?? "", JSON.stringify(f.items), "FALSE", f.createdAt, f.createdAt],
     ]);
     return f;
   },
@@ -406,6 +419,7 @@ export const sheetsStore: Store = {
     if (!row) return false;
     const cells = [...row.cells];
     cells[6] = "TRUE";
+    cells[8] = nowIso();
     await saveOwnRow("favorite_workouts", cells);
     return true;
   },
@@ -417,6 +431,7 @@ export const sheetsStore: Store = {
     if (!row) return false;
     const cells = [...row.cells];
     cells[5] = JSON.stringify(items);
+    cells[8] = nowIso();
     await saveOwnRow("favorite_workouts", cells);
     return true;
   },
@@ -427,13 +442,14 @@ export const sheetsStore: Store = {
     );
     if (!row) {
       await appendRows("favorite_workouts", [
-        [fav.id, userId, fav.name, fav.source, fav.quickId ?? "", JSON.stringify(fav.items), "FALSE", fav.createdAt],
+        [fav.id, userId, fav.name, fav.source, fav.quickId ?? "", JSON.stringify(fav.items), "FALSE", fav.createdAt, nowIso()],
       ]);
       return;
     }
     if (!bool(row.cells[6])) return;
     const cells = [...row.cells];
     cells[6] = "FALSE";
+    cells[8] = nowIso();
     await saveOwnRow("favorite_workouts", cells);
   },
 
@@ -453,8 +469,8 @@ export const sheetsStore: Store = {
   },
 
   async addWorkoutLog(userId, log) {
-    const l: WorkoutLog = { ...log, id: randomUUID(), createdAt: new Date().toISOString() };
-    await appendRows("workout_logs", [logRow(userId, l)]);
+    const l: WorkoutLog = { ...log, id: randomUUID(), createdAt: nowIso() };
+    await appendRows("workout_logs", [logRow(userId, l, l.createdAt)]);
     return l;
   },
 
@@ -465,6 +481,7 @@ export const sheetsStore: Store = {
     if (!row) return false;
     const cells = [...row.cells];
     cells[4] = REMOVED + cells[4];
+    cells[7] = nowIso();
     await saveOwnRow("workout_logs", cells);
     return true;
   },
@@ -473,10 +490,11 @@ export const sheetsStore: Store = {
     const row = (await readTab("workout_logs")).find(
       ({ cells }) => cells[0] === log.id && cells[1].toLowerCase() === userId,
     );
-    if (!row) return appendRows("workout_logs", [logRow(userId, log)]);
+    if (!row) return appendRows("workout_logs", [logRow(userId, log, nowIso())]);
     if (!isRemovedLog(row.cells[4])) return;
     const cells = [...row.cells];
     cells[4] = cells[4].slice(REMOVED.length);
+    cells[7] = nowIso();
     await saveOwnRow("workout_logs", cells);
   },
 };
