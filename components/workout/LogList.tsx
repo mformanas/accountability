@@ -13,6 +13,12 @@ const dayLabel = (d: string) => {
   return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year });
 };
 
+/** "logged 9:41 AM", so two entries with the same name have different button names. */
+const loggedAt = (createdAt: string) => {
+  const t = new Date(createdAt);
+  return Number.isNaN(t.getTime()) ? "" : `, logged ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+};
+
 type Notice = {
   log: WorkoutLog;
   state: "removing" | "removed" | "failed" | "restoring" | "restored" | "undoFailed";
@@ -138,6 +144,7 @@ export function LogList({
                   {" "}
                   {l.name}
                   {showDate ? `, ${dayLabel(l.date)}` : ""}
+                  {loggedAt(l.createdAt)}
                 </span>
               </button>
             </li>
