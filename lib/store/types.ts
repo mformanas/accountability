@@ -55,6 +55,13 @@ export interface Store {
    */
   listFinishers(from: string, to: string): Promise<Finisher[]>;
 
+  // People this person added to watch on their calendar. Each person keeps their own list.
+  /** The people this person added, oldest first. */
+  listWatching(userId: string): Promise<User[]>;
+  /** Adds someone to this person's list (no-op if already there). */
+  watch(userId: string, otherId: string): Promise<void>;
+  unwatch(userId: string, otherId: string): Promise<boolean>;
+
   // Workout page
   listFavorites(userId: string): Promise<FavoriteWorkout[]>;
   addFavorite(userId: string, fav: Omit<FavoriteWorkout, "id" | "createdAt">): Promise<FavoriteWorkout>;

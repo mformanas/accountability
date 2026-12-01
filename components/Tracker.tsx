@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Calendar, DayPulse } from "./Calendar";
+import { Calendar, DayPulse, initial, personHue } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
 import { api } from "@/lib/api";
-import type { Category, Finisher } from "@/lib/store/types";
+import type { Category, Finisher, User } from "@/lib/store/types";
 import { Month, monthGrid, monthOf, todayISO } from "@/lib/dates";
 import { greeting } from "@/lib/fun";
 import { useCurrentUser } from "@/lib/session";
@@ -21,10 +22,12 @@ export function Tracker() {
   // The last tick or untick, so that day's calendar square can react to it.
   const [pulse, setPulse] = useState<DayPulse | null>(null);
   const [others, setOthers] = useState<Map<string, Finisher[]>>(new Map());
+  const [following, setFollowing] = useState<User[] | null>(null);
   const user = useCurrentUser();
 
   useEffect(() => {
     api.categories().then(setCategories, (e: Error) => setError(e.message));
+    api.watching().then(setFollowing, () => setFollowing([]));
   }, []);
 
   // Load check-ins for every day shown in the visible month grid.
@@ -147,6 +150,27 @@ export function Tracker() {
             Today: {doneToday} of {total} done
             <span aria-hidden="true"> {doneToday >= total ? "🎉" : doneToday > 0 ? "🔥" : "🌱"}</span>
           </p>
+        )}
+        {following !== null && (
+          <Link href="/people/" className="people-link">
+            {following.length === 0 ? (
+              <>
+                <span aria-hidden="true">＋ </span>Add a person
+              </>
+            ) : (
+              <>
+                <span className="people-faces" aria-hidden="true">
+                  {following.slice(0, 3).map((u) => (
+                    <span key={u.id} className="person-face" style={{ ["--hue" as string]: personHue(u.id) }}>
+                      {initial(u.name)}
+                    </span>
+                  ))}
+                </span>
+                Following{" "}
+                {following.length <= 2 ? following.map((u) => u.name).join(" and ") : `${following.length} people`}
+              </>
+            )}
+          </Link>
         )}
       </div>
       <div role="alert" className="error" hidden={!error}>

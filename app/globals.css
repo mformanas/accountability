@@ -887,3 +887,25 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
   .tabs .tabpanel { padding-top: 10px; }
 }
 @media (forced-colors: active) { .how-to summary:focus-visible { outline-color: Highlight; } }
+
+/* People you follow: their initials (same colors as on the calendar) and the link to add or remove them. */
+.person-face {
+  --hue: 260;
+  width: 24px; height: 24px; flex: none; display: inline-grid; place-items: center; border-radius: 50%;
+  font-size: 0.75rem; font-weight: 900; line-height: 1; vertical-align: middle; margin-right: 8px;
+  background: hsl(var(--hue) 70% 88%); color: hsl(var(--hue) 60% 28%);
+}
+.people-faces { display: inline-flex; margin-right: 6px; }
+.people-faces .person-face { width: 20px; height: 20px; font-size: 0.65rem; margin-right: 0; margin-left: -5px; box-shadow: 0 0 0 1.5px var(--surface); }
+.people-faces .person-face:first-child { margin-left: 0; }
+.people-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
+  font-weight: 800; font-size: 0.9rem; color: var(--muted); text-decoration: none;
+}
+.people-link:hover { color: var(--text); text-decoration: underline; }
+@media (prefers-color-scheme: dark) {
+  .person-face { background: hsl(var(--hue) 45% 32%); color: hsl(var(--hue) 80% 90%); }
+}
+@media (forced-colors: active) {
+  .person-face { border: 1px solid CanvasText; }
+}

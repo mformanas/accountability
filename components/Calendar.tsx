@@ -50,13 +50,13 @@ type Props = {
 const MAX_FACES = 3;
 
 /** A steady color for each person, so the same friend always has the same dot. */
-function personHue(id: string) {
+export function personHue(id: string) {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.codePointAt(0)!) % 360;
   return h;
 }
 
-const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? "?";
+export const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? "?";
 
 function listNames(names: string[]) {
   if (names.length <= 1) return names.join("");

@@ -16,6 +16,11 @@ import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
  * Every data row carries user_id, and every query filters on it.
  * apps-script/Code.gs has the same list and creates missing tabs and headers itself.
  *
+ * The categories tab also holds each person's list of people they watch on their calendar:
+ * a row whose archived cell is WATCH (or UNWATCH once removed), with the watched person's
+ * user_id in the name column. Those rows are never items. This avoids a new tab, which would
+ * need the Apps Script redeployed.
+ *
  * checkins.done holds TRUE or FALSE for a tick, or a whole number for a number item such as
  * Steps (the day's step count; above 0 counts as done). That keeps the script and columns unchanged.
  */
@@ -127,6 +132,13 @@ function readCounts(cell: string, name: string) {
   return countsByDefault(name);
 }
 
+const WATCH = "WATCH";
+const UNWATCH = "UNWATCH";
+const isWatchRow = ({ cells }: Row) => {
+  const v = (cells[4] ?? "").trim().toUpperCase();
+  return v === WATCH || v === UNWATCH;
+};
+
 function toCategory({ rowNumber, cells }: Row): CategoryRow {
   const [id, userId, name, sortOrder, archived, createdAt] = cells;
   return {
@@ -149,8 +161,22 @@ const publicCategory = ({ id, name, sortOrder, counts, createdAt }: CategoryRow)
   createdAt,
 });
 
+const itemRows = (rows: Row[]) => rows.filter((r) => !isWatchRow(r)).map(toCategory);
+
 async function userCategories(userId: string) {
-  return (await readTab("categories")).map(toCategory).filter((c) => c.userId === userId);
+  return itemRows(await readTab("categories")).filter((c) => c.userId === userId);
+}
+
+/** This person's watch rows, newest state per watched person. */
+async function watchRows(userId: string) {
+  return (await readTab("categories"))
+    .filter((r) => isWatchRow(r) && r.cells[1].toLowerCase() === userId)
+    .map(({ cells: [id, , otherId, , status, createdAt] }) => ({
+      id,
+      otherId: otherId.toLowerCase(),
+      active: status.trim().toUpperCase() === WATCH,
+      createdAt,
+    }));
 }
 
 const toUser = ({ cells: [id, name, createdAt] }: Row): User => ({
@@ -278,7 +304,7 @@ export const sheetsStore: Store = {
       readTab("checkins"),
     ]);
     const counting = new Map<string, Set<string>>();
-    for (const c of categories.map(toCategory)) {
+    for (const c of itemRows(categories)) {
       if (c.archived || !c.counts) continue;
       if (!counting.has(c.userId)) counting.set(c.userId, new Set());
       counting.get(c.userId)!.add(c.id);
@@ -292,6 +318,34 @@ export const sheetsStore: Store = {
       }))
       .filter((r) => r.done && r.date >= from && r.date <= to);
     return finishersFrom(users.map(toUser), counting, doneRows);
+  },
+
+  async listWatching(userId) {
+    const [rows, users] = await Promise.all([watchRows(userId), readTab("users")]);
+    const byId = new Map(users.map(toUser).map((u) => [u.id, u]));
+    return rows
+      .filter((w) => w.active && byId.has(w.otherId))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((w) => byId.get(w.otherId)!);
+  },
+
+  async watch(userId, otherId) {
+    const rows = await watchRows(userId);
+    const existing = rows.find((w) => w.otherId === otherId);
+    if (existing?.active) return;
+    const createdAt = new Date().toISOString();
+    if (existing) {
+      await saveOwnRow("categories", [existing.id, userId, otherId, 0, WATCH, createdAt]);
+    } else {
+      await appendRows("categories", [[randomUUID(), userId, otherId, 0, WATCH, createdAt]]);
+    }
+  },
+
+  async unwatch(userId, otherId) {
+    const w = (await watchRows(userId)).find((x) => x.otherId === otherId && x.active);
+    if (!w) return false;
+    await saveOwnRow("categories", [w.id, userId, otherId, 0, UNWATCH, w.createdAt]);
+    return true;
   },
 
   async listFavorites(userId) {

@@ -1,8 +1,9 @@
 // Data calls for the calendar and categories. They go straight to the Sheet's script from the browser,
 // and only ever touch the rows of the person using this browser.
+import { cleanDisplayName, nameProblem, nameToId } from "./auth";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
-import { STEPS_CATEGORY, categoryName, type Category, type CheckIn, type Finisher } from "./store/types";
+import { STEPS_CATEGORY, categoryName, type Category, type CheckIn, type Finisher, type User } from "./store/types";
 
 // Once per page load per person: give people who joined before Steps existed a Steps item.
 // A Steps item they removed stays removed (ensureCategory also looks at removed ones).
@@ -58,11 +59,42 @@ export const api = {
     return getStore().listCheckIns(requireUser().id, from, to);
   },
 
-  /** Other people who finished their day in this range: names and dates only, no items. */
+  /**
+   * People this person added to watch who finished their day in this range: names and dates only,
+   * no items. Nobody added means no marks.
+   */
   async othersFinished(from: string, to: string): Promise<Finisher[]> {
     if (!isDate(from) || !isDate(to)) throw new Error("Dates must be YYYY-MM-DD.");
     const me = requireUser().id;
-    return (await getStore().listFinishers(from, to)).filter((f) => f.userId !== me);
+    const watching = await getStore().listWatching(me);
+    if (watching.length === 0) return [];
+    const ids = new Set(watching.map((u) => u.id));
+    return (await getStore().listFinishers(from, to)).filter((f) => f.userId !== me && ids.has(f.userId));
+  },
+
+  /** The people this person added to watch on their calendar. */
+  watching: (): Promise<User[]> => getStore().listWatching(requireUser().id),
+
+  /** Adds someone who already uses the app, by name. Their list stays theirs; only their finished days show. */
+  async addWatch(raw: string): Promise<User> {
+    const me = requireUser().id;
+    const display = cleanDisplayName(raw);
+    const problem = nameProblem(display);
+    if (problem) throw new Error(problem === "Type your name to continue." ? "Type their name." : problem);
+    const id = nameToId(display);
+    if (id === me) throw new Error("That's you. Type someone else's name.");
+    const store = getStore();
+    const other = await store.getUser(id);
+    if (!other) throw new Error(`No one called ${display} uses the app yet. Check the spelling, or add them after they've signed in once.`);
+    if ((await store.listWatching(me)).some((u) => u.id === id)) {
+      throw new Error(`${other.name} is already on your calendar.`);
+    }
+    await store.watch(me, id);
+    return other;
+  },
+
+  async removeWatch(otherId: string): Promise<void> {
+    await getStore().unwatch(requireUser().id, otherId);
   },
 
   async setCheckIn(date: string, categoryId: string, done: boolean): Promise<{ checkIn: CheckIn }> {

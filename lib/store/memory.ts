@@ -20,13 +20,14 @@ type Data = {
   checkIns: StoredCheckIn[];
   favorites: (FavoriteWorkout & { userId: string })[];
   logs: (WorkoutLog & { userId: string })[];
+  watching: { userId: string; otherId: string; createdAt: string }[];
 };
 
 const KEY = "accountability:dev-data";
 
 /** Kept in this browser's storage so it survives page reloads while you try the app. */
 function load(): Data {
-  const empty: Data = { users: new Map(), categories: [], checkIns: [], favorites: [], logs: [] };
+  const empty: Data = { users: new Map(), categories: [], checkIns: [], favorites: [], logs: [], watching: [] };
   try {
     const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY);
     if (!raw) return empty;
@@ -161,6 +162,26 @@ export const memoryStore: Store = {
     const mine = data.categories.filter((c) => c.userId === userId);
     if (mine.some((c) => categoryName(c.name).toLowerCase() === categoryName(name).toLowerCase())) return;
     await this.addCategory(userId, name, countsByDefault(name));
+  },
+
+  async listWatching(userId) {
+    return data.watching
+      .filter((w) => w.userId === userId && data.users.has(w.otherId))
+      .map((w) => data.users.get(w.otherId)!);
+  },
+
+  async watch(userId, otherId) {
+    if (data.watching.some((w) => w.userId === userId && w.otherId === otherId)) return;
+    data.watching.push({ userId, otherId, createdAt: new Date().toISOString() });
+    save();
+  },
+
+  async unwatch(userId, otherId) {
+    const i = data.watching.findIndex((w) => w.userId === userId && w.otherId === otherId);
+    if (i < 0) return false;
+    data.watching.splice(i, 1);
+    save();
+    return true;
   },
 
   async listFavorites(userId) {
