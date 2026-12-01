@@ -1,5 +1,7 @@
-// Which muscles each exercise works, for the body diagram in the workout player.
-// "main" muscles do most of the work; "also" muscles help or hold you steady.
+// Which muscles each exercise works, for the 3D figure and its key in the workout player.
+// Each exercise lists specific muscles (front delt, brachialis, vastus medialis...): "main" muscles do most of the
+// work, "also" muscles help or hold you steady. The broad areas below (MuscleId) are worked out from those, for the
+// Manual tab's muscle filter and the flat fallback drawing.
 
 export type MuscleId =
   | "chest"
@@ -23,7 +25,7 @@ export type MuscleId =
   | "hamstrings"
   | "calves";
 
-/** Display name, and which side of the body the label sits on. */
+/** Broad areas: display name, and which side of the body they sit on. */
 export const MUSCLES: Record<MuscleId, { name: string; view: "front" | "back" }> = {
   chest: { name: "Chest", view: "front" },
   "front-delts": { name: "Front delts", view: "front" },
@@ -49,177 +51,322 @@ export const MUSCLES: Record<MuscleId, { name: string; view: "front" | "back" }>
 
 export type MuscleWork = { main: MuscleId[]; also: MuscleId[] };
 
-const squat: MuscleWork = { main: ["quads", "glutes"], also: ["adductors", "hamstrings"] };
-const plank: MuscleWork = { main: ["abs"], also: ["obliques", "front-delts", "glutes"] };
-const pushup: MuscleWork = { main: ["chest", "triceps"], also: ["front-delts", "abs"] };
-const bridge: MuscleWork = { main: ["glutes"], also: ["hamstrings", "lower-back"] };
-const row: MuscleWork = { main: ["lats", "upper-back"], also: ["rear-delts", "biceps"] };
+/** Specific muscles. Each one is a part of the 3D model, except where `deep` says it sits under others and isn't drawn. */
+export type SpecificId =
+  | "pec-upper"
+  | "pec-mid"
+  | "pec-lower"
+  | "serratus"
+  | "delt-front"
+  | "delt-side"
+  | "delt-rear"
+  | "rotator-cuff"
+  | "biceps"
+  | "brachialis"
+  | "brachioradialis"
+  | "triceps-long"
+  | "triceps-lateral"
+  | "triceps-medial"
+  | "forearm-flexors"
+  | "forearm-extensors"
+  | "traps-upper"
+  | "traps-mid"
+  | "traps-lower"
+  | "rhomboids"
+  | "lats"
+  | "teres-major"
+  | "erectors"
+  | "rectus-abdominis"
+  | "obliques"
+  | "iliopsoas"
+  | "sartorius"
+  | "glute-max"
+  | "glute-med"
+  | "rectus-femoris"
+  | "vastus-lateralis"
+  | "vastus-medialis"
+  | "adductors"
+  | "biceps-femoris"
+  | "semis"
+  | "gastrocnemius"
+  | "soleus"
+  | "tibialis-anterior";
 
-const BY_EXERCISE: Record<string, MuscleWork> = {
+export const SPECIFIC: Record<SpecificId, { name: string; region: MuscleId; deep?: true }> = {
+  "pec-upper": { name: "Upper chest", region: "chest" },
+  "pec-mid": { name: "Mid chest", region: "chest" },
+  "pec-lower": { name: "Lower chest", region: "chest" },
+  serratus: { name: "Serratus anterior", region: "chest" },
+  "delt-front": { name: "Front delt", region: "front-delts" },
+  "delt-side": { name: "Side delt", region: "side-delts" },
+  "delt-rear": { name: "Rear delt", region: "rear-delts" },
+  "rotator-cuff": { name: "Rotator cuff", region: "rear-delts" },
+  biceps: { name: "Biceps brachii", region: "biceps" },
+  brachialis: { name: "Brachialis", region: "biceps" },
+  brachioradialis: { name: "Brachioradialis", region: "forearms" },
+  "triceps-long": { name: "Triceps long head", region: "triceps" },
+  "triceps-lateral": { name: "Triceps lateral head", region: "triceps" },
+  "triceps-medial": { name: "Triceps medial head", region: "triceps" },
+  "forearm-flexors": { name: "Wrist flexors", region: "forearms" },
+  "forearm-extensors": { name: "Wrist extensors", region: "forearms" },
+  "traps-upper": { name: "Upper traps", region: "traps" },
+  "traps-mid": { name: "Mid traps", region: "upper-back" },
+  "traps-lower": { name: "Lower traps", region: "upper-back" },
+  rhomboids: { name: "Rhomboids", region: "upper-back" },
+  lats: { name: "Lats", region: "lats" },
+  "teres-major": { name: "Teres major", region: "lats" },
+  erectors: { name: "Spinal erectors", region: "lower-back" },
+  "rectus-abdominis": { name: "Rectus abdominis", region: "abs" },
+  obliques: { name: "Obliques", region: "obliques" },
+  iliopsoas: { name: "Iliopsoas", region: "hip-flexors", deep: true },
+  sartorius: { name: "Sartorius", region: "hip-flexors" },
+  "glute-max": { name: "Glute max", region: "glutes" },
+  "glute-med": { name: "Glute med", region: "glute-med" },
+  "rectus-femoris": { name: "Rectus femoris", region: "quads" },
+  "vastus-lateralis": { name: "Vastus lateralis", region: "quads" },
+  "vastus-medialis": { name: "Vastus medialis", region: "quads" },
+  adductors: { name: "Adductors", region: "adductors" },
+  "biceps-femoris": { name: "Biceps femoris", region: "hamstrings" },
+  semis: { name: "Inner hamstrings", region: "hamstrings" },
+  gastrocnemius: { name: "Gastrocnemius", region: "calves" },
+  soleus: { name: "Soleus", region: "calves" },
+  "tibialis-anterior": { name: "Tibialis anterior", region: "calves" },
+};
+
+export type SpecificWork = { main: SpecificId[]; also: SpecificId[] };
+
+const w = (main: SpecificId[], also: SpecificId[] = []): SpecificWork => ({ main, also });
+
+// Groups that many exercises share.
+const QUADS: SpecificId[] = ["vastus-lateralis", "vastus-medialis", "rectus-femoris"];
+const VASTI: SpecificId[] = ["vastus-lateralis", "vastus-medialis"];
+const HAMS: SpecificId[] = ["biceps-femoris", "semis"];
+const CALF: SpecificId[] = ["gastrocnemius", "soleus"];
+const TRI: SpecificId[] = ["triceps-lateral", "triceps-medial"];
+const TRI_ALL: SpecificId[] = ["triceps-long", "triceps-lateral", "triceps-medial"];
+const MID_BACK: SpecificId[] = ["traps-mid", "rhomboids"];
+const ELBOW_FLEX: SpecificId[] = ["biceps", "brachialis"];
+
+const squat = w([...QUADS, "glute-max"], ["adductors", "erectors", "soleus"]);
+const gobletSquat = w([...QUADS, "glute-max"], ["adductors", "rectus-abdominis", "erectors"]);
+const lunge = w([...VASTI, "glute-max"], ["rectus-femoris", "glute-med", "adductors", "semis"]);
+const rdl = w([...HAMS, "glute-max"], ["erectors", "adductors", "forearm-flexors"]);
+const bridge = w(["glute-max"], [...HAMS, "erectors"]);
+const legCurl = w(HAMS, ["gastrocnemius"]);
+const pushup = w(["pec-mid", ...TRI], ["pec-upper", "pec-lower", "delt-front", "serratus", "rectus-abdominis"]);
+const flatPress = w(["pec-mid", ...TRI], ["pec-upper", "pec-lower", "delt-front", "triceps-long"]);
+const inclinePress = w(["pec-upper", "delt-front"], ["pec-mid", ...TRI]);
+const declinePress = w(["pec-lower", "pec-mid"], [...TRI, "delt-front"]);
+const fly = w(["pec-mid"], ["pec-upper", "pec-lower", "delt-front"]);
+const inclineFly = w(["pec-upper"], ["delt-front", "pec-mid"]);
+const ohp = w(["delt-front"], ["delt-side", ...TRI, "traps-upper", "serratus"]);
+const ohpHeavy = w(["delt-front", "triceps-lateral"], ["delt-side", "triceps-medial", "traps-upper", "serratus", "rectus-abdominis"]);
+const lateralRaise = w(["delt-side"], ["traps-upper", "delt-front"]);
+const rearDelt = w(["delt-rear", ...MID_BACK], ["traps-lower", "rotator-cuff"]);
+const bentRow = w(["lats", ...MID_BACK], ["delt-rear", "teres-major", ...ELBOW_FLEX, "erectors"]);
+const seatedRow = w([...MID_BACK, "lats"], ["delt-rear", "teres-major", ...ELBOW_FLEX]);
+const pulldown = w(["lats", "teres-major"], [...ELBOW_FLEX, "traps-lower", "rhomboids", "delt-rear"]);
+const neutralPull = w(["lats", "teres-major"], [...ELBOW_FLEX, "brachioradialis", "traps-lower", "rhomboids"]);
+const curl = w(["biceps"], ["brachialis", "brachioradialis", "forearm-flexors"]);
+const strictCurl = w(["biceps", "brachialis"], ["brachioradialis"]);
+const hammer = w(["brachialis", "brachioradialis"], ["biceps"]);
+const overheadExt = w(["triceps-long"], ["triceps-lateral", "triceps-medial"]);
+const pushdown = w(TRI, ["triceps-long"]);
+const shrug = w(["traps-upper"], ["forearm-flexors", "traps-mid"]);
+const crunch = w(["rectus-abdominis"], ["obliques"]);
+const plank = w(["rectus-abdominis"], ["obliques", "delt-front", "serratus", "glute-max"]);
+const legRaise = w(["rectus-abdominis", "iliopsoas"], ["rectus-femoris", "obliques"]);
+const calfRaise = w(CALF);
+const run = w([...QUADS, "glute-max", ...HAMS, ...CALF], ["glute-med", "tibialis-anterior", "rectus-abdominis", "iliopsoas"]);
+const cycle = w([...QUADS, "glute-max"], [...HAMS, ...CALF, "tibialis-anterior"]);
+const swim = w(["lats", "teres-major", "delt-front", "triceps-long"], ["pec-mid", "delt-side", "rectus-abdominis", "glute-max", "rectus-femoris", "vastus-lateralis"]);
+
+const BY_EXERCISE: Record<string, SpecificWork> = {
+  // Legs
   squat,
   "dumbbell-squat": squat,
   "band-squat": squat,
-  "goblet-squat": { main: ["quads", "glutes"], also: ["adductors", "abs"] },
-  lunge: { main: ["quads", "glutes"], also: ["hamstrings", "adductors", "calves"] },
-  "reverse-lunge": { main: ["glutes", "quads"], also: ["hamstrings", "adductors"] },
-  "step-up": { main: ["quads", "glutes"], also: ["hamstrings", "calves"] },
-  "dumbbell-rdl": { main: ["hamstrings", "glutes"], also: ["lower-back"] },
+  "smith-squat": squat,
+  "goblet-squat": gobletSquat,
+  "kettlebell-goblet-squat": gobletSquat,
+  "barbell-back-squat": w([...QUADS, "glute-max"], ["adductors", "erectors", "rectus-abdominis"]),
+  "front-squat": w([...QUADS, "glute-max"], ["rectus-abdominis", "erectors", ...MID_BACK, "adductors"]),
+  "sumo-squat": w(["glute-max", "adductors", ...VASTI], ["rectus-femoris", "semis"]),
+  "jump-squat": w([...QUADS, "glute-max"], CALF),
+  "wall-sit": w(QUADS, ["glute-max"]),
+  "hack-squat": w(QUADS, ["glute-max", "adductors"]),
+  "leg-press": w([...VASTI, "glute-max"], ["rectus-femoris", "adductors", "semis"]),
+  "leg-extension": w(QUADS),
+  lunge,
+  "walking-lunge": lunge,
+  "bulgarian-split-squat": lunge,
+  "reverse-lunge": w(["glute-max", ...VASTI], ["rectus-femoris", "glute-med", "adductors"]),
+  "lateral-lunge": w(["glute-max", "adductors", ...VASTI], ["glute-med", "semis"]),
+  "step-up": w([...VASTI, "glute-max"], ["rectus-femoris", "glute-med", "gastrocnemius"]),
+  "dumbbell-rdl": rdl,
+  "barbell-rdl": rdl,
+  "single-leg-rdl": w([...HAMS, "glute-max"], ["glute-med", "erectors"]),
+  "barbell-deadlift": w(["glute-max", ...HAMS, "erectors"], [...VASTI, "adductors", "lats", "traps-upper", "forearm-flexors"]),
+  "sumo-deadlift": w(["glute-max", "adductors", ...VASTI], [...HAMS, "erectors", "traps-upper", "forearm-flexors"]),
+  "trap-bar-deadlift": w([...VASTI, "glute-max"], [...HAMS, "erectors", "traps-upper", "forearm-flexors"]),
+  "kettlebell-deadlift": w(["glute-max", ...HAMS], [...VASTI, "erectors", "forearm-flexors"]),
+  "kettlebell-swing": w(["glute-max", ...HAMS], ["erectors", "rectus-abdominis", "delt-front", "forearm-flexors"]),
+  "good-morning": w([...HAMS, "erectors"], ["glute-max"]),
+  "back-extension": w(["erectors", "glute-max"], HAMS),
+  superman: w(["erectors", "glute-max"], ["traps-lower", "traps-mid", "delt-rear", "biceps-femoris"]),
   "glute-bridge": bridge,
   "ball-bridge": bridge,
-  "band-hamstring-curl": { main: ["hamstrings"], also: ["calves"] },
-  "band-hip-walk": { main: ["glute-med"], also: ["glutes"] },
-  "calf-raise": { main: ["calves"], also: [] },
+  "hip-thrust": w(["glute-max"], [...HAMS, "glute-med"]),
+  "single-leg-glute-bridge": w(["glute-max"], ["glute-med", ...HAMS]),
+  "cable-kickback": w(["glute-max"], HAMS),
+  "hip-abduction": w(["glute-med"], ["glute-max"]),
+  "band-hip-walk": w(["glute-med"], ["glute-max"]),
+  "hip-adduction": w(["adductors"]),
+  "band-hamstring-curl": legCurl,
+  "leg-curl": legCurl,
+  "lying-leg-curl": legCurl,
+  "calf-raise": calfRaise,
+  "smith-calf-raise": calfRaise,
+  "seated-calf-raise": w(["soleus"], ["gastrocnemius"]),
+  // Chest
   pushup,
   "modified-pushup": pushup,
-  "chest-press": { main: ["chest"], also: ["triceps", "front-delts"] },
-  "floor-press": { main: ["chest", "triceps"], also: ["front-delts"] },
-  "shoulder-press": { main: ["front-delts"], also: ["side-delts", "triceps"] },
-  "lateral-raise": { main: ["side-delts"], also: ["traps"] },
-  "triceps-extension": { main: ["triceps"], also: [] },
-  "bent-over-row": row,
-  "band-row": row,
-  "band-seated-row": { main: ["upper-back", "lats"], also: ["rear-delts", "biceps"] },
-  "reverse-fly": { main: ["rear-delts", "upper-back"], also: ["traps"] },
-  "band-pull-apart": { main: ["rear-delts", "upper-back"], also: ["traps"] },
-  "biceps-curl": { main: ["biceps"], also: ["forearms"] },
-  "hammer-curl": { main: ["biceps", "forearms"], also: [] },
-  "reverse-curl": { main: ["forearms", "biceps"], also: [] },
-  "triceps-kickback": { main: ["triceps"], also: ["rear-delts"] },
-  "close-grip-press": { main: ["triceps"], also: ["chest", "front-delts"] },
-  "wrist-curl": { main: ["forearms"], also: [] },
-  "reverse-wrist-curl": { main: ["forearms"], also: [] },
-  "farmers-hold": { main: ["forearms", "traps"], also: ["abs"] },
-  crunch: { main: ["abs"], also: ["obliques"] },
+  "wide-pushup": w(["pec-mid", "pec-lower"], ["pec-upper", "delt-front", "triceps-lateral", "serratus", "rectus-abdominis"]),
+  "diamond-pushup": w([...TRI_ALL, "pec-mid"], ["delt-front", "pec-upper", "rectus-abdominis"]),
+  "incline-pushup": w(["pec-lower", "pec-mid"], [...TRI, "delt-front", "rectus-abdominis"]),
+  "decline-pushup": w(["pec-upper", "delt-front"], ["pec-mid", ...TRI, "serratus"]),
+  "chest-dip": w(["pec-lower", "pec-mid", ...TRI], ["delt-front", "triceps-long"]),
+  "chest-press": flatPress,
+  "dumbbell-bench-press": flatPress,
+  "barbell-bench-press": flatPress,
+  "smith-bench-press": flatPress,
+  "machine-chest-press": flatPress,
+  "floor-press": w(["pec-mid", ...TRI], ["delt-front", "pec-upper"]),
+  "incline-dumbbell-press": inclinePress,
+  "incline-barbell-bench-press": inclinePress,
+  "smith-incline-press": inclinePress,
+  "decline-dumbbell-press": declinePress,
+  "decline-barbell-bench-press": declinePress,
+  "close-grip-press": w(TRI_ALL, ["pec-mid", "delt-front"]),
+  "close-grip-bench-press": w([...TRI_ALL, "pec-mid"], ["delt-front"]),
+  "dumbbell-fly": fly,
+  "cable-fly-mid": fly,
+  "pec-deck": fly,
+  "cable-fly": w(["pec-mid", "pec-lower"], ["pec-upper", "delt-front"]),
+  "incline-dumbbell-fly": inclineFly,
+  "cable-fly-low-to-high": inclineFly,
+  "dumbbell-pullover": w(["pec-mid", "lats"], ["pec-lower", "teres-major", "triceps-long", "serratus"]),
+  // Shoulders
+  "shoulder-press": ohp,
+  "seated-dumbbell-press": ohp,
+  "machine-shoulder-press": ohp,
+  "smith-shoulder-press": ohp,
+  "barbell-overhead-press": ohpHeavy,
+  "kettlebell-press": ohpHeavy,
+  "arnold-press": w(["delt-front", "delt-side"], [...TRI, "pec-upper"]),
+  "lateral-raise": lateralRaise,
+  "cable-lateral-raise": lateralRaise,
+  "front-raise": w(["delt-front"], ["pec-upper", "delt-side", "serratus"]),
+  "upright-row": w(["delt-side", "traps-upper"], ["delt-front", ...ELBOW_FLEX]),
+  "reverse-fly": rearDelt,
+  "reverse-pec-deck": rearDelt,
+  "band-pull-apart": rearDelt,
+  "face-pull": w(["delt-rear", "rotator-cuff", "traps-mid"], ["rhomboids", "traps-lower", "delt-side"]),
+  // Back
+  "bent-over-row": bentRow,
+  "band-row": bentRow,
+  "barbell-row": bentRow,
+  "t-bar-row": bentRow,
+  "underhand-barbell-row": w(["lats", ...MID_BACK], [...ELBOW_FLEX, "delt-rear", "teres-major", "erectors"]),
+  "band-seated-row": seatedRow,
+  "cable-seated-row": seatedRow,
+  "machine-row": seatedRow,
+  "chest-supported-row": seatedRow,
+  "wide-grip-cable-row": w([...MID_BACK, "delt-rear"], ["lats", ...ELBOW_FLEX]),
+  "inverted-row": w([...MID_BACK, "lats"], [...ELBOW_FLEX, "delt-rear", "rectus-abdominis"]),
+  "lat-pulldown": pulldown,
+  "wide-grip-lat-pulldown": pulldown,
+  "close-grip-lat-pulldown": neutralPull,
+  "neutral-grip-pull-up": neutralPull,
+  "reverse-grip-lat-pulldown": w(["lats", "biceps"], ["teres-major", "brachialis", "traps-lower", "rhomboids"]),
+  "chin-up": w(["lats", "biceps"], ["teres-major", "brachialis", "traps-lower", "rhomboids", "forearm-flexors", "rectus-abdominis"]),
+  "pull-up": w(["lats", "teres-major"], [...ELBOW_FLEX, "traps-lower", "rhomboids", "forearm-flexors", "rectus-abdominis"]),
+  "assisted-pull-up": pulldown,
+  "straight-arm-pulldown": w(["lats", "teres-major"], ["triceps-long", "rectus-abdominis"]),
+  "barbell-shrug": shrug,
+  "dumbbell-shrug": shrug,
+  "farmers-hold": w(["forearm-flexors", "traps-upper"], ["rectus-abdominis", "obliques"]),
+  // Arms
+  "biceps-curl": curl,
+  "barbell-curl": curl,
+  "ez-bar-curl": curl,
+  "cable-curl": curl,
+  "incline-dumbbell-curl": curl,
+  "preacher-curl": strictCurl,
+  "concentration-curl": strictCurl,
+  "hammer-curl": hammer,
+  "rope-hammer-curl": hammer,
+  "reverse-curl": w(["brachioradialis", "brachialis"], ["forearm-extensors", "biceps"]),
+  "wrist-curl": w(["forearm-flexors"]),
+  "reverse-wrist-curl": w(["forearm-extensors"]),
+  "triceps-extension": overheadExt,
+  "overhead-cable-extension": overheadExt,
+  "skull-crusher": w(["triceps-long", "triceps-lateral"], ["triceps-medial"]),
+  "triceps-pushdown": pushdown,
+  "rope-pushdown": pushdown,
+  "reverse-grip-pushdown": w(["triceps-medial", "triceps-lateral"], ["triceps-long", "forearm-extensors"]),
+  "triceps-kickback": w(TRI_ALL, ["delt-rear"]),
+  "triceps-dip": w(TRI_ALL, ["pec-lower", "delt-front"]),
+  "bench-dip": w(TRI, ["triceps-long", "delt-front", "pec-lower"]),
+  // Core
+  crunch,
+  "cable-crunch": crunch,
+  "sit-up": w(["rectus-abdominis"], ["iliopsoas", "rectus-femoris", "obliques"]),
+  "v-up": w(["rectus-abdominis", "iliopsoas"], ["rectus-femoris", "obliques"]),
   plank,
   "ball-plank": plank,
-  "side-plank": { main: ["obliques"], also: ["abs", "glute-med"] },
-  "ball-reverse-crunch": { main: ["abs"], also: ["obliques", "hip-flexors"] },
-  "dead-bug": { main: ["abs"], also: ["obliques", "hip-flexors"] },
-  "russian-twist": { main: ["obliques"], also: ["abs"] },
-  "bicycle-crunch": { main: ["obliques", "abs"], also: ["hip-flexors"] },
-  walk: { main: ["quads", "glutes", "calves"], also: ["hamstrings"] },
-  run: { main: ["quads", "hamstrings", "glutes", "calves"], also: ["abs"] },
-  "run-indoor": { main: ["quads", "hamstrings", "glutes", "calves"], also: ["abs"] },
-  cycle: { main: ["quads", "glutes"], also: ["hamstrings", "calves"] },
-  "cycle-indoor": { main: ["quads", "glutes"], also: ["hamstrings", "calves"] },
-  "swim-pool": { main: ["lats", "front-delts", "triceps"], also: ["chest", "upper-back", "abs", "glutes", "quads"] },
-  "swim-open-water": { main: ["lats", "front-delts", "triceps"], also: ["chest", "upper-back", "abs", "glutes", "quads"] },
-  // Gym equipment
-  "barbell-back-squat": { main: ["quads", "glutes"], also: ["adductors", "hamstrings", "lower-back", "abs"] },
-  "barbell-deadlift": { main: ["glutes", "hamstrings", "lower-back"], also: ["quads", "traps", "lats", "forearms"] },
-  "barbell-bench-press": { main: ["chest", "triceps"], also: ["front-delts"] },
-  "barbell-row": { main: ["lats", "upper-back"], also: ["rear-delts", "biceps", "lower-back"] },
-  "barbell-overhead-press": { main: ["front-delts", "triceps"], also: ["side-delts", "traps", "abs"] },
-  "barbell-curl": { main: ["biceps"], also: ["forearms"] },
-  "lat-pulldown": { main: ["lats"], also: ["biceps", "upper-back", "rear-delts"] },
-  "cable-seated-row": { main: ["upper-back", "lats"], also: ["rear-delts", "biceps"] },
-  "cable-fly": { main: ["chest"], also: ["front-delts"] },
-  "triceps-pushdown": { main: ["triceps"], also: [] },
-  "leg-press": { main: ["quads", "glutes"], also: ["hamstrings", "adductors"] },
-  "leg-extension": { main: ["quads"], also: [] },
-  "leg-curl": { main: ["hamstrings"], also: ["calves"] },
-  "pull-up": { main: ["lats", "biceps"], also: ["upper-back", "rear-delts", "forearms", "abs"] },
-  // Variations added to the library
-  "incline-barbell-bench-press": { main: ["chest", "front-delts"], also: ["triceps"] },
-  "decline-barbell-bench-press": { main: ["chest", "triceps"], also: ["front-delts"] },
-  "close-grip-bench-press": { main: ["triceps", "chest"], also: ["front-delts"] },
-  "smith-bench-press": { main: ["chest", "triceps"], also: ["front-delts"] },
-  "smith-incline-press": { main: ["chest", "front-delts"], also: ["triceps"] },
-  "machine-chest-press": { main: ["chest", "triceps"], also: ["front-delts"] },
-  "dumbbell-bench-press": { main: ["chest", "triceps"], also: ["front-delts"] },
-  "incline-dumbbell-press": { main: ["chest", "front-delts"], also: ["triceps"] },
-  "decline-dumbbell-press": { main: ["chest", "triceps"], also: ["front-delts"] },
-  "dumbbell-fly": { main: ["chest"], also: ["front-delts"] },
-  "incline-dumbbell-fly": { main: ["chest", "front-delts"], also: [] },
-  "dumbbell-pullover": { main: ["chest", "lats"], also: ["triceps", "abs"] },
-  "cable-fly-low-to-high": { main: ["chest", "front-delts"], also: [] },
-  "cable-fly-mid": { main: ["chest"], also: ["front-delts"] },
-  "pec-deck": { main: ["chest"], also: ["front-delts"] },
-  "wide-pushup": { main: ["chest"], also: ["triceps", "front-delts", "abs"] },
-  "diamond-pushup": { main: ["triceps", "chest"], also: ["front-delts", "abs"] },
-  "incline-pushup": { main: ["chest"], also: ["triceps", "front-delts", "abs"] },
-  "decline-pushup": { main: ["chest", "front-delts"], also: ["triceps", "abs"] },
-  "chest-dip": { main: ["chest", "triceps"], also: ["front-delts"] },
-  "wide-grip-lat-pulldown": { main: ["lats"], also: ["upper-back", "rear-delts", "biceps"] },
-  "close-grip-lat-pulldown": { main: ["lats"], also: ["biceps", "upper-back"] },
-  "reverse-grip-lat-pulldown": { main: ["lats", "biceps"], also: ["upper-back"] },
-  "straight-arm-pulldown": { main: ["lats"], also: ["triceps", "abs"] },
-  "wide-grip-cable-row": { main: ["upper-back", "rear-delts"], also: ["lats", "biceps"] },
-  "machine-row": { main: ["upper-back", "lats"], also: ["rear-delts", "biceps"] },
-  "face-pull": { main: ["rear-delts", "upper-back"], also: ["side-delts", "traps"] },
-  "underhand-barbell-row": { main: ["lats", "upper-back"], also: ["biceps", "rear-delts", "lower-back"] },
-  "t-bar-row": { main: ["upper-back", "lats"], also: ["rear-delts", "biceps", "lower-back"] },
-  "chest-supported-row": { main: ["upper-back", "lats"], also: ["rear-delts", "biceps"] },
-  "chin-up": { main: ["lats", "biceps"], also: ["upper-back", "forearms", "abs"] },
-  "neutral-grip-pull-up": { main: ["lats", "biceps"], also: ["upper-back", "forearms"] },
-  "assisted-pull-up": { main: ["lats", "biceps"], also: ["upper-back", "rear-delts"] },
-  "inverted-row": { main: ["upper-back", "lats"], also: ["biceps", "rear-delts", "abs"] },
-  "barbell-rdl": { main: ["hamstrings", "glutes"], also: ["lower-back", "forearms"] },
-  "sumo-deadlift": { main: ["glutes", "quads", "adductors"], also: ["hamstrings", "lower-back", "traps"] },
-  "trap-bar-deadlift": { main: ["quads", "glutes"], also: ["hamstrings", "lower-back", "traps", "forearms"] },
-  "good-morning": { main: ["hamstrings", "lower-back"], also: ["glutes"] },
-  "back-extension": { main: ["lower-back", "glutes"], also: ["hamstrings"] },
-  "superman": { main: ["lower-back", "glutes"], also: ["upper-back", "hamstrings"] },
-  "barbell-shrug": { main: ["traps"], also: ["forearms"] },
-  "dumbbell-shrug": { main: ["traps"], also: ["forearms"] },
-  "seated-dumbbell-press": { main: ["front-delts", "triceps"], also: ["side-delts", "traps"] },
-  "arnold-press": { main: ["front-delts", "side-delts"], also: ["triceps"] },
-  "machine-shoulder-press": { main: ["front-delts", "triceps"], also: ["side-delts"] },
-  "smith-shoulder-press": { main: ["front-delts", "triceps"], also: ["side-delts"] },
-  "front-raise": { main: ["front-delts"], also: ["side-delts", "chest"] },
-  "cable-lateral-raise": { main: ["side-delts"], also: ["traps"] },
-  "upright-row": { main: ["side-delts", "traps"], also: ["front-delts", "biceps"] },
-  "reverse-pec-deck": { main: ["rear-delts"], also: ["upper-back"] },
-  "ez-bar-curl": { main: ["biceps"], also: ["forearms"] },
-  "preacher-curl": { main: ["biceps"], also: ["forearms"] },
-  "cable-curl": { main: ["biceps"], also: ["forearms"] },
-  "rope-hammer-curl": { main: ["biceps", "forearms"], also: [] },
-  "incline-dumbbell-curl": { main: ["biceps"], also: ["forearms"] },
-  "concentration-curl": { main: ["biceps"], also: ["forearms"] },
-  "rope-pushdown": { main: ["triceps"], also: [] },
-  "reverse-grip-pushdown": { main: ["triceps"], also: ["forearms"] },
-  "overhead-cable-extension": { main: ["triceps"], also: [] },
-  "skull-crusher": { main: ["triceps"], also: [] },
-  "triceps-dip": { main: ["triceps"], also: ["chest", "front-delts"] },
-  "bench-dip": { main: ["triceps"], also: ["chest", "front-delts"] },
-  "front-squat": { main: ["quads", "glutes"], also: ["abs", "upper-back", "adductors"] },
-  "smith-squat": { main: ["quads", "glutes"], also: ["hamstrings", "adductors"] },
-  "sumo-squat": { main: ["quads", "glutes", "adductors"], also: ["hamstrings"] },
-  "jump-squat": { main: ["quads", "glutes"], also: ["calves", "hamstrings"] },
-  "wall-sit": { main: ["quads"], also: ["glutes"] },
-  "hack-squat": { main: ["quads", "glutes"], also: ["adductors", "hamstrings"] },
-  "walking-lunge": { main: ["quads", "glutes"], also: ["hamstrings", "adductors", "calves"] },
-  "bulgarian-split-squat": { main: ["quads", "glutes"], also: ["hamstrings", "adductors"] },
-  "lateral-lunge": { main: ["quads", "glutes", "adductors"], also: ["hamstrings"] },
-  "single-leg-rdl": { main: ["hamstrings", "glutes"], also: ["glute-med", "lower-back"] },
-  "hip-thrust": { main: ["glutes"], also: ["hamstrings", "quads"] },
-  "single-leg-glute-bridge": { main: ["glutes"], also: ["hamstrings", "glute-med"] },
-  "cable-kickback": { main: ["glutes"], also: ["hamstrings"] },
-  "hip-abduction": { main: ["glute-med"], also: ["glutes"] },
-  "hip-adduction": { main: ["adductors"], also: [] },
-  "lying-leg-curl": { main: ["hamstrings"], also: ["calves"] },
-  "seated-calf-raise": { main: ["calves"], also: [] },
-  "smith-calf-raise": { main: ["calves"], also: [] },
-  "kettlebell-goblet-squat": { main: ["quads", "glutes"], also: ["adductors", "abs"] },
-  "kettlebell-swing": { main: ["glutes", "hamstrings"], also: ["lower-back", "abs", "front-delts", "forearms"] },
-  "kettlebell-deadlift": { main: ["glutes", "hamstrings"], also: ["quads", "lower-back", "forearms"] },
-  "kettlebell-press": { main: ["front-delts", "triceps"], also: ["side-delts", "abs"] },
-  "sit-up": { main: ["abs"], also: ["hip-flexors", "obliques"] },
-  "v-up": { main: ["abs"], also: ["hip-flexors"] },
-  "cable-crunch": { main: ["abs"], also: ["obliques"] },
-  "hollow-hold": { main: ["abs"], also: ["hip-flexors"] },
-  "mountain-climbers": { main: ["abs", "hip-flexors"], also: ["front-delts", "quads"] },
-  "ab-wheel-rollout": { main: ["abs"], also: ["lats", "hip-flexors"] },
-  "pallof-press": { main: ["abs", "obliques"], also: [] },
-  "bird-dog": { main: ["abs", "lower-back"], also: ["glutes"] },
-  "lying-leg-raise": { main: ["abs", "hip-flexors"], also: [] },
-  "flutter-kicks": { main: ["abs", "hip-flexors"], also: [] },
-  "hanging-knee-raise": { main: ["abs", "hip-flexors"], also: ["forearms"] },
-  "hanging-leg-raise": { main: ["abs", "hip-flexors"], also: ["forearms", "lats"] },
-  "cable-woodchop": { main: ["obliques"], also: ["abs", "front-delts"] },
-  "rowing-machine": { main: ["quads", "upper-back", "lats"], also: ["glutes", "hamstrings", "biceps", "abs"] },
-  "jumping-jacks": { main: ["calves", "side-delts"], also: ["quads", "glutes", "adductors"] },
-  "jump-rope": { main: ["calves"], also: ["quads", "forearms", "front-delts"] },
+  "hollow-hold": w(["rectus-abdominis"], ["obliques", "iliopsoas", "rectus-femoris"]),
+  "mountain-climbers": w(["rectus-abdominis", "iliopsoas"], ["rectus-femoris", "obliques", "delt-front", "serratus"]),
+  "ab-wheel-rollout": w(["rectus-abdominis"], ["obliques", "lats", "serratus", "iliopsoas"]),
+  "pallof-press": w(["obliques", "rectus-abdominis"]),
+  "side-plank": w(["obliques"], ["rectus-abdominis", "glute-med"]),
+  "ball-reverse-crunch": w(["rectus-abdominis"], ["obliques", "iliopsoas"]),
+  "dead-bug": w(["rectus-abdominis"], ["obliques", "iliopsoas"]),
+  "bird-dog": w(["erectors", "glute-max"], ["rectus-abdominis", "obliques", "delt-front"]),
+  "lying-leg-raise": legRaise,
+  "flutter-kicks": legRaise,
+  "hanging-knee-raise": w(["rectus-abdominis", "iliopsoas"], ["obliques", "rectus-femoris", "forearm-flexors"]),
+  "hanging-leg-raise": w(["rectus-abdominis", "iliopsoas"], ["rectus-femoris", "obliques", "forearm-flexors", "lats"]),
+  "russian-twist": w(["obliques"], ["rectus-abdominis", "iliopsoas"]),
+  "cable-woodchop": w(["obliques"], ["rectus-abdominis", "delt-front", "serratus"]),
+  "bicycle-crunch": w(["obliques", "rectus-abdominis"], ["iliopsoas", "rectus-femoris"]),
+  // Cardio
+  walk: w(["glute-max", ...VASTI, ...CALF], [...HAMS, "tibialis-anterior", "glute-med"]),
+  run,
+  "run-indoor": run,
+  cycle,
+  "cycle-indoor": cycle,
+  "swim-pool": swim,
+  "swim-open-water": swim,
+  "rowing-machine": w([...VASTI, "glute-max", "lats", ...MID_BACK], [...HAMS, ...ELBOW_FLEX, "delt-rear", "erectors", "rectus-abdominis"]),
+  "jumping-jacks": w([...CALF, "delt-side"], ["glute-med", "adductors", ...VASTI, "traps-upper"]),
+  "jump-rope": w(CALF, [...VASTI, "forearm-flexors", "delt-front", "tibialis-anterior"]),
 };
 
-export const musclesFor = (exerciseId: string): MuscleWork | undefined => BY_EXERCISE[exerciseId];
+/** The specific muscles an exercise works. */
+export const specificFor = (exerciseId: string): SpecificWork | undefined => BY_EXERCISE[exerciseId];
+
+const regionCache = new Map<string, MuscleWork>();
+/** The broad areas an exercise works, from its specific muscles: an area is "main" if any of its muscles is. */
+export const musclesFor = (exerciseId: string): MuscleWork | undefined => {
+  const s = BY_EXERCISE[exerciseId];
+  if (!s) return undefined;
+  let r = regionCache.get(exerciseId);
+  if (!r) {
+    const main = [...new Set(s.main.map((m) => SPECIFIC[m].region))];
+    const also = [...new Set(s.also.map((m) => SPECIFIC[m].region))].filter((m) => !main.includes(m));
+    r = { main, also };
+    regionCache.set(exerciseId, r);
+  }
+  return r;
+};

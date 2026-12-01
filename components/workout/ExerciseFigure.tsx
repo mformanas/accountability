@@ -2,7 +2,7 @@
 
 import { KeyboardEvent, PointerEvent, ReactNode, useEffect, useRef, useState } from "react";
 import type { Colors, Fit, Motion, View } from "@/lib/skeleton/rig";
-import { musclesFor } from "@/lib/muscles";
+import { SPECIFIC, musclesFor, specificFor, type SpecificId } from "@/lib/muscles";
 import { BASE_PATH } from "@/lib/paths";
 import type { Figure3D, PropColors } from "@/lib/skeleton/anatomy3d";
 
@@ -101,6 +101,11 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
 
   const motion = eng?.motions[exerciseId];
   const work = musclesFor(exerciseId);
+  const specific = specificFor(exerciseId);
+  // Names shown on the figure: the main muscles that are drawn, at most four so a phone screen stays readable.
+  const labelIds: SpecificId[] = (specific?.main ?? []).filter((m) => !SPECIFIC[m].deep).slice(0, 4);
+  const labelKey = labelIds.join(",");
+  const labelBox = useRef<HTMLDivElement>(null);
 
   // The anatomical model, drawn with WebGL.
   useEffect(() => {
@@ -122,7 +127,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
     time.current = eng.rig.stillTime(motion);
     loadAnatomy()
       .then((a) =>
-        a.createFigure3D(cv, FIGURE_URL, motion, fit, work, a.twistFor(exerciseId), propColors(readColors(el))),
+        a.createFigure3D(cv, FIGURE_URL, motion, fit, specific, a.twistFor(exerciseId), propColors(readColors(el))),
       )
       .then(
         (f) => {
@@ -131,8 +136,11 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
           setCredit(true);
           let w = 0;
           let h = 0;
+          const ids = labelKey ? (labelKey.split(",") as SpecificId[]) : [];
           const paint = () => {
-            if (w && h) f.render(time.current, view.current, heat(time.current));
+            if (!w || !h) return;
+            f.render(time.current, view.current, heat(time.current));
+            placeLabels(labelBox.current, cv, ids.length ? f.labelSpots(ids) : [], w, h);
           };
           redraw.current = paint;
           const resize = () => {
@@ -160,7 +168,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
       redraw.current = () => {};
       fig?.dispose();
     };
-  }, [eng, motion, work, mode, exerciseId]);
+  }, [eng, motion, specific, mode, exerciseId, labelKey]);
 
   // The flat drawing.
   useEffect(() => {
@@ -424,6 +432,16 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
         )}
         <span className="hint figure-hint">Drag to turn, pinch or scroll to zoom</span>
       </div>
+      {mode === "gl" && labelIds.length > 0 && (
+        <div className="fig-labels" ref={labelBox} aria-hidden="true">
+          {labelIds.map((id) => (
+            <span key={id} className="fig-label" data-id={id} hidden>
+              <span className="fig-label-dot" />
+              <span className="fig-label-text">{SPECIFIC[id].name}</span>
+            </span>
+          ))}
+        </div>
+      )}
       {glError && typeof location !== "undefined" && location.search.includes("figdebug") && (
         <p className="hint">3D model unavailable: {glError}</p>
       )}
@@ -442,4 +460,44 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
       )}
     </figure>
   );
+}
+
+/**
+ * Moves the muscle names over the canvas to where each muscle is now. The name sits beside its dot, on the side away
+ * from the middle of the figure, and names that would overlap are pushed apart. A muscle facing away is hidden.
+ */
+function placeLabels(
+  box: HTMLDivElement | null,
+  cv: HTMLCanvasElement,
+  spots: { id: string; x: number; y: number }[],
+  w: number,
+  h: number,
+) {
+  if (!box) return;
+  const els = Array.from(box.querySelectorAll<HTMLElement>(".fig-label"));
+  const at = new Map(spots.map((s) => [s.id, s]));
+  const ox = cv.offsetLeft;
+  const oy = cv.offsetTop;
+  const placed: { el: HTMLElement; x: number; y: number; left: boolean; ty: number }[] = [];
+  for (const el of els) {
+    const s = at.get(el.dataset.id ?? "");
+    if (!s || s.x < 0 || s.x > w || s.y < 0 || s.y > h) {
+      el.hidden = true;
+      continue;
+    }
+    el.hidden = false;
+    placed.push({ el, x: s.x, y: s.y, left: s.x < w / 2, ty: s.y });
+  }
+  // Names on the same side keep at least one line apart.
+  for (const left of [true, false]) {
+    const side = placed.filter((p) => p.left === left).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < side.length; i++) side[i].ty = Math.max(side[i].ty, side[i - 1].ty + 17);
+    const over = side.length ? side[side.length - 1].ty - (h - 10) : 0;
+    if (over > 0) for (const p of side) p.ty -= over;
+  }
+  for (const p of placed) {
+    p.el.classList.toggle("left", p.left);
+    p.el.style.transform = `translate(${Math.round(ox + p.x)}px, ${Math.round(oy + p.y)}px)`;
+    p.el.style.setProperty("--dy", `${Math.round(p.ty - p.y)}px`);
+  }
 }

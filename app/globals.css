@@ -806,6 +806,23 @@ input[type="password"] {
 .heat-bar { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, hsl(215 70% 60%), hsl(254 74% 58%), hsl(293 77% 56%), hsl(332 81% 53%), hsl(12 84% 51%)); }
 .figure-credit { margin: 6px 0 0; text-align: center; font-size: 0.7rem; line-height: 1.3; color: var(--muted, inherit); }
 
+/* Names of the main muscles, pinned to the muscle on the 3D figure. Moved every frame by ExerciseFigure. */
+.exercise-figure { position: relative; }
+.fig-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 16px; }
+.fig-label { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.fig-label[hidden] { display: none; }
+.fig-label-dot {
+  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+  background: hsl(12 84% 51%); border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(45, 36, 64, 0.5);
+}
+.fig-label-text {
+  position: absolute; top: var(--dy, 0px); left: 9px; transform: translateY(-50%);
+  white-space: nowrap; font-size: 0.72rem; font-weight: 700; line-height: 1.2;
+  padding: 1px 6px; border-radius: 999px; color: var(--text, #2d2440);
+  background: color-mix(in srgb, var(--surface, #fff) 88%, transparent); border: 1px solid var(--border, #eadff2);
+}
+.fig-label.left .fig-label-text { left: auto; right: 9px; }
+
 /* Manual: the same 3D demo, opened from an exercise in the list or in Your workout */
 .row-actions { display: flex; flex-shrink: 0; gap: 4px; }
 .manual-demo { margin: -4px 0 16px; padding: 8px 12px 4px; border: 2px solid var(--border); border-radius: var(--radius); }

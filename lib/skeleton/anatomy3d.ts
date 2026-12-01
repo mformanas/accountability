@@ -4,7 +4,7 @@
 
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type { MuscleId, MuscleWork } from "@/lib/muscles";
+import type { SpecificId, SpecificWork } from "@/lib/muscles";
 import { BONES, poser, splitFigure, type FigureHeader } from "./anatomy";
 import {
   HELPER,
@@ -175,8 +175,8 @@ export function jointPoser(header: FigureHeader): (J: Joints, twist: [number, nu
   };
 }
 
-/** Palette slots: 0 other muscle, 1 tendon, 2 bone, 3 head, then two per app muscle (left, right) from 10. */
-const PALETTE = 64;
+/** Palette slots: 0 other muscle, 1 tendon, 2 bone, 3 head, then two per specific muscle (left, right) from 10. */
+const PALETTE = 128;
 const SLOT = { muscle: 0, tendon: 1, bone: 2, head: 3, first: 10 };
 
 const IDLE: [number, number, number] = [0.78, 0.62, 0.6];
@@ -186,9 +186,14 @@ const HEAD: [number, number, number] = [0.84, 0.8, 0.78];
 
 export type PropColors = { db: string; band: string; frame: string; cable: string; floor: string; mat: string };
 
+/** Where a muscle's name goes on screen, in CSS pixels of the canvas. */
+export type LabelSpot = { id: SpecificId; x: number; y: number };
+
 export type Figure3D = {
   /** Draws one moment. `heat` is how warm the worked muscles are, per side. */
   render(t: number, view: View, heat: [number, number]): void;
+  /** For each muscle asked for, the spot on its surface facing the camera in the last drawn moment, if any is. */
+  labelSpots(ids: SpecificId[]): LabelSpot[];
   resize(w: number, h: number, dpr: number): void;
   setColors(c: PropColors): void;
   dispose(): void;
@@ -206,7 +211,7 @@ export async function createFigure3D(
   url: string,
   motion: Motion,
   fit: Fit,
-  work: MuscleWork | null | undefined,
+  work: SpecificWork | null | undefined,
   twist: [number, number],
   colors: PropColors,
 ): Promise<Figure3D> {
@@ -300,7 +305,7 @@ export async function createFigure3D(
   })();
 
   // Which palette slot is which muscle, and its job in this exercise.
-  const ids = fig.header.ids as MuscleId[];
+  const ids = fig.header.ids as SpecificId[];
   const roles = ids.map((id) => (!work ? null : work.main.includes(id) ? "main" : work.also.includes(id) ? "also" : null));
   const hsl = new THREE.Color();
   const heatRgb = (heat: number, helper: boolean): [number, number, number] => {
@@ -324,6 +329,69 @@ export async function createFigure3D(
       }
     });
     palette.needsUpdate = true;
+  };
+
+  // One spot on each muscle (per side) for its name: near the middle of the muscle, on its outward face.
+  const anchors = (() => {
+    const { position: pos, normal: nrm } = fig;
+    const n = pos.length / 3;
+    const out = new Map<number, number>();
+    const bySlot = new Map<number, number[]>();
+    for (let v = 0; v < n; v++) {
+      const s = Math.round(fig.mat[v * 2] * PALETTE - 0.5);
+      if (s < SLOT.first) continue;
+      let list = bySlot.get(s);
+      if (!list) bySlot.set(s, (list = []));
+      list.push(v);
+    }
+    for (const [s, list] of bySlot) {
+      const c = [0, 0, 0];
+      for (const v of list) for (let k = 0; k < 3; k++) c[k] += pos[v * 3 + k] / list.length;
+      const near = list
+        .map((v) => [v, Math.hypot(pos[v * 3] - c[0], pos[v * 3 + 1] - c[1], pos[v * 3 + 2] - c[2])] as const)
+        .sort((a, b) => a[1] - b[1])
+        .slice(0, Math.max(4, Math.ceil(list.length * 0.3)));
+      // Outward: away from the body's centre line (or the limb's own middle, for arms and legs).
+      let best = near[0][0];
+      let score = -Infinity;
+      for (const [v] of near) {
+        const dx = pos[v * 3] - c[0];
+        const dy = pos[v * 3 + 1] - c[1];
+        const dz = pos[v * 3 + 2] - c[2];
+        const l = Math.hypot(dx, dy, dz) || 1;
+        const sc = (nrm[v * 3] * dx + nrm[v * 3 + 1] * dy + nrm[v * 3 + 2] * dz) / l;
+        if (sc > score) {
+          score = sc;
+          best = v;
+        }
+      }
+      out.set(s, best);
+    }
+    return out;
+  })();
+  const spotP = new THREE.Vector3();
+  const spotN = new THREE.Vector3();
+  const toCam = new THREE.Vector3();
+  /** Skins one vertex with the last drawn pose: where it is and which way it faces. */
+  const skinVertex = (v: number) => {
+    const { position: pos, normal: nrm, skinIndex: si, skinWeight: sw } = fig;
+    let px = 0, py = 0, pz = 0, nx = 0, ny = 0, nz = 0;
+    for (let k = 0; k < 4; k++) {
+      const wt = sw[v * 4 + k] / 255;
+      if (!wt) continue;
+      const b = si[v * 4 + k] * 16;
+      const M = posed;
+      const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+      px += wt * (M[b] * x + M[b + 4] * y + M[b + 8] * z + M[b + 12]);
+      py += wt * (M[b + 1] * x + M[b + 5] * y + M[b + 9] * z + M[b + 13]);
+      pz += wt * (M[b + 2] * x + M[b + 6] * y + M[b + 10] * z + M[b + 14]);
+      const a = nrm[v * 3], c = nrm[v * 3 + 1], d = nrm[v * 3 + 2];
+      nx += wt * (M[b] * a + M[b + 4] * c + M[b + 8] * d);
+      ny += wt * (M[b + 1] * a + M[b + 5] * c + M[b + 9] * d);
+      nz += wt * (M[b + 2] * a + M[b + 6] * c + M[b + 10] * d);
+    }
+    spotP.set(px, py + mesh.position.y, pz);
+    spotN.set(nx, ny, nz).normalize();
   };
 
   // ---------- floor, mat, steps ----------
@@ -484,6 +552,30 @@ export async function createFigure3D(
       matFloor.color.set(c.mat);
       edgeMat.color.set(c.cable);
       gridMat.color.set(c.floor);
+    },
+    labelSpots(want) {
+      const out: LabelSpot[] = [];
+      camera.updateMatrixWorld();
+      for (const id of want) {
+        const i = ids.indexOf(id);
+        if (i < 0) continue;
+        let best: LabelSpot | null = null;
+        let facing = 0.2;
+        for (const s of [0, 1]) {
+          // A one-sided move names the working side.
+          if ((motion.side === "L" && s === 1) || (motion.side === "R" && s === 0)) continue;
+          const v = anchors.get(SLOT.first + i * 2 + s);
+          if (v === undefined) continue;
+          skinVertex(v);
+          const f = spotN.dot(toCam.copy(camera.position).sub(spotP).normalize());
+          if (f <= facing) continue;
+          facing = f;
+          const ndc = spotP.clone().project(camera);
+          best = { id, x: ((ndc.x + 1) / 2) * w, y: ((1 - ndc.y) / 2) * h };
+        }
+        if (best) out.push(best);
+      }
+      return out;
     },
     render(t, view, heat) {
       const J = jointsAt(motion, t);
