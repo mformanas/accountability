@@ -195,6 +195,76 @@
           "load": "Bodyweight"
         }
       ]
+    },
+    {
+      "id": "arms-day",
+      "name": "Arms",
+      "summary": "Biceps, triceps and forearms, shoulder to grip.",
+      "minutes": 25,
+      "restSeconds": 30,
+      "warmup": [
+        "Arm circles, 30 seconds each way",
+        "10 band pull-aparts with a light band",
+        "10 wrist circles each way",
+        "10 easy curls with a light band"
+      ],
+      "items": [
+        {
+          "exerciseId": "biceps-curl",
+          "sets": 3,
+          "reps": 10,
+          "load": "Two 15 lb dumbbells, 25 lb if easy"
+        },
+        {
+          "exerciseId": "triceps-extension",
+          "sets": 3,
+          "reps": 12,
+          "note": "Overhead, holding one dumbbell with both hands",
+          "load": "One 25 lb dumbbell, 15 lb if your elbows complain"
+        },
+        {
+          "exerciseId": "hammer-curl",
+          "sets": 2,
+          "reps": 10,
+          "load": "Two 15 lb dumbbells"
+        },
+        {
+          "exerciseId": "triceps-kickback",
+          "sets": 2,
+          "reps": 12,
+          "load": "Two 15 lb dumbbells"
+        },
+        {
+          "exerciseId": "reverse-curl",
+          "sets": 2,
+          "reps": 12,
+          "load": "Two 15 lb dumbbells"
+        },
+        {
+          "exerciseId": "close-grip-press",
+          "sets": 2,
+          "reps": 10,
+          "load": "Two 25 lb dumbbells"
+        },
+        {
+          "exerciseId": "wrist-curl",
+          "sets": 2,
+          "reps": 15,
+          "load": "Two 15 lb dumbbells"
+        },
+        {
+          "exerciseId": "reverse-wrist-curl",
+          "sets": 2,
+          "reps": 12,
+          "load": "Two 15 lb dumbbells"
+        },
+        {
+          "exerciseId": "farmers-hold",
+          "sets": 2,
+          "seconds": 40,
+          "load": "Two 25 lb dumbbells"
+        }
+      ]
     }
   ]
 }

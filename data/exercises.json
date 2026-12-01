@@ -503,6 +503,90 @@
         "Switch sides in a slow, controlled pedaling motion.",
         "Keep your lower back on the floor and don't pull on your neck."
       ]
+    },
+    {
+      "id": "triceps-kickback",
+      "name": "Dumbbell triceps kickback",
+      "group": "Arms",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold a dumbbell in each hand and hinge forward at the hips, back flat.",
+        "Pull your elbows up to your sides so your upper arms are parallel to the floor.",
+        "Straighten your arms back until they're in line with your body, then squeeze.",
+        "Bend your elbows slowly to return. Only your forearms should move."
+      ]
+    },
+    {
+      "id": "close-grip-press",
+      "name": "Close-grip dumbbell floor press",
+      "group": "Arms",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on your back, knees bent, holding two dumbbells above your chest with palms facing each other.",
+        "Press the dumbbells together so they touch the whole time.",
+        "Lower them to your chest, elbows close to your sides, until your upper arms touch the floor.",
+        "Press back up by straightening your arms."
+      ]
+    },
+    {
+      "id": "reverse-curl",
+      "name": "Dumbbell reverse curl",
+      "group": "Arms",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand holding a dumbbell in each hand, palms facing back.",
+        "Keep your elbows at your sides and your wrists straight.",
+        "Curl the weights up toward your shoulders with palms still facing down.",
+        "Lower slowly."
+      ]
+    },
+    {
+      "id": "wrist-curl",
+      "name": "Dumbbell wrist curl",
+      "group": "Arms",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit and rest your forearms on your thighs, palms up, hands just past your knees.",
+        "Let the dumbbells roll down toward your fingertips.",
+        "Curl your wrists up as high as you can, keeping your forearms still.",
+        "Lower slowly."
+      ]
+    },
+    {
+      "id": "reverse-wrist-curl",
+      "name": "Dumbbell reverse wrist curl",
+      "group": "Arms",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit and rest your forearms on your thighs, palms down, hands just past your knees.",
+        "Lower the backs of your hands toward the floor.",
+        "Lift your knuckles up as high as you can, keeping your forearms still.",
+        "Lower slowly. This one is harder, so go light."
+      ]
+    },
+    {
+      "id": "farmers-hold",
+      "name": "Farmer's hold",
+      "group": "Arms",
+      "equipment": "Dumbbells",
+      "measure": "time",
+      "videoUrl": null,
+      "instructions": [
+        "Stand tall holding a heavy dumbbell in each hand at your sides.",
+        "Squeeze the handles hard, shoulders back and down.",
+        "Hold still, or walk slowly around the room if you have space.",
+        "Set the weights down gently when the time is up."
+      ]
     }
   ]
 }

@@ -50,11 +50,22 @@ function Abs() {
   );
 }
 
+function FlexedArm() {
+  return (
+    <svg viewBox="0 0 30 28" {...svgProps}>
+      <path d="M2.5,14.5 Q9.5,5.5 16,14 L18.2,14.6 L18.6,8.4 M23.4,8.4 L24.6,19.5 Q24.8,25 19.5,25 L2.5,25" />
+      <path d="M7.5,17.5 Q10.5,13.5 13.5,17" stroke="var(--accent)" />
+      <circle cx="21" cy="6.2" r="3.3" fill="var(--pink-soft)" />
+    </svg>
+  );
+}
+
 const EMOJI: Record<string, string> = { "leg-day": "🦵" };
 
 export function RoutineIcon({ id }: { id: string }) {
   if (id === "push-day") return <PushUp />;
   if (id === "pull-day") return <PullUp />;
   if (id === "core-day") return <Abs />;
+  if (id === "arms-day") return <FlexedArm />;
   return <span aria-hidden="true">{EMOJI[id] ?? "💪"}</span>;
 }
