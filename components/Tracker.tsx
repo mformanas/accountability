@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
 import { api } from "@/lib/api";
@@ -21,9 +21,6 @@ export function Tracker() {
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const user = useCurrentUser();
-  /** Set when a calendar Steps chip is pressed, so the panel's step box takes focus. */
-  const [focusSteps, setFocusSteps] = useState(0);
-  const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api.categories().then(setCategories, (e: Error) => setError(e.message));
@@ -162,18 +159,9 @@ export function Tracker() {
         onSelect={setSelected}
         onMonthChange={setMonth}
         doneCount={doneCount}
-        categories={categories ?? []}
-        isDone={isDone}
-        valueOf={valueOf}
-        pending={pending}
-        onToggle={toggle}
-        onStepsPress={(date) => {
-          setSelected(date);
-          setFocusSteps((n) => n + 1);
-          panel.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }}
+        total={categories?.length ?? 0}
       />
-      <div ref={panel} className="day-panel-wrap">
+      <div className="day-panel-wrap">
         {categories === null ? (
           <p className="day-panel" role="status">
             Loading your checklist…
@@ -187,7 +175,7 @@ export function Tracker() {
             onToggle={(id, v) => toggle(selected, id, v)}
             onSaveSteps={(id, n) => saveSteps(selected, id, n)}
             isPending={(id) => pending.has(key(selected, id))}
-            focusSteps={focusSteps}
+            focusSteps={0}
           />
         )}
       </div>
