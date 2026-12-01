@@ -186,9 +186,13 @@ export function WeightDay({ date, showTrendLink = true }: { date: string; showTr
   // Confirmations are spoken only: the collapsed value already shows the result.
   const visibleMessage = notice?.kind === "error" || notice?.kind === "removed" || notice?.kind === "restoring";
 
-  const trendLink = showTrendLink && (
-    <Link href="/weight/" className="weight-icon-link" aria-label="Weight trend" title="Weight trend">
-      <span aria-hidden="true">📈</span>
+  // The word "Weight" itself opens the Weight page (no separate icon), so the row fits one line on a phone.
+  const weightLink = (
+    <Link href="/weight/" className="weight-label weight-label-link">
+      Weight<span className="visually-hidden"> trend</span>
+      <span className="weight-label-chevron" aria-hidden="true">
+        ›
+      </span>
     </Link>
   );
 
@@ -206,12 +210,18 @@ export function WeightDay({ date, showTrendLink = true }: { date: string; showTr
             }
           }}
         >
-          <label htmlFor={inputId} className="weight-label">
-            <span className="cat-emoji" aria-hidden="true">
-              ⚖️
-            </span>
-            Weight<span className="visually-hidden"> in pounds, {dayWords}</span>
-          </label>
+          {showTrendLink ? (
+            <>
+              {weightLink}
+              <label htmlFor={inputId} className="visually-hidden">
+                Weight in pounds, {dayWords}
+              </label>
+            </>
+          ) : (
+            <label htmlFor={inputId} className="weight-label">
+              Weight<span className="visually-hidden"> in pounds, {dayWords}</span>
+            </label>
+          )}
           <span className="weight-input">
             <input
               ref={input}
@@ -250,18 +260,11 @@ export function WeightDay({ date, showTrendLink = true }: { date: string; showTr
             >
               <span aria-hidden="true">🗑️</span>
             </button>
-          ) : (
-            trendLink
-          )}
+          ) : null}
         </form>
       ) : (
         <div className="weight-row">
-          <span className="weight-label">
-            <span className="cat-emoji" aria-hidden="true">
-              ⚖️
-            </span>
-            Weight
-          </span>
+          {showTrendLink ? weightLink : <span className="weight-label">Weight</span>}
           <button ref={valueButton} type="button" className="weight-value" onClick={startEdit}>
             <span className="visually-hidden">Edit weight for {dayWords}: </span>
             <span className="weight-value-number">{current!.lb.toFixed(1)}</span>
@@ -278,7 +281,6 @@ export function WeightDay({ date, showTrendLink = true }: { date: string; showTr
               ✎
             </span>
           </button>
-          {trendLink}
         </div>
       )}
 

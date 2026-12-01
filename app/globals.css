@@ -950,8 +950,13 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 /* Body weight: the row under the day's checklist, and the Weight page. */
 /* Weight: one compact row under the checklist, about as tall as a checklist row. */
 .weight-day { margin: 0 0 12px; padding: 3px 8px 3px 14px; border-radius: 18px; background: var(--bg); }
-.weight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; }
-.weight-label { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1rem; min-height: 44px; min-width: 0; }
+.weight-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-height: 44px; }
+.weight-label { flex: 1 1 auto; display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 1rem; min-height: 44px; min-width: 0; white-space: nowrap; }
+/* "Weight ›" opens the Weight page; it doesn't stretch, so a tap in the gap does nothing. */
+.weight-label-link { flex: 0 1 auto; margin-right: auto; padding-right: 6px; color: var(--text); text-decoration: none; border-radius: 10px; }
+.weight-label-link:hover { color: var(--accent); }
+.weight-label-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.weight-label-chevron { color: var(--accent); font-size: 1.3rem; font-weight: 800; line-height: 1; }
 .weight-input {
   display: inline-flex; align-items: center; gap: 2px; flex: none;
   background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 0 8px 0 2px;
@@ -982,18 +987,22 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .weight-value-unit { color: var(--muted); font-weight: 700; font-size: 0.85rem; }
 .weight-value-change { margin-left: 8px; color: var(--muted); font-weight: 700; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .weight-value-edit { margin-left: 8px; color: var(--accent); font-size: 0.95rem; }
-@media (max-width: 359px) { .weight-value-change { display: none; } }
-/* Round 44px icon buttons: trend link and Remove. */
-.weight-icon-link, .weight-icon-button {
+@media (max-width: 359px) {
+  .weight-value-change { display: none; }
+  .weight-day { padding-left: 10px; padding-right: 4px; }
+  .weight-save { min-width: 52px; padding: 0 10px; }
+}
+/* Round 44px icon button: Remove. */
+.weight-icon-button {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; padding: 0; border-radius: 50%;
   background: transparent; border: 2px solid transparent; font-size: 1.2rem; line-height: 1; text-decoration: none;
   transition: background 0.15s, border-color 0.15s;
 }
-.weight-icon-link:hover, .weight-icon-button:hover { background: var(--surface); border-color: var(--accent-soft); }
-.weight-icon-link:focus-visible, .weight-icon-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.weight-icon-button:hover { background: var(--surface); border-color: var(--accent-soft); }
+.weight-icon-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (forced-colors: active) {
-  .weight-icon-link, .weight-icon-button, .weight-value { border-color: ButtonText; }
+  .weight-icon-button, .weight-value { border-color: ButtonText; }
 }
 .weight-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
 .weight-msg { margin: 0; font-size: 0.9rem; color: var(--muted); }
