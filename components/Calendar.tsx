@@ -1,6 +1,7 @@
 "use client";
 
-import { KeyboardEvent, useEffect, useRef } from "react";
+import { CSSProperties, KeyboardEvent, useEffect, useRef } from "react";
+import { burst, STAR_COLORS } from "@/lib/confetti";
 import {
   addDays,
   formatLong,
@@ -15,6 +16,19 @@ import {
   todayISO,
 } from "@/lib/dates";
 
+/** One tick or untick on a day's checklist, so that day's square can react. */
+export type DayPulse = {
+  date: string;
+  /** Ticked (true) or unticked (false). */
+  up: boolean;
+  /** The item counts toward the day's star. */
+  counts: boolean;
+  /** This tick finished the day. */
+  completed: boolean;
+  /** Goes up by one on every tick, so the same day can react again. */
+  n: number;
+};
+
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 type Props = {
@@ -26,6 +40,8 @@ type Props = {
   doneCount: (date: string) => number;
   /** How many items are on the checklist. */
   total: number;
+  /** The latest tick, if any. */
+  pulse?: DayPulse | null;
 };
 
 export function Calendar({
@@ -35,6 +51,7 @@ export function Calendar({
   onMonthChange,
   doneCount,
   total,
+  pulse,
 }: Props) {
   const today = todayISO();
   const weeks = monthGrid(month);
@@ -48,6 +65,34 @@ export function Calendar({
       wantFocus.current = false;
     }
   }, [selected, month]);
+
+  // When an item is ticked, the day's square bounces, and a tick that counts sends up a few sparkles.
+  useEffect(() => {
+    if (!pulse) return;
+    const square = buttons.current.get(pulse.date)?.parentElement;
+    if (!square) return;
+    const kind = pulse.completed ? "pulse-done" : pulse.up ? "pulse-up" : "pulse-down";
+    const all = ["pulse-up", "pulse-down", "pulse-done", "pulse-extra"];
+    square.classList.remove(...all);
+    void square.offsetWidth; // restart the animation if it is already running
+    square.classList.add(kind);
+    if (pulse.up && !pulse.counts) square.classList.add("pulse-extra");
+    if (pulse.up) {
+      if (pulse.counts) {
+        burst(square, pulse.completed ? 14 : 7, {
+          bits: pulse.completed ? ["🌟", "⭐", "✨", "💚"] : ["✨", "💚"],
+          colors: STAR_COLORS,
+          emojiEvery: 2,
+          reach: pulse.completed ? 42 : 24,
+        });
+      } else {
+        burst(square, 4, { colors: ["#8f7bff", "#b9a0ff"], emojiEvery: 0, reach: 18 });
+      }
+    }
+    const done = (e: AnimationEvent) => e.target === square && square.classList.remove(...all);
+    square.addEventListener("animationend", done, { once: true });
+    return () => square.removeEventListener("animationend", done);
+  }, [pulse]);
 
   function moveTo(date: string) {
     wantFocus.current = true;
@@ -140,6 +185,8 @@ export function Calendar({
                   .filter(Boolean)
                   .join(", ");
                 const complete = total > 0 && done >= total;
+                // How full the square is: it fills up like a glass as items that count get ticked.
+                const fill = total > 0 ? Math.min(done / total, 1) : 0;
                 return (
                   <td
                     key={date}
@@ -156,6 +203,12 @@ export function Calendar({
                         .filter(Boolean)
                         .join(" ")}
                     >
+                      <span className="day-fill-clip" aria-hidden="true">
+                        <span
+                          className={`day-fill${fill > 0 ? " on" : ""}`}
+                          style={{ "--fill": fill } as CSSProperties}
+                        />
+                      </span>
                       <button
                         type="button"
                         className="day-pick"

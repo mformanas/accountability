@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Calendar } from "./Calendar";
+import { Calendar, DayPulse } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
 import { api } from "@/lib/api";
 import type { Category } from "@/lib/store/types";
@@ -18,6 +18,8 @@ export function Tracker() {
   const [done, setDone] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  // The last tick or untick, so that day's calendar square can react to it.
+  const [pulse, setPulse] = useState<DayPulse | null>(null);
   const user = useCurrentUser();
 
   useEffect(() => {
@@ -83,6 +85,16 @@ export function Tracker() {
     const k = key(date, categoryId);
     setError(null);
     setDoneKey(k, value);
+    const counts = activeIds.has(categoryId);
+    const before = doneCount(date);
+    const after = counts ? before + (value ? 1 : -1) : before;
+    setPulse((p) => ({
+      date,
+      up: value,
+      counts,
+      completed: counts && value && total > 0 && after >= total,
+      n: (p?.n ?? 0) + 1,
+    }));
     markPending(k, true);
     try {
       await api.setCheckIn(date, categoryId, value);
@@ -123,6 +135,7 @@ export function Tracker() {
         onMonthChange={setMonth}
         doneCount={doneCount}
         total={total}
+        pulse={pulse}
       />
       <div className="day-panel-wrap">
         {categories === null ? (

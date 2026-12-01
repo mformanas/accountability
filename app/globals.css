@@ -580,3 +580,76 @@ input[type="password"] {
   60% { transform: scale(1.05); }
   100% { transform: scale(1); }
 }
+
+/* Each day square fills up like a glass of green as items that count get ticked. */
+:root { --fill-color: rgba(34, 197, 94, 0.26); --fill-top: rgba(34, 197, 94, 0.42); }
+@media (prefers-color-scheme: dark) {
+  :root { --fill-color: rgba(74, 222, 128, 0.2); --fill-top: rgba(74, 222, 128, 0.36); }
+}
+.day-fill-clip {
+  position: absolute; inset: 0; z-index: 0;
+  border-radius: inherit; overflow: hidden; pointer-events: none;
+}
+.day-fill {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: calc(var(--fill, 0) * 100%);
+  background: linear-gradient(to top, var(--fill-top), var(--fill-color));
+  transition: height 0.7s cubic-bezier(.3, 1.45, .5, 1);
+}
+/* A soft wave on top of the fill that drifts side to side. */
+.day-fill.on::before {
+  content: ""; position: absolute; left: 0; top: -5px;
+  width: 200%; height: 6px;
+  background: radial-gradient(circle at 6px 6px, var(--fill-color) 5px, transparent 5.5px) 0 0 / 12px 6px repeat-x;
+  animation: wave-drift 3s linear infinite;
+}
+.day.complete .day-fill::before { display: none; }
+.outside .day-fill { opacity: 0.5; }
+@keyframes wave-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-12px); }
+}
+
+/* The square's little reaction to a tick. Uses `scale` so it adds to today's bigger size. */
+.day.pulse-up { animation: day-boing 0.55s cubic-bezier(.3, 1.6, .5, 1); }
+.day.pulse-up.pulse-extra { animation: day-wiggle 0.5s ease-out; }
+.day.pulse-down { animation: day-sag 0.4s ease-out; }
+.day.pulse-done { animation: day-cheer 0.8s cubic-bezier(.3, 1.6, .5, 1); }
+.day.pulse-done .day-star { animation: star-land 0.7s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes day-boing {
+  0% { scale: 1; }
+  30% { scale: 1.16 0.9; }
+  55% { scale: 0.94 1.08; }
+  80% { scale: 1.03 0.98; }
+  100% { scale: 1; }
+}
+@keyframes day-wiggle {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: -5deg; }
+  50% { rotate: 4deg; }
+  75% { rotate: -2deg; }
+}
+@keyframes day-sag {
+  0% { scale: 1; }
+  40% { scale: 0.92 0.96; }
+  100% { scale: 1; }
+}
+@keyframes day-cheer {
+  0% { scale: 1; rotate: 0deg; }
+  25% { scale: 1.22 0.88; rotate: -6deg; }
+  50% { scale: 0.92 1.12; rotate: 5deg; }
+  75% { scale: 1.06 0.97; rotate: -2deg; }
+  100% { scale: 1; rotate: 0deg; }
+}
+@keyframes star-land {
+  0% { transform: scale(0) rotate(-90deg); }
+  60% { transform: scale(1.6) rotate(15deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-fill { transition: none; }
+  .day-fill.on::before, .day[class*="pulse-"], .day[class*="pulse-"] .day-star { animation: none; }
+}
+@media (forced-colors: active) {
+  .day-fill { background: Highlight; opacity: 0.35; }
+}
