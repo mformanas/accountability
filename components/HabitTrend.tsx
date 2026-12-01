@@ -111,8 +111,10 @@ export function HabitTrend({ categoryId, name, createdAt }: { categoryId: string
 }
 
 function summary(t: Trend) {
-  const n = t.periods.length;
-  const span = `Last ${plural(n, UNIT_WORD[t.unit])}`;
+  const tracked = t.periods.filter((p) => p.possible > 0);
+  const n = tracked.length;
+  // Started partway into the range: say since when, rather than "last 13 weeks".
+  const span = t.periods[0].start < t.from ? `Since ${shortDate(t.from)}` : `Last ${plural(n, UNIT_WORD[t.unit])}`;
   let line = `${span}: done on ${t.done} of ${plural(t.possible, "day")} (${pct(t.done, t.possible)}%).`;
   if (n >= 4) {
     const half = Math.floor(n / 2);
@@ -121,8 +123,8 @@ function summary(t: Trend) {
         ps.reduce((a, p) => a + p.done, 0),
         ps.reduce((a, p) => a + p.possible, 0),
       );
-    const before = rate(t.periods.slice(0, n - half));
-    const lately = rate(t.periods.slice(n - half));
+    const before = rate(tracked.slice(0, n - half));
+    const lately = rate(tracked.slice(n - half));
     const diff = lately - before;
     line +=
       Math.abs(diff) < 5
@@ -140,13 +142,12 @@ function TrendBars({ trend }: { trend: Trend }) {
   // Labels under every bar when they fit, else every second or third one.
   const every = count <= 7 ? 1 : count <= 13 ? 2 : Math.ceil(count / 6);
   const showValues = count <= 13;
-  const word = unit === "week" ? "Days done each week" : `Share of days done each ${UNIT_WORD[unit]}`;
+  const word = unit === "week" ? "Days done each week" : `% of days done each ${UNIT_WORD[unit]}`;
 
   return (
     <figure className="trend-chart" aria-labelledby={`${uid}-cap`}>
       <figcaption id={`${uid}-cap`} className="trend-caption">
         {word}
-        {periods.some((p) => p.current) && <span className="hint-inline"> · lighter bar is still under way</span>}
       </figcaption>
       <div
         className={`trend-bars${count > 8 ? " is-dense" : ""}`}
@@ -155,9 +156,10 @@ function TrendBars({ trend }: { trend: Trend }) {
       >
         {periods.map((p, i) => {
           const share = p.possible ? p.done / p.possible : 0;
-          const value = unit === "week" ? String(p.done) : `${pct(p.done, p.possible)}`;
+          const value = p.possible === 0 ? "" : unit === "week" ? String(p.done) : `${pct(p.done, p.possible)}`;
+          const cls = `trend-col${p.current ? " is-current" : ""}${p.possible === 0 ? " is-before" : ""}`;
           return (
-            <div key={p.start} className={`trend-col${p.current ? " is-current" : ""}`} title={tip(unit, p)}>
+            <div key={p.start} className={cls} title={p.possible ? tip(unit, p) : "Before you added it"}>
               <span className="trend-value">{showValues ? value : ""}</span>
               <span className="trend-track">
                 <span
@@ -170,7 +172,6 @@ function TrendBars({ trend }: { trend: Trend }) {
           );
         })}
       </div>
-      {unit !== "week" && showValues && <p className="hint trend-unit">Numbers are percent of days.</p>}
     </figure>
   );
 }
@@ -181,7 +182,7 @@ function tip(unit: Unit, p: Period) {
 
 function PeriodTable({ trend }: { trend: Trend }) {
   const { unit, periods } = trend;
-  const rows = [...periods].reverse();
+  const rows = periods.filter((p) => p.possible > 0).reverse();
   return (
     <details className="stat-details">
       <summary>Every {UNIT_WORD[unit]} in this range ({rows.length})</summary>

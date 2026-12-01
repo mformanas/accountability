@@ -1088,3 +1088,4 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 }
 .trend-bars.is-dense { gap: 3px; }
 .trend-bars.is-dense .trend-value { font-size: 0.68rem; }
+.trend-col.is-before .trend-track { background: transparent; border: 2px dashed var(--accent-soft); }

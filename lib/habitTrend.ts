@@ -28,6 +28,8 @@ export type Unit = "week" | "month" | "quarter";
 
 export type Trend = {
   unit: Unit;
+  /** The day tracking began. */
+  from: string;
   periods: Period[];
   done: number;
   possible: number;
@@ -106,12 +108,13 @@ export function habitTrend(days: Set<string>, from: string, today: string, range
       }
     }
   }
-  // Periods that end before tracking began are left out.
-  const periods = starts.map((s) => periodFor(unit, s, days, from, today)).filter((p) => p.possible > 0);
+  // Periods that end before tracking began stay in (possible 0) so the chart keeps the range's shape.
+  const periods = starts.map((s) => periodFor(unit, s, days, from, today));
   const { current, best } = streaks(days, today);
   const week = periodFor("week", weekStart(today), days, "0000-00-00", today);
   return {
     unit,
+    from,
     periods,
     done: periods.reduce((n, p) => n + p.done, 0),
     possible: periods.reduce((n, p) => n + p.possible, 0),
