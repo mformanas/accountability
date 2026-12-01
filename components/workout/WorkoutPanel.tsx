@@ -84,6 +84,9 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   // Opens on the tab named in the address, else the one this person made their default, else Quick workout.
   const [tab, setTab] = useState(initialWorkoutTab);
   const [defaultTab, setDefaultTabState] = useState(() => getDefaultTab() ?? FALLBACK_TAB);
+  // Quick workout shows its "make default" box only once another tab has been made the default, and then keeps it
+  // for the visit, so ticking it doesn't make the box (and keyboard focus) disappear.
+  const [showQuickDefault, setShowQuickDefault] = useState(() => getDefaultTab() !== null);
   const [favorites, setFavorites] = useState<FavoriteWorkout[]>([]);
   // Recent logs, newest first: today's show at the bottom, and all of them give "last time" for each exercise.
   const [recent, setRecent] = useState<WorkoutLog[] | null>(null);
@@ -259,15 +262,16 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     }
     setError(null);
     setDefaultTabState(next);
+    if (next !== FALLBACK_TAB) setShowQuickDefault(true);
     setStatus(
       on ? `Workout now opens on ${tabName(id)}.` : `Workout now opens on ${tabName(FALLBACK_TAB)}, the usual default.`,
     );
   }
 
-  /** "Make this my default tab", at the top of each tab's content. Hidden on Quick workout while it's already the default. */
+  /** "Make this my default tab", at the top of each tab's content. Hidden on Quick workout until another tab is the default. */
   const withDefaultToggle = (id: string, content: ReactNode) => (
     <>
-      {!(id === FALLBACK_TAB && defaultTab === FALLBACK_TAB) && (
+      {(id !== FALLBACK_TAB || showQuickDefault) && (
         <label className="default-tab">
           <input
             type="checkbox"
