@@ -609,7 +609,8 @@ input[type="password"] {
 @media (max-width: 600px) {
   .calendar { padding: 10px; }
   .calendar table { border-spacing: 2px; }
-  .day { min-height: 84px; padding: 4px 1px; border-radius: 10px; }
+  /* About square on phones: width sets the height, never under 40px so it stays easy to tap. */
+  .day { aspect-ratio: 1 / 1; min-height: 40px; padding: 4px 1px; border-radius: 10px; }
   .day.today { transform: scale(1.06); }
   .day.today:hover { transform: scale(1.06); }
   .tick { width: 20px; height: 20px; }
