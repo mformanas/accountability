@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { formatLong, todayISO } from "@/lib/dates";
+import { todayISO } from "@/lib/dates";
 import { workoutApi } from "@/lib/workoutApi";
 import {
   describeItem,
@@ -49,7 +49,9 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
 
   useEffect(() => {
     workoutApi.favorites().then((fs) => setFavorites(fs.map(withCurrentName)), (e: Error) => setError(e.message));
-    workoutApi.logs(10).then(setLogs, (e: Error) => setError(e.message));
+    // Newest first, so today's logs sit at the top; keep only those dated today on this device.
+    const today = todayISO();
+    workoutApi.logs(100).then((ls) => setLogs(ls.filter((l) => l.date === today)), (e: Error) => setError(e.message));
   }, []);
 
   // The phone's back gesture (or the browser's Back) leaves the player for this page's home, not the calendar.
@@ -117,7 +119,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
 
   async function log(date: string, name: string, mode: "quick" | "manual", items: WorkoutItem[]) {
     const entry = await workoutApi.log({ date, name, mode, items, categoryId });
-    setLogs((ls) => [entry, ...(ls ?? [])].slice(0, 10));
+    if (entry.date === todayISO()) setLogs((ls) => [entry, ...(ls ?? [])]);
     onLogged?.();
   }
 
@@ -232,17 +234,17 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         ]}
       />
 
-      <section aria-labelledby="recent-heading" className="card">
-        <h2 id="recent-heading">Recent workouts</h2>
+      <section aria-labelledby="today-heading" className="card">
+        <h2 id="today-heading">Today&apos;s workout</h2>
         {logs === null ? (
           <p>Loading…</p>
         ) : logs.length === 0 ? (
-          <p>No workouts logged yet.</p>
+          <p>Nothing logged yet today. Finish a quick workout or log one in Manual and it shows up here.</p>
         ) : (
           <ul className="log-list">
             {logs.map((l) => (
               <li key={l.id}>
-                <strong>{l.name}</strong> <span className="hint">· {formatLong(l.date)}</span>
+                <strong>{l.name}</strong>
                 <div className="hint">
                   {l.items.map((i) => `${getExercise(i.exerciseId)?.name ?? i.exerciseId} ${describeItem(i)}`.trim()).join("; ")}
                 </div>
