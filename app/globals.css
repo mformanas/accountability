@@ -709,3 +709,13 @@ input[type="password"] {
 .figure-hint { flex-basis: 100%; text-align: center; margin: 2px 0 0; }
 .heat-key { flex-basis: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted, inherit); }
 .heat-bar { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, hsl(215 70% 60%), hsl(254 74% 58%), hsl(293 77% 56%), hsl(332 81% 53%), hsl(12 84% 51%)); }
+
+/* Manual: the same 3D demo, opened from an exercise in the list or in Your workout */
+.row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.manual-demo { margin: -4px 0 16px; padding: 8px 12px 4px; border: 2px solid var(--border); border-radius: var(--radius); }
+.manual-demo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.manual-demo-top h4 { margin: 0; font-size: 1.1rem; }
+.manual-demo .exercise-visuals { margin-bottom: 8px; }
+.item-demo { flex-basis: 100%; }
+.item-demo:empty { display: none; }
+.item-demo .exercise-visuals { margin: 0; }

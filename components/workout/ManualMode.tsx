@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { EXERCISES, getExercise, WorkoutItem } from "@/lib/workouts";
+import { ExerciseDemo } from "./ExerciseDemo";
 
 type Props = {
   items: WorkoutItem[];
@@ -28,6 +29,26 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
   const [date, setDate] = useState(todayISO);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  // One demo open at a time, so a phone only ever draws one figure.
+  // "pick:<exercise id>" opens it under the exercise list; "item:<index>" opens it inside that exercise in Your workout.
+  const [demo, setDemo] = useState<string | null>(null);
+  const demoHeading = useRef<HTMLHeadingElement>(null);
+  const demoOpener = useRef<HTMLButtonElement | null>(null);
+  const pickDemo = demo?.startsWith("pick:") ? getExercise(demo.slice(5)) : undefined;
+
+  // The list scrolls, so move focus to the demo below it when one is opened from the list.
+  useEffect(() => {
+    if (pickDemo) demoHeading.current?.focus();
+  }, [pickDemo]);
+
+  const toggleDemo = (key: string, opener: HTMLButtonElement) => {
+    demoOpener.current = opener;
+    setDemo((d) => (d === key ? null : key));
+  };
+  const closePickDemo = () => {
+    setDemo(null);
+    demoOpener.current?.focus();
+  };
 
   const matches = useMemo(
     () =>
@@ -90,12 +111,38 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
               <span>
                 {e.name} <span className="hint">· {e.equipment}</span>
               </span>
-              <button type="button" className="text-button" onClick={() => setItems([...items, defaults(e.id)])}>
-                Add<span className="visually-hidden"> {e.name}</span>
-              </button>
+              <span className="row-actions">
+                <button
+                  type="button"
+                  className="text-button"
+                  aria-expanded={demo === `pick:${e.id}`}
+                  aria-controls="pick-demo"
+                  onClick={(ev) => toggleDemo(`pick:${e.id}`, ev.currentTarget)}
+                >
+                  Demo<span className="visually-hidden"> {e.name}</span>
+                </button>
+                <button type="button" className="text-button" onClick={() => setItems([...items, defaults(e.id)])}>
+                  Add<span className="visually-hidden"> {e.name}</span>
+                </button>
+              </span>
             </li>
           ))}
         </ul>
+        <div id="pick-demo">
+          {pickDemo && (
+            <div className="manual-demo">
+              <div className="manual-demo-top">
+                <h4 ref={demoHeading} tabIndex={-1}>
+                  {pickDemo.name}
+                </h4>
+                <button type="button" className="text-button" onClick={closePickDemo}>
+                  Close<span className="visually-hidden"> {pickDemo.name} demo</span>
+                </button>
+              </div>
+              <ExerciseDemo exerciseId={pickDemo.id} />
+            </div>
+          )}
+        </div>
       </section>
 
       <form onSubmit={submit} aria-labelledby="your-workout-heading" className="your-workout">
@@ -124,9 +171,28 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
                         <Field id={`${id}-wt`} label="Weight (lb)" value={it.weight} onChange={(v) => update(i, { weight: num(v) })} />
                       </>
                     )}
-                    <button type="button" className="danger-button" onClick={() => setItems(items.filter((_, j) => j !== i))}>
+                    <button
+                      type="button"
+                      className="text-button"
+                      aria-expanded={demo === `item:${i}`}
+                      aria-controls={`${id}-demo`}
+                      onClick={(ev) => toggleDemo(`item:${i}`, ev.currentTarget)}
+                    >
+                      Demo<span className="visually-hidden"> {ex?.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="danger-button"
+                      onClick={() => {
+                        if (demo?.startsWith("item:")) setDemo(null);
+                        setItems(items.filter((_, j) => j !== i));
+                      }}
+                    >
                       Remove<span className="visually-hidden"> {ex?.name}</span>
                     </button>
+                    <div id={`${id}-demo`} className="item-demo">
+                      {demo === `item:${i}` && <ExerciseDemo exerciseId={it.exerciseId} />}
+                    </div>
                   </fieldset>
                 </li>
               );
@@ -163,7 +229,14 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
             <span aria-hidden="true">☆ </span>Save as favorite
           </button>
           {items.length > 0 && (
-            <button type="button" className="text-button" onClick={() => setItems([])}>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                if (demo?.startsWith("item:")) setDemo(null);
+                setItems([]);
+              }}
+            >
               Clear
             </button>
           )}
