@@ -948,25 +948,53 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 @media (forced-colors: active) { .nudge { border: 1px solid CanvasText; } }
 
 /* Body weight: the row under the day's checklist, and the Weight page. */
-.weight-day { margin: 0 0 12px; padding: 10px 14px; border-radius: 18px; background: var(--bg); }
-.weight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.weight-label { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; min-height: 44px; }
-.weight-input { display: inline-flex; align-items: center; gap: 6px; }
-.weight-input input {
-  width: 92px; min-height: 44px; flex: none; text-align: right;
-  font-variant-numeric: tabular-nums; font-weight: 800; background: var(--surface);
+/* Weight: one compact row under the checklist, about as tall as a checklist row. */
+.weight-day { margin: 0 0 12px; padding: 5px 10px 5px 14px; border-radius: 18px; background: var(--bg); }
+.weight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; }
+.weight-label { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; min-height: 44px; min-width: 0; }
+.weight-input {
+  display: inline-flex; align-items: center; gap: 2px; flex: none;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 0 8px 0 2px;
 }
-.weight-unit { color: var(--muted); font-weight: 700; }
-.weight-save { min-height: 44px; min-width: 72px; }
+.weight-input:focus-within { border-color: var(--accent); outline: 3px solid var(--accent-soft); }
+.weight-input input {
+  width: 3.6em; min-height: 40px; flex: none; text-align: right; border: 0; outline: none; padding: 0 2px;
+  font: inherit; font-variant-numeric: tabular-nums; font-weight: 800; background: transparent; color: var(--text);
+}
+.weight-input input[aria-invalid="true"] { color: var(--danger); }
+.weight-unit { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+.weight-save { min-height: 44px; min-width: 60px; padding: 0 12px; flex: none; }
 .weight-save[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
-.weight-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.weight-save .spinner { margin: 0; border-color: var(--accent-soft); border-top-color: var(--accent-text); }
+/* Saved value: tap to edit. */
+.weight-value {
+  flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px;
+  border: 2px solid transparent; border-radius: 999px; background: var(--surface); color: var(--text); font: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+.weight-value:hover { border-color: var(--accent-soft); }
+.weight-value:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.weight-value-number { font-weight: 900; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.weight-value-unit { color: var(--muted); font-weight: 700; font-size: 0.85rem; }
+.weight-value-change { margin-left: 8px; color: var(--muted); font-weight: 700; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.weight-value-edit { margin-left: 8px; color: var(--accent); font-size: 0.95rem; }
+@media (max-width: 359px) { .weight-value-change { display: none; } }
+/* Round 44px icon buttons: trend link and Remove. */
+.weight-icon-link, .weight-icon-button {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  background: transparent; border: 2px solid transparent; font-size: 1.2rem; line-height: 1; text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.weight-icon-link:hover, .weight-icon-button:hover { background: var(--surface); border-color: var(--accent-soft); }
+.weight-icon-link:focus-visible, .weight-icon-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .weight-icon-link, .weight-icon-button, .weight-value { border-color: ButtonText; }
+}
+.weight-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
 .weight-msg { margin: 0; font-size: 0.9rem; color: var(--muted); }
 .weight-msg.field-error { color: var(--danger); }
-.weight-msg .spinner { margin-right: 6px; }
-.weight-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; margin-top: 4px; }
-.weight-foot .hint-inline { margin-right: auto; font-size: 0.9rem; }
 .weight-small-button { min-height: 44px; padding: 4px 14px; font-size: 0.9rem; }
-.weight-trend-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; }
 .weight-view .weight-day { margin-bottom: 0; }
 .weight-stats { margin-bottom: 4px; }
 .weight-stats dd { font-variant-numeric: tabular-nums; font-size: 1.3rem; }
