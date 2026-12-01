@@ -484,15 +484,19 @@ input[type="password"] {
   display: grid; place-items: center; font-weight: 900;
   border: 2.5px solid var(--accent); background: var(--surface); color: var(--surface);
 }
-.steps-badge:not(.on) { color: inherit; font-size: 0.9rem; }
 .steps-badge.on { background: var(--done); border-color: var(--done); }
 .steps-form .cat-emoji { margin-right: 4px; }
-.steps-input {
-  width: 6.5em; font: inherit; font-weight: 800; text-align: right;
+.checklist input.steps-input {
+  appearance: auto; -webkit-appearance: auto; display: inline-block;
+  width: 6.5em; height: auto; flex: none; cursor: text;
+  font: inherit; font-weight: 800; text-align: right;
   color: var(--text); background: var(--surface);
   border: 2px solid var(--border); border-radius: 12px; padding: 6px 10px;
 }
-.steps-input:focus { border-color: var(--accent); outline: 3px solid var(--accent-soft); }
+.checklist input.steps-input::after { display: none; }
+.checklist input.steps-input:hover { transform: none; }
+
+.checklist input.steps-input:focus { border-color: var(--accent); outline: 3px solid var(--accent-soft); }
 .steps-save { padding: 6px 12px; }
 .steps-msg { flex-basis: 100%; font-size: 0.85rem; color: var(--muted); }
 .steps-msg:empty { display: none; }

@@ -175,7 +175,7 @@ function StepsEntry({ category, value, done, busy, focusSignal, onSave }: StepsP
   return (
     <form className="steps-form" onSubmit={save}>
       <span className={`steps-badge${done ? " on" : ""}`} aria-hidden="true">
-        {done ? "✓" : "👟"}
+        {done ? "✓" : ""}
       </span>
       <label htmlFor={id}>
         <span className="cat-emoji" aria-hidden="true">
