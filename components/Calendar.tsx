@@ -286,7 +286,7 @@ export function Calendar({
           ))}
         </tbody>
       </table>
-      <p id="cal-help" className="hint">
+      <p id="cal-help" className="visually-hidden">
         Tap a day to see its checklist. With a keyboard, arrow keys move between days, and Page Up and Page Down
         change the month.
       </p>
