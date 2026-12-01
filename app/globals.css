@@ -711,7 +711,7 @@ input[type="password"] {
 .heat-bar { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, hsl(215 70% 60%), hsl(254 74% 58%), hsl(293 77% 56%), hsl(332 81% 53%), hsl(12 84% 51%)); }
 
 /* Manual: the same 3D demo, opened from an exercise in the list or in Your workout */
-.row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.row-actions { display: flex; flex-shrink: 0; gap: 4px; }
 .manual-demo { margin: -4px 0 16px; padding: 8px 12px 4px; border: 2px solid var(--border); border-radius: var(--radius); }
 .manual-demo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .manual-demo-top h4 { margin: 0; font-size: 1.1rem; }

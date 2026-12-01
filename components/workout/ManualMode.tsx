@@ -36,9 +36,13 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
   const demoOpener = useRef<HTMLButtonElement | null>(null);
   const pickDemo = demo?.startsWith("pick:") ? getExercise(demo.slice(5)) : undefined;
 
-  // The list scrolls, so move focus to the demo below it when one is opened from the list.
+  // The list scrolls, so bring the demo below it into view and move focus to it when one is opened from the list.
   useEffect(() => {
-    if (pickDemo) demoHeading.current?.focus();
+    const h = demoHeading.current;
+    if (!pickDemo || !h) return;
+    h.focus({ preventScroll: true });
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    h.closest(".manual-demo")?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
   }, [pickDemo]);
 
   const toggleDemo = (key: string, opener: HTMLButtonElement) => {
