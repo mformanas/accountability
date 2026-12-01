@@ -9,10 +9,13 @@ import { BONES, poser, splitFigure, type FigureHeader } from "./anatomy";
 import {
   HELPER,
   boxes,
+  cycleLength,
   heatHsl,
+  isGrounded,
   jointsAt,
   propsAt,
   type Fit,
+  type Joints,
   type Motion,
   type Paint,
   type V3,
@@ -69,11 +72,107 @@ export function loadFigure(url: string): Promise<Figure> {
         skinWeight[i * 4 + k] = dv.getUint8(b + 16 + k);
       }
     }
+    addJointBones(header, skinIndex, skinWeight);
     return { header, position, normal, ao, mat, skinIndex, skinWeight, index };
   })().catch((e) => {
     figure = null;
     throw e;
   }));
+}
+
+/**
+ * Helper bones at the big joints. A skin point between two bones normally just averages where each bone would put it,
+ * which pinches the knee, elbow, hip and ankle thin as they bend. Each helper turns half way between its two bones
+ * about the joint's centre, and the points near that joint follow it, so the joint keeps its bulk as it bends.
+ */
+type Pair = { a: number; b: number; pivot: V3 };
+const JOINT_PAIRS: [string, string, keyof FigureHeader["rest"]][] = [
+  ["thigh", "shin", "knee"],
+  ["upperArm", "foreArm", "elbow"],
+  ["upperArm", "foreTwist", "elbow"],
+  ["pelvis", "thigh", "hip"],
+  ["shin", "foot", "ankle"],
+  // Not the shoulder: it turns so far (arms overhead) that "half way" stops being one clear turn.
+];
+export function jointPairs(header: FigureHeader): Pair[] {
+  const at = (n: string) => (BONES as readonly string[]).indexOf(n);
+  const out: Pair[] = [];
+  for (const side of ["L", "R"] as const) {
+    for (const [a, b, j] of JOINT_PAIRS) {
+      const p = header.rest[j] as V3;
+      const name = (n: string) => (n === "pelvis" || n === "chest" ? n : n + side);
+      out.push({ a: at(name(a)), b: at(name(b)), pivot: side === "L" ? p : [-p[0], p[1], p[2]] });
+    }
+  }
+  return out;
+}
+/** Moves each point's share between a joint's two bones onto the helper that turns half way, from zero at either end. */
+export function addJointBones(header: FigureHeader, si: Uint8Array, sw: Uint8Array) {
+  const pairs = jointPairs(header);
+  const key = new Map(pairs.map((p, i) => [p.a * 64 + p.b, i]));
+  for (let v = 0; v < si.length / 4; v++) {
+    // The two heaviest bones on this point.
+    let i0 = -1;
+    let i1 = -1;
+    for (let k = 0; k < 4; k++) {
+      if (!sw[v * 4 + k]) continue;
+      if (i0 < 0 || sw[v * 4 + k] > sw[v * 4 + i0]) {
+        i1 = i0;
+        i0 = k;
+      } else if (i1 < 0 || sw[v * 4 + k] > sw[v * 4 + i1]) i1 = k;
+    }
+    if (i0 < 0 || i1 < 0) continue;
+    let ka = v * 4 + i0;
+    let kb = v * 4 + i1;
+    let pair = key.get(si[ka] * 64 + si[kb]);
+    if (pair === undefined) {
+      pair = key.get(si[kb] * 64 + si[ka]);
+      if (pair === undefined) continue;
+      [ka, kb] = [kb, ka];
+    }
+    const total = sw[ka] + sw[kb];
+    const s = sw[kb] / total;
+    const mid = BONES.length + pair;
+    if (s < 0.5) {
+      sw[ka] = Math.round(total * (1 - 2 * s));
+      sw[kb] = total - sw[ka];
+      si[kb] = mid;
+    } else {
+      sw[kb] = Math.round(total * (2 * s - 1));
+      sw[ka] = total - sw[kb];
+      si[ka] = mid;
+    }
+  }
+}
+
+/** Every bone's matrix for a set of joints, the joint helpers after the rig's own bones. */
+export function jointPoser(header: FigureHeader): (J: Joints, twist: [number, number]) => Float32Array {
+  const pairs = jointPairs(header);
+  const rigPose = poser(header.rest);
+  const posed = new Float32Array((BONES.length + pairs.length) * 16);
+  const ma = new THREE.Matrix4();
+  const mb = new THREE.Matrix4();
+  const qa = new THREE.Quaternion();
+  const qb = new THREE.Quaternion();
+  const tmp = new THREE.Vector3();
+  const one = new THREE.Vector3();
+  const piv = new THREE.Vector3();
+  const mm = new THREE.Matrix4();
+  return (J, tw) => {
+    posed.set(rigPose(J, tw));
+    pairs.forEach((p, i) => {
+      ma.fromArray(posed, p.a * 16).decompose(tmp, qa, one);
+      mb.fromArray(posed, p.b * 16).decompose(tmp, qb, one);
+      qa.slerp(qb, 0.5);
+      // Where the joint's centre is now, carried by the lower bone.
+      piv.set(...p.pivot).applyMatrix4(mb);
+      mm.makeRotationFromQuaternion(qa);
+      tmp.set(...p.pivot).applyMatrix4(mm);
+      mm.setPosition(piv.x - tmp.x, piv.y - tmp.y, piv.z - tmp.z);
+      mm.toArray(posed, (BONES.length + i) * 16);
+    });
+    return posed;
+  };
 }
 
 /** Palette slots: 0 other muscle, 1 tendon, 2 bone, 3 head, then two per app muscle (left, right) from 10. */
@@ -153,19 +252,52 @@ export async function createFigure3D(
   const material = new THREE.MeshStandardMaterial({ map: palette, vertexColors: true, roughness: 0.62, metalness: 0 });
   const mesh = new THREE.SkinnedMesh(geo, material);
   mesh.frustumCulled = false;
-  const bones = BONES.map(() => new THREE.Bone());
+  const bones = [...BONES, ...jointPairs(fig.header)].map(() => new THREE.Bone());
   const skeleton = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
   mesh.bind(skeleton, new THREE.Matrix4());
   // Big enough for any pose; saves three.js working it out from the rest pose.
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.5);
-  const pose = poser(fig.header.rest);
-  let posed: Float32Array = new Float32Array(BONES.length * 16);
+  const pose = jointPoser(fig.header);
+  let posed: Float32Array = new Float32Array(bones.length * 16);
   // The bone matrices come straight from the rig, not from a bone hierarchy.
   skeleton.update = () => {
     skeleton.boneMatrices?.set(posed);
     if (skeleton.boneTexture) skeleton.boneTexture.needsUpdate = true;
   };
   scene.add(mesh);
+
+  // The rig keeps its joints on the floor, but the muscle shell sits a little outside them in places (a heel, the
+  // forehead, a shoulder blade). So bend the shell through one loop now, measure its lowest point and keep a table of
+  // how far to raise it: onto the floor every moment for floor exercises, and out of the floor for the rest.
+  const settle = (() => {
+    const N = 72;
+    const total = cycleLength(motion);
+    const out = new Float32Array(N);
+    const { position: pos, skinIndex: si, skinWeight: sw } = fig;
+    const grounded = isGrounded(motion);
+    for (let f = 0; f < N; f++) {
+      const M = pose(jointsAt(motion, (f / N) * total), twist);
+      let lo = Infinity;
+      for (let i = 0; i < pos.length / 3; i += 3) {
+        let y = 0;
+        for (let k = 0; k < 4; k++) {
+          const wt = sw[i * 4 + k];
+          if (!wt) continue;
+          const b = si[i * 4 + k] * 16;
+          y += (wt / 255) * (M[b + 1] * pos[i * 3] + M[b + 5] * pos[i * 3 + 1] + M[b + 9] * pos[i * 3 + 2] + M[b + 13]);
+        }
+        if (y < lo) lo = y;
+      }
+      out[f] = grounded ? -lo : Math.max(0, -lo);
+    }
+    return (t: number) => {
+      const x = ((((t % total) + total) % total) / total) * N;
+      const i = Math.floor(x) % N;
+      const a = out[i];
+      const b = out[(i + 1) % N];
+      return a + (b - a) * (x - Math.floor(x));
+    };
+  })();
 
   // Which palette slot is which muscle, and its job in this exercise.
   const ids = fig.header.ids as MuscleId[];
@@ -352,6 +484,9 @@ export async function createFigure3D(
     render(t, view, heat) {
       const J = jointsAt(motion, t);
       posed = pose(J, twist);
+      const lift = settle(t);
+      mesh.position.y = lift;
+      props.position.y = lift;
       paintMuscles(heat);
       drawProps(t);
       const P: V3 = J.P.o;

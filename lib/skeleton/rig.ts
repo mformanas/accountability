@@ -180,6 +180,32 @@ function fill(p: Pose): Full {
 
 const rot4 = (r: Rot): [number, number, number, number] => [r[0] ?? 0, r[1] ?? 0, r[2] ?? 0, r[3] ?? 0];
 
+/**
+ * A hand moving a long way round the shoulder (an arm swing, a raise from the side to overhead) travels on an arc
+ * about the shoulder, as a real arm does, instead of cutting a straight line through the shoulder and folding the elbow.
+ */
+function swingArm(a: V3, b: V3, t: number, side: 1 | -1): V3 {
+  const s: V3 = [side * BODY.shoulderHalf, -BODY.shoulderDrop, 0];
+  const ra = sub(a, s);
+  const rb = sub(b, s);
+  const la = len(ra);
+  const lb = len(rb);
+  const straight = lerp3(a, b, t);
+  if (la < 1e-3 || lb < 1e-3) return straight;
+  const ua = mul(ra, 1 / la);
+  const ub = mul(rb, 1 / lb);
+  const c = Math.max(-1, Math.min(1, dot(ua, ub)));
+  const th = Math.acos(c);
+  // Only for big swings, and not near a half turn, where the arc's way round is unclear.
+  if (th < 0.6 || th > 2.8) return straight;
+  const sn = Math.sin(th);
+  const dir = add(mul(ua, Math.sin((1 - t) * th) / sn), mul(ub, Math.sin(t * th) / sn));
+  const arc = add(s, mul(dir, lerp(la, lb, t)));
+  // Ease in from the straight line between 0.6 and 0.9 radians so nothing jumps at the threshold.
+  const k = Math.min(1, (th - 0.6) / 0.3) * Math.min(1, (2.8 - th) / 0.3);
+  return lerp3(straight, arc, k);
+}
+
 /** Resolves the pelvis and chest frames for a pose. */
 function frames(p: Full) {
   const P = frame(p.pel, p.pr);
@@ -196,9 +222,10 @@ function toWorld(t: Target, p: Full): V3 {
   return inFrame(s.kind === "c" ? F.C : F.P, s.v);
 }
 
-function lerpTarget(a: Target, b: Target, t: number, pa: Full, pb: Full): Target {
+function lerpTarget(a: Target, b: Target, t: number, pa: Full, pb: Full, side?: 1 | -1): Target {
   const sa = spec(a);
   const sb = spec(b);
+  if (side && sa.kind === "c" && sb.kind === "c") return { c: swingArm(sa.v, sb.v, t, side) };
   if (sa.kind === sb.kind) {
     const v = lerp3(sa.v, sb.v, t);
     return sa.kind === "w" ? v : sa.kind === "c" ? { c: v } : { p: v };
@@ -218,8 +245,8 @@ function lerpPose(a: Full, b: Full, t: number): Full {
     cr: ca.map((v, i) => lerp(v, cb[i], t)) as Rot,
     head: lerp(a.head, b.head, t),
     wr: lerp(a.wr, b.wr, t),
-    hL: lerpTarget(a.hL, b.hL, t, a, b),
-    hR: lerpTarget(a.hR, b.hR, t, a, b),
+    hL: lerpTarget(a.hL, b.hL, t, a, b, 1),
+    hR: lerpTarget(a.hR, b.hR, t, a, b, -1),
     fL: lerpTarget(a.fL, b.fL, t, a, b),
     fR: lerpTarget(a.fR, b.fR, t, a, b),
     eL: lerp3(a.eL, b.eL, t),
@@ -231,16 +258,38 @@ function lerpPose(a: Full, b: Full, t: number): Full {
   };
 }
 
-/** Two-bone IK: returns the middle joint, the (reachable) end point and the way the middle joint points. */
-function ik(root: V3, target: V3, a: number, b: number, pole: V3): [V3, V3, V3] {
+/**
+ * Two-bone IK: returns the middle joint, the (reachable) end point and the way the middle joint points.
+ * `natural` is the way the joint would point for a relaxed limb in this direction; it takes over smoothly
+ * when the hint runs nearly along the limb, so the elbow or knee never flips round as the limb straightens.
+ */
+function ik(root: V3, target: V3, a: number, b: number, pole: V3, natural?: V3, maxTurn?: number): [V3, V3, V3] {
   const d0 = sub(target, root);
   const n = norm(d0);
   const d = Math.min(Math.max(len(d0), Math.abs(a - b) + 1e-3), a + b - 1e-4);
   const cosA = (a * a + d * d - b * b) / (2 * a * d);
   const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
-  let p = sub(pole, mul(n, dot(pole, n)));
+  const perp = (v: V3) => sub(v, mul(n, dot(v, n)));
+  let p = perp(norm(pole));
+  if (natural) {
+    const k = Math.max(0, 1 - len(p) / 0.5);
+    const q = perp(natural);
+    if (k > 0 && len(q) > 1e-6) p = add(p, mul(norm(q), 0.6 * k * k));
+  }
   if (len(p) < 1e-6) p = Math.abs(n[1]) < 0.9 ? cross(n, [0, 1, 0]) : cross(n, [1, 0, 0]);
   p = norm(p);
+  // A knee only turns so far from its natural line (the hip's rotation), so it can never bend backwards.
+  if (natural && maxTurn !== undefined) {
+    const q0 = perp(natural);
+    if (len(q0) > 0.3) {
+      const q = norm(q0);
+      const th = Math.atan2(dot(cross(q, p), n), dot(q, p));
+      if (Math.abs(th) > maxTurn) {
+        const a2 = Math.sign(th) * maxTurn;
+        p = norm(add(mul(q, Math.cos(a2)), mul(cross(n, q), Math.sin(a2))));
+      }
+    }
+  }
   const mid = add(root, add(mul(n, a * cosA), mul(p, a * sinA)));
   return [mid, add(root, mul(n, d)), p];
 }
@@ -265,53 +314,195 @@ export type Joints = {
   elbowDir: [V3, V3];
   /** Which way each knee points (the front of the leg). */
   kneeDir: [V3, V3];
+  /** How far each hand is laid flat on the floor, palm down, 0 to 1. */
+  flat: [number, number];
 };
 
-function solve(p: Full, footHint?: V3): Joints {
+// ---------- floor ----------
+/**
+ * Rough body thickness, in metres, used to keep the figure on the floor (y = 0). Measured on the anatomical model:
+ * how far its surface reaches below each joint or bone when that part rests on the floor.
+ */
+export const FLOOR = {
+  /** Ankle centre above the floor when standing on a flat foot. */
+  ankle: 0.075,
+  /** The lowest the ankle can ever be, with the shin lying on the floor. */
+  ankleMin: 0.045,
+  knee: 0.05,
+  elbow: 0.04,
+  /** Wrist centre above the floor with the palm flat on it. */
+  wrist: 0.035,
+  head: 0.105,
+};
+
+const smooth = (e0: number, e1: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/** The point on a sphere (centre c, radius r) at height y nearest to p, or null when the sphere doesn't reach y. */
+function onSphereAt(c: V3, r: number, y: number, p: V3, fallback: V3): V3 | null {
+  const dy = y - c[1];
+  if (Math.abs(dy) > r) return null;
+  let h: V3 = [p[0] - c[0], 0, p[2] - c[2]];
+  if (len(h) < 1e-6) h = [fallback[0], 0, fallback[2]];
+  if (len(h) < 1e-6) h = [0, 0, 1];
+  h = norm(h);
+  const hr = Math.sqrt(r * r - dy * dy);
+  return [c[0] + h[0] * hr, y, c[2] + h[2] * hr];
+}
+
+/**
+ * Two-bone IK that keeps the middle and end joints off the floor: a knee or elbow that would sink rests on the
+ * floor instead, and the rest of the limb reaches toward the target from there.
+ */
+function ikFloor(
+  root: V3, target: V3, a: number, b: number, pole: V3, natural: V3, rMid: number, rEnd: number, bx: Box[], maxTurn?: number,
+): [V3, V3, V3] {
+  const sEnd = surfaceAt(bx, target) + rEnd;
+  const t: V3 = target[1] < sEnd ? [target[0], sEnd, target[2]] : target;
+  let [mid, end, dir] = ik(root, t, a, b, pole, natural, maxTurn);
+  const sMid = surfaceAt(bx, mid) + rMid;
+  if (mid[1] < sMid) {
+    const m = onSphereAt(root, a, sMid, mid, sub(t, root));
+    if (m) {
+      mid = m;
+      end = add(mid, mul(norm(sub(t, mid)), b));
+      if (end[1] < sEnd) end = onSphereAt(mid, b, sEnd, end, sub(t, mid)) ?? end;
+      // The joint now points away from the line from root to end.
+      const ax = norm(sub(end, root));
+      const off = sub(sub(mid, root), mul(ax, dot(sub(mid, root), ax)));
+      if (len(off) > 1e-5) dir = norm(off);
+    }
+  }
+  return [mid, end, dir];
+}
+
+/** Height of whatever the point stands on: the floor, or the top of a step or bench under it. */
+function surfaceAt(bx: Box[], v: V3): number {
+  let top = 0;
+  for (const [x, y, z, w, h, d] of bx) {
+    const t = y + h / 2;
+    if (t > top && t < v[1] + 0.02 && Math.abs(v[0] - x) < w / 2 && Math.abs(v[2] - z) < d / 2) top = t;
+  }
+  return top;
+}
+
+function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
   const { P, L1, C } = frames(p);
   const N = C.o;
-  const hd = p.head * D;
-  const headDir = add(mul(C.u, Math.cos(hd)), mul(C.f, Math.sin(hd)));
-  const neckTop = add(N, mul(headDir, BODY.neck));
-  const head = add(add(neckTop, mul(headDir, BODY.skull * 0.95)), mul(C.f, 0.02));
+  // The head nods about the chest's left axis; when lying down it rests on the floor rather than sinking into it.
+  const headAt = (deg: number) => {
+    const hd = deg * D;
+    const headDir = add(mul(C.u, Math.cos(hd)), mul(C.f, Math.sin(hd)));
+    const neckTop = add(N, mul(headDir, BODY.neck));
+    return { neckTop, head: add(add(neckTop, mul(headDir, BODY.skull * 0.95)), mul(C.f, 0.02)) };
+  };
+  let { neckTop, head } = headAt(p.head);
+  if (head[1] < FLOOR.head) {
+    for (let k = 1; k <= 14; k++) {
+      const tries = [p.head + k * 5, p.head - k * 5].map(headAt).filter((h) => h.head[1] >= FLOOR.head);
+      if (tries.length) {
+        ({ neckTop, head } = tries[0]);
+        break;
+      }
+    }
+  }
 
   const sides = [1, -1] as const;
   const shoulder = sides.map((s) => add(N, add(mul(C.l, s * BODY.shoulderHalf), mul(C.u, -BODY.shoulderDrop)))) as [V3, V3];
   const hands = [p.hL, p.hR].map((t) => toWorld(t, p));
   const poles = [p.eL, p.eR].map((v) => dirInFrame(C, v));
-  const arms = sides.map((_, i) => ik(shoulder[i], hands[i], BODY.upperArm, BODY.forearm, poles[i]));
+  // A relaxed elbow points back when the arm hangs, down when it reaches forward and forward when it is overhead.
+  const arms = sides.map((_, i) => {
+    const natural = cross(C.l, norm(sub(hands[i], shoulder[i])));
+    return ikFloor(shoulder[i], hands[i], BODY.upperArm, BODY.forearm, poles[i], natural, FLOOR.elbow, FLOOR.wrist, bx);
+  });
 
   const hip = sides.map((s) => add(p.pel, mul(P.l, s * BODY.hipHalf))) as [V3, V3];
   const feet = [p.fL, p.fR].map((t) => toWorld(t, p));
   const kpoles = [p.kL, p.kR].map((v) => dirInFrame(P, v));
-  const legs = sides.map((_, i) => ik(hip[i], feet[i], BODY.thigh, BODY.shin, kpoles[i]));
+  // A relaxed knee faces forward when the leg hangs, up when the thigh is lifted and down when it reaches back.
+  const legs = sides.map((_, i) => {
+    const natural = cross(norm(sub(feet[i], hip[i])), P.l);
+    return ikFloor(hip[i], feet[i], BODY.thigh, BODY.shin, kpoles[i], natural, FLOOR.knee, FLOOR.ankleMin, bx, 75 * D);
+  });
 
   const toes = [p.tL, p.tR];
   const toe: V3[] = [];
   const heel: V3[] = [];
+  // The foot as [along, toward the sole] from the ankle: toe tip and heel, matching the model's foot.
+  const FOOT_TOE = 0.1616;
   legs.forEach(([knee, ankle], i) => {
     const shinDir = norm(sub(ankle, knee));
     let fd: V3;
+    let t: V3;
     const given = toes[i];
     if (given) {
-      fd = norm(sub(given, ankle));
-      toe.push(given);
+      t = given;
     } else {
       const hint = footHint ?? P.f;
       fd = sub(hint, mul(shinDir, dot(hint, shinDir)));
       fd = len(fd) < 1e-4 ? P.f : norm(fd);
-      toe.push(add(ankle, add(mul(fd, 0.15), mul(shinDir, 0.06))));
+      t = add(ankle, add(mul(fd, 0.15), mul(shinDir, 0.06)));
+      // Near the floor the foot stands flat on it, whatever the shin does, rather than digging its toes in.
+      const ground = surfaceAt(bx, ankle);
+      const flatW = smooth(0.16, 0.1, ankle[1] - ground);
+      let h: V3 = [hint[0], 0, hint[2]];
+      if (len(h) < 0.2) h = [P.f[0], 0, P.f[2]];
+      if (flatW > 0 && len(h) > 1e-4) {
+        h = norm(h);
+        const drop = Math.max(0, ankle[1] - ground - 0.021);
+        const reach = Math.sqrt(Math.max(0, FOOT_TOE * FOOT_TOE - Math.min(drop, FOOT_TOE) ** 2));
+        const flatToe: V3 = [ankle[0] + h[0] * reach, ankle[1] - Math.min(drop, FOOT_TOE), ankle[2] + h[2] * reach];
+        t = add(ankle, mul(norm(lerp3(sub(t, ankle), sub(flatToe, ankle), flatW)), FOOT_TOE));
+      }
     }
-    heel.push(add(ankle, add(mul(fd, -0.045), mul(shinDir, 0.065))));
+    // Toes never go through the floor: tip the foot up about the ankle until the toe, and the tips of the toes
+    // a little further on, clear it.
+    const g = Math.max(surfaceAt(bx, t), surfaceAt(bx, ankle));
+    const lowY = Math.max(g + 0.014 - ankle[1], (g + 0.006 - ankle[1]) / 1.2);
+    if (t[1] - ankle[1] < lowY && ankle[1] > g + 0.014) {
+      const d = sub(t, ankle);
+      const L = len(d);
+      const hz = Math.hypot(d[0], d[2]) || 1e-6;
+      const dy = Math.max(-L, lowY);
+      const hr = Math.sqrt(Math.max(0, L * L - dy * dy));
+      t = [ankle[0] + (d[0] / hz) * hr, ankle[1] + dy, ankle[2] + (d[2] / hz) * hr];
+    }
+    toe.push(t);
+    // Heel: behind the ankle and toward the sole, in the foot's own plane.
+    const a = norm(sub(t, ankle));
+    let side = cross(shinDir, a);
+    if (len(side) < 1e-4) side = P.l;
+    let sole = cross(a, norm(side));
+    if (dot(sole, shinDir) < 0) sole = mul(sole, -1);
+    heel.push(add(ankle, add(mul(a, -0.0177), mul(norm(sole), 0.077))));
   });
 
+  // Hands pressing on the floor lie flat on it, palm down, fingers toward the head.
+  const flat: [number, number] = [0, 0];
   const hand = arms.map(([elbow, wrist], i) => {
     const fore = norm(sub(wrist, elbow));
-    if (!p.wr) return fore;
-    let axis = cross(norm(sub(elbow, shoulder[i])), fore);
-    axis = len(axis) < 1e-3 ? C.l : norm(axis);
-    const a = p.wr * D;
-    return norm(add(mul(fore, Math.cos(a)), mul(cross(axis, fore), Math.sin(a))));
+    let dir = fore;
+    if (p.wr) {
+      let axis = cross(norm(sub(elbow, shoulder[i])), fore);
+      axis = len(axis) < 1e-3 ? C.l : norm(axis);
+      const a = p.wr * D;
+      dir = norm(add(mul(fore, Math.cos(a)), mul(cross(axis, fore), Math.sin(a))));
+    }
+    const w = smooth(0.15, 0.09, wrist[1] - surfaceAt(bx, wrist)) * smooth(-0.15, -0.45, fore[1]);
+    flat[i] = w;
+    if (w <= 0) return dir;
+    let h: V3 = [fore[0], 0, fore[2]];
+    const toHead: V3 = [C.u[0], 0, C.u[2]];
+    // Mostly toward the head; the forearm's lean adds a little.
+    h = add(mul(len(toHead) > 0.2 ? norm(toHead) : [P.f[0], 0, P.f[2]], 1), mul(h, 0.5));
+    h[1] = 0;
+    if (len(h) < 1e-4) return dir;
+    // Tipped up a little, so the heel of the hand and the curled fingertips both rest on the floor.
+    h = norm(add(norm(h), [0, 0.38, 0]));
+    return norm(lerp3(dir, h, w));
   }) as [V3, V3];
 
   return {
@@ -331,33 +522,136 @@ function solve(p: Full, footHint?: V3): Joints {
     heel: heel as [V3, V3],
     elbowDir: [arms[0][2], arms[1][2]],
     kneeDir: [legs[0][2], legs[1][2]],
+    flat,
   };
 }
 
+/**
+ * How far the body reaches below the floor (positive) or stays above it (negative) for a set of joints:
+ * the lowest point of the trunk, head, limbs, hands and feet, each with its own thickness.
+ */
+export function lowestPoint(J: Joints): number {
+  let lo = Infinity;
+  const at = (y: number) => {
+    if (y < lo) lo = y;
+  };
+  // Trunk: an oval tube from the hips to the chest. The lowest point of an oval with half-axes a (sideways)
+  // and b (front or back) is sqrt((a l.y)^2 + (b f.y)^2) below its centre.
+  const tube = (p: V3, q: V3, F: Frame, a: number, front: number, back: number) => {
+    const b = F.f[1] > 0 ? back : front;
+    const r = Math.hypot(a * F.l[1], b * F.f[1]);
+    at(Math.min(p[1], q[1]) - r);
+  };
+  tube(add(J.P.o, mul(J.P.u, -0.07)), J.L1, J.P, 0.15, 0.095, 0.11);
+  tube(J.L1, add(J.C.o, mul(J.C.u, -0.06)), J.C, 0.15, 0.15, 0.11);
+  at(J.head[1] - FLOOR.head);
+  for (let i = 0; i < 2; i++) {
+    at(J.hip[i][1] - 0.075);
+    at(J.knee[i][1] - FLOOR.knee);
+    at(J.ankle[i][1] - FLOOR.ankleMin);
+    at(J.elbow[i][1] - FLOOR.elbow);
+    at(J.shoulder[i][1] - 0.06);
+    at(J.heel[i][1] - 0.008);
+    at(J.toe[i][1] - 0.014);
+    at(lerp3(J.heel[i], J.toe[i], 0.7)[1] - 0.012);
+    // A flat hand rests on its palm; otherwise its fingertips reach about 0.17 m past the wrist.
+    const tip = add(J.wrist[i], mul(J.hand[i], 0.16));
+    at(J.wrist[i][1] - 0.03);
+    at(tip[1] - (J.flat[i] > 0.5 ? 0.02 : 0.01));
+  }
+  return lo;
+}
+
+function shift(J: Joints, dy: number): Joints {
+  if (!dy) return J;
+  const up = (v: V3): V3 => [v[0], v[1] + dy, v[2]];
+  const two = (v: [V3, V3]): [V3, V3] => [up(v[0]), up(v[1])];
+  return {
+    ...J,
+    P: { ...J.P, o: up(J.P.o) },
+    C: { ...J.C, o: up(J.C.o) },
+    L1: up(J.L1),
+    head: up(J.head),
+    neckTop: up(J.neckTop),
+    shoulder: two(J.shoulder),
+    elbow: two(J.elbow),
+    wrist: two(J.wrist),
+    hip: two(J.hip),
+    knee: two(J.knee),
+    ankle: two(J.ankle),
+    toe: two(J.toe),
+    heel: two(J.heel),
+  };
+}
+
+/**
+ * Whether a motion stands, kneels or lies on the floor the whole time. Those are kept touching the floor every frame;
+ * the rest (hanging, sitting on a bench, jumping) are only lifted when they would go through it.
+ */
+const grounded = new WeakMap<Motion, boolean>();
+export function isGrounded(m: Motion): boolean {
+  let g = grounded.get(m);
+  if (g === undefined) {
+    g = boxes(m.box).length === 0 && m.keys.every((k) => lowestPoint(solve(fill(k.pose), m.foot, [])) < 0.04);
+    grounded.set(m, g);
+  }
+  return g;
+}
+
 // ---------- timeline ----------
-const ease = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+/** Minimum-jerk timing, the smooth speed-up and slow-down of a practised human movement. */
+const ease = (t: number) => t * t * t * (10 - 15 * t + 6 * t * t);
 
 export function cycleLength(m: Motion) {
   return m.keys.reduce((s, k) => s + (k.hold ?? 0) + k.move, 0);
 }
 
-/** Joint positions at time t (seconds), looping. */
+/** Joint positions at time t (seconds), looping, with the body resting on the floor. */
 export function jointsAt(m: Motion, t: number): Joints {
+  const J = rawJointsAt(m, t);
+  const lo = lowestPoint(J);
+  return shift(J, isGrounded(m) ? -lo : Math.max(0, -lo));
+}
+
+/**
+ * A foot moving to a new spot lifts and swings over rather than sliding along the floor or through a step:
+ * higher for a longer stride, and higher still when it steps up or down.
+ */
+function swing(a: Target, b: Target, e: number): number {
+  if (!Array.isArray(a) || !Array.isArray(b)) return 0;
+  const d = Math.hypot(b[0] - a[0], b[2] - a[2]);
+  if (d < 0.08) return 0;
+  const h = Math.min(0.12, 0.3 * d) + 0.3 * Math.abs(b[1] - a[1]);
+  return 4 * e * (1 - e) * h;
+}
+
+function rawJointsAt(m: Motion, t: number): Joints {
   const full = m.keys.map((k) => fill(k.pose));
+  const bx = boxes(m.box);
   const total = cycleLength(m);
   let x = ((t % total) + total) % total;
   for (let i = 0; i < m.keys.length; i++) {
     const k = m.keys[i];
     const h = k.hold ?? 0;
-    if (x < h) return solve(full[i], m.foot);
+    if (x < h) return solve(full[i], m.foot, bx);
     x -= h;
     if (x < k.move || i === m.keys.length - 1) {
       const next = full[(i + 1) % full.length];
-      return solve(lerpPose(full[i], next, ease(Math.min(1, x / k.move))), m.foot);
+      const e = ease(Math.min(1, x / k.move));
+      const p = lerpPose(full[i], next, e);
+      // Only a standing body steps; in a plank or on all fours the foot slides or the knee drives instead.
+      for (const f of p.pel[1] > 0.7 ? (["fL", "fR"] as const) : []) {
+        const up = swing(full[i][f], next[f], e);
+        if (up) {
+          const v = p[f] as V3;
+          p[f] = [v[0], v[1] + up, v[2]];
+        }
+      }
+      return solve(p, m.foot, bx);
     }
     x -= k.move;
   }
-  return solve(full[0], m.foot);
+  return solve(full[0], m.foot, bx);
 }
 
 /** A good still frame: the pose half way through the first move. */

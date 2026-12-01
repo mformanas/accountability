@@ -80,8 +80,11 @@ function between(a: V3, b: V3): M3 {
   return axisAngle(ax, Math.acos(c));
 }
 
-/** Rotation half way between two frames (normalised lerp of quaternions). */
-function halfway(a: M3, b: M3): M3 {
+/** Rotation half way between two frames. */
+const halfway = (a: M3, b: M3): M3 => blend(a, b, 0.5);
+
+/** Rotation a fraction t of the way from frame a to frame b (normalised lerp of quaternions). */
+function blend(a: M3, b: M3, t: number): M3 {
   const q = (m: M3) => {
     const [[m00, m10, m20], [m01, m11, m21], [m02, m12, m22]] = m;
     const tr = m00 + m11 + m22;
@@ -104,7 +107,7 @@ function halfway(a: M3, b: M3): M3 {
   const qa = q(a);
   let qb = q(b);
   if (qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3] < 0) qb = qb.map((v) => -v);
-  const m = qa.map((v, i) => v + qb[i]);
+  const m = qa.map((v, i) => v * (1 - t) + qb[i] * t);
   const l = Math.hypot(...m);
   const [w, x, y, z] = m.map((v) => v / l);
   return [
@@ -119,6 +122,8 @@ type Pts = {
   P: M3; C: M3; H: M3;
   shoulder: [V3, V3]; elbow: [V3, V3]; wrist: [V3, V3]; hand: [V3, V3]; elbowDir: [V3, V3];
   hip: [V3, V3]; knee: [V3, V3]; ankle: [V3, V3]; toe: [V3, V3]; kneeDir: [V3, V3];
+  /** How far each hand lies flat on the floor, palm down. */
+  flat: [number, number];
 };
 
 /** Bone frames for a set of points. twist is the forearm turn per side in radians (0 = palms forward). */
@@ -134,9 +139,22 @@ function framesOf(p: Pts, twist: [number, number]): Fr[] {
     const front = mul(back, -1);
     const up = limbFrame(p.shoulder[i], sub(p.elbow[i], p.shoulder[i]), front);
     const fore = limbFrame(p.elbow[i], sub(p.wrist[i], p.elbow[i]), front);
-    const tw = compose(axisAngle(fore[1], i === 0 ? twist[0] : -twist[1]), fore);
+    let tw = compose(axisAngle(fore[1], i === 0 ? twist[0] : -twist[1]), fore);
     const foreDir = fore[1];
-    const hand = compose(between(foreDir, norm(p.hand[i])), tw);
+    let hand = compose(between(foreDir, norm(p.hand[i])), tw);
+    const f = p.flat[i];
+    if (f > 0) {
+      // A hand flat on the floor: fingers along the hand, palm facing down. The forearm turns to match,
+      // so the wrist doesn't wring.
+      const down: V3 = [0, -1, 0];
+      const flatHand = limbFrame(p.wrist[i], p.hand[i], down);
+      const palm = sub(down, mul(fore[1], dot(down, fore[1])));
+      if (len(palm) > 1e-3) {
+        const target = limbFrame(p.elbow[i], fore[1], palm);
+        tw = blend(tw, target, f);
+      }
+      hand = blend(hand, flatHand, f);
+    }
     out.push({ o: p.shoulder[i], r: up, len: len(sub(p.elbow[i], p.shoulder[i])) });
     out.push({ o: p.elbow[i], r: fore, len: len(sub(p.wrist[i], p.elbow[i])) });
     out.push({ o: p.elbow[i], r: tw, len: len(sub(p.wrist[i], p.elbow[i])) });
@@ -170,6 +188,7 @@ function restPts(r: Rest): Pts {
     elbowDir: [[0, 0, -1], [0, 0, -1]],
     hip: pair(r.hip), knee: pair(r.knee), ankle: pair(r.ankle), toe: pair(r.toe),
     kneeDir: [[0, 0, 1], [0, 0, 1]],
+    flat: [0, 0],
   };
 }
 
@@ -186,6 +205,7 @@ function jointPts(J: Joints): Pts {
     hand: J.hand,
     elbowDir: J.elbowDir,
     hip: J.hip, knee: J.knee, ankle: J.ankle, toe: J.toe, kneeDir: J.kneeDir,
+    flat: J.flat,
   };
 }
 

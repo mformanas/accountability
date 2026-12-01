@@ -369,7 +369,8 @@ const tBarRow: Motion = {
   ),
 };
 // Chest-supported row: lying face down on an incline bench.
-const chestSupported: Pose = { pel: [0, 0.62, -0.25], pr: [30], cr: [48], head: -10, ...feetW([0.15, 0.08, -0.55]), ...knees([0.2, 0, 1]) };
+// Straddling the bench seat, feet either side of it.
+const chestSupported: Pose = { pel: [0, 0.62, -0.25], pr: [30], cr: [48], head: -10, ...feetW([0.27, 0.08, -0.16]), ...knees([0.8, 0, 1]) };
 const chestSupportedRow: Motion = {
   view: 70,
   db: { at: "both", grip: "n" },
@@ -696,8 +697,8 @@ const benchDip: Motion = {
   box: [0, 0.22, -0.4, 0.7, 0.44, 0.36],
   foot: [0, 1, 0.3],
   keys: two(
-    { pel: [0, 0.52, -0.1], pr: [-8], ...handsW([0.2, 0.46, -0.3]), ...elbows([0.2, 0, -1]), ...feetW([0.12, 0.08, 0.72]), ...knees([0.1, 1, 0.3]) },
-    { pel: [0, 0.28, -0.14], pr: [-4], ...handsW([0.2, 0.46, -0.3]), ...elbows([0.2, 0, -1]), ...feetW([0.12, 0.08, 0.72]), ...knees([0.1, 1, 0.3]) },
+    { pel: [0, 0.52, -0.06], pr: [-8], ...handsW([0.2, 0.46, -0.3]), ...elbows([0.2, 0, -1]), ...feetW([0.12, 0.08, 0.72]), ...knees([0.1, 1, 0.3]) },
+    { pel: [0, 0.28, -0.04], pr: [-4], ...handsW([0.2, 0.46, -0.3]), ...elbows([0.2, 0, -1]), ...feetW([0.12, 0.08, 0.72]), ...knees([0.1, 1, 0.3]) },
     [0.3, 1.1, 0.2, 1.1],
   ),
 };
@@ -914,8 +915,8 @@ const lyingLegCurl: Motion = {
   ],
   foot: [0, -0.4, -1],
   keys: two(
-    { pel: [0, 0.64, -0.05], pr: [90], cr: [84], head: -15, ...handsW([0.22, 0.52, 0.86]), ...elbows([0.5, -0.3, -1]), ...feetW([0.1, 0.6, -0.9]), ...knees([0.1, -1, 0]) },
-    { pel: [0, 0.64, -0.05], pr: [90], cr: [84], head: -15, ...handsW([0.22, 0.52, 0.86]), ...elbows([0.5, -0.3, -1]), ...feetW([0.1, 1.04, -0.42]), ...knees([0.1, -1, 0]) },
+    { pel: [0, 0.68, -0.05], pr: [90], cr: [84], head: -15, ...handsW([0.22, 0.52, 0.86]), ...elbows([0.5, -0.3, -1]), ...feetW([0.1, 0.66, -0.9]), ...knees([0.1, -1, 0]) },
+    { pel: [0, 0.68, -0.05], pr: [90], cr: [84], head: -15, ...handsW([0.22, 0.52, 0.86]), ...elbows([0.5, -0.3, -1]), ...feetW([0.1, 1.06, -0.42]), ...knees([0.1, -1, 0]) },
     [0.3, 1.0, 0.4, 1.3],
   ),
 };
@@ -1065,14 +1066,16 @@ const abWheel: Motion = {
   ),
 };
 const plankTop = { pel: [0, 0.44, -0.03] as V3, pr: [71] as [number], ...handsW([0.2, 0.04, 0.52]), ...elbows([0.3, -0.7, -0.4]) };
+// Hips a little higher than a still plank, so the driving knee clears the floor.
+const climberTop = { ...plankTop, pel: [0, 0.5, -0.03] as V3, pr: [66] as [number] };
 const mountainClimbers: Motion = {
   view: 75,
   mat: coreMat,
   foot: [0, -1, 0],
   rest: 0.5,
   keys: [
-    { pose: { ...plankTop, fL: [0.1, 0.2, 0.2], tL: [0.1, 0.1, 0.3], kL: [0.2, -1, 0.6], fR: [-0.1, 0.15, -0.85], tR: [-0.1, 0.01, -0.78] }, hold: 0.05, move: 0.35, effort: [1, 0.5] },
-    { pose: { ...plankTop, fR: [-0.1, 0.2, 0.2], tR: [-0.1, 0.1, 0.3], kR: [-0.2, -1, 0.6], fL: [0.1, 0.15, -0.85], tL: [0.1, 0.01, -0.78] }, hold: 0.05, move: 0.35, effort: [0.5, 1] },
+    { pose: { ...climberTop, fL: [0.1, 0.2, 0.2], tL: [0.1, 0.1, 0.3], kL: [0.2, 1, 0.3], fR: [-0.1, 0.15, -0.85], tR: [-0.1, 0.01, -0.78] }, hold: 0.05, move: 0.35, effort: [1, 0.5] },
+    { pose: { ...climberTop, fR: [-0.1, 0.2, 0.2], tR: [-0.1, 0.1, 0.3], kR: [-0.2, 1, 0.3], fL: [0.1, 0.15, -0.85], tL: [0.1, 0.01, -0.78] }, hold: 0.05, move: 0.35, effort: [0.5, 1] },
   ],
 };
 const birdDogBase: Pose = {
@@ -1147,9 +1150,9 @@ const jumpingJacks: Motion = {
   rest: 0.4,
   keys: [
     { pose: jackIn, move: 0.3, effort: 0.4 },
-    { pose: { ...jackIn, pel: [0, STAND + 0.08, 0], ...feetW([0.22, 0.18, 0]), ...hands([0.4, -0.1, 0.03]) }, move: 0.15, effort: 0.7 },
+    { pose: { ...jackIn, pel: [0, STAND + 0.08, 0], ...feetW([0.22, 0.18, 0]), ...hands([0.66, -0.14, 0.04]), ...elbows([0.3, -1, -0.4]) }, move: 0.15, effort: 0.7 },
     { pose: jackOut, move: 0.3, effort: 1 },
-    { pose: { ...jackIn, pel: [0, STAND + 0.08, 0], ...feetW([0.22, 0.18, 0]), ...hands([0.4, -0.1, 0.03]) }, move: 0.15, effort: 0.7 },
+    { pose: { ...jackIn, pel: [0, STAND + 0.08, 0], ...feetW([0.22, 0.18, 0]), ...hands([0.66, -0.14, 0.04]), ...elbows([0.3, -1, -0.4]) }, move: 0.15, effort: 0.7 },
   ],
 };
 const ropeAt = (y: number): Gear[] => [
