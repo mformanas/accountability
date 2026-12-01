@@ -24,13 +24,14 @@ type Data = {
   logs: (WorkoutLog & { userId: string })[];
   watching: { userId: string; otherId: string; createdAt: string }[];
   weights: (WeightEntry & { userId: string })[];
+  settings: { userId: string; key: string; value: string }[];
 };
 
 const KEY = "accountability:dev-data";
 
 /** Kept in this browser's storage so it survives page reloads while you try the app. */
 function load(): Data {
-  const empty: Data = { users: new Map(), categories: [], checkIns: [], favorites: [], logs: [], watching: [], weights: [] };
+  const empty: Data = { users: new Map(), categories: [], checkIns: [], favorites: [], logs: [], watching: [], weights: [], settings: [] };
   try {
     const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY);
     if (!raw) return empty;
@@ -299,6 +300,17 @@ export const memoryStore: Store = {
   async restoreWorkoutLog(userId, log) {
     if (data.logs.some((l) => l.userId === userId && l.id === log.id)) return;
     data.logs.push({ ...log, userId });
+    save();
+  },
+
+  async getSetting(userId, key) {
+    return data.settings.find((r) => r.userId === userId && r.key === key)?.value ?? null;
+  },
+
+  async setSetting(userId, key, value) {
+    const row = data.settings.find((r) => r.userId === userId && r.key === key);
+    if (row) row.value = value;
+    else data.settings.push({ userId, key, value });
     save();
   },
 };

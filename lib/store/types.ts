@@ -95,6 +95,11 @@ export interface Store {
   removeWorkoutLog(userId: string, id: string): Promise<boolean>;
   /** Undo for removeWorkoutLog: brings the same log back (same id), adding it again if it's gone. */
   restoreWorkoutLog(userId: string, log: WorkoutLog): Promise<void>;
+
+  // Settings that follow the person to any device (the settings tab), such as workout_tab.
+  /** This person's value for the key, or null if they never saved one. */
+  getSetting(userId: string, key: string): Promise<string | null>;
+  setSetting(userId: string, key: string, value: string): Promise<void>;
 }
 
 export const STEPS_CATEGORY = "7k steps";

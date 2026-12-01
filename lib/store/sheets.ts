@@ -16,7 +16,7 @@ import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
 
 /**
- * Google Sheets schema. One spreadsheet, five tabs, row 1 is the header.
+ * Google Sheets schema. One spreadsheet, six tabs, row 1 is the header.
  * Every data row carries user_id, and every query filters on it.
  * apps-script/Code.gs has the same list and creates missing tabs and headers itself.
  *
@@ -44,6 +44,10 @@ import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedS
  * so rows written before they existed simply have them blank. The app fills them on every write,
  * and the script (Code.gs) stamps them too, using its own clock, once redeployed. An older script
  * drops the extra cells, so writes still work before it is redeployed.
+ *
+ * settings holds one row per person and key (for example workout_tab = manual), so a choice follows
+ * the person to any device. It is the one tab added after launch: a script deployed before it existed
+ * answers "Unknown tab: settings", and the app then keeps the choice on the device only.
  */
 export const SCHEMA = {
   users: ["user_id", "display_name", "created_at"],
@@ -51,6 +55,7 @@ export const SCHEMA = {
   checkins: ["user_id", "date", "category_id", "done", "updated_at", "created_at"],
   favorite_workouts: ["id", "user_id", "name", "source", "quick_id", "items_json", "archived", "created_at", "updated_at"],
   workout_logs: ["id", "user_id", "date", "name", "mode", "items_json", "created_at", "updated_at"],
+  settings: ["user_id", "key", "value", "created_at", "updated_at"],
 } as const;
 
 type Tab = keyof typeof SCHEMA;
@@ -564,6 +569,19 @@ export const sheetsStore: Store = {
     cells[4] = cells[4].slice(REMOVED.length);
     cells[7] = nowIso();
     await saveOwnRow("workout_logs", cells);
+  },
+
+  async getSetting(userId, key) {
+    const rows = (await readTab("settings")).filter(
+      ({ cells }) => cells[0].toLowerCase() === userId && cells[1] === key,
+    );
+    return rows.length ? rows[rows.length - 1].cells[2] : null;
+  },
+
+  async setSetting(userId, key, value) {
+    const now = nowIso();
+    // One row per person and key; the script keeps created_at from the first save.
+    await upsertRow("settings", [0, 1], [userId, key, value, now, now]);
   },
 };
 

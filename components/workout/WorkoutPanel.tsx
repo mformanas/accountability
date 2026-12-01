@@ -5,7 +5,7 @@ import { todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { lastTimes } from "@/lib/progression";
 import { workoutApi } from "@/lib/workoutApi";
-import { FALLBACK_TAB, getDefaultTab, initialWorkoutTab, setDefaultTab, tabName } from "@/lib/workoutTab";
+import { FALLBACK_TAB, getDefaultTab, initialWorkoutTab, setDefaultTab, syncDefaultTab, tabFromUrl, tabName } from "@/lib/workoutTab";
 import {
   FavoriteWorkout,
   getExercise,
@@ -87,6 +87,12 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   // Quick workout shows its "make default" box only once another tab has been made the default, and then keeps it
   // for the visit, so ticking it doesn't make the box (and keyboard focus) disappear.
   const [showQuickDefault, setShowQuickDefault] = useState(() => getDefaultTab() !== null);
+  // Set once the person picks a tab here, so the saved choice arriving from the Sheet doesn't move them.
+  const pickedTab = useRef(false);
+  const pickTab = useCallback((id: string) => {
+    pickedTab.current = true;
+    setTab(id);
+  }, []);
   const [favorites, setFavorites] = useState<FavoriteWorkout[]>([]);
   // Recent logs, newest first: today's show at the bottom, and all of them give "last time" for each exercise.
   const [recent, setRecent] = useState<WorkoutLog[] | null>(null);
@@ -104,6 +110,22 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   const [favNotice, setFavNotice] = useState<FavNotice | null>(null);
   const [favFocus, setFavFocus] = useState<string | null>(null);
   const pendingRemovals = useRef(new Map<string, Promise<void>>());
+
+  // The choice saved in the Sheet (it may have been made on another device). This device's copy opened the page;
+  // if the Sheet says otherwise, follow it unless the address named a tab or the person already picked one.
+  useEffect(() => {
+    let live = true;
+    syncDefaultTab().then((saved) => {
+      if (!live || saved === undefined) return;
+      const next = saved ?? FALLBACK_TAB;
+      setDefaultTabState(next);
+      if (next !== FALLBACK_TAB) setShowQuickDefault(true);
+      if (!pickedTab.current && !tabFromUrl()) setTab(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     workoutApi.favorites().then((fs) => setFavorites(fs.map(withCurrentName)), (e: Error) => setError(e.message));
@@ -254,18 +276,25 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     }
   }
 
-  function chooseDefault(id: string, on: boolean) {
+  async function chooseDefault(id: string, on: boolean) {
     const next = on ? id : FALLBACK_TAB;
-    if (!setDefaultTab(next)) {
-      setError("This browser won't let the app remember your default tab. Allow site data and try again.");
-      return;
-    }
+    const previous = defaultTab;
+    pickedTab.current = true;
     setError(null);
     setDefaultTabState(next);
     if (next !== FALLBACK_TAB) setShowQuickDefault(true);
-    setStatus(
-      on ? `Workout now opens on ${tabName(id)}.` : `Workout now opens on ${tabName(FALLBACK_TAB)}, the usual default.`,
-    );
+    const done = `Workout now opens on ${tabName(next)}`;
+    setStatus(`${done}. Saving…`);
+    const saved = await setDefaultTab(next);
+    if (saved.sheet) {
+      setStatus(`${done} on all your devices.`);
+    } else if (saved.device) {
+      setStatus(`${done} on this device. Couldn't save it to your Sheet, so other devices won't follow yet.`);
+    } else {
+      setDefaultTabState(previous);
+      setStatus("");
+      setError(`Couldn't save your default tab. ${saved.error ?? ""}`.trim());
+    }
   }
 
   /** "Make this my default tab", at the top of each tab's content. Hidden on Quick workout until another tab is the default. */
@@ -381,7 +410,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
       <Tabs
         label="Workout modes"
         active={tab}
-        onChange={setTab}
+        onChange={pickTab}
         tabs={[
           {
             id: "quick",
@@ -424,7 +453,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 onEdit={(f) => {
                   setDraft(itemsOf(f).map((i) => ({ ...i })));
                   setDraftName(f.source === "custom" ? f.name : `${f.name} (my version)`);
-                  setTab("manual");
+                  pickTab("manual");
                   setStatus(`Loaded ${f.name} into Manual. Change anything, then log it.`);
                 }}
                 onRemove={removeFavorite}

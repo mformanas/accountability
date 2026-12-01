@@ -27,6 +27,8 @@ var SCHEMA = {
   checkins: ["user_id", "date", "category_id", "done", "updated_at", "created_at"],
   favorite_workouts: ["id", "user_id", "name", "source", "quick_id", "items_json", "archived", "created_at", "updated_at"],
   workout_logs: ["id", "user_id", "date", "name", "mode", "items_json", "created_at", "updated_at"],
+  // One row per person and setting, such as key workout_tab (the tab the Workout page opens on).
+  settings: ["user_id", "key", "value", "created_at", "updated_at"],
 };
 
 function doGet() {
