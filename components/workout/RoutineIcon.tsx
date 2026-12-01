@@ -6,7 +6,7 @@ const svgProps = {
   strokeWidth: 2.4,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
-  "aria-hidden": true,
+  "aria-hidden": "true" as const,
   focusable: false,
 };
 
@@ -14,9 +14,9 @@ function PushUp() {
   return (
     <svg viewBox="0 0 34 22" {...svgProps}>
       <line x1="1.5" y1="20" x2="32.5" y2="20" stroke="var(--accent)" />
-      <circle cx="27" cy="7" r="2.8" fill="var(--pink-soft)" />
-      <polyline points="23,10 4,17.5" />
-      <polyline points="22.5,10.5 24,14.5 23.5,19" />
+      <circle cx="27.5" cy="8.5" r="2.8" fill="var(--pink-soft)" />
+      <polyline points="3.5,17.5 23.5,11" />
+      <polyline points="23.5,11 23.5,19" />
     </svg>
   );
 }
@@ -25,13 +25,10 @@ function PullUp() {
   return (
     <svg viewBox="0 0 26 30" {...svgProps}>
       <line x1="1.5" y1="3" x2="24.5" y2="3" stroke="var(--accent)" />
-      <polyline points="6.5,3 5,8.5 10,12" />
-      <polyline points="19.5,3 21,8.5 16,12" />
-      <circle cx="13" cy="8.2" r="2.8" fill="var(--pink-soft)" />
-      <polyline points="10,12 16,12" />
-      <polyline points="13,12 13,21" />
-      <polyline points="13,21 10.5,27.5" />
-      <polyline points="13,21 15.5,27.5" />
+      <polyline points="5,3 3.5,9 9,13 17,13 22.5,9 21,3" />
+      <circle cx="13" cy="8.6" r="2.7" fill="var(--pink-soft)" />
+      <polyline points="13,13 13,21" />
+      <polyline points="10.5,28 13,21 15.5,28" />
     </svg>
   );
 }
