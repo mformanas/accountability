@@ -11,20 +11,25 @@ type Props = {
   /** Warm-up moves, shown as a first step before the exercises. */
   warmup?: string[];
   onFinish: () => Promise<void>;
-  onExit: () => void;
+  /** Back to the Workout page's home. The parent keeps the run so it can be resumed. */
+  onBack: () => void;
+  /** Step to open on, for a resumed run. */
+  initialStep?: number;
+  onStepChange?: (step: number) => void;
 };
 
 /** Guided, step-by-step run through a workout. Step -1 is the warm-up, when there is one. */
-export function Player({ name, items, restSeconds, warmup, onFinish, onExit }: Props) {
+export function Player({ name, items, restSeconds, warmup, onFinish, onBack, initialStep, onStepChange }: Props) {
   const hasWarmup = !!warmup?.length;
   const first = hasWarmup ? -1 : 0;
-  const [step, setStep] = useState(first);
+  const [step, setStep] = useState(initialStep ?? first);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Move focus to the new step so keyboard and screen reader users land on it.
   useEffect(() => heading.current?.focus(), [step]);
+  useEffect(() => onStepChange?.(step), [step, onStepChange]);
 
   const inWarmup = step < 0;
   const item = inWarmup ? undefined : items[step];
@@ -47,12 +52,12 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onExit }: P
   return (
     <section className="card player" aria-labelledby="player-title">
       <div className="player-top">
+        <button type="button" className="text-button back-button" onClick={onBack}>
+          <span aria-hidden="true">← </span>Workouts
+        </button>
         <p id="player-title" className="eyebrow">
           {name} · {inWarmup ? "Warm-up" : `Exercise ${step + 1} of ${items.length}`}
         </p>
-        <button type="button" className="text-button" onClick={onExit}>
-          Exit workout
-        </button>
       </div>
       <progress max={totalSteps} value={position} aria-label="Workout progress" />
 

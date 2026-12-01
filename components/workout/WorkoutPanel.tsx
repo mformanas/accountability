@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatLong, todayISO } from "@/lib/dates";
 import { workoutApi } from "@/lib/workoutApi";
 import {
@@ -17,7 +17,16 @@ import { Player } from "./Player";
 import { QuickMode } from "./QuickMode";
 import { Tabs } from "./Tabs";
 
-type Running = { name: string; items: WorkoutItem[]; restSeconds?: number; warmup?: string[] };
+type Running = { name: string; items: WorkoutItem[]; restSeconds?: number; warmup?: string[]; step?: number };
+
+/** Marks the browser history entry added while a workout is open, so the phone's back gesture returns here. */
+const PLAYER_STATE = "workoutPlayer";
+const inPlayerEntry = () => typeof window !== "undefined" && Boolean(window.history.state?.[PLAYER_STATE]);
+
+function pausedAt(r: Running) {
+  if (r.step === undefined || r.step < 0) return r.warmup?.length ? "the warm-up" : "the start";
+  return `exercise ${r.step + 1} of ${r.items.length}`;
+}
 
 /** Starred guided routines keep the name they had when starred; show the routine's current name instead. */
 const withCurrentName = (f: FavoriteWorkout) =>
@@ -30,6 +39,9 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   const [favorites, setFavorites] = useState<FavoriteWorkout[]>([]);
   const [logs, setLogs] = useState<WorkoutLog[] | null>(null);
   const [running, setRunning] = useState<Running | null>(null);
+  // A started workout can sit paused on the home view; `playing` says whether its player is showing.
+  const [playing, setPlaying] = useState(false);
+  const resumeButton = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState<WorkoutItem[]>([]);
   const [draftName, setDraftName] = useState("");
   const [status, setStatus] = useState("");
@@ -39,6 +51,38 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     workoutApi.favorites().then((fs) => setFavorites(fs.map(withCurrentName)), (e: Error) => setError(e.message));
     workoutApi.logs(10).then(setLogs, (e: Error) => setError(e.message));
   }, []);
+
+  // The phone's back gesture (or the browser's Back) leaves the player for this page's home, not the calendar.
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => setPlaying(Boolean(e.state?.[PLAYER_STATE]));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // After going back, land on the Resume button so keyboard and screen reader users know where they are.
+  useEffect(() => {
+    if (running && !playing) resumeButton.current?.focus();
+  }, [running, playing]);
+
+  function openPlayer() {
+    if (!inPlayerEntry()) window.history.pushState({ ...window.history.state, [PLAYER_STATE]: true }, "");
+    setPlaying(true);
+    window.scrollTo(0, 0);
+  }
+
+  function start(r: Running) {
+    setStatus("");
+    setRunning(r);
+    openPlayer();
+  }
+
+  function leavePlayer() {
+    // Step back over the entry we added, so history stays tidy; popstate then hides the player.
+    if (inPlayerEntry()) window.history.back();
+    else setPlaying(false);
+  }
+
+  const rememberStep = useCallback((step: number) => setRunning((r) => (r && r.step !== step ? { ...r, step } : r)), []);
 
   const quickFavorite = (quickId: string) => favorites.find((f) => f.quickId === quickId);
 
@@ -77,17 +121,20 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     onLogged?.();
   }
 
-  if (running) {
+  if (running && playing) {
     return (
       <Player
         name={running.name}
         items={running.items}
         restSeconds={running.restSeconds}
         warmup={running.warmup}
-        onExit={() => setRunning(null)}
+        initialStep={running.step}
+        onStepChange={rememberStep}
+        onBack={leavePlayer}
         onFinish={async () => {
           await log(todayISO(), running.name, "quick", running.items);
           setRunning(null);
+          leavePlayer();
           setStatus(`Nice work. ${running.name} is logged and today's Workout is ticked off.`);
         }}
       />
@@ -105,6 +152,30 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         </p>
       )}
 
+      {running && (
+        <div className="paused-run">
+          <p>
+            <span aria-hidden="true">⏸️ </span>
+            <strong>{running.name}</strong> is paused at {pausedAt(running)}.
+          </p>
+          <div className="row">
+            <button ref={resumeButton} type="button" className="primary-button" onClick={openPlayer}>
+              Resume<span className="visually-hidden"> {running.name}</span>
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setStatus(`Ended ${running.name}. Nothing was logged.`);
+                setRunning(null);
+              }}
+            >
+              End workout
+            </button>
+          </div>
+        </div>
+      )}
+
       <Tabs
         label="Workout modes"
         active={tab}
@@ -117,7 +188,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
               <QuickMode
                 isFavorite={(id) => Boolean(quickFavorite(id))}
                 onToggleFavorite={toggleQuickFavorite}
-                onStart={(w) => setRunning({ name: w.name, items: w.items, restSeconds: w.restSeconds, warmup: w.warmup })}
+                onStart={(w) => start({ name: w.name, items: w.items, restSeconds: w.restSeconds, warmup: w.warmup })}
               />
             ),
           },
@@ -146,7 +217,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 favorites={favorites}
                 onStart={(f) => {
                   const quick = f.quickId ? getQuickWorkout(f.quickId) : undefined;
-                  setRunning({ name: f.name, items: itemsOf(f), restSeconds: quick?.restSeconds, warmup: quick?.warmup });
+                  start({ name: f.name, items: itemsOf(f), restSeconds: quick?.restSeconds, warmup: quick?.warmup });
                 }}
                 onEdit={(f) => {
                   setDraft(itemsOf(f).map((i) => ({ ...i })));
