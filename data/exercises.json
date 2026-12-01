@@ -1,5 +1,5 @@
 {
-  "_about": "Exercise library for the Workout page. Edit freely: add exercises, swap videoUrl for any link you prefer, or set it to null. measure is 'reps', 'time' (seconds) or 'cardio' (minutes). Video links are Mayo Clinic how-to videos.",
+  "_about": "Exercise library for the Workout page. Edit freely: add exercises, swap videoUrl for any link you prefer, or set it to null. measure is 'reps', 'time' (seconds) or 'cardio' (minutes). Cardio with a sport ('run', 'ride' or 'swim') also logs distance; run and ride log elevation gain too. Video links are Mayo Clinic how-to videos.",
   "exercises": [
     {
       "id": "squat",
@@ -712,23 +712,79 @@
     },
     {
       "id": "run",
-      "name": "Run",
+      "name": "Running, outdoor",
       "group": "Cardio",
       "equipment": "None",
       "measure": "cardio",
       "instructions": [
-        "Warm up with a few minutes of walking, then run at a steady pace."
+        "Warm up with a few minutes of walking, then run at a steady pace.",
+        "Log the time, how far you went and how much you climbed (your watch or phone app shows the elevation gain)."
+      ],
+      "videoUrl": null,
+      "sport": "run"
+    },
+    {
+      "id": "run-indoor",
+      "name": "Running, indoor (treadmill)",
+      "group": "Cardio",
+      "equipment": "Treadmill",
+      "measure": "cardio",
+      "sport": "run",
+      "instructions": [
+        "Start with a few minutes of walking, then raise the speed to a steady run.",
+        "Log the time and the distance on the treadmill screen. For elevation, use the climb it shows, if it shows one."
       ],
       "videoUrl": null
     },
     {
       "id": "cycle",
-      "name": "Cycling",
+      "name": "Cycling, outdoor",
       "group": "Cardio",
       "equipment": "Bike",
       "measure": "cardio",
       "instructions": [
-        "Ride at a steady, comfortable effort."
+        "Ride at a steady, comfortable effort.",
+        "Log the time, how far you went and how much you climbed (your bike computer or phone app shows the elevation gain)."
+      ],
+      "videoUrl": null,
+      "sport": "ride"
+    },
+    {
+      "id": "cycle-indoor",
+      "name": "Cycling, indoor",
+      "group": "Cardio",
+      "equipment": "Stationary bike",
+      "measure": "cardio",
+      "sport": "ride",
+      "instructions": [
+        "Set the seat so your knee is slightly bent at the bottom of each pedal stroke.",
+        "Ride at a steady effort and log the time and the distance on the screen. Add elevation if the bike or app shows a climb."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "swim-pool",
+      "name": "Swimming, pool",
+      "group": "Cardio",
+      "equipment": "Pool",
+      "measure": "cardio",
+      "sport": "swim",
+      "instructions": [
+        "Swim easy laps for a few minutes to warm up.",
+        "Log the time and the total distance. A US pool lap is usually 25 yards, so 40 laps is 1,000 yards."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "swim-open-water",
+      "name": "Swimming, open water",
+      "group": "Cardio",
+      "equipment": "Open water",
+      "measure": "cardio",
+      "sport": "swim",
+      "instructions": [
+        "Swim with a buddy or where there's a lifeguard, and wear a bright swim cap.",
+        "Log the time and the distance from your watch or phone app."
       ],
       "videoUrl": null
     },

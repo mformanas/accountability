@@ -1,6 +1,27 @@
 // Progress numbers for the Workout page's Stats tab, worked out only from what the logs record.
 import { addDays, fromISO, toISO } from "./dates";
-import { describeItem, getExercise, QUICK_WORKOUTS, WorkoutItem, WorkoutLog } from "./workouts";
+import {
+  describeItem,
+  DistanceUnit,
+  elevationUnit,
+  getExercise,
+  QUICK_WORKOUTS,
+  Sport,
+  UNITS,
+  unitOf,
+  WorkoutItem,
+  WorkoutLog,
+} from "./workouts";
+
+const METRES: Record<DistanceUnit, number> = { mi: 1609.344, km: 1000, yd: 0.9144, m: 1 };
+/** A distance from one unit to another (both of the same sport's units). */
+const convert = (n: number, from: DistanceUnit, to: DistanceUnit) => (from === to ? n : (n * METRES[from]) / METRES[to]);
+/** Elevation follows the distance unit: feet with mi or yd, metres with km or m. */
+const convertElevation = (n: number, from: DistanceUnit, to: DistanceUnit) => {
+  const a = elevationUnit(from);
+  const b = elevationUnit(to);
+  return a === b ? n : a === "ft" ? n * 0.3048 : n / 0.3048;
+};
 
 /** Sunday that starts the week holding this date (the calendar's weeks start on Sunday too). */
 export function weekStart(date: string) {
@@ -86,6 +107,18 @@ export function timeTotals(logs: WorkoutLog[]) {
   return { guided, guidedCount, cardio };
 }
 
+/** All-time distance for each sport, in its default unit (miles for running and riding, yards for swimming). */
+export function distanceTotals(logs: WorkoutLog[]) {
+  const totals: Record<Sport, number> = { run: 0, ride: 0, swim: 0 };
+  for (const l of logs)
+    for (const i of l.items) {
+      const sport = getExercise(i.exerciseId)?.sport;
+      const unit = unitOf(i);
+      if (sport && unit && i.distance) totals[sport] += convert(i.distance, unit, UNITS[sport][0]);
+    }
+  return totals;
+}
+
 /** Exercises that appear in the logs: most logged first, then ones with a weight logged, then by name. */
 export function loggedExercises(logs: WorkoutLog[]) {
   const counts = new Map<string, number>();
@@ -99,12 +132,13 @@ export function loggedExercises(logs: WorkoutLog[]) {
     .sort((a, b) => b.sessions - a.sessions || Number(b.weighted) - Number(a.weighted) || a.name.localeCompare(b.name));
 }
 
-export type Metric = "weight" | "reps" | "seconds" | "minutes";
+export type Metric = "weight" | "reps" | "seconds" | "distance" | "minutes";
 
 export const METRIC_LABEL: Record<Metric, string> = {
   weight: "Top weight (lb)",
   reps: "Total reps",
   seconds: "Total time (seconds)",
+  distance: "Total distance",
   minutes: "Total minutes",
 };
 
@@ -118,22 +152,52 @@ export type Session = {
   reps: number;
   seconds: number;
   minutes: number;
+  /** In the history's distance unit. */
+  distance: number;
+  /** In the elevation unit that goes with the history's distance unit. */
+  elevation: number;
 };
 
 /** One row per day the exercise was logged, oldest first, plus which number best shows its progress. */
 export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
   const byDate = new Map<string, Session>();
+  // Distances show in the unit used most recently (logs come newest first), so km stays km.
+  const sport = getExercise(exerciseId)?.sport;
+  let unit: DistanceUnit | undefined;
+  if (sport) {
+    for (const l of logs) {
+      const i = l.items.find((x) => x.exerciseId === exerciseId && x.distance);
+      if (i) {
+        unit = unitOf(i);
+        break;
+      }
+    }
+    unit ??= UNITS[sport][0];
+  }
   for (const l of logs)
     for (const i of l.items) {
       if (i.exerciseId !== exerciseId) continue;
       const s =
-        byDate.get(l.date) ?? { date: l.date, detail: "", topWeight: 0, volume: 0, reps: 0, seconds: 0, minutes: 0 };
+        byDate.get(l.date) ?? {
+          date: l.date,
+          detail: "",
+          topWeight: 0,
+          volume: 0,
+          reps: 0,
+          seconds: 0,
+          minutes: 0,
+          distance: 0,
+          elevation: 0,
+        };
       const sets = setsOf(i);
       if (i.weight) s.topWeight = Math.max(s.topWeight, i.weight);
       if (i.weight && i.reps) s.volume += sets * i.reps * i.weight;
       if (i.reps) s.reps += sets * i.reps;
       if (i.seconds) s.seconds += sets * i.seconds;
       if (i.minutes) s.minutes += sets * i.minutes;
+      const from = unitOf(i);
+      if (unit && from && i.distance) s.distance += convert(i.distance, from, unit);
+      if (unit && from && i.elevation) s.elevation += convertElevation(i.elevation, from, unit);
       const text = [describeItem(i), i.load].filter(Boolean).join(", ");
       s.detail = [s.detail, text].filter(Boolean).join("; ");
       byDate.set(l.date, s);
@@ -145,11 +209,21 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
       ? "reps"
       : sessions.some((s) => s.seconds)
         ? "seconds"
-        : sessions.some((s) => s.minutes)
-          ? "minutes"
-          : null;
-  return { sessions, metric };
+        : sessions.some((s) => s.distance)
+          ? "distance"
+          : sessions.some((s) => s.minutes)
+            ? "minutes"
+            : null;
+  return { sessions, metric, unit };
 }
 
 export const metricValue = (s: Session, m: Metric) =>
-  m === "weight" ? s.topWeight : m === "reps" ? s.reps : m === "seconds" ? s.seconds : s.minutes;
+  m === "weight"
+    ? s.topWeight
+    : m === "reps"
+      ? s.reps
+      : m === "seconds"
+        ? s.seconds
+        : m === "distance"
+          ? s.distance
+          : s.minutes;

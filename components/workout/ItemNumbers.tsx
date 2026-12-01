@@ -1,11 +1,21 @@
 "use client";
 
-import { getExercise, WorkoutItem } from "@/lib/workouts";
+import {
+  DistanceUnit,
+  elevationUnit,
+  getExercise,
+  hasElevation,
+  UNIT_NAME,
+  UNITS,
+  unitOf,
+  WorkoutItem,
+} from "@/lib/workouts";
 
 const num = (v: string) => (v === "" ? undefined : Number(v));
 
 /**
- * Labelled number boxes for one exercise: sets and reps (or seconds, or minutes for cardio) and weight.
+ * Labelled number boxes for one exercise: sets and reps (or seconds) and weight, or for cardio the minutes,
+ * plus distance (with its unit) for running, riding and swimming, and elevation gain for running and riding.
  * Each label names the exercise for screen readers, so the boxes make sense on their own.
  */
 export function ItemNumbers({
@@ -20,9 +30,49 @@ export function ItemNumbers({
   const ex = getExercise(item.exerciseId);
   const name = ex?.name ?? item.exerciseId;
   if (ex?.measure === "cardio") {
+    const sport = ex.sport;
+    const unit = unitOf(item);
     return (
       <div className="item-numbers">
-        <NumberBox id={`${idPrefix}-min`} label="Minutes" name={name} value={item.minutes} onChange={(v) => onChange({ minutes: num(v) })} />
+        <NumberBox id={`${idPrefix}-min`} label="Minutes" name={name} value={item.minutes} step="any" onChange={(v) => onChange({ minutes: num(v) })} />
+        {sport && unit && (
+          <>
+            <NumberBox
+              id={`${idPrefix}-dist`}
+              label={`Distance (${unit})`}
+              name={name}
+              value={item.distance}
+              step="any"
+              onChange={(v) => onChange({ distance: num(v), unit })}
+            />
+            <span className="field">
+              <label htmlFor={`${idPrefix}-unit`}>
+                Unit<span className="visually-hidden"> for {name} distance</span>
+              </label>
+              <select
+                id={`${idPrefix}-unit`}
+                value={unit}
+                onChange={(e) => onChange({ unit: e.target.value as DistanceUnit })}
+              >
+                {UNITS[sport].map((u) => (
+                  <option key={u} value={u}>
+                    {UNIT_NAME[u]}
+                  </option>
+                ))}
+              </select>
+            </span>
+            {hasElevation(sport) && (
+              <NumberBox
+                id={`${idPrefix}-elev`}
+                label={`Elevation gain (${elevationUnit(unit)})`}
+                name={name}
+                value={item.elevation}
+                inputMode="numeric"
+                onChange={(v) => onChange({ elevation: num(v), unit })}
+              />
+            )}
+          </>
+        )}
       </div>
     );
   }
@@ -52,6 +102,7 @@ function NumberBox({
   name,
   value,
   step = "1",
+  inputMode = "decimal",
   onChange,
 }: {
   id: string;
@@ -59,6 +110,7 @@ function NumberBox({
   name: string;
   value?: number;
   step?: string;
+  inputMode?: "decimal" | "numeric";
   onChange: (v: string) => void;
 }) {
   return (
@@ -70,7 +122,7 @@ function NumberBox({
       <input
         id={id}
         type="number"
-        inputMode="decimal"
+        inputMode={inputMode}
         min={0}
         step={step}
         value={value ?? ""}

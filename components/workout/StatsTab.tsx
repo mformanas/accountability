@@ -5,9 +5,10 @@ import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
-import type { WorkoutLog } from "@/lib/workouts";
+import { getExercise, type WorkoutLog } from "@/lib/workouts";
 import {
   daysPerWeek,
+  distanceTotals,
   exerciseHistory,
   loggedExercises,
   METRIC_LABEL,
@@ -26,6 +27,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const shortDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const longDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function hoursAndMinutes(min: number) {
   const h = Math.floor(min / 60);
@@ -108,6 +110,7 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
   const weeks = daysPerWeek(days, today, WEEKS);
   const thisWeek = weeks[weeks.length - 1].days;
   const time = timeTotals(logs);
+  const distance = distanceTotals(logs);
 
   return (
     <div className="workout-stats">
@@ -145,6 +148,24 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
           <div>
             <dt>Cardio logged</dt>
             <dd>{hoursAndMinutes(round1(time.cardio))}</dd>
+          </div>
+        )}
+        {distance.run > 0 && (
+          <div>
+            <dt>Distance run</dt>
+            <dd>{round1(distance.run).toLocaleString()} mi</dd>
+          </div>
+        )}
+        {distance.ride > 0 && (
+          <div>
+            <dt>Distance cycled</dt>
+            <dd>{round1(distance.ride).toLocaleString()} mi</dd>
+          </div>
+        )}
+        {distance.swim > 0 && (
+          <div>
+            <dt>Distance swum</dt>
+            <dd>{Math.round(distance.swim).toLocaleString()} yd</dd>
           </div>
         )}
       </dl>
@@ -251,14 +272,26 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
   const id = exercises.some((e) => e.id === picked) ? picked : exercises[0]?.id;
   if (!id) return null;
   const name = exercises.find((e) => e.id === id)!.name;
-  const { sessions, metric } = exerciseHistory(logs, id);
+  const { sessions, metric, unit: distUnit } = exerciseHistory(logs, id);
+  const isCardio = getExercise(id)?.measure === "cardio";
+  const metricLabel = metric === "distance" && distUnit ? `${METRIC_LABEL.distance} (${distUnit})` : metric && METRIC_LABEL[metric];
   // Days logged without this number (say, a guided workout with no weight) stay out of the chart, not shown as 0.
   const charted = metric ? sessions.filter((s) => metricValue(s, metric) > 0) : [];
   const recent = charted.slice(-SESSIONS_IN_CHART);
 
   let summary = "";
   if (metric) {
-    const unit = metric === "weight" ? " lb" : metric === "reps" ? " reps" : metric === "seconds" ? " seconds" : " minutes";
+    const unit =
+      metric === "weight"
+        ? " lb"
+        : metric === "reps"
+          ? " reps"
+          : metric === "seconds"
+            ? " seconds"
+            : metric === "distance"
+              ? ` ${distUnit}`
+              : " minutes";
+    const value = (s: (typeof sessions)[number]) => round2(metricValue(s, metric));
     const withValue = sessions.filter((s) => metricValue(s, metric) > 0);
     const first = withValue[0];
     const last = withValue[withValue.length - 1];
@@ -266,10 +299,10 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
     const label = metric === "weight" ? "top weight" : METRIC_LABEL[metric].toLowerCase();
     summary =
       withValue.length < 2
-        ? `${name}, ${label}: ${metricValue(last, metric)}${unit} on ${longDate(last.date)}. Log it again to see a trend.`
-        : `${name}, ${label}: ${metricValue(first, metric)}${unit} on ${longDate(first.date)}, ` +
-          `${metricValue(last, metric)}${unit} most recently on ${longDate(last.date)}. ` +
-          `Best: ${metricValue(top, metric)}${unit} on ${longDate(top.date)}.`;
+        ? `${name}, ${label}: ${value(last)}${unit} on ${longDate(last.date)}. Log it again to see a trend.`
+        : `${name}, ${label}: ${value(first)}${unit} on ${longDate(first.date)}, ` +
+          `${value(last)}${unit} most recently on ${longDate(last.date)}. ` +
+          `Best: ${value(top)}${unit} on ${longDate(top.date)}.`;
   }
   const showVolume = sessions.some((s) => s.volume > 0);
 
@@ -289,10 +322,10 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
 
       {metric ? (
         <BarChart
-          title={`${name}: ${METRIC_LABEL[metric].toLowerCase()} per day`}
+          title={`${name}: ${metricLabel!.toLowerCase()} per day`}
           summary={summary}
           columnLabel="Date"
-          valueLabel={METRIC_LABEL[metric]}
+          valueLabel={metricLabel!}
           plain
           bars={recent.map((s) => ({
             key: s.date,
@@ -311,7 +344,7 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
       ) : (
         <p className="hint">{name} was logged without numbers, so there&apos;s no trend to show yet.</p>
       )}
-      {metric !== "weight" && (
+      {metric !== "weight" && !isCardio && (
         <p className="hint">Log a weight for it in Manual to see top weight and volume here.</p>
       )}
 

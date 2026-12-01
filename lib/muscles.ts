@@ -99,7 +99,11 @@ const BY_EXERCISE: Record<string, MuscleWork> = {
   "bicycle-crunch": { main: ["obliques", "abs"], also: ["hip-flexors"] },
   walk: { main: ["quads", "glutes", "calves"], also: ["hamstrings"] },
   run: { main: ["quads", "hamstrings", "glutes", "calves"], also: ["abs"] },
+  "run-indoor": { main: ["quads", "hamstrings", "glutes", "calves"], also: ["abs"] },
   cycle: { main: ["quads", "glutes"], also: ["hamstrings", "calves"] },
+  "cycle-indoor": { main: ["quads", "glutes"], also: ["hamstrings", "calves"] },
+  "swim-pool": { main: ["lats", "front-delts", "triceps"], also: ["chest", "upper-back", "abs", "glutes", "quads"] },
+  "swim-open-water": { main: ["lats", "front-delts", "triceps"], also: ["chest", "upper-back", "abs", "glutes", "quads"] },
   // Gym equipment
   "barbell-back-squat": { main: ["quads", "glutes"], also: ["adductors", "hamstrings", "lower-back", "abs"] },
   "barbell-deadlift": { main: ["glutes", "hamstrings", "lower-back"], also: ["quads", "traps", "lats", "forearms"] },

@@ -10,6 +10,8 @@ const SECONDS_STEP = 5;
 
 export type LastTime = { date: string; item: WorkoutItem };
 
+const NUMBER_KEYS = ["sets", "reps", "seconds", "minutes", "weight", "distance", "elevation"] as const;
+
 /** The newest logged entry of each exercise. Logs come newest first. */
 export function lastTimes(logs: WorkoutLog[]): Map<string, LastTime> {
   const out = new Map<string, LastTime>();
@@ -22,7 +24,8 @@ export function lastTimes(logs: WorkoutLog[]): Map<string, LastTime> {
 /** Only the numbers, so a logged item can be laid over a favorite's item without losing its load or note. */
 export function numbersOf(i: WorkoutItem): Partial<WorkoutItem> {
   const n: Partial<WorkoutItem> = {};
-  for (const k of ["sets", "reps", "seconds", "minutes", "weight"] as const) if (i[k] !== undefined) n[k] = i[k];
+  for (const k of NUMBER_KEYS) if (i[k] !== undefined) n[k] = i[k];
+  if (i.unit !== undefined) n.unit = i.unit;
   return n;
 }
 
@@ -53,7 +56,7 @@ export function nextStep(last: WorkoutItem): WorkoutItem | null {
 
 /** True when the session numbers already match the suggestion. */
 export function sameNumbers(a: WorkoutItem, b: WorkoutItem) {
-  return (["sets", "reps", "seconds", "minutes", "weight"] as const).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+  return NUMBER_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 }
 
 /** "Nov 28" from YYYY-MM-DD, without time zone shifts. */

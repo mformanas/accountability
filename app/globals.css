@@ -936,6 +936,7 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .nudge .text-button { min-height: 44px; }
 .item-numbers { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
 .item-numbers .field input { width: 84px; min-height: 44px; box-sizing: border-box; }
+.item-numbers .field select { min-height: 44px; }
 .setup-load { margin: 6px 0 0; }
 .setup-actions { margin-top: 4px; }
 .setup .text-button, .setup .primary-button { min-height: 44px; }

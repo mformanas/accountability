@@ -5,6 +5,7 @@ import { todayISO } from "@/lib/dates";
 import { MuscleId, MUSCLES, musclesFor } from "@/lib/muscles";
 import { EXERCISES, Exercise, getExercise, Kit, KITS, kitOf, WorkoutItem } from "@/lib/workouts";
 import { ExerciseDemo } from "./ExerciseDemo";
+import { ItemNumbers } from "./ItemNumbers";
 
 type Props = {
   items: WorkoutItem[];
@@ -250,7 +251,7 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
                   <fieldset>
                     <legend>{ex?.name}</legend>
                     {ex?.measure === "cardio" ? (
-                      <Field id={`${id}-min`} label="Minutes" value={it.minutes} onChange={(v) => update(i, { minutes: num(v) })} />
+                      <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
                     ) : (
                       <>
                         <Field id={`${id}-sets`} label="Sets" value={it.sets} onChange={(v) => update(i, { sets: num(v) })} />
