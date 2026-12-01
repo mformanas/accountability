@@ -3,9 +3,9 @@ import type { CheckIn } from "./store/types";
 
 /**
  * Synced step rows live in the checkins tab with this in the category_id column and the day's
- * step count in the done column. The Shortcut writes them with the script's existing "upsert"
- * action, so no new tab or script redeploy is needed. They never overwrite the 7k steps item's
- * own tick: the app reads both and the item is done if it's ticked or the count reaches the goal.
+ * step count in the done column. The Shortcut sends them to the script's "steps" link (doGet in
+ * apps-script/Code.gs). They never overwrite the 7k steps item's own tick: the app reads both
+ * and the item is done if it's ticked or the count reaches the goal.
  */
 export const STEPS_ROW_ID = "steps";
 

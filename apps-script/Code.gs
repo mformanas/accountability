@@ -12,6 +12,11 @@
  *   { action: "upsert", tab, keyColumns, values }     -> { ok, row }
  * Every value is stored as plain text, never as a formula.
  *
+ * Apple Health steps (the iPhone Shortcut on the app's Apple Health page) use a plain link instead,
+ * so the Shortcut needs no JSON:
+ *   GET ?action=steps&user=<user_id>&tz=<IANA time zone>&count=<steps>[&date=YYYY-MM-DD]
+ * It saves that day's count in checkins (category_id "steps"); with no date, today in tz is used.
+ *
  * Times: the script stamps them itself, in UTC (ISO 8601, e.g. 2026-12-01T19:10:00.000Z).
  *   updated_at  is set to now on every write of that row.
  *   created_at  keeps the existing row's value on upsert/update (blank stays blank for rows made
@@ -31,8 +36,53 @@ var SCHEMA = {
   settings: ["user_id", "key", "value", "created_at", "updated_at"],
 };
 
-function doGet() {
-  return json_({ ok: true, app: "accountability" });
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.action !== "steps") return json_({ ok: true, app: "accountability" });
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    return json_(saveSteps_(p));
+  } catch (err) {
+    return json_({ ok: false, error: String((err && err.message) || err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Saves one day's step count sent by the Shortcut. Replaces that day's earlier count. */
+function saveSteps_(p) {
+  var user = String(p.user || "").trim().replace(/\s+/g, " ").toLowerCase();
+  if (!user) throw new Error("Missing user.");
+  // Shortcuts may send "8,123", "8123.0" or "8123 count"; a list of days keeps the last line (today).
+  var lines = String(p.count || "").split(/[\r\n]+/).filter(function (l) { return l.trim(); });
+  var m = /^\s*(\d[\d,]*(\.\d+)?)/.exec(lines.length ? lines[lines.length - 1] : "");
+  if (!m) return { ok: true, saved: false, reason: "No steps yet today." };
+  var steps = Math.round(Number(m[1].replace(/,/g, "")));
+  if (!(steps >= 0 && steps <= 200000)) throw new Error("Step count out of range.");
+  var date = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? p.date : todayIn_(p.tz);
+  var sheet = sheet_("checkins");
+  var width = SCHEMA.checkins.length;
+  var values = cleanRow_([user, date, "steps", String(steps)], width);
+  var all = readRows_(sheet, width);
+  var found = -1;
+  for (var i = 0; i < all.length && found < 0; i++) {
+    if (all[i][0].toLowerCase() === user && all[i][1] === date && all[i][2] === "steps") found = i + 2;
+  }
+  var target = found > 0 ? found : sheet.getLastRow() + 1;
+  writeRows_(sheet, target, [stamp_("checkins", values, found > 0 ? all[found - 2] : null, nowIso_())]);
+  return { ok: true, saved: true, user: user, date: date, steps: steps };
+}
+
+/** Today's date (YYYY-MM-DD) in this time zone, or in the script's own if it's missing or unknown. */
+function todayIn_(tz) {
+  var zone = Session.getScriptTimeZone();
+  if (tz && /^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+)*$/.test(tz)) zone = tz;
+  try {
+    return Utilities.formatDate(new Date(), zone, "yyyy-MM-dd");
+  } catch (err) {
+    return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
+  }
 }
 
 function doPost(e) {

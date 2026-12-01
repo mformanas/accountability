@@ -22,7 +22,7 @@ const timeAgo = (iso: string) => {
 /**
  * Apple Health can't be read by a website, so an iPhone Shortcut reads the steps and sends them to the
  * Sheet. This page shows what has arrived, runs the Shortcut from the iPhone (Sync now), and walks
- * through setting it up once.
+ * through setting it up once: Find Health Samples, then Get Contents of URL with the count on the end.
  */
 export function HealthView() {
   const user = useCurrentUser();
@@ -31,6 +31,7 @@ export function HealthView() {
   const [iPhone, setIPhone] = useState(false);
   const [back, setBack] = useState("");
   const [justSynced, setJustSynced] = useState(false);
+  const [tz, setTz] = useState("");
   const today = todayISO();
 
   const load = useCallback(() => {
@@ -41,6 +42,7 @@ export function HealthView() {
   useEffect(() => {
     load();
     setIPhone(/iPhone|iPod/.test(navigator.userAgent));
+    setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
     setBack(window.location.origin + withBase("/health/?synced=1"));
     setJustSynced(new URLSearchParams(window.location.search).get("synced") === "1");
     // Coming back from the Shortcuts app shows the new count without a manual reload.
@@ -53,6 +55,11 @@ export function HealthView() {
   const latest = rows?.[rows.length - 1];
   const todayRow = rows?.find((r) => r.date === today);
   const week = rows?.filter((r) => r.date > addDays(today, -7)).reverse() ?? [];
+  // The Shortcut pastes Health's step count onto the end of this link (see apps-script/Code.gs doGet).
+  const syncLink =
+    user && process.env.NEXT_PUBLIC_APPS_SCRIPT_URL && tz
+      ? `${process.env.NEXT_PUBLIC_APPS_SCRIPT_URL}?action=steps&user=${encodeURIComponent(user.id)}&tz=${encodeURIComponent(tz)}&count=`
+      : "";
   const runUrl =
     `shortcuts://x-callback-url/run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}` +
     (back ? `&x-success=${encodeURIComponent(back)}` : "");
@@ -129,80 +136,80 @@ export function HealthView() {
           <summary>
             <h2>Set up on your iPhone (once)</h2>
           </summary>
-          <p className="hint">You&apos;ll copy two things into the Shortcut:</p>
-          <ul className="health-copy">
-            <CopyRow label="Your name in the app" value={user?.id ?? ""} shown={user?.id ?? ""} />
-            <CopyRow
-              label="The Sheet's link"
-              value={process.env.NEXT_PUBLIC_APPS_SCRIPT_URL ?? ""}
-              shown="script.google.com link"
-            />
-          </ul>
+          <p className="hint">Two actions, about two minutes. Do this on your iPhone.</p>
           <ol className="health-steps">
             <li>
-              In the Shortcuts app, make a new shortcut named exactly <strong>{SHORTCUT_NAME}</strong>.
+              Copy your sync link:{" "}
+              <CopyButton value={syncLink} label="Copy my sync link" />
+              <span className="hint"> It&apos;s made for {user?.id ?? "you"}, so don&apos;t share it.</span>
             </li>
             <li>
-              Add <strong>Adjust Date</strong>: Subtract 1 days from Current Date. Then add a second{" "}
-              <strong>Adjust Date</strong>: Get Start of Day of the first Adjusted Date. Together they mean
-              &ldquo;yesterday at midnight&rdquo;.
+              Open the <strong>Shortcuts</strong> app, tap <strong>+</strong>, and name the shortcut{" "}
+              <strong>{SHORTCUT_NAME}</strong>, spelled exactly like that.
             </li>
             <li>
-              Add <strong>Find Health Samples</strong>: Type is Steps, Start Date <em>is between</em> the second Adjusted
-              Date and Current Date, Group By Day, Fill Missing off. Avoid &ldquo;is in the last 7 days&rdquo;: its oldest day is only
-              partly counted and would replace that day&apos;s real total.
-            </li>
-            <li>
-              Add <strong>Repeat with Each</strong> over Health Samples, and inside it:
+              Tap <strong>Add Action</strong>, search for <strong>Find Health Samples</strong> and add it. Set it to:
               <ul>
                 <li>
-                  <strong>Format Date</strong>: Repeat Item&apos;s Start Date, custom format <code>yyyy-MM-dd</code>.
+                  <strong>Type</strong> is <strong>Steps</strong>
                 </li>
                 <li>
-                  <strong>Round Number</strong>: Repeat Item&apos;s Value.
+                  Tap <strong>Add Filter</strong>, then set <strong>Start Date</strong> to <strong>is today</strong>
                 </li>
                 <li>
-                  <strong>Get Contents of URL</strong>: paste the Sheet&apos;s link, Method POST, Request Body JSON with
-                  four fields: <code>action</code> (Text) upsert, <code>tab</code> (Text) checkins,{" "}
-                  <code>keyColumns</code> (Array) the numbers 0, 1 and 2, and <code>values</code> (Array) the text: your
-                  name, Formatted Date, steps, Rounded Number.
+                  <strong>Group by</strong>: <strong>Day</strong>
                 </li>
               </ul>
             </li>
-            <li>Run it once and allow Health access. Your count shows at the top of this page.</li>
             <li>
-              In the Automation tab, add two Time of Day automations set to Run Immediately, one in the evening and one
-              in the morning. Health is locked while your phone is locked, so the morning run fills in yesterday&apos;s
-              final total.
+              Search for <strong>Get Contents of URL</strong> and add it under the first action. Tap the blue{" "}
+              <strong>URL</strong> and paste your sync link.
+            </li>
+            <li>
+              With the cursor still at the very end of the link (right after <code>count=</code>), tap{" "}
+              <strong>Health Samples</strong> in the bar above the keyboard. It joins the end of the link as a blue
+              bubble. Leave the rest of that action as it is.
+            </li>
+            <li>
+              Tap <strong>▶</strong> to run it. Allow anything it asks, like reading Steps and connecting to
+              script.google.com. Come back here and today&apos;s steps show at the top.
+            </li>
+            <li>
+              To send them by itself every day: in Shortcuts, open the <strong>Automation</strong> tab, tap{" "}
+              <strong>+</strong>, choose <strong>Time of Day</strong>, pick an evening time like 9 PM and{" "}
+              <strong>Daily</strong>, choose <strong>Run Immediately</strong>, tap <strong>Next</strong> and pick{" "}
+              <strong>{SHORTCUT_NAME}</strong>.
             </li>
           </ol>
+          <p className="hint">
+            It sends today&apos;s total each time it runs and replaces the earlier one, so running it more often is fine.
+            Tap Sync now whenever you want a fresher count.
+          </p>
         </details>
       </section>
     </div>
   );
 }
 
-function CopyRow({ label, value, shown }: { label: string; value: string; shown: string }) {
+function CopyButton({ value, label }: { value: string; label: string }) {
   const [note, setNote] = useState("");
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
       setNote("Copied");
     } catch {
-      setNote("Couldn't copy. Long-press to select it instead.");
+      setNote("Couldn't copy. Try again in Safari.");
     }
     setTimeout(() => setNote(""), 2500);
   }
   return (
-    <li>
-      <span className="health-copy-label">{label}</span>
-      <span className="health-copy-value">{shown}</span>
-      <button type="button" className="text-button" onClick={copy} disabled={!value} aria-label={`Copy ${label.toLowerCase()}`}>
-        Copy
-      </button>
+    <>
+      <button type="button" className="primary-button health-copy-button" onClick={copy} disabled={!value}>
+        {label}
+      </button>{" "}
       <span className="hint" role="status">
         {note}
       </span>
-    </li>
+    </>
   );
 }

@@ -50,34 +50,27 @@ Values are written as plain text (never evaluated as formulas). Writes go throug
 
 ## Apple Health steps (iPhone Shortcut)
 
-Apple Health has no web link, so an iPhone Shortcut reads the step count and sends it to the
-Sheet's script with the script's existing `upsert` action. No script change or redeploy is needed.
-Each run sends yesterday's and today's totals, one row per day in `checkins` with `category_id`
-`steps` and the count in `done` (running again the same day replaces that day's row). The app shows
-the count beside **7k steps** and marks it done once the count reaches 7,000. A manual tick still
-works on short days. Synced rows never overwrite the tick, and people who follow you see only
-finished days, never counts.
+Apple Health has no web link, so an iPhone Shortcut reads today's step count and sends it to the
+Sheet's script as a plain link:
+`<script /exec URL>?action=steps&user=<user id>&tz=<time zone>&count=<steps>` (handled by `doGet`
+in `apps-script/Code.gs`, so the script must be redeployed after this was added). It saves one row
+per day in `checkins` with `category_id` `steps` and the count in `done`; running again the same day
+replaces that day's row, and a blank count changes nothing. The app shows the count beside
+**7k steps** and marks it done once the count reaches 7,000. A manual tick still works on short days.
+Synced rows never overwrite the tick, and people who follow you see only finished days, never counts.
 
-Setting it up (Shortcuts app on the iPhone):
+The app's **Apple Health** page (the ♥ on the 7k steps row) walks through setup and has a
+**Copy my sync link** button that builds the link with your user id and time zone. The Shortcut,
+named Send steps so the page's **Sync now** button can run it, has two actions:
 
-1. New shortcut, named Send steps.
-2. **Adjust Date**: Subtract 1 days from Current Date, then a second **Adjust Date**: Get Start of Day of the first one (yesterday at midnight).
-3. **Find Health Samples**: Type is Steps, Start Date is between the second *Adjusted Date* and Current Date, Group By Day, Fill Missing off.
-   Not "is in the last 7 days": its oldest day is only partly counted and would replace that day's real total.
-4. **Repeat with Each** item in *Health Samples*. Inside it:
-   - **Format Date**: *Repeat Item*'s Start Date, Custom format `yyyy-MM-dd`.
-   - **Round Number**: *Repeat Item*'s Value, to Ones Place.
-   - **Get Contents of URL**: the script's web app URL (ends in `/exec`), Method POST, Request Body JSON:
-     `action` (Text) `upsert`; `tab` (Text) `checkins`; `keyColumns` (Array of Numbers) `0`, `1`, `2`;
-     `values` (Array of Text) your user id (your name in lowercase), *Formatted Date*, `steps`, *Rounded Number*.
-5. Run it once and allow Health (Steps) access.
-6. Automation tab: Time of Day, daily, Run Immediately, Send steps. Add an evening and a morning
-   time: the iPhone keeps Health data locked while the phone is locked, so a run then can fail, and the
-   morning run fills in yesterday's final total.
+1. **Find Health Samples**: Type is Steps, Start Date is today, Group by Day. (Group by Day adds up
+   iPhone and Apple Watch steps without counting them twice.)
+2. **Get Contents of URL**: the sync link, with the *Health Samples* variable inserted after `count=`.
 
-Group By Day matters: it adds up iPhone and Apple Watch steps without counting them twice.
-The Shortcut uses the same script link the website already uses, so it adds no new way in; anyone
-with that link could already write to the Sheet (see Names).
+Then a daily Time of Day automation (Run Immediately) runs it in the evening. It only sends today's
+total, so steps taken after the last run that day aren't counted unless it runs again.
+The link uses the same script the website already uses, so it adds no new way in; anyone with that
+link could already write to the Sheet (see Names).
 
 ## Exercise library and videos
 
