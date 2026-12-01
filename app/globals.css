@@ -268,7 +268,17 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 }
 .checklist label { flex: 1; cursor: pointer; font-weight: 700; font-size: 1.05rem; }
 .checklist li.checked label { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
-.details-link { font-size: 0.9rem; }
+/* Arrow on the Workout row that opens its routines. */
+.open-arrow {
+  flex: none; display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-text);
+  font-size: 1.6rem; font-weight: 800; line-height: 1; text-decoration: none;
+  transition: transform 0.15s, background 0.2s;
+}
+.open-arrow span { margin-top: -3px; margin-left: 2px; }
+.open-arrow:hover { background: var(--accent-deep); transform: translateX(2px); }
+.open-arrow:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
 .panel-foot { margin: 4px 0 0; }
 
 @keyframes pop {

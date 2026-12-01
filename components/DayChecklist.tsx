@@ -6,6 +6,7 @@ import type { Category } from "@/lib/store/types";
 import { formatLong, todayISO } from "@/lib/dates";
 import { burst, STAR_BITS, STAR_COLORS } from "@/lib/confetti";
 import { categoryEmoji } from "@/lib/fun";
+import { isWorkoutCategory } from "@/lib/workouts";
 
 type Props = {
   date: string;
@@ -129,13 +130,15 @@ function ItemList({ items, isDone, onToggle, isPending, celebrate }: ListProps) 
               </span>
               {c.name}
             </label>
-            <Link
-              href={`/category/?id=${encodeURIComponent(c.id)}`}
-              className="details-link"
-              aria-label={`${c.name} details`}
-            >
-              Details
-            </Link>
+            {isWorkoutCategory(c.name) && (
+              <Link
+                href={`/category/?id=${encodeURIComponent(c.id)}`}
+                className="open-arrow"
+                aria-label={`Open ${c.name}`}
+              >
+                <span aria-hidden="true">›</span>
+              </Link>
+            )}
           </li>
         );
       })}
