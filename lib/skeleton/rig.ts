@@ -106,7 +106,13 @@ export type Motion = {
   rest?: number;
   /** Only this side's muscles work, for one-arm or one-leg moves. */
   side?: "L" | "R";
+  /** How the hands hold the bar or handle: palms turned over it, under it, or facing each other. */
+  grip?: Grip;
+  /** Words naming the grip under the demo, when the grip alone says too little. */
+  gripLabel?: string;
 };
+
+export type Grip = "over" | "under" | "neutral";
 
 // ---------- vector helpers ----------
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -259,14 +265,29 @@ function lerpPose(a: Full, b: Full, t: number): Full {
 }
 
 /**
+ * How far a limb of full length L reaches toward a target dist away. Far from full stretch it reaches all the way;
+ * near it, the reach eases smoothly toward L instead of hitting a hard stop, so an arm or leg straightens and starts
+ * to bend again without the elbow or knee snapping (a hard clamp makes the joint jump sideways the moment the limb
+ * leaves full stretch).
+ */
+const SOFT_REACH = 0.008;
+function softReach(dist: number, L: number): number {
+  const x = dist - (L - SOFT_REACH);
+  if (x <= 0) return dist;
+  if (x >= 4 * SOFT_REACH) return L - 1e-4;
+  return Math.min(L - 1e-4, L - SOFT_REACH * (1 - x / (4 * SOFT_REACH)) ** 4);
+}
+
+/**
  * Two-bone IK: returns the middle joint, the (reachable) end point and the way the middle joint points.
  * `natural` is the way the joint would point for a relaxed limb in this direction; it takes over smoothly
  * when the hint runs nearly along the limb, so the elbow or knee never flips round as the limb straightens.
  */
-function ik(root: V3, target: V3, a: number, b: number, pole: V3, natural?: V3, maxTurn?: number): [V3, V3, V3] {
+function ik(root: V3, target: V3, a: number, b: number, pole: V3, natural?: V3, maxTurn?: number, hard = false): [V3, V3, V3] {
   const d0 = sub(target, root);
   const n = norm(d0);
-  const d = Math.min(Math.max(len(d0), Math.abs(a - b) + 1e-3), a + b - 1e-4);
+  const reach = Math.max(len(d0), Math.abs(a - b) + 1e-3);
+  const d = hard ? Math.min(reach, a + b - 1e-4) : softReach(reach, a + b);
   const cosA = (a * a + d * d - b * b) / (2 * a * d);
   const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
   const perp = (v: V3) => sub(v, mul(n, dot(v, n)));
@@ -281,11 +302,17 @@ function ik(root: V3, target: V3, a: number, b: number, pole: V3, natural?: V3, 
   // A knee only turns so far from its natural line (the hip's rotation), so it can never bend backwards.
   if (natural && maxTurn !== undefined) {
     const q0 = perp(natural);
-    if (len(q0) > 0.3) {
+    // Faded in as the natural line becomes clear, so the limit never switches on with a jump.
+    const sure = smooth(0.15, 0.35, len(q0));
+    if (sure > 0) {
       const q = norm(q0);
       const th = Math.atan2(dot(cross(q, p), n), dot(q, p));
-      if (Math.abs(th) > maxTurn) {
-        const a2 = Math.sign(th) * maxTurn;
+      // A soft stop: the turn eases into the limit instead of halting there.
+      const soft = 20 * D;
+      const at = Math.abs(th);
+      if (at > maxTurn - soft) {
+        const lim = maxTurn - soft * Math.exp(-(at - (maxTurn - soft)) / soft);
+        const a2 = Math.sign(th) * (lim + (at - lim) * (1 - sure));
         p = norm(add(mul(q, Math.cos(a2)), mul(cross(n, q), Math.sin(a2))));
       }
     }
@@ -358,10 +385,11 @@ function onSphereAt(c: V3, r: number, y: number, p: V3, fallback: V3): V3 | null
  */
 function ikFloor(
   root: V3, target: V3, a: number, b: number, pole: V3, natural: V3, rMid: number, rEnd: number, bx: Box[], maxTurn?: number,
+  hard = false,
 ): [V3, V3, V3] {
   const sEnd = surfaceAt(bx, target) + rEnd;
   const t: V3 = target[1] < sEnd ? [target[0], sEnd, target[2]] : target;
-  let [mid, end, dir] = ik(root, t, a, b, pole, natural, maxTurn);
+  let [mid, end, dir] = ik(root, t, a, b, pole, natural, maxTurn, hard);
   const sMid = surfaceAt(bx, mid) + rMid;
   if (mid[1] < sMid) {
     const m = onSphereAt(root, a, sMid, mid, sub(t, root));
@@ -388,7 +416,37 @@ function surfaceAt(bx: Box[], v: V3): number {
   return top;
 }
 
-function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
+/** Which limbs (left arm, right arm, left leg, right leg) stay at full stretch through a whole move. */
+type Straight = [boolean, boolean, boolean, boolean];
+const NONE_STRAIGHT: Straight = [false, false, false, false];
+
+/**
+ * A limb held straight the whole time (a plank's legs, a hang's arms) stays fully straight; the soft reach is only
+ * for limbs that straighten and bend again, where it stops the elbow or knee snapping.
+ */
+const straightCache = new WeakMap<Motion, Straight>();
+function straightLimbs(m: Motion, full: Full[]): Straight {
+  let st = straightCache.get(m);
+  if (!st) {
+    const out: Straight = [true, true, true, true];
+    // Every key and points along each move, since a hand can pass nearer the shoulder between two far-off keys.
+    const along = full.flatMap((a, j) => [0, 0.25, 0.5, 0.75].map((t) => lerpPose(a, full[(j + 1) % full.length], t)));
+    for (const p of along) {
+      const { P, C } = frames(p);
+      [1, -1].forEach((s, i) => {
+        const sh = add(C.o, add(mul(C.l, s * BODY.shoulderHalf), mul(C.u, -BODY.shoulderDrop)));
+        if (len(sub(toWorld(i ? p.hR : p.hL, p), sh)) < BODY.upperArm + BODY.forearm - SOFT_REACH) out[i] = false;
+        const hp = add(p.pel, mul(P.l, s * BODY.hipHalf));
+        if (len(sub(toWorld(i ? p.fR : p.fL, p), hp)) < BODY.thigh + BODY.shin - SOFT_REACH) out[2 + i] = false;
+      });
+    }
+    st = out;
+    straightCache.set(m, st);
+  }
+  return st;
+}
+
+function solve(p: Full, footHint?: V3, bx: Box[] = [], hard: Straight = NONE_STRAIGHT): Joints {
   const { P, L1, C } = frames(p);
   const N = C.o;
   // The head nods about the chest's left axis; when lying down it rests on the floor rather than sinking into it.
@@ -400,13 +458,30 @@ function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
   };
   let { neckTop, head } = headAt(p.head);
   if (head[1] < FLOOR.head) {
-    for (let k = 1; k <= 14; k++) {
-      const tries = [p.head + k * 5, p.head - k * 5].map(headAt).filter((h) => h.head[1] >= FLOOR.head);
-      if (tries.length) {
-        ({ neckTop, head } = tries[0]);
-        break;
+    // Nod just far enough, tucking or tipping back whichever is the smaller turn, found exactly rather than in
+    // steps, so the head glides along the floor instead of jumping from one step to the next.
+    const clear = (dir: 1 | -1): number | null => {
+      let lo = 0;
+      let hi = -1;
+      for (let k = 1; k <= 14; k++) {
+        if (headAt(p.head + dir * k * 5).head[1] >= FLOOR.head) {
+          hi = k * 5;
+          lo = (k - 1) * 5;
+          break;
+        }
       }
-    }
+      if (hi < 0) return null;
+      for (let it = 0; it < 18; it++) {
+        const mid = (lo + hi) / 2;
+        if (headAt(p.head + dir * mid).head[1] >= FLOOR.head) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    };
+    const up = clear(1);
+    const down = clear(-1);
+    const pick = up !== null && (down === null || up <= down) ? up : down !== null ? -down : null;
+    if (pick !== null) ({ neckTop, head } = headAt(p.head + pick));
   }
 
   const sides = [1, -1] as const;
@@ -416,7 +491,7 @@ function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
   // A relaxed elbow points back when the arm hangs, down when it reaches forward and forward when it is overhead.
   const arms = sides.map((_, i) => {
     const natural = cross(C.l, norm(sub(hands[i], shoulder[i])));
-    return ikFloor(shoulder[i], hands[i], BODY.upperArm, BODY.forearm, poles[i], natural, FLOOR.elbow, FLOOR.wrist, bx);
+    return ikFloor(shoulder[i], hands[i], BODY.upperArm, BODY.forearm, poles[i], natural, FLOOR.elbow, FLOOR.wrist, bx, undefined, hard[i]);
   });
 
   const hip = sides.map((s) => add(p.pel, mul(P.l, s * BODY.hipHalf))) as [V3, V3];
@@ -425,7 +500,7 @@ function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
   // A relaxed knee faces forward when the leg hangs, up when the thigh is lifted and down when it reaches back.
   const legs = sides.map((_, i) => {
     const natural = cross(norm(sub(feet[i], hip[i])), P.l);
-    return ikFloor(hip[i], feet[i], BODY.thigh, BODY.shin, kpoles[i], natural, FLOOR.knee, FLOOR.ankleMin, bx, 75 * D);
+    return ikFloor(hip[i], feet[i], BODY.thigh, BODY.shin, kpoles[i], natural, FLOOR.knee, FLOOR.ankleMin, bx, 75 * D, hard[2 + i]);
   });
 
   const toes = [p.tL, p.tR];
@@ -433,7 +508,7 @@ function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
   const heel: V3[] = [];
   // The foot as [along, toward the sole] from the ankle: toe tip and heel, matching the model's foot.
   const FOOT_TOE = 0.1616;
-  legs.forEach(([knee, ankle], i) => {
+  legs.forEach(([knee, ankle, kneeDir], i) => {
     const shinDir = norm(sub(ankle, knee));
     let fd: V3;
     let t: V3;
@@ -443,11 +518,19 @@ function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
     } else {
       const hint = footHint ?? P.f;
       fd = sub(hint, mul(shinDir, dot(hint, shinDir)));
-      fd = len(fd) < 1e-4 ? P.f : norm(fd);
+      // When the shin lines up with the hint (a heel curled up behind, a leg raised high) the hint says nothing
+      // about the foot, so it follows the front of the shin there instead of flipping round.
+      let front = sub(kneeDir, mul(shinDir, dot(kneeDir, shinDir)));
+      front = len(front) < 1e-4 ? P.f : norm(front);
+      // The hint also gives way where it would point the toes back against the shin's front. The two are only
+      // blended while they are less than a right angle or so apart, so the foot never flips through.
+      const fdn = len(fd) < 1e-4 ? front : norm(fd);
+      const sure = smooth(0.12, 0.45, len(fd)) * smooth(-0.2, 0.3, dot(front, fdn));
+      fd = norm(lerp3(front, fdn, sure));
       t = add(ankle, add(mul(fd, 0.15), mul(shinDir, 0.06)));
       // Near the floor the foot stands flat on it, whatever the shin does, rather than digging its toes in.
       const ground = surfaceAt(bx, ankle);
-      const flatW = smooth(0.16, 0.1, ankle[1] - ground);
+      const flatW = smooth(0.2, 0.1, ankle[1] - ground);
       let h: V3 = [hint[0], 0, hint[2]];
       if (len(h) < 0.2) h = [P.f[0], 0, P.f[2]];
       if (flatW > 0 && len(h) > 1e-4) {
@@ -460,7 +543,8 @@ function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
     }
     // Toes never go through the floor: tip the foot up about the ankle until the toe, and the tips of the toes
     // a little further on, clear it.
-    const g = Math.max(surfaceAt(bx, t), surfaceAt(bx, ankle));
+    // (A step under the toe counts whenever the ankle is above it, even if the toe has already dipped below its top.)
+    const g = Math.max(surfaceAt(bx, [t[0], Math.max(t[1], ankle[1]), t[2]]), surfaceAt(bx, ankle));
     const lowY = Math.max(g + 0.014 - ankle[1], (g + 0.006 - ankle[1]) / 1.2);
     if (t[1] - ankle[1] < lowY && ankle[1] > g + 0.014) {
       const d = sub(t, ankle);
@@ -476,7 +560,14 @@ function solve(p: Full, footHint?: V3, bx: Box[] = []): Joints {
     let side = cross(shinDir, a);
     if (len(side) < 1e-4) side = P.l;
     let sole = cross(a, norm(side));
-    if (dot(sole, shinDir) < 0) sole = mul(sole, -1);
+    // The sole faces away from the knee's front, judged about the knee's own axis, which stays clear even when the
+    // toes point straight on along the shin (then the foot's plane is unclear and the heel would flip about).
+    let hinge = cross(shinDir, kneeDir);
+    if (len(hinge) < 1e-4) hinge = P.l;
+    const ref = cross(a, norm(hinge));
+    if (dot(sole, len(ref) > 0.2 ? ref : shinDir) < 0) sole = mul(sole, -1);
+    const sure = smooth(0.1, 0.35, len(side));
+    if (sure < 1 && len(ref) > 1e-4) sole = norm(lerp3(norm(ref), sole, sure));
     heel.push(add(ankle, add(mul(a, -0.0177), mul(norm(sole), 0.077))));
   });
 
@@ -625,33 +716,74 @@ function swing(a: Target, b: Target, e: number): number {
   return 4 * e * (1 - e) * h;
 }
 
+/**
+ * The two poses a move goes between. When only one of them places a toe, the other gets the toe where its foot
+ * would point on its own, so the foot turns over smoothly instead of flicking at the start or end of the move.
+ */
+const toeCache = new WeakMap<Motion, [Full, Full][]>();
+function toeEnds(m: Motion, full: Full[], i: number, bx: Box[]): [Full, Full] {
+  let c = toeCache.get(m);
+  if (!c) {
+    c = full.map((a, j) => {
+      const b = full[(j + 1) % full.length];
+      const auto = (q: Full) => solve(q, m.foot, bx, straightLimbs(m, full)).toe;
+      let a2 = a;
+      let b2 = b;
+      ([["tL", 0], ["tR", 1]] as const).forEach(([k, s]) => {
+        if (a[k] && !b[k]) b2 = { ...b2, [k]: auto(b)[s] };
+        else if (!a[k] && b[k]) a2 = { ...a2, [k]: auto(a)[s] };
+      });
+      return [a2, b2] as [Full, Full];
+    });
+    toeCache.set(m, c);
+  }
+  return c[i];
+}
+
 function rawJointsAt(m: Motion, t: number): Joints {
   const full = m.keys.map((k) => fill(k.pose));
   const bx = boxes(m.box);
+  const st = straightLimbs(m, full);
   const total = cycleLength(m);
   let x = ((t % total) + total) % total;
   for (let i = 0; i < m.keys.length; i++) {
     const k = m.keys[i];
     const h = k.hold ?? 0;
-    if (x < h) return solve(full[i], m.foot, bx);
+    if (x < h) return solve(full[i], m.foot, bx, st);
     x -= h;
     if (x < k.move || i === m.keys.length - 1) {
-      const next = full[(i + 1) % full.length];
+      const [from, next] = toeEnds(m, full, i, bx);
       const e = ease(Math.min(1, x / k.move));
-      const p = lerpPose(full[i], next, e);
+      const p = lerpPose(from, next, e);
       // Only a standing body steps; in a plank or on all fours the foot slides or the knee drives instead.
-      for (const f of p.pel[1] > 0.7 ? (["fL", "fR"] as const) : []) {
-        const up = swing(full[i][f], next[f], e);
-        if (up) {
+      // Decided once for the whole move, so the step arc never switches on or off half way.
+      for (const f of Math.max(from.pel[1], next.pel[1]) > 0.7 ? (["fL", "fR"] as const) : []) {
+        const a = from[f];
+        const b = next[f];
+        const up = swing(a, b, e);
+        if (up && Array.isArray(a) && Array.isArray(b)) {
+          // Stepping up onto something the foot rises first and then travels over; stepping down it travels out
+          // first and then drops, so the toes clear the edge instead of cutting through it.
+          const u = Math.min(1, x / k.move);
+          const dy = b[1] - a[1];
+          // Only for a real step: the foot stands on the floor, a step or a box at both ends.
+          const planted = (v: V3) => v[1] - surfaceAt(bx, v) < 0.12;
+          const w = planted(a) && planted(b) ? smooth(0.04, 0.12, Math.abs(dy)) : 0;
+          const ev = dy > 0 ? ease(Math.min(1, u / 0.7)) : ease(Math.max(0, (u - 0.3) / 0.7));
+          const eh = dy > 0 ? ease(Math.max(0, (u - 0.2) / 0.8)) : ease(Math.min(1, u / 0.8));
+          const he = lerp(e, eh, w);
+          const ve = lerp(e, ev, w);
+          p[f] = [lerp(a[0], b[0], he), lerp(a[1], b[1], ve) + up, lerp(a[2], b[2], he)];
+        } else if (up) {
           const v = p[f] as V3;
           p[f] = [v[0], v[1] + up, v[2]];
         }
       }
-      return solve(p, m.foot, bx);
+      return solve(p, m.foot, bx, st);
     }
     x -= k.move;
   }
-  return solve(full[0], m.foot, bx);
+  return solve(full[0], m.foot, bx, st);
 }
 
 /** A good still frame: the pose half way through the first move. */

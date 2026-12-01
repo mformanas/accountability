@@ -2,7 +2,7 @@
 // Each vertex of the scanned figure is weighted to a few bones; here every bone gets the matrix that
 // carries it from the figure's rest pose to the rig's current pose. Pure maths, no WebGL.
 
-import type { Joints, V3 } from "./rig";
+import type { Grip, Joints, V3 } from "./rig";
 
 /** Rest-pose joint positions of the figure (left side; the right side mirrors x). Read from the file header. */
 export type Rest = {
@@ -125,6 +125,40 @@ type Pts = {
   /** How far each hand lies flat on the floor, palm down. */
   flat: [number, number];
 };
+
+/**
+ * The forearm turn, per side, that holds a grip in this moment. Overhand turns the palms over the bar (thumbs toward
+ * each other), underhand the other way, neutral has the palms face each other. Where the forearm points along the
+ * palm's own direction the grip says nothing, so it fades back to the fallback.
+ */
+export function gripTwist(J: Joints, grip: Grip, fallback: [number, number]): [number, number] {
+  const X = J.C.l;
+  const out: [number, number] = [fallback[0], fallback[1]];
+  for (const i of [0, 1]) {
+    const front = mul(J.elbowDir[i], -1);
+    const fore = limbFrame(J.elbow[i], sub(J.wrist[i], J.elbow[i]), front);
+    const y = fore[1];
+    const z = fore[2];
+    const d = grip === "over" ? cross(X, y) : grip === "under" ? cross(y, X) : i === 0 ? mul(X, -1) : X;
+    const dp = sub(d, mul(y, dot(d, y)));
+    const sure = Math.min(1, Math.max(0, (len(dp) - 0.15) / 0.25));
+    if (sure === 0) continue;
+    const n = norm(dp);
+    const a = Math.atan2(dot(cross(y, z), n), dot(z, n));
+    // Positive is pronation on both sides. Keep it in what a forearm can do, wrapping in the middle of what it can't.
+    let t = i === 0 ? a : -a;
+    const mid = 4.39;
+    while (t >= mid) t -= 2 * Math.PI;
+    while (t < mid - 2 * Math.PI) t += 2 * Math.PI;
+    // Ease into the limits rather than stopping hard at them.
+    const lo = -0.9, hi = 3.4, soft = 0.3;
+    if (t < lo + soft) t = lo + soft * Math.exp((t - lo - soft) / soft);
+    else if (t > hi - soft) t = hi - soft * Math.exp((hi - soft - t) / soft);
+    const k = sure * sure * (3 - 2 * sure);
+    out[i] = fallback[i] + (t - fallback[i]) * k;
+  }
+  return out;
+}
 
 /** Bone frames for a set of points. twist is the forearm turn per side in radians (0 = palms forward). */
 function framesOf(p: Pts, twist: [number, number]): Fr[] {

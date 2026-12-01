@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { SpecificId, SpecificWork } from "@/lib/muscles";
-import { BONES, poser, splitFigure, type FigureHeader } from "./anatomy";
+import { BONES, gripTwist, poser, splitFigure, type FigureHeader } from "./anatomy";
 import {
   HELPER,
   boxes,
@@ -263,6 +263,7 @@ export async function createFigure3D(
   // Big enough for any pose; saves three.js working it out from the rest pose.
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.5);
   const pose = jointPoser(fig.header);
+  const twistAt = (J: Joints): [number, number] => (motion.grip ? gripTwist(J, motion.grip, twist) : twist);
   let posed: Float32Array = new Float32Array(bones.length * 16);
   // The bone matrices come straight from the rig, not from a bone hierarchy.
   skeleton.update = () => {
@@ -281,7 +282,8 @@ export async function createFigure3D(
     const { position: pos, skinIndex: si, skinWeight: sw } = fig;
     const grounded = isGrounded(motion);
     for (let f = 0; f < N; f++) {
-      const M = pose(jointsAt(motion, (f / N) * total), twist);
+      const Jf = jointsAt(motion, (f / N) * total);
+      const M = pose(Jf, twistAt(Jf));
       let lo = Infinity;
       for (let i = 0; i < pos.length / 3; i += 3) {
         let y = 0;
@@ -579,7 +581,7 @@ export async function createFigure3D(
     },
     render(t, view, heat) {
       const J = jointsAt(motion, t);
-      posed = pose(J, twist);
+      posed = pose(J, twistAt(J));
       const lift = settle(t);
       mesh.position.y = lift;
       props.position.y = lift;

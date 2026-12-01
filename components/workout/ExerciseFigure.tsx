@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyboardEvent, PointerEvent, ReactNode, useEffect, useRef, useState } from "react";
-import type { Colors, Fit, Motion, View } from "@/lib/skeleton/rig";
+import type { Colors, Fit, Grip, Motion, View } from "@/lib/skeleton/rig";
 import { SPECIFIC, musclesFor, specificFor, type SpecificId } from "@/lib/muscles";
 import { BASE_PATH } from "@/lib/paths";
 import type { Figure3D, PropColors } from "@/lib/skeleton/anatomy3d";
@@ -27,6 +27,13 @@ const loadAnatomy = () =>
     anatomy = null;
     throw e;
   }));
+
+/** Names the grip under the demo when a move doesn't word its own. */
+const GRIP_LABEL: Record<Grip, string> = {
+  over: "Overhand grip",
+  under: "Underhand grip",
+  neutral: "Neutral grip, palms facing each other",
+};
 
 const PITCH = 16;
 // Zoom 1 shows the whole move; 4 is close enough to read one muscle without the picture going blurry.
@@ -413,6 +420,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
           </button>
         </div>
       </div>
+      {motion?.grip && <p className="figure-grip">{motion.gripLabel ?? GRIP_LABEL[motion.grip]}</p>}
       <div className="figure-controls">
         <button type="button" className="icon-button" onClick={() => turn(45)} aria-label="Turn left">
           <span aria-hidden="true">↺</span>

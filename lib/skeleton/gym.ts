@@ -281,8 +281,11 @@ const legCurl: Motion = {
 
 // ---------- pull-up bar ----------
 const BAR_Y = 2.2;
+// Pull-up: palms away over the bar, hands wider than the shoulders.
 const pullUp: Motion = {
   view: 30,
+  grip: "over",
+  gripLabel: "Overhand grip, palms away, wider than shoulders",
   gear: [
     ...pair([0.62, 0, -0.08], [0.62, BAR_Y + 0.05, -0.08]),
     ...pair([0.62, BAR_Y + 0.05, -0.08], [0.62, BAR_Y, 0]),
@@ -290,12 +293,12 @@ const pullUp: Motion = {
   ],
   keys: [
     {
-      pose: { pel: [0, 1.08, -0.04], pr: [-4], ...handsW([0.33, BAR_Y - 0.04, 0]), ...elbows([1, -0.2, 0]), ...feetW([0.1, 0.36, -0.2]), ...knees([0.1, 0, 1]) },
+      pose: { pel: [0, 1.08, -0.04], pr: [-4], ...handsW([0.42, BAR_Y - 0.04, 0]), ...elbows([1, -0.2, 0]), ...feetW([0.1, 0.36, -0.2]), ...knees([0.1, 0, 1]) },
       hold: 0.3,
       move: 1.3,
     },
     {
-      pose: { pel: [0, 1.5, -0.06], pr: [-6], head: -10, ...handsW([0.33, BAR_Y - 0.04, 0]), ...elbows([1, -1, -0.2]), ...feetW([0.1, 0.78, -0.22]), ...knees([0.1, 0, 1]) },
+      pose: { pel: [0, 1.5, -0.06], pr: [-6], head: -10, ...handsW([0.42, BAR_Y - 0.04, 0]), ...elbows([1, -1, -0.2]), ...feetW([0.1, 0.78, -0.22]), ...knees([0.1, 0, 1]) },
       hold: 0.3,
       move: 1.2,
     },
@@ -306,13 +309,13 @@ export const GYM_MOTIONS: Record<string, Motion> = {
   "barbell-back-squat": backSquat,
   "barbell-deadlift": deadlift,
   "barbell-bench-press": benchPress,
-  "barbell-row": barbellRow,
+  "barbell-row": { ...barbellRow, grip: "over" },
   "barbell-overhead-press": overheadPress,
   "barbell-curl": barbellCurl,
-  "lat-pulldown": latPulldown,
+  "lat-pulldown": { ...latPulldown, grip: "over" },
   "cable-seated-row": seatedRow,
   "cable-fly": cableFly,
-  "triceps-pushdown": tricepsPushdown,
+  "triceps-pushdown": { ...tricepsPushdown, grip: "over" },
   "leg-press": legPress,
   "leg-extension": legExtension,
   "leg-curl": legCurl,

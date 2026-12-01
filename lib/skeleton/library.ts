@@ -2,7 +2,7 @@
 // fly angles, pulldown grips, squat, lunge and deadlift variants, raises, curls, triceps moves, Smith machine,
 // kettlebell, more machines, bodyweight and core moves, and a little cardio).
 // Same conventions as motions.ts: metres, +y up, the figure faces +z and its left side is +x.
-import type { Box, Gear, Key, Motion, Pose, V3 } from "./rig";
+import type { Box, Gear, Grip, Key, Motion, Pose, V3 } from "./rig";
 
 const STAND = 0.93;
 const SUPINE = -90;
@@ -305,22 +305,24 @@ const pullBar: Gear[] = [
   ...pair([0.62, BAR_Y + 0.05, -0.08], [0.62, BAR_Y, 0]),
   { a: [0.66, BAR_Y, 0], b: [-0.66, BAR_Y, 0], w: 0.035, kind: "metal" },
 ];
-const hangKeys = (w: number, el: V3, gear: Gear[], extraTop: Partial<Pose> = {}, extraBottom: Partial<Pose> = {}): Motion => ({
+const hangKeys = (w: number, el: V3, gear: Gear[], extraTop: Partial<Pose> = {}, extraBottom: Partial<Pose> = {}, grip: Grip = "over", elBottom: V3 = [1, -0.2, 0]): Motion => ({
   view: 30,
   gear,
+  grip,
   keys: two(
-    { pel: [0, 1.08, -0.04], pr: [-4], ...handsW([w, BAR_Y - 0.04, 0]), ...elbows([1, -0.2, 0]), ...feetW([0.1, 0.36, -0.2]), ...knees([0.1, 0, 1]), ...extraBottom },
+    { pel: [0, 1.08, -0.04], pr: [-4], ...handsW([w, BAR_Y - 0.04, 0]), ...elbows(elBottom), ...feetW([0.1, 0.36, -0.2]), ...knees([0.1, 0, 1]), ...extraBottom },
     { pel: [0, 1.5, -0.06], pr: [-6], head: -10, ...handsW([w, BAR_Y - 0.04, 0]), ...elbows(el), ...feetW([0.1, 0.78, -0.22]), ...knees([0.1, 0, 1]), ...extraTop },
     [0.3, 1.3, 0.3, 1.2],
   ),
 });
-const chinUp = hangKeys(0.17, [0.4, -1, -0.6], pullBar);
+// Chin-up: palms toward the face, hands about shoulder width, elbows forward of the body.
+const chinUp = { ...hangKeys(0.18, [0.3, -1, 0.45], pullBar, {}, {}, "under", [0.3, -0.2, 1]), gripLabel: "Underhand grip, palms facing you, shoulder width" };
 const neutralPullUp = hangKeys(0.25, [0.6, -1, -0.4], [
   ...pair([0.62, 0, -0.08], [0.62, BAR_Y + 0.05, -0.08]),
   ...pair([0.62, BAR_Y + 0.05, -0.08], [0.62, BAR_Y + 0.05, 0.25]),
   ...pair([0.25, BAR_Y, 0.22], [0.25, BAR_Y, -0.2], 0.035, "metal"),
   ...pair([0.25, BAR_Y, 0.22], [0.62, BAR_Y + 0.05, 0.25]),
-]);
+], {}, {}, "neutral");
 // Assisted pull-up: knees on a pad that rises with the body.
 const assistPad: Gear[] = [
   { a: ["ankleL", [0.04, -0.05, 0.22]], b: ["ankleR", [-0.04, -0.05, 0.22]], w: 0.14 },
@@ -1060,8 +1062,8 @@ const abWheel: Motion = {
     { a: ["hands", [0.05, -0.06, 0]], b: ["hands", [-0.05, -0.06, 0]], w: 0.12, kind: "metal" },
   ],
   keys: two(
-    { pel: [0, 0.5, -0.06], pr: [32], cr: [62], head: -15, ...kneel, ...handsW([0.09, 0.12, 0.42]), ...elbows([0.2, 0, -1]) },
-    { pel: [0, 0.3, 0.04], pr: [72], cr: [80], head: -10, ...kneel, ...handsW([0.09, 0.12, 1.02]), ...elbows([0.2, 0, -1]) },
+    { pel: [0, 0.5, -0.06], pr: [32], cr: [62], head: -15, ...kneel, ...handsW([0.09, 0.12, 0.42]), ...elbows([0.3, -1, -0.2]) },
+    { pel: [0, 0.3, 0.04], pr: [72], cr: [80], head: -10, ...kneel, ...handsW([0.09, 0.12, 1.02]), ...elbows([0.3, -1, -0.2]) },
     [0.2, 1.4, 0.3, 1.3],
   ),
 };
@@ -1192,16 +1194,16 @@ export const LIBRARY_MOTIONS: Record<string, Motion> = {
   "diamond-pushup": diamondPushup,
   "incline-pushup": inclinePushup,
   "decline-pushup": declinePushup,
-  "wide-grip-lat-pulldown": widePulldown,
-  "close-grip-lat-pulldown": closePulldown,
-  "reverse-grip-lat-pulldown": reversePulldown,
+  "wide-grip-lat-pulldown": { ...widePulldown, grip: "over" },
+  "close-grip-lat-pulldown": { ...closePulldown, grip: "neutral" },
+  "reverse-grip-lat-pulldown": { ...reversePulldown, grip: "under" },
   "straight-arm-pulldown": straightArmPulldown,
   "wide-grip-cable-row": wideCableRow,
   "chin-up": chinUp,
   "neutral-grip-pull-up": neutralPullUp,
   "assisted-pull-up": assistedPullUp,
-  "inverted-row": invertedRow,
-  "underhand-barbell-row": underhandRow,
+  "inverted-row": { ...invertedRow, grip: "over" },
+  "underhand-barbell-row": { ...underhandRow, grip: "under" },
   "t-bar-row": tBarRow,
   "chest-supported-row": chestSupportedRow,
   "machine-row": machineRow,
@@ -1228,8 +1230,8 @@ export const LIBRARY_MOTIONS: Record<string, Motion> = {
   "preacher-curl": preacherCurl,
   "incline-dumbbell-curl": inclineCurl,
   "concentration-curl": concentrationCurl,
-  "rope-pushdown": ropePushdown,
-  "reverse-grip-pushdown": reversePushdown,
+  "rope-pushdown": { ...ropePushdown, grip: "neutral" },
+  "reverse-grip-pushdown": { ...reversePushdown, grip: "under" },
   "overhead-cable-extension": overheadCableExtension,
   "skull-crusher": skullCrusher,
   "bench-dip": benchDip,
