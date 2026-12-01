@@ -3,6 +3,7 @@
 import { cleanDisplayName, nameProblem, nameToId } from "./auth";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
+import { parseWeight, type WeightEntry } from "./weight";
 import { STEPS_CATEGORY, categoryName, type Category, type CheckIn, type Finisher, type User } from "./store/types";
 
 // Once per page load per person: give people who joined before Steps existed a Steps item.
@@ -100,6 +101,25 @@ export const api = {
   async setCheckIn(date: string, categoryId: string, done: boolean): Promise<{ checkIn: CheckIn }> {
     if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
     return { checkIn: await getStore().setCheckIn(requireUser().id, date, categoryId, done) };
+  },
+
+  /** This person's own weigh-ins. Never shared with people who follow them. */
+  weights(from: string, to: string): Promise<WeightEntry[]> {
+    if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
+    return getStore().listWeights(requireUser().id, from, to);
+  },
+
+  /** Saves the day's weight from what was typed (pounds). Returns the saved entry. */
+  async setWeight(date: string, raw: string | number): Promise<WeightEntry> {
+    if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
+    const parsed = parseWeight(String(raw));
+    if ("error" in parsed) throw new Error(parsed.error);
+    return (await getStore().setWeight(requireUser().id, date, parsed.lb))!;
+  },
+
+  async removeWeight(date: string): Promise<void> {
+    if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
+    await getStore().setWeight(requireUser().id, date, null);
   },
 
   /** Saves the day's step count. null clears it. */

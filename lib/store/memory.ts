@@ -10,6 +10,7 @@ import {
   finishersFrom,
 } from "./types";
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
+import type { WeightEntry } from "../weight";
 
 type StoredCategory = Category & { userId: string; archived: boolean };
 type StoredCheckIn = CheckIn & { userId: string };
@@ -21,13 +22,14 @@ type Data = {
   favorites: (FavoriteWorkout & { userId: string })[];
   logs: (WorkoutLog & { userId: string })[];
   watching: { userId: string; otherId: string; createdAt: string }[];
+  weights: (WeightEntry & { userId: string })[];
 };
 
 const KEY = "accountability:dev-data";
 
 /** Kept in this browser's storage so it survives page reloads while you try the app. */
 function load(): Data {
-  const empty: Data = { users: new Map(), categories: [], checkIns: [], favorites: [], logs: [], watching: [] };
+  const empty: Data = { users: new Map(), categories: [], checkIns: [], favorites: [], logs: [], watching: [], weights: [] };
   try {
     const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY);
     if (!raw) return empty;
@@ -156,6 +158,21 @@ export const memoryStore: Store = {
     else data.checkIns.push({ ...checkIn, userId });
     save();
     return checkIn;
+  },
+
+  async listWeights(userId, from, to) {
+    return data.weights
+      .filter((w) => w.userId === userId && w.date >= from && w.date <= to)
+      .map(own)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  },
+
+  async setWeight(userId, date, lb) {
+    data.weights = data.weights.filter((w) => !(w.userId === userId && w.date === date));
+    const entry = lb === null ? null : { date, lb, updatedAt: new Date().toISOString() };
+    if (entry) data.weights.push({ ...entry, userId });
+    save();
+    return entry;
   },
 
   async ensureCategory(userId, name) {

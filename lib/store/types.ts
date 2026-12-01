@@ -1,4 +1,5 @@
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
+import type { WeightEntry } from "../weight";
 
 export type Category = {
   id: string;
@@ -54,6 +55,12 @@ export interface Store {
    * Only names and dates come back, never which items anyone ticked.
    */
   listFinishers(from: string, to: string): Promise<Finisher[]>;
+
+  // Body weight, one entry per day. Private: nothing here is shown to anyone else.
+  /** This person's weigh-ins between these dates, oldest first. */
+  listWeights(userId: string, from: string, to: string): Promise<WeightEntry[]>;
+  /** Saves the day's weight in pounds, replacing any earlier entry that day. null removes it. */
+  setWeight(userId: string, date: string, lb: number | null): Promise<WeightEntry | null>;
 
   // People this person added to watch on their calendar. Each person keeps their own list.
   /** The people this person added, oldest first. */

@@ -10,6 +10,7 @@ import {
   finishersFrom,
 } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
+import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 
 /**
  * Google Sheets schema. One spreadsheet, five tabs, row 1 is the header.
@@ -23,6 +24,9 @@ import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
  *
  * checkins.done holds TRUE or FALSE for a tick, or a whole number for a number item such as
  * Steps (the day's step count; above 0 counts as done). That keeps the script and columns unchanged.
+ *
+ * Body weight is kept in checkins too: category_id is "weight" and the done cell holds the pounds
+ * (blank once removed). Those rows are never items and never count toward a day.
  *
  * A removed workout log stays in workout_logs with "REMOVED " before its mode (REMOVED quick,
  * REMOVED manual), so Undo can bring it back and no column or script change is needed.
@@ -277,8 +281,25 @@ export const sheetsStore: Store = {
         ...readDone(done ?? ""),
         updatedAt: updatedAt ?? "",
       }))
-      .filter((c) => c.userId === userId && c.date >= from && c.date <= to)
+      .filter((c) => c.userId === userId && c.date >= from && c.date <= to && c.categoryId !== WEIGHT_ROW_ID)
       .map(({ userId: _, ...c }) => c);
+  },
+
+  async listWeights(userId, from, to) {
+    const out: WeightEntry[] = [];
+    for (const { cells } of await readTab("checkins")) {
+      const [rowUser, date, categoryId, cell, updatedAt] = cells;
+      if (categoryId !== WEIGHT_ROW_ID || rowUser.toLowerCase() !== userId || date < from || date > to) continue;
+      const lb = readWeightCell(cell);
+      if (lb !== null) out.push({ date, lb, updatedAt });
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  },
+
+  async setWeight(userId, date, lb) {
+    const updatedAt = new Date().toISOString();
+    await upsertRow("checkins", [0, 1, 2], [userId, date, WEIGHT_ROW_ID, lb === null ? "" : lb.toFixed(1), updatedAt]);
+    return lb === null ? null : { date, lb, updatedAt };
   },
 
   async setCheckIn(userId, date, categoryId, done, value) {

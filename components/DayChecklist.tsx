@@ -14,6 +14,8 @@ type Props = {
   isDone: (categoryId: string) => boolean;
   onToggle: (categoryId: string, done: boolean) => void;
   isPending: (categoryId: string) => boolean;
+  /** Shown under the items, such as the day's weight. */
+  extra?: React.ReactNode;
 };
 
 export function DayChecklist({
@@ -22,6 +24,7 @@ export function DayChecklist({
   isDone,
   onToggle,
   isPending,
+  extra,
 }: Props) {
   // Only items that count toward the day go into the "x of y" and the ring.
   const counted = categories.filter((c) => c.counts);
@@ -90,6 +93,7 @@ export function DayChecklist({
           )}
         </>
       )}
+      {extra}
       <p className="panel-foot">
         <Link href="/categories/">Edit, add or delete items</Link>
       </p>

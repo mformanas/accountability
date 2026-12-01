@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar, DayPulse, initial, personHue } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
+import { WeightDay } from "./WeightDay";
 import { api } from "@/lib/api";
 import type { Category, Finisher, User } from "@/lib/store/types";
 import { Month, monthGrid, monthOf, todayISO } from "@/lib/dates";
@@ -198,6 +199,7 @@ export function Tracker() {
             isDone={(id) => isDone(selected, id)}
             onToggle={(id, v) => toggle(selected, id, v)}
             isPending={(id) => pending.has(key(selected, id))}
+            extra={<WeightDay date={selected} />}
           />
         )}
       </div>
