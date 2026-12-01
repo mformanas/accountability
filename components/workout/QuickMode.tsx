@@ -1,14 +1,13 @@
 "use client";
 
 import { getExercise, QUICK_WORKOUTS, QuickWorkout } from "@/lib/workouts";
+import { RoutineIcon } from "./RoutineIcon";
 
 type Props = {
   isFavorite: (quickId: string) => boolean;
   onToggleFavorite: (w: QuickWorkout) => void;
   onStart: (w: QuickWorkout) => void;
 };
-
-const EMOJI: Record<string, string> = { "leg-day": "🦵", "push-day": "💥", "pull-day": "🚣", "core-day": "🍩" };
 
 /** "Dumbbell" and "Dumbbells" read as one piece of kit; bodyweight isn't equipment. */
 function equipmentOf(w: QuickWorkout) {
@@ -35,8 +34,7 @@ export function QuickMode({ isFavorite, onToggleFavorite, onStart }: Props) {
           return (
             <li key={w.id} className="routine">
               <h3>
-                <span aria-hidden="true">{EMOJI[w.id] ?? "💪"} </span>
-                {w.name}
+                <RoutineIcon id={w.id} /> {w.name}
               </h3>
               <p>{w.summary}</p>
               <p className="hint">

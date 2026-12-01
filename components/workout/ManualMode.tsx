@@ -137,7 +137,7 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
         <div className="filters">
           <div>
             <label htmlFor="wk-name">Name (needed to save as a favorite)</label>
-            <input id="wk-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="e.g. Leg day" />
+            <input id="wk-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="e.g. Leg" />
           </div>
           <div>
             <label htmlFor="wk-date">Date</label>

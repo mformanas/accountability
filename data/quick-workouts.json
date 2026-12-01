@@ -3,7 +3,7 @@
   "workouts": [
     {
       "id": "leg-day",
-      "name": "Leg day",
+      "name": "Leg",
       "summary": "Squats, hinges and lunges for legs and glutes.",
       "minutes": 25,
       "restSeconds": 45,
@@ -56,7 +56,7 @@
     },
     {
       "id": "push-day",
-      "name": "Push day",
+      "name": "Push",
       "summary": "Chest, shoulders and triceps.",
       "minutes": 25,
       "restSeconds": 45,
@@ -103,7 +103,7 @@
     },
     {
       "id": "pull-day",
-      "name": "Pull day",
+      "name": "Pull",
       "summary": "Back, rear shoulders and biceps.",
       "minutes": 25,
       "restSeconds": 45,

@@ -19,6 +19,10 @@ import { Tabs } from "./Tabs";
 
 type Running = { name: string; items: WorkoutItem[]; restSeconds?: number; warmup?: string[] };
 
+/** Starred guided routines keep the name they had when starred; show the routine's current name instead. */
+const withCurrentName = (f: FavoriteWorkout) =>
+  f.source === "quick" ? { ...f, name: getQuickWorkout(f.quickId ?? "")?.name ?? f.name } : f;
+
 const itemsOf = (f: FavoriteWorkout) => (f.source === "quick" ? getQuickWorkout(f.quickId ?? "")?.items ?? [] : f.items);
 
 export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onLogged?: () => void }) {
@@ -32,7 +36,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    workoutApi.favorites().then(setFavorites, (e: Error) => setError(e.message));
+    workoutApi.favorites().then((fs) => setFavorites(fs.map(withCurrentName)), (e: Error) => setError(e.message));
     workoutApi.logs(10).then(setLogs, (e: Error) => setError(e.message));
   }, []);
 
