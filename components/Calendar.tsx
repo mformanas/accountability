@@ -35,7 +35,7 @@ type Props = {
   pending: Set<string>;
   onToggle: (date: string, categoryId: string, done: boolean) => void;
   /** The Steps chip on a day: opens that day's step box. */
-  onStepsPress: (date: string) => void;
+  onStepsPress: (date: string, categoryId: string) => void;
 };
 
 /** 8200 -> "8.2k", 12000 -> "12k", 950 -> "950". */
@@ -230,7 +230,7 @@ export function Calendar({
                                     steps ? `${steps.toLocaleString()} steps` : "not entered"
                                   }. Enter steps`}
                                   aria-busy={pending.has(k) || undefined}
-                                  onClick={() => onStepsPress(date)}
+                                  onClick={() => onStepsPress(date, c.id)}
                                 >
                                   <span aria-hidden="true">
                                     👟{steps ? <span className="tick-num"> {shortSteps(steps)}</span> : null}
@@ -267,7 +267,7 @@ export function Calendar({
           ))}
         </tbody>
       </table>
-      <p id="cal-help" className="hint">
+      <p id="cal-help" className="visually-hidden">
         Tap a little box on any day to tick it off. With a keyboard, arrow keys move between days, Tab moves into
         that day&apos;s boxes, and Page Up and Page Down change the month.
       </p>

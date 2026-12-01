@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar } from "./Calendar";
-import { DayChecklist } from "./DayChecklist";
+import { StepsDialog } from "./StepsDialog";
 import { api } from "@/lib/api";
 import type { Category } from "@/lib/store/types";
 import { Month, monthGrid, monthOf, todayISO } from "@/lib/dates";
@@ -21,9 +21,8 @@ export function Tracker() {
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const user = useCurrentUser();
-  /** Set when a calendar Steps chip is pressed, so the panel's step box takes focus. */
-  const [focusSteps, setFocusSteps] = useState(0);
-  const panel = useRef<HTMLDivElement>(null);
+  /** The day and Steps item whose pop-up is open, if any. */
+  const [stepsFor, setStepsFor] = useState<{ date: string; categoryId: string } | null>(null);
 
   useEffect(() => {
     api.categories().then(setCategories, (e: Error) => setError(e.message));
@@ -167,30 +166,22 @@ export function Tracker() {
         valueOf={valueOf}
         pending={pending}
         onToggle={toggle}
-        onStepsPress={(date) => {
+        onStepsPress={(date, categoryId) => {
           setSelected(date);
-          setFocusSteps((n) => n + 1);
-          panel.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          setStepsFor({ date, categoryId });
         }}
       />
-      <div ref={panel} className="day-panel-wrap">
-        {categories === null ? (
-          <p className="day-panel" role="status">
-            Loading your checklist…
-          </p>
-        ) : (
-          <DayChecklist
-            date={selected}
-            categories={categories}
-            isDone={(id) => isDone(selected, id)}
-            valueOf={(id) => valueOf(selected, id)}
-            onToggle={(id, v) => toggle(selected, id, v)}
-            onSaveSteps={(id, n) => saveSteps(selected, id, n)}
-            isPending={(id) => pending.has(key(selected, id))}
-            focusSteps={focusSteps}
-          />
-        )}
-      </div>
+      {categories === null && !error && (
+        <p className="hint" role="status">
+          Loading your boxes…
+        </p>
+      )}
+      <StepsDialog
+        date={stepsFor?.date ?? null}
+        value={stepsFor ? valueOf(stepsFor.date, stepsFor.categoryId) : undefined}
+        onSave={(n) => (stepsFor ? saveSteps(stepsFor.date, stepsFor.categoryId, n) : Promise.resolve())}
+        onClose={() => setStepsFor(null)}
+      />
     </div>
   );
 }
