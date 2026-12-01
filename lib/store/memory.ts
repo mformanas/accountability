@@ -1,5 +1,5 @@
 import { newId as randomUUID } from "../id";
-import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User } from "./types";
+import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User, categoryName, countsByDefault } from "./types";
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
 
 type StoredCategory = Category & { userId: string; archived: boolean };
@@ -40,10 +40,11 @@ function save() {
 
 const own = <T extends { userId: string }>({ userId: _, ...rest }: T) => rest;
 
-const strip = ({ id, name, sortOrder, createdAt }: StoredCategory): Category => ({
+const strip = ({ id, name, sortOrder, counts, createdAt }: StoredCategory): Category => ({
   id,
-  name,
+  name: categoryName(name),
   sortOrder,
+  counts: counts ?? countsByDefault(name),
   createdAt,
 });
 
@@ -64,6 +65,7 @@ export const memoryStore: Store = {
         name: n,
         sortOrder: i,
         archived: false,
+        counts: countsByDefault(n),
         createdAt: now,
       }),
     );
@@ -83,7 +85,7 @@ export const memoryStore: Store = {
     return c ? strip(c) : null;
   },
 
-  async addCategory(userId, name) {
+  async addCategory(userId, name, counts) {
     const mine = data.categories.filter((c) => c.userId === userId);
     const c: StoredCategory = {
       id: randomUUID(),
@@ -91,6 +93,7 @@ export const memoryStore: Store = {
       name,
       sortOrder: mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0),
       archived: false,
+      counts,
       createdAt: new Date().toISOString(),
     };
     data.categories.push(c);
@@ -128,8 +131,8 @@ export const memoryStore: Store = {
 
   async ensureCategory(userId, name) {
     const mine = data.categories.filter((c) => c.userId === userId);
-    if (mine.some((c) => c.name.toLowerCase() === name.toLowerCase())) return;
-    await this.addCategory(userId, name);
+    if (mine.some((c) => categoryName(c.name).toLowerCase() === categoryName(name).toLowerCase())) return;
+    await this.addCategory(userId, name, countsByDefault(name));
   },
 
   async listFavorites(userId) {

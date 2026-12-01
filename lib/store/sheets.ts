@@ -1,5 +1,5 @@
 import { newId as randomUUID } from "../id";
-import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User } from "./types";
+import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User, categoryName, countsByDefault } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
 
 /**
@@ -99,23 +99,38 @@ function readDone(v: string): { done: boolean; value?: number } {
 
 type CategoryRow = Category & { userId: string; archived: boolean; rowNumber: number };
 
+/**
+ * The categories "archived" cell also says whether the item counts toward the day:
+ * TRUE = removed, COUNTS = counts, NO = doesn't count. Older rows say FALSE or are blank;
+ * those count only if they are Workout, Protein or steps.
+ */
+const statusCell = (archived: boolean, counts: boolean) => (archived ? "TRUE" : counts ? "COUNTS" : "NO");
+function readCounts(cell: string, name: string) {
+  const v = cell.trim().toUpperCase();
+  if (v === "COUNTS") return true;
+  if (v === "NO") return false;
+  return countsByDefault(name);
+}
+
 function toCategory({ rowNumber, cells }: Row): CategoryRow {
   const [id, userId, name, sortOrder, archived, createdAt] = cells;
   return {
     rowNumber,
     id,
     userId: userId.toLowerCase(),
-    name,
+    name: categoryName(name),
     sortOrder: Number(sortOrder) || 0,
     archived: bool(archived ?? ""),
+    counts: readCounts(archived ?? "", name),
     createdAt: createdAt ?? "",
   };
 }
 
-const publicCategory = ({ id, name, sortOrder, createdAt }: CategoryRow): Category => ({
+const publicCategory = ({ id, name, sortOrder, counts, createdAt }: CategoryRow): Category => ({
   id,
   name,
   sortOrder,
+  counts,
   createdAt,
 });
 
@@ -144,7 +159,7 @@ export const sheetsStore: Store = {
     await appendRows("users", [[id, name, now]]);
     await appendRows(
       "categories",
-      DEFAULT_CATEGORIES.map((n, i) => [randomUUID(), id, n, i, "FALSE", now]),
+      DEFAULT_CATEGORIES.map((n, i) => [randomUUID(), id, n, i, statusCell(false, countsByDefault(n)), now]),
     );
     return { id, name, createdAt: now };
   },
@@ -161,15 +176,16 @@ export const sheetsStore: Store = {
     return c ? publicCategory(c) : null;
   },
 
-  async addCategory(userId, name) {
+  async addCategory(userId, name, counts) {
     const mine = await userCategories(userId);
     const c: Category = {
       id: randomUUID(),
       name,
       sortOrder: mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0),
+      counts,
       createdAt: new Date().toISOString(),
     };
-    await appendRows("categories", [[c.id, userId, c.name, c.sortOrder, "FALSE", c.createdAt]]);
+    await appendRows("categories", [[c.id, userId, c.name, c.sortOrder, statusCell(false, counts), c.createdAt]]);
     return c;
   },
 
@@ -213,9 +229,16 @@ export const sheetsStore: Store = {
 
   async ensureCategory(userId, name) {
     const mine = await userCategories(userId);
-    if (mine.some((c) => c.name.toLowerCase() === name.toLowerCase())) return;
+    if (mine.some((c) => c.name.toLowerCase() === categoryName(name).toLowerCase())) return;
     await appendRows("categories", [
-      [randomUUID(), userId, name, mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0), "FALSE", new Date().toISOString()],
+      [
+        randomUUID(),
+        userId,
+        name,
+        mine.reduce((m, x) => Math.max(m, x.sortOrder + 1), 0),
+        statusCell(false, countsByDefault(name)),
+        new Date().toISOString(),
+      ],
     ]);
   },
 

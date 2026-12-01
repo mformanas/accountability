@@ -9,6 +9,7 @@ import type { Category } from "@/lib/store/types";
 export function CategoryManager({ initial }: { initial: Category[] }) {
   const [categories, setCategories] = useState(initial);
   const [name, setName] = useState("");
+  const [counts, setCounts] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,10 +21,11 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
     setFormError(null);
     setBusy(true);
     try {
-      const c = await api.addCategory(name);
+      const c = await api.addCategory(name, counts);
       setCategories((cs) => [...cs, c]);
       setName("");
-      setStatus(`Added ${c.name}.`);
+      setCounts(false);
+      setStatus(`Added ${c.name}${c.counts ? ". It counts toward your day" : ""}.`);
     } catch (err) {
       setFormError((err as Error).message);
     } finally {
@@ -68,6 +70,12 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
                   </span>
                   {c.name}
                 </Link>
+                {c.counts && (
+                  <span className="counts-chip" title="Counts toward your day">
+                    <span aria-hidden="true">⭐ </span>Counts
+                    <span className="visually-hidden"> toward your day</span>
+                  </span>
+                )}
                 <button type="button" className="danger-button" onClick={() => remove(c)}>
                   Remove<span className="visually-hidden"> {c.name}</span>
                 </button>
@@ -97,6 +105,18 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
               {busy ? "Adding…" : "Add"}
             </button>
           </div>
+          <div className="counts-choice">
+            <input
+              id="category-counts"
+              type="checkbox"
+              checked={counts}
+              onChange={(e) => setCounts(e.target.checked)}
+            />
+            <label htmlFor="category-counts">
+              Counts toward my day <span aria-hidden="true">⭐</span>
+            </label>
+          </div>
+          <p className="hint">Ticked items are the ones that make a day complete and earn its star.</p>
           {formError && (
             <p id="category-error" className="field-error">
               {formError}

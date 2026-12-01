@@ -2,7 +2,7 @@
 // and only ever touch the rows of the person using this browser.
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
-import { STEPS_CATEGORY, type Category, type CheckIn } from "./store/types";
+import { STEPS_CATEGORY, categoryName, type Category, type CheckIn } from "./store/types";
 
 // Once per page load per person: give people who joined before Steps existed a Steps item.
 // A Steps item they removed stays removed (ensureCategory also looks at removed ones).
@@ -32,17 +32,17 @@ export const api = {
 
   category: (id: string): Promise<Category | null> => getStore().getCategory(requireUser().id, id),
 
-  async addCategory(raw: string): Promise<Category> {
+  async addCategory(raw: string, counts = false): Promise<Category> {
     const user = requireUser();
     const name = raw.trim().replace(/\s+/g, " ");
     if (!name) throw new Error("Enter a category name.");
     if (name.length > 40) throw new Error("Keep the name to 40 characters or fewer.");
     const store = getStore();
     const existing = await store.listCategories(user.id);
-    if (existing.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+    if (existing.some((c) => c.name.toLowerCase() === categoryName(name).toLowerCase())) {
       throw new Error(`You already have a category called ${name}.`);
     }
-    return store.addCategory(user.id, name);
+    return store.addCategory(user.id, name, counts);
   },
 
   async removeCategory(id: string): Promise<void> {

@@ -4,6 +4,8 @@ export type Category = {
   id: string;
   name: string;
   sortOrder: number;
+  /** Whether ticking it counts toward the day being done (the star and the "x of y" count). */
+  counts: boolean;
   createdAt: string;
 };
 
@@ -35,7 +37,7 @@ export interface Store {
   createUser(id: string, name: string): Promise<User>;
   listCategories(userId: string): Promise<Category[]>;
   getCategory(userId: string, id: string): Promise<Category | null>;
-  addCategory(userId: string, name: string): Promise<Category>;
+  addCategory(userId: string, name: string, counts: boolean): Promise<Category>;
   removeCategory(userId: string, id: string): Promise<boolean>;
   listCheckIns(userId: string, from: string, to: string): Promise<CheckIn[]>;
   /** With a value (for Steps), the value is saved and the day counts as done when it's above 0. */
@@ -52,8 +54,14 @@ export interface Store {
   addWorkoutLog(userId: string, log: Omit<WorkoutLog, "id" | "createdAt">): Promise<WorkoutLog>;
 }
 
-export const STEPS_CATEGORY = "Steps";
+export const STEPS_CATEGORY = "7k steps";
 export const DEFAULT_CATEGORIES = ["Workout", "Career", "Protein", "Cooking", STEPS_CATEGORY];
 
-/** The Steps item takes a number (the day's step count) instead of a plain tick. */
-export const isStepsCategory = (name: string) => /^steps?$/i.test(name.trim());
+/** The daily steps item, under its old name "Steps" or the current "7k steps". */
+export const isStepsCategory = (name: string) => /^(\d+k\s+)?steps?$/i.test(name.trim());
+
+/** Shown name: the steps item always reads "7k steps". */
+export const categoryName = (name: string) => (isStepsCategory(name) ? STEPS_CATEGORY : name);
+
+/** Items that count toward the day unless the person chose otherwise: Workout, Protein and steps. */
+export const countsByDefault = (name: string) => /^(workout|protein)$/i.test(name.trim()) || isStepsCategory(name);

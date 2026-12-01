@@ -16,8 +16,6 @@ export function Tracker() {
   const [month, setMonth] = useState<Month>(() => monthOf(todayISO()));
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
-  /** Numbers entered for a day, such as the step count, by date|category. */
-  const [values, setValues] = useState<Map<string, number>>(new Map());
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const user = useCurrentUser();
@@ -41,11 +39,6 @@ export function Tracker() {
           rows.filter((r) => r.done).forEach((r) => next.add(key(r.date, r.categoryId)));
           return next;
         });
-        setValues((prev) => {
-          const next = new Map([...prev].filter(([k]) => outside(k)));
-          rows.forEach((r) => typeof r.value === "number" && next.set(key(r.date, r.categoryId), r.value));
-          return next;
-        });
       },
       (e: Error) => !cancelled && setError(e.message),
     );
@@ -54,7 +47,8 @@ export function Tracker() {
     };
   }, [month]);
 
-  const activeIds = useMemo(() => new Set(categories?.map((c) => c.id)), [categories]);
+  // Only items that count toward the day decide the "x of y" and the star.
+  const activeIds = useMemo(() => new Set(categories?.filter((c) => c.counts).map((c) => c.id)), [categories]);
 
   const doneCount = useCallback(
     (date: string) => {
@@ -66,7 +60,6 @@ export function Tracker() {
   );
 
   const isDone = useCallback((date: string, id: string) => done.has(key(date, id)), [done]);
-  const valueOf = useCallback((date: string, id: string) => values.get(key(date, id)), [values]);
 
   function markPending(k: string, on: boolean) {
     setPending((p) => {
@@ -102,38 +95,8 @@ export function Tracker() {
     }
   }
 
-  async function saveSteps(date: string, categoryId: string, steps: number | null) {
-    const k = key(date, categoryId);
-    const before = values.get(k);
-    const wasDone = done.has(k);
-    setError(null);
-    setValues((m) => {
-      const next = new Map(m);
-      if (steps === null) next.delete(k);
-      else next.set(k, steps);
-      return next;
-    });
-    setDoneKey(k, (steps ?? 0) > 0);
-    markPending(k, true);
-    try {
-      await api.setSteps(date, categoryId, steps);
-    } catch (e) {
-      setValues((m) => {
-        const next = new Map(m);
-        if (before === undefined) next.delete(k);
-        else next.set(k, before);
-        return next;
-      });
-      setDoneKey(k, wasDone);
-      setError(`Couldn't save your steps. ${(e as Error).message}`);
-      throw e;
-    } finally {
-      markPending(k, false);
-    }
-  }
-
   const today = todayISO();
-  const total = categories?.length ?? 0;
+  const total = activeIds.size;
   const doneToday = doneCount(today);
 
   return (
@@ -159,7 +122,7 @@ export function Tracker() {
         onSelect={setSelected}
         onMonthChange={setMonth}
         doneCount={doneCount}
-        total={categories?.length ?? 0}
+        total={total}
       />
       <div className="day-panel-wrap">
         {categories === null ? (
@@ -171,11 +134,8 @@ export function Tracker() {
             date={selected}
             categories={categories}
             isDone={(id) => isDone(selected, id)}
-            valueOf={(id) => valueOf(selected, id)}
             onToggle={(id, v) => toggle(selected, id, v)}
-            onSaveSteps={(id, n) => saveSteps(selected, id, n)}
             isPending={(id) => pending.has(key(selected, id))}
-            focusSteps={0}
           />
         )}
       </div>
