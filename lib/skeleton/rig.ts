@@ -61,6 +61,8 @@ export type Dumbbell = {
   grip?: "n" | "x" | "f" | "u";
   /** A fixed axis instead of a grip, world or chest frame. */
   axis?: Target;
+  /** Draw a kettlebell instead: its bell hangs along the hand ("hang") or straight down ("down"). */
+  bell?: "hang" | "down";
 };
 
 /** Body points for bands and gear. hands is the middle of a bar held in both hands. */
@@ -797,6 +799,22 @@ function addDumbbells(out: Prim[], db: Dumbbell, J: Joints) {
     return len(a) < 1e-3 ? J.C.f : a;
   };
   const inHand = (i: number) => add(J.wrist[i], mul(J.hand[i], 0.045));
+  if (db.bell) {
+    // A kettlebell: a handle across the grip and a round bell below it.
+    const kettle = (c: V3, along: V3, across: V3) => {
+      const d = norm(along);
+      let a = sub(across, mul(d, dot(across, d)));
+      a = len(a) < 1e-3 ? J.C.l : norm(a);
+      for (const s of [1, -1]) out.push({ k: "line", a: add(c, mul(a, s * 0.06)), b: add(add(c, mul(a, s * 0.06)), mul(d, 0.07)), w: 0.02, paint: "db" });
+      out.push({ k: "line", a: add(c, mul(a, -0.06)), b: add(c, mul(a, 0.06)), w: 0.022, paint: "db" });
+      out.push({ k: "ball", c: add(c, mul(d, 0.13)), r: 0.085, paint: "db" });
+    };
+    const dir = (i: number): V3 => (db.bell === "down" ? [0, -1, 0] : J.hand[i]);
+    if (db.at === "both" || db.at === "L") kettle(inHand(0), dir(0), J.C.l);
+    if (db.at === "both" || db.at === "R") kettle(inHand(1), dir(1), J.C.l);
+    if (db.at === "one") kettle(lerp3(inHand(0), inHand(1), 0.5), db.bell === "down" ? [0, -1, 0] : norm(add(J.hand[0], J.hand[1])), J.C.l);
+    return;
+  }
   if (db.at === "both" || db.at === "L") bar(inHand(0), gripAxis(0));
   if (db.at === "both" || db.at === "R") bar(inHand(1), gripAxis(1));
   if (db.at === "one") bar(lerp3(inHand(0), inHand(1), 0.5), db.axis ? fixed(J.wrist[0]) : J.C.l);

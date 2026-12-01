@@ -71,6 +71,76 @@
       "videoUrl": "https://www.youtube.com/watch?v=zF0jbubK_jU"
     },
     {
+      "id": "wide-pushup",
+      "name": "Wide push-up",
+      "group": "Chest",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Start in a push-up position with your hands wider than your shoulders.",
+        "Keep your body in a straight line from head to heels.",
+        "Lower your chest toward the floor.",
+        "Push back up."
+      ]
+    },
+    {
+      "id": "diamond-pushup",
+      "name": "Diamond push-up",
+      "group": "Chest",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Start in a push-up position with your hands close together under your chest, thumbs and index fingers touching.",
+        "Keep your body in a straight line.",
+        "Lower your chest toward your hands, keeping your elbows close to your sides.",
+        "Push back up."
+      ]
+    },
+    {
+      "id": "incline-pushup",
+      "name": "Incline push-up",
+      "group": "Chest",
+      "equipment": "Bodyweight, bench or sturdy surface",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Put your hands on the edge of a bench or counter, a little wider than your shoulders.",
+        "Walk your feet back until your body is in a straight line.",
+        "Lower your chest toward the edge.",
+        "Push back up. The higher the surface, the easier it is."
+      ]
+    },
+    {
+      "id": "decline-pushup",
+      "name": "Decline push-up",
+      "group": "Chest",
+      "equipment": "Bodyweight, bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Put your feet up on a bench and your hands on the floor, a little wider than your shoulders.",
+        "Keep your body in a straight line.",
+        "Lower your chest toward the floor.",
+        "Push back up."
+      ]
+    },
+    {
+      "id": "chest-dip",
+      "name": "Chest dip",
+      "group": "Chest",
+      "equipment": "Bodyweight, dip bars",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold the dip bars and lift yourself up with straight arms.",
+        "Lean your upper body forward a little.",
+        "Bend your elbows to lower yourself until your shoulders are just below your elbows.",
+        "Push back up."
+      ]
+    },
+    {
       "id": "crunch",
       "name": "Abdominal crunch",
       "group": "Core",
@@ -85,6 +155,45 @@
       "videoUrl": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/abdominal-crunch/vid-20084664"
     },
     {
+      "id": "sit-up",
+      "name": "Sit-up",
+      "group": "Core",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on your back with your knees bent and feet flat, hands crossed on your chest.",
+        "Curl your upper body all the way up until you are sitting.",
+        "Lower back down slowly."
+      ]
+    },
+    {
+      "id": "v-up",
+      "name": "V-up",
+      "group": "Core",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on your back with your arms overhead and legs straight.",
+        "Lift your arms and legs at the same time to meet over your hips, making a V.",
+        "Lower back down slowly."
+      ]
+    },
+    {
+      "id": "cable-crunch",
+      "name": "Cable crunch",
+      "group": "Core",
+      "equipment": "Cable machine, rope",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley high and kneel facing it, holding the rope ends beside your head.",
+        "Keeping your hips still, curl your chest down toward your knees.",
+        "Squeeze your abs, then rise back up slowly."
+      ]
+    },
+    {
       "id": "plank",
       "name": "Plank",
       "group": "Core",
@@ -96,6 +205,59 @@
         "Tighten your stomach and breathe steadily."
       ],
       "videoUrl": "https://www.youtube.com/watch?v=gSDNblPRh1U"
+    },
+    {
+      "id": "hollow-hold",
+      "name": "Hollow hold",
+      "group": "Core",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on your back and press your lower back into the floor.",
+        "Lift your shoulders, arms and straight legs a few inches off the floor.",
+        "Hold. Bend your knees or bring your arms forward to make it easier."
+      ]
+    },
+    {
+      "id": "mountain-climbers",
+      "name": "Mountain climbers",
+      "group": "Core",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "videoUrl": null,
+      "instructions": [
+        "Start in a high plank with your hands under your shoulders.",
+        "Drive one knee toward your chest, then switch legs quickly.",
+        "Keep your hips low and keep going for the time."
+      ]
+    },
+    {
+      "id": "ab-wheel-rollout",
+      "name": "Ab wheel rollout",
+      "group": "Core",
+      "equipment": "Ab wheel",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Kneel on a mat holding the ab wheel under your shoulders.",
+        "Roll it forward slowly, keeping your back from sagging.",
+        "Go as far as you can control, then pull it back to your knees."
+      ]
+    },
+    {
+      "id": "pallof-press",
+      "name": "Pallof press",
+      "group": "Core",
+      "equipment": "Cable machine or resistance band",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set a cable or band at chest height and stand side-on to it, holding the handle at your chest.",
+        "Press it straight out in front of you without letting it pull you round.",
+        "Hold for a moment, then bring it back.",
+        "Do all reps, then face the other way."
+      ]
     },
     {
       "id": "side-plank",
@@ -122,6 +284,73 @@
         "Pause at the top, then lower slowly."
       ],
       "videoUrl": "https://www.youtube.com/watch?v=KI6fjDqGZh4"
+    },
+    {
+      "id": "hip-thrust",
+      "name": "Hip thrust",
+      "group": "Legs",
+      "equipment": "Barbell, bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit on the floor with your upper back against a bench and a padded bar across your hips.",
+        "Plant your feet flat, about hip width apart.",
+        "Drive your hips up until your body is level from shoulders to knees.",
+        "Squeeze your glutes, then lower slowly."
+      ]
+    },
+    {
+      "id": "single-leg-glute-bridge",
+      "name": "Single-leg glute bridge",
+      "group": "Legs",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on your back with one knee bent, foot flat, and the other leg straight.",
+        "Push through the planted foot to lift your hips.",
+        "Lower slowly. Do all reps, then switch legs."
+      ]
+    },
+    {
+      "id": "cable-kickback",
+      "name": "Cable glute kickback",
+      "group": "Legs",
+      "equipment": "Cable machine, ankle strap",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Attach an ankle strap to a low pulley and face the machine, holding it for balance.",
+        "Keeping your leg nearly straight, kick it back behind you.",
+        "Squeeze at the top, then return slowly.",
+        "Do all reps, then switch legs."
+      ]
+    },
+    {
+      "id": "hip-abduction",
+      "name": "Hip abduction machine",
+      "group": "Legs",
+      "equipment": "Hip abduction machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with your back against the pad and the pads on the outside of your knees.",
+        "Push your knees out as far as is comfortable.",
+        "Let them come back together slowly."
+      ]
+    },
+    {
+      "id": "hip-adduction",
+      "name": "Hip adduction machine",
+      "group": "Legs",
+      "equipment": "Hip adduction machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with your back against the pad and the pads on the inside of your knees.",
+        "Squeeze your knees together.",
+        "Let them open back out slowly."
+      ]
     },
     {
       "id": "ball-bridge",
@@ -190,6 +419,90 @@
       "videoUrl": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/chest-press/vid-20084677"
     },
     {
+      "id": "dumbbell-bench-press",
+      "name": "Dumbbell bench press",
+      "group": "Chest",
+      "equipment": "Dumbbells, flat bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit on a flat bench with a dumbbell on each thigh, then lie back and bring them to your chest.",
+        "Press them up over your chest until your arms are straight.",
+        "Lower them slowly to the sides of your chest.",
+        "Press back up, bringing the dumbbells toward each other at the top."
+      ]
+    },
+    {
+      "id": "incline-dumbbell-press",
+      "name": "Incline dumbbell press",
+      "group": "Chest",
+      "equipment": "Dumbbells, incline bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the bench to about 30 to 45 degrees and lie back with a dumbbell in each hand at your shoulders.",
+        "Press them up over your upper chest.",
+        "Lower them slowly to the sides of your upper chest.",
+        "Press back up."
+      ]
+    },
+    {
+      "id": "decline-dumbbell-press",
+      "name": "Decline dumbbell press",
+      "group": "Chest",
+      "equipment": "Dumbbells, decline bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hook your legs under the pads of a decline bench and lie back with a dumbbell in each hand.",
+        "Press them up over your lower chest.",
+        "Lower them slowly to the sides of your chest.",
+        "Press back up."
+      ]
+    },
+    {
+      "id": "dumbbell-fly",
+      "name": "Dumbbell fly",
+      "group": "Chest",
+      "equipment": "Dumbbells, flat bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on a flat bench holding the dumbbells over your chest, palms facing each other.",
+        "With a slight bend in your elbows, open your arms out to the sides in a wide arc.",
+        "Stop when you feel a stretch across your chest.",
+        "Bring them back together over your chest as if hugging a tree."
+      ]
+    },
+    {
+      "id": "incline-dumbbell-fly",
+      "name": "Incline dumbbell fly",
+      "group": "Chest",
+      "equipment": "Dumbbells, incline bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the bench to about 30 degrees and lie back holding the dumbbells over your chest.",
+        "With a slight bend in your elbows, open your arms out to the sides.",
+        "Stop when you feel a stretch across your upper chest.",
+        "Bring them back together over your chest."
+      ]
+    },
+    {
+      "id": "dumbbell-pullover",
+      "name": "Dumbbell pullover",
+      "group": "Chest",
+      "equipment": "Dumbbell, flat bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on a flat bench holding one dumbbell with both hands over your chest.",
+        "Keeping a slight bend in your elbows, lower it back behind your head in an arc.",
+        "Stop when you feel a stretch through your chest and the sides of your back.",
+        "Pull it back over your chest."
+      ]
+    },
+    {
       "id": "bent-over-row",
       "name": "Bent-over row with dumbbell",
       "group": "Back",
@@ -216,6 +529,20 @@
       "videoUrl": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/reverse-fly/vid-20084679"
     },
     {
+      "id": "reverse-pec-deck",
+      "name": "Reverse pec deck",
+      "group": "Shoulders",
+      "equipment": "Pec deck machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit facing the pad with the handles in front of you at shoulder height.",
+        "Hold them with straight arms.",
+        "Sweep your arms out and back until they are in line with your body.",
+        "Bring them back slowly."
+      ]
+    },
+    {
       "id": "biceps-curl",
       "name": "Biceps curl with dumbbells",
       "group": "Arms",
@@ -227,6 +554,32 @@
         "Lower slowly."
       ],
       "videoUrl": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/biceps-curl/vid-20084675"
+    },
+    {
+      "id": "incline-dumbbell-curl",
+      "name": "Incline dumbbell curl",
+      "group": "Arms",
+      "equipment": "Dumbbells, incline bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set a bench to about 45 to 60 degrees and lie back with your arms hanging straight down.",
+        "Curl the dumbbells up, keeping your upper arms still.",
+        "Lower them slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "concentration-curl",
+      "name": "Concentration curl",
+      "group": "Arms",
+      "equipment": "Dumbbell, bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit on a bench with your feet wide and rest the back of one upper arm against the inside of that thigh.",
+        "Curl the dumbbell up toward your shoulder.",
+        "Lower it slowly. Do all reps, then switch arms."
+      ]
     },
     {
       "id": "triceps-extension",
@@ -253,6 +606,33 @@
         "Lower slowly."
       ],
       "videoUrl": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/calf-raise/vid-20084681"
+    },
+    {
+      "id": "seated-calf-raise",
+      "name": "Seated calf raise",
+      "group": "Legs",
+      "equipment": "Seated calf raise machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with the pad on top of your thighs and the balls of your feet on the platform.",
+        "Release the safety lever.",
+        "Raise your heels as high as you can, then lower them below the platform for a stretch."
+      ]
+    },
+    {
+      "id": "smith-calf-raise",
+      "name": "Smith machine calf raise",
+      "group": "Legs",
+      "equipment": "Smith machine, step",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand on a step under the Smith bar, bar across your upper back, heels hanging off the edge.",
+        "Unhook the bar.",
+        "Raise your heels as high as you can.",
+        "Lower them below the step for a stretch."
+      ]
     },
     {
       "id": "band-squat",
@@ -353,6 +733,46 @@
       "videoUrl": null
     },
     {
+      "id": "rowing-machine",
+      "name": "Rowing machine",
+      "group": "Cardio",
+      "equipment": "Rowing machine",
+      "measure": "cardio",
+      "videoUrl": null,
+      "instructions": [
+        "Strap your feet in and hold the handle with straight arms, knees bent.",
+        "Push with your legs first, then lean back slightly, then pull the handle to your lower ribs.",
+        "Reverse it: arms out, lean forward, then bend your knees to slide back.",
+        "Keep a steady rhythm for the time."
+      ]
+    },
+    {
+      "id": "jumping-jacks",
+      "name": "Jumping jacks",
+      "group": "Cardio",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with your feet together and arms at your sides.",
+        "Jump your feet out wide while raising your arms overhead.",
+        "Jump back to the start and keep going."
+      ]
+    },
+    {
+      "id": "jump-rope",
+      "name": "Jump rope",
+      "group": "Cardio",
+      "equipment": "Jump rope",
+      "measure": "cardio",
+      "videoUrl": null,
+      "instructions": [
+        "Hold the handles at your hips with the rope behind you.",
+        "Turn the rope with your wrists and hop over it on the balls of your feet.",
+        "Keep the jumps small and steady."
+      ]
+    },
+    {
       "id": "goblet-squat",
       "name": "Goblet squat",
       "group": "Legs",
@@ -364,6 +784,48 @@
         "Stand with feet a little wider than your hips, toes slightly out.",
         "Sit your hips back and down until your thighs are about level with the floor, chest up.",
         "Push through your whole foot to stand back up."
+      ]
+    },
+    {
+      "id": "kettlebell-goblet-squat",
+      "name": "Kettlebell goblet squat",
+      "group": "Legs",
+      "equipment": "Kettlebell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold a kettlebell by the horns against your chest.",
+        "Stand with your feet a little wider than your shoulders.",
+        "Squat down between your knees, chest up.",
+        "Push back up."
+      ]
+    },
+    {
+      "id": "kettlebell-swing",
+      "name": "Kettlebell swing",
+      "group": "Legs",
+      "equipment": "Kettlebell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with your feet a little wider than your shoulders, the kettlebell a step in front of you.",
+        "Hinge at the hips, grab it with both hands and hike it back between your legs.",
+        "Drive your hips forward hard so the bell swings up to chest height. Your arms just guide it.",
+        "Let it swing back down between your legs and go straight into the next rep."
+      ]
+    },
+    {
+      "id": "kettlebell-deadlift",
+      "name": "Kettlebell deadlift",
+      "group": "Legs",
+      "equipment": "Kettlebell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with the kettlebell between your feet.",
+        "Hinge at the hips, bend your knees and grip the handle with both hands, back flat.",
+        "Stand up tall, squeezing your glutes.",
+        "Lower it back to the floor."
       ]
     },
     {
@@ -381,6 +843,20 @@
       ]
     },
     {
+      "id": "single-leg-rdl",
+      "name": "Single-leg Romanian deadlift",
+      "group": "Legs",
+      "equipment": "Dumbbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand on one leg holding a dumbbell in the opposite hand.",
+        "Hinge forward at the hip, letting your free leg rise behind you, back flat.",
+        "Stop when your body is nearly level with the floor.",
+        "Stand back up. Do all reps, then switch sides."
+      ]
+    },
+    {
       "id": "reverse-lunge",
       "name": "Dumbbell reverse lunge",
       "group": "Legs",
@@ -392,6 +868,48 @@
         "Step one foot back and lower until both knees are bent about 90 degrees.",
         "Keep your front knee over your ankle and your chest up.",
         "Push through your front heel to return to standing, then switch legs."
+      ]
+    },
+    {
+      "id": "walking-lunge",
+      "name": "Walking lunge",
+      "group": "Legs",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand tall with a dumbbell in each hand, or no weight to start.",
+        "Step forward and lower until both knees are bent to about 90 degrees.",
+        "Push through your front foot and bring your back foot forward into the next step.",
+        "Keep alternating legs as you walk."
+      ]
+    },
+    {
+      "id": "bulgarian-split-squat",
+      "name": "Bulgarian split squat",
+      "group": "Legs",
+      "equipment": "Dumbbells, bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand a big step in front of a bench, dumbbells in hand if you like, and rest the top of your back foot on it.",
+        "Lower straight down until your front thigh is about parallel with the floor.",
+        "Push through your front foot to stand back up.",
+        "Do all reps, then switch legs."
+      ]
+    },
+    {
+      "id": "lateral-lunge",
+      "name": "Lateral lunge",
+      "group": "Legs",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with your feet together.",
+        "Take a big step out to the side and sit your hips back over that foot, keeping the other leg straight.",
+        "Push back to standing.",
+        "Alternate sides."
       ]
     },
     {
@@ -422,6 +940,72 @@
       ]
     },
     {
+      "id": "seated-dumbbell-press",
+      "name": "Seated dumbbell shoulder press",
+      "group": "Shoulders",
+      "equipment": "Dumbbells, upright bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit on an upright bench with a dumbbell in each hand at shoulder height.",
+        "Press them up until your arms are straight.",
+        "Lower them back to shoulder height."
+      ]
+    },
+    {
+      "id": "arnold-press",
+      "name": "Arnold press",
+      "group": "Shoulders",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold the dumbbells in front of your shoulders, palms facing you.",
+        "Press them up, turning your palms to face forward as you go.",
+        "Lower them back, turning your palms to face you again."
+      ]
+    },
+    {
+      "id": "machine-shoulder-press",
+      "name": "Machine shoulder press",
+      "group": "Shoulders",
+      "equipment": "Shoulder press machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the seat so the handles are at shoulder height and sit with your back on the pad.",
+        "Press the handles up until your arms are straight.",
+        "Lower them slowly to shoulder height."
+      ]
+    },
+    {
+      "id": "smith-shoulder-press",
+      "name": "Smith machine shoulder press",
+      "group": "Shoulders",
+      "equipment": "Smith machine, upright bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set an upright bench under the Smith bar so it comes down in front of your face.",
+        "Grip a little wider than your shoulders and unhook the bar.",
+        "Lower it to about chin height.",
+        "Press it back up."
+      ]
+    },
+    {
+      "id": "kettlebell-press",
+      "name": "Kettlebell overhead press",
+      "group": "Shoulders",
+      "equipment": "Kettlebell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold a kettlebell at one shoulder, the bell resting on the back of your forearm.",
+        "Brace your core and press it straight overhead.",
+        "Lower it back to your shoulder. Do all reps, then switch arms."
+      ]
+    },
+    {
       "id": "lateral-raise",
       "name": "Dumbbell lateral raise",
       "group": "Shoulders",
@@ -433,6 +1017,45 @@
         "Raise your arms out to the sides until they reach shoulder height.",
         "Lead with your elbows and don't shrug your shoulders.",
         "Lower slowly. Use a light band instead if the weight pulls you off form."
+      ]
+    },
+    {
+      "id": "front-raise",
+      "name": "Front raise",
+      "group": "Shoulders",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand tall holding the dumbbells in front of your thighs.",
+        "With a slight bend in your elbows, lift them straight in front of you to shoulder height.",
+        "Lower them slowly."
+      ]
+    },
+    {
+      "id": "cable-lateral-raise",
+      "name": "Cable lateral raise",
+      "group": "Shoulders",
+      "equipment": "Cable machine, single handle",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley low and stand side-on to it, holding the handle in the far hand.",
+        "With a slight bend in your elbow, lift your arm out to the side to shoulder height.",
+        "Lower it slowly. Do all reps, then switch sides."
+      ]
+    },
+    {
+      "id": "upright-row",
+      "name": "Upright row",
+      "group": "Shoulders",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand tall holding the bar in front of your thighs, hands a little narrower than your shoulders.",
+        "Pull it straight up along your body to chest height, leading with your elbows.",
+        "Lower it slowly. Stop lower if your shoulders feel pinched."
       ]
     },
     {
@@ -477,6 +1100,72 @@
       ]
     },
     {
+      "id": "bird-dog",
+      "name": "Bird dog",
+      "group": "Core",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Start on your hands and knees, hands under shoulders and knees under hips.",
+        "Reach one arm forward and the opposite leg back until both are level with your body.",
+        "Hold for a moment, then return.",
+        "Alternate sides."
+      ]
+    },
+    {
+      "id": "lying-leg-raise",
+      "name": "Lying leg raise",
+      "group": "Core",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on your back with your legs straight and hands by your sides or under your hips.",
+        "Keeping your lower back on the floor, lift your legs until they point at the ceiling.",
+        "Lower them slowly without letting them touch the floor."
+      ]
+    },
+    {
+      "id": "flutter-kicks",
+      "name": "Flutter kicks",
+      "group": "Core",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on your back with your legs straight and lift them a few inches off the floor.",
+        "Kick them up and down in small, quick movements, one leg at a time.",
+        "Keep your lower back pressed down."
+      ]
+    },
+    {
+      "id": "hanging-knee-raise",
+      "name": "Hanging knee raise",
+      "group": "Core",
+      "equipment": "Pull-up bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hang from a pull-up bar with straight arms.",
+        "Bring your knees up toward your chest without swinging.",
+        "Lower them slowly."
+      ]
+    },
+    {
+      "id": "hanging-leg-raise",
+      "name": "Hanging leg raise",
+      "group": "Core",
+      "equipment": "Pull-up bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hang from a pull-up bar with straight arms.",
+        "Keeping your legs straight, lift them until they are level with the floor or higher.",
+        "Lower them slowly without swinging."
+      ]
+    },
+    {
       "id": "russian-twist",
       "name": "Dumbbell Russian twist",
       "group": "Core",
@@ -488,6 +1177,19 @@
         "Lean back a little with a straight back until you feel your abs working.",
         "Rotate your chest to one side, then the other. Lift your feet for more challenge.",
         "Each turn to one side counts as one rep."
+      ]
+    },
+    {
+      "id": "cable-woodchop",
+      "name": "Cable woodchop",
+      "group": "Core",
+      "equipment": "Cable machine, single handle",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley high and stand side-on to it, holding the handle with both hands.",
+        "Pull it down and across your body to the opposite hip, turning your chest and pivoting your back foot.",
+        "Return slowly. Do all reps, then switch sides."
       ]
     },
     {
@@ -603,6 +1305,73 @@
       ]
     },
     {
+      "id": "front-squat",
+      "name": "Front squat",
+      "group": "Legs",
+      "equipment": "Barbell, squat rack",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Rest the bar across the front of your shoulders, elbows high, fingers under the bar.",
+        "Stand with your feet about shoulder width apart.",
+        "Squat down with your chest up until your thighs are at least parallel with the floor.",
+        "Push back up."
+      ]
+    },
+    {
+      "id": "smith-squat",
+      "name": "Smith machine squat",
+      "group": "Legs",
+      "equipment": "Smith machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand under the Smith bar with it across your upper back, feet slightly in front of you.",
+        "Twist the bar to unhook it.",
+        "Squat down until your thighs are about parallel with the floor.",
+        "Push back up, then rehook the bar when you finish."
+      ]
+    },
+    {
+      "id": "sumo-squat",
+      "name": "Sumo squat",
+      "group": "Legs",
+      "equipment": "Dumbbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with your feet wide and toes turned out, holding one weight with both hands between your legs.",
+        "Squat straight down, keeping your chest up and knees pointing over your toes.",
+        "Push back up."
+      ]
+    },
+    {
+      "id": "jump-squat",
+      "name": "Jump squat",
+      "group": "Legs",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with your feet about shoulder width apart.",
+        "Squat down, then jump up as high as you can.",
+        "Land softly with bent knees and go straight into the next squat."
+      ]
+    },
+    {
+      "id": "wall-sit",
+      "name": "Wall sit",
+      "group": "Legs",
+      "equipment": "Bodyweight, wall",
+      "measure": "time",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with your back against a wall and walk your feet out about two feet.",
+        "Slide down until your thighs are about parallel with the floor.",
+        "Hold, keeping your back flat against the wall."
+      ]
+    },
+    {
       "id": "barbell-deadlift",
       "name": "Barbell deadlift",
       "group": "Back",
@@ -614,6 +1383,118 @@
         "Hinge at the hips and bend your knees to grip the bar just outside your legs, back flat, chest up.",
         "Push the floor away and stand up tall, keeping the bar close to your legs.",
         "Lower it the same way: hips back first, then bend your knees once the bar passes them."
+      ]
+    },
+    {
+      "id": "barbell-rdl",
+      "name": "Romanian deadlift",
+      "group": "Legs",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand tall holding the barbell at your thighs, hands just outside your legs.",
+        "With a slight bend in your knees, push your hips back and slide the bar down your legs.",
+        "Keep your back flat and stop when you feel a stretch in your hamstrings.",
+        "Drive your hips forward to stand back up."
+      ]
+    },
+    {
+      "id": "sumo-deadlift",
+      "name": "Sumo deadlift",
+      "group": "Legs",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand with your feet wide and toes turned out, the bar over your mid foot.",
+        "Squat down and grip the bar with your hands inside your knees.",
+        "Keep your chest up and back flat, then push the floor away to stand up.",
+        "Lower the bar back down under control."
+      ]
+    },
+    {
+      "id": "trap-bar-deadlift",
+      "name": "Trap bar deadlift",
+      "group": "Legs",
+      "equipment": "Trap bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand in the middle of the trap bar and grip the handles at your sides.",
+        "Bend your hips and knees with your back flat and chest up.",
+        "Push through your feet to stand up tall.",
+        "Lower it back down under control."
+      ]
+    },
+    {
+      "id": "good-morning",
+      "name": "Good morning",
+      "group": "Back",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Rest a light barbell across your upper back, as for a squat.",
+        "With a slight bend in your knees, push your hips back and lean forward with a flat back.",
+        "Stop when your chest is nearly level with the floor or you feel a strong stretch.",
+        "Drive your hips forward to stand back up."
+      ]
+    },
+    {
+      "id": "back-extension",
+      "name": "Back extension",
+      "group": "Back",
+      "equipment": "Back extension machine (Roman chair)",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pad just below your hip bones and hook your heels under the foot pads.",
+        "Cross your arms over your chest.",
+        "Lower your upper body by bending at the hips.",
+        "Lift back up until your body is in a straight line. Don't arch past it."
+      ]
+    },
+    {
+      "id": "superman",
+      "name": "Superman",
+      "group": "Back",
+      "equipment": "Bodyweight",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie face down with your arms stretched out in front of you.",
+        "Lift your arms, chest and legs a few inches off the floor.",
+        "Hold for a second or two.",
+        "Lower back down."
+      ]
+    },
+    {
+      "id": "barbell-shrug",
+      "name": "Barbell shrug",
+      "group": "Back",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand tall holding a barbell at your thighs with straight arms.",
+        "Lift your shoulders straight up toward your ears.",
+        "Hold for a moment.",
+        "Lower them slowly. Don't roll your shoulders."
+      ]
+    },
+    {
+      "id": "dumbbell-shrug",
+      "name": "Dumbbell shrug",
+      "group": "Back",
+      "equipment": "Dumbbells",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand tall holding a dumbbell in each hand at your sides.",
+        "Lift your shoulders straight up toward your ears.",
+        "Hold for a moment.",
+        "Lower them slowly."
       ]
     },
     {
@@ -631,6 +1512,90 @@
       ]
     },
     {
+      "id": "incline-barbell-bench-press",
+      "name": "Incline barbell bench press",
+      "group": "Chest",
+      "equipment": "Barbell, incline bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the bench to about 30 to 45 degrees and lie back with your eyes under the bar.",
+        "Grip the bar a little wider than your shoulders and unrack it over your upper chest.",
+        "Lower it to the top of your chest with your elbows angled slightly in.",
+        "Press it back up over your shoulders."
+      ]
+    },
+    {
+      "id": "decline-barbell-bench-press",
+      "name": "Decline barbell bench press",
+      "group": "Chest",
+      "equipment": "Barbell, decline bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hook your legs under the pads of a decline bench and lie back.",
+        "Grip the bar a little wider than your shoulders and unrack it over your lower chest.",
+        "Lower it to your lower chest under control.",
+        "Press it back up until your arms are straight."
+      ]
+    },
+    {
+      "id": "close-grip-bench-press",
+      "name": "Close-grip bench press",
+      "group": "Chest",
+      "equipment": "Barbell, bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on a flat bench and grip the bar about shoulder width apart.",
+        "Unrack it and hold it over your chest with straight arms.",
+        "Lower it to your lower chest, keeping your elbows close to your sides.",
+        "Press back up by straightening your elbows."
+      ]
+    },
+    {
+      "id": "smith-bench-press",
+      "name": "Smith machine bench press",
+      "group": "Chest",
+      "equipment": "Smith machine, bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set a flat bench under the Smith bar so it lines up with your mid chest.",
+        "Grip a little wider than your shoulders and twist the bar to unhook it.",
+        "Lower it to your chest under control.",
+        "Press it back up, then twist to rehook it when you finish."
+      ]
+    },
+    {
+      "id": "smith-incline-press",
+      "name": "Smith machine incline press",
+      "group": "Chest",
+      "equipment": "Smith machine, incline bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set an incline bench under the Smith bar so it lines up with your upper chest.",
+        "Grip a little wider than your shoulders and twist the bar to unhook it.",
+        "Lower it to your upper chest.",
+        "Press it back up, then rehook it when you finish."
+      ]
+    },
+    {
+      "id": "machine-chest-press",
+      "name": "Machine chest press",
+      "group": "Chest",
+      "equipment": "Chest press machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the seat so the handles line up with the middle of your chest.",
+        "Sit with your back flat against the pad and grip the handles.",
+        "Press the handles forward until your arms are almost straight.",
+        "Let them come back slowly until you feel a stretch in your chest."
+      ]
+    },
+    {
       "id": "barbell-row",
       "name": "Barbell bent-over row",
       "group": "Back",
@@ -642,6 +1607,48 @@
         "Keep your back flat and let the bar hang below your shoulders.",
         "Pull the bar to your lower ribs, squeezing your shoulder blades together.",
         "Lower it slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "underhand-barbell-row",
+      "name": "Underhand barbell row",
+      "group": "Back",
+      "equipment": "Barbell",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold the barbell with your palms facing forward, hands about shoulder width apart.",
+        "Hinge forward at the hips with a flat back until your chest is at about 45 degrees.",
+        "Pull the bar to your lower belly, keeping your elbows close.",
+        "Lower it until your arms are straight."
+      ]
+    },
+    {
+      "id": "t-bar-row",
+      "name": "T-bar row",
+      "group": "Back",
+      "equipment": "Barbell in a landmine, V-handle",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand over the bar with one end anchored and a V-handle under the plates.",
+        "Hinge forward with a flat back and hold the handle with straight arms.",
+        "Pull it to your chest.",
+        "Lower it slowly."
+      ]
+    },
+    {
+      "id": "chest-supported-row",
+      "name": "Chest-supported row",
+      "group": "Back",
+      "equipment": "Dumbbells, incline bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set a bench to a low incline and lie on it chest down, a dumbbell in each hand.",
+        "Let your arms hang straight down.",
+        "Pull the dumbbells up to your sides, squeezing your shoulder blades together.",
+        "Lower them slowly."
       ]
     },
     {
@@ -673,6 +1680,60 @@
       ]
     },
     {
+      "id": "ez-bar-curl",
+      "name": "EZ bar curl",
+      "group": "Arms",
+      "equipment": "EZ bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand tall holding the EZ bar on its angled grips, palms facing forward.",
+        "Keep your elbows by your sides and curl the bar up to your shoulders.",
+        "Lower it slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "preacher-curl",
+      "name": "Preacher curl",
+      "group": "Arms",
+      "equipment": "EZ bar, preacher bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit at the preacher bench with the backs of your upper arms on the pad.",
+        "Hold the EZ bar with your palms facing up.",
+        "Curl it up toward your shoulders.",
+        "Lower it slowly until your arms are almost straight."
+      ]
+    },
+    {
+      "id": "cable-curl",
+      "name": "Cable curl",
+      "group": "Arms",
+      "equipment": "Cable machine, straight bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley low and hold the bar with your palms facing up.",
+        "Stand tall with your elbows by your sides.",
+        "Curl the bar up to your shoulders.",
+        "Lower it slowly."
+      ]
+    },
+    {
+      "id": "rope-hammer-curl",
+      "name": "Rope hammer curl",
+      "group": "Arms",
+      "equipment": "Cable machine, rope",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley low and hold the rope ends with your palms facing each other.",
+        "Keep your elbows by your sides and curl the rope up to your shoulders.",
+        "Lower it slowly."
+      ]
+    },
+    {
       "id": "lat-pulldown",
       "name": "Lat pulldown",
       "group": "Back",
@@ -684,6 +1745,62 @@
         "Lean back slightly and pull the bar down to your upper chest, leading with your elbows.",
         "Squeeze your shoulder blades down and together at the bottom.",
         "Let the bar rise slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "wide-grip-lat-pulldown",
+      "name": "Wide-grip lat pulldown",
+      "group": "Back",
+      "equipment": "Cable machine, long lat bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with your thighs under the pads and grip the bar well wider than your shoulders.",
+        "Lean back slightly and pull the bar down to your upper chest.",
+        "Squeeze your shoulder blades down and back.",
+        "Let the bar rise slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "close-grip-lat-pulldown",
+      "name": "Close-grip lat pulldown",
+      "group": "Back",
+      "equipment": "Cable machine, V-handle",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Attach a V-handle and sit with your thighs under the pads.",
+        "Hold the handle with your palms facing each other.",
+        "Pull it down to your upper chest, driving your elbows down by your sides.",
+        "Let it rise slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "reverse-grip-lat-pulldown",
+      "name": "Reverse-grip lat pulldown",
+      "group": "Back",
+      "equipment": "Cable machine, lat bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit with your thighs under the pads and grip the bar shoulder width apart, palms facing you.",
+        "Pull the bar down to your upper chest, keeping your elbows close to your body.",
+        "Squeeze at the bottom.",
+        "Let it rise slowly."
+      ]
+    },
+    {
+      "id": "straight-arm-pulldown",
+      "name": "Straight-arm pulldown",
+      "group": "Back",
+      "equipment": "Cable machine, straight bar or rope",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley high and stand facing it, holding the bar with straight arms.",
+        "Hinge forward a little at the hips.",
+        "Keeping your arms straight, sweep the bar down to your thighs.",
+        "Let it rise slowly back to eye level."
       ]
     },
     {
@@ -701,8 +1818,50 @@
       ]
     },
     {
+      "id": "wide-grip-cable-row",
+      "name": "Wide-grip cable row",
+      "group": "Back",
+      "equipment": "Cable machine, wide bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit at the row station with your feet on the platform and grip a wide bar.",
+        "Sit tall with a slight bend in your knees.",
+        "Pull the bar to your lower chest with your elbows flared out.",
+        "Let your arms straighten slowly."
+      ]
+    },
+    {
+      "id": "machine-row",
+      "name": "Machine row",
+      "group": "Back",
+      "equipment": "Seated row machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the seat so the handles are at chest height and rest your chest on the pad.",
+        "Grip the handles with straight arms.",
+        "Pull the handles back, squeezing your shoulder blades together.",
+        "Let them go forward slowly."
+      ]
+    },
+    {
+      "id": "face-pull",
+      "name": "Face pull",
+      "group": "Back",
+      "equipment": "Cable machine, rope",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley at about eye level and hold the rope ends with your palms facing in.",
+        "Step back so the cable is tight.",
+        "Pull the rope toward your face, splitting the ends apart and pulling your elbows out and back.",
+        "Return slowly."
+      ]
+    },
+    {
       "id": "cable-fly",
-      "name": "Cable fly",
+      "name": "Cable fly, high to low",
       "group": "Chest",
       "equipment": "Cable machine, two high pulleys",
       "measure": "reps",
@@ -712,6 +1871,48 @@
         "Lean forward slightly with a soft bend in your elbows, arms out to the sides.",
         "Bring your hands together in front of your chest in a wide hugging arc.",
         "Open your arms slowly back out, keeping the same elbow bend."
+      ]
+    },
+    {
+      "id": "cable-fly-low-to-high",
+      "name": "Cable fly, low to high",
+      "group": "Chest",
+      "equipment": "Cable machine, two low pulleys",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set both pulleys near the floor and stand in the middle with a handle in each hand.",
+        "Step forward so the cables are tight, arms low and out to your sides.",
+        "With a slight bend in your elbows, sweep your hands up and together to about chin height.",
+        "Lower them back out slowly."
+      ]
+    },
+    {
+      "id": "cable-fly-mid",
+      "name": "Cable fly, mid chest",
+      "group": "Chest",
+      "equipment": "Cable machine, two pulleys at chest height",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set both pulleys at about chest height and stand in the middle with a handle in each hand.",
+        "Step forward so the cables are tight, arms out to your sides.",
+        "With a slight bend in your elbows, bring your hands together in front of your chest.",
+        "Open your arms back out slowly."
+      ]
+    },
+    {
+      "id": "pec-deck",
+      "name": "Pec deck",
+      "group": "Chest",
+      "equipment": "Pec deck machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the seat so the handles are at chest height and sit with your back against the pad.",
+        "Hold the handles with your arms out to the sides and a slight bend in your elbows.",
+        "Bring the handles together in front of your chest.",
+        "Let them open back out slowly."
       ]
     },
     {
@@ -729,6 +1930,89 @@
       ]
     },
     {
+      "id": "rope-pushdown",
+      "name": "Rope pushdown",
+      "group": "Arms",
+      "equipment": "Cable machine, rope",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley high and hold the rope ends with your palms facing each other.",
+        "Keep your elbows by your sides.",
+        "Push the rope down, spreading the ends apart at the bottom.",
+        "Let it rise slowly to chest height."
+      ]
+    },
+    {
+      "id": "reverse-grip-pushdown",
+      "name": "Reverse-grip pushdown",
+      "group": "Arms",
+      "equipment": "Cable machine, straight bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley high and hold the bar with your palms facing up.",
+        "Keep your elbows by your sides.",
+        "Push the bar down until your arms are straight.",
+        "Let it rise slowly."
+      ]
+    },
+    {
+      "id": "overhead-cable-extension",
+      "name": "Overhead cable triceps extension",
+      "group": "Arms",
+      "equipment": "Cable machine, rope",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set the pulley low, hold the rope and turn away from the machine with the rope behind your head.",
+        "Step forward into a split stance, elbows pointing up.",
+        "Straighten your arms overhead.",
+        "Bend your elbows to lower the rope behind your head."
+      ]
+    },
+    {
+      "id": "skull-crusher",
+      "name": "Skull crusher",
+      "group": "Arms",
+      "equipment": "EZ bar, flat bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie on a flat bench holding the EZ bar over your chest with straight arms.",
+        "Keeping your upper arms still, bend your elbows to lower the bar toward your forehead.",
+        "Straighten your arms to lift it back up."
+      ]
+    },
+    {
+      "id": "triceps-dip",
+      "name": "Triceps dip",
+      "group": "Arms",
+      "equipment": "Bodyweight, dip bars",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hold the dip bars and lift yourself up with straight arms.",
+        "Keep your body upright and elbows pointing back.",
+        "Bend your elbows to lower yourself until they reach about 90 degrees.",
+        "Push back up."
+      ]
+    },
+    {
+      "id": "bench-dip",
+      "name": "Bench dip",
+      "group": "Arms",
+      "equipment": "Bodyweight, bench",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Sit on the edge of a bench, hands beside your hips, and slide your hips off the edge.",
+        "Keep your legs out in front of you, knees bent to make it easier.",
+        "Bend your elbows to lower your hips toward the floor.",
+        "Push back up."
+      ]
+    },
+    {
       "id": "leg-press",
       "name": "Leg press",
       "group": "Legs",
@@ -740,6 +2024,20 @@
         "Release the safety handles and lower the plate until your knees are bent about 90 degrees.",
         "Press through your heels to push the plate back up.",
         "Stop just short of locking your knees, and lock the safety handles when you finish."
+      ]
+    },
+    {
+      "id": "hack-squat",
+      "name": "Hack squat",
+      "group": "Legs",
+      "equipment": "Hack squat machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Stand on the platform with your back and shoulders against the pads.",
+        "Release the safety handles.",
+        "Squat down until your thighs are about parallel with the platform.",
+        "Push back up, then lock the safety handles when you finish."
       ]
     },
     {
@@ -771,6 +2069,20 @@
       ]
     },
     {
+      "id": "lying-leg-curl",
+      "name": "Lying leg curl",
+      "group": "Legs",
+      "equipment": "Lying leg curl machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Lie face down with the roller pad just above your heels and your knees just off the end of the bench.",
+        "Hold the handles.",
+        "Curl your heels up toward your glutes.",
+        "Lower slowly."
+      ]
+    },
+    {
       "id": "pull-up",
       "name": "Pull-up",
       "group": "Back",
@@ -782,6 +2094,60 @@
         "Pull your shoulder blades down, then pull yourself up until your chin is over the bar.",
         "Lower yourself slowly until your arms are straight.",
         "Use an assisted machine or a band looped under your knees if you can't do one yet."
+      ]
+    },
+    {
+      "id": "chin-up",
+      "name": "Chin-up",
+      "group": "Back",
+      "equipment": "Pull-up bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hang from the bar with your hands shoulder width apart, palms facing you.",
+        "Pull yourself up until your chin is over the bar.",
+        "Lower yourself slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "neutral-grip-pull-up",
+      "name": "Neutral-grip pull-up",
+      "group": "Back",
+      "equipment": "Pull-up bar with parallel handles",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Hang from the parallel handles with your palms facing each other.",
+        "Pull yourself up until your chin is over the handles.",
+        "Lower yourself slowly until your arms are straight."
+      ]
+    },
+    {
+      "id": "assisted-pull-up",
+      "name": "Assisted pull-up",
+      "group": "Back",
+      "equipment": "Assisted pull-up machine",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Pick a counterweight: more weight makes it easier.",
+        "Kneel or stand on the pad and grip the handles above you.",
+        "Pull yourself up until your chin is over the handles.",
+        "Lower yourself slowly."
+      ]
+    },
+    {
+      "id": "inverted-row",
+      "name": "Inverted row",
+      "group": "Back",
+      "equipment": "Bodyweight, low bar",
+      "measure": "reps",
+      "videoUrl": null,
+      "instructions": [
+        "Set a bar at about waist height and lie under it, holding it with straight arms.",
+        "Keep your body straight from head to heels, heels on the floor.",
+        "Pull your chest up to the bar.",
+        "Lower yourself slowly. Bend your knees to make it easier."
       ]
     }
   ]

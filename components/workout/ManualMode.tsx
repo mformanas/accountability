@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
-import { EXERCISES, getExercise, Kit, KITS, kitOf, WorkoutItem } from "@/lib/workouts";
+import { MuscleId, MUSCLES, musclesFor } from "@/lib/muscles";
+import { EXERCISES, Exercise, getExercise, Kit, KITS, kitOf, WorkoutItem } from "@/lib/workouts";
 import { ExerciseDemo } from "./ExerciseDemo";
 
 type Props = {
@@ -17,6 +18,28 @@ type Props = {
 const GROUPS = [...new Set(EXERCISES.map((e) => e.group))];
 const USED_KITS = KITS.filter((k) => EXERCISES.some((e) => kitOf(e) === k));
 const kitId = (k: Kit) => `kit-${k.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+// Muscles that some exercise works as a main muscle, in the body-map order.
+const MAIN_MUSCLES = (Object.keys(MUSCLES) as MuscleId[]).filter((m) =>
+  EXERCISES.some((e) => musclesFor(e.id)?.main.includes(m)),
+);
+// Text that search matches: name, equipment, body area and the muscles worked.
+const searchText = new Map(
+  EXERCISES.map((e) => {
+    const w = musclesFor(e.id);
+    const muscles = w ? [...w.main, ...w.also].map((m) => MUSCLES[m].name) : [];
+    return [e.id, `${e.name} ${e.equipment} ${kitOf(e)} ${e.group} ${muscles.join(" ")}`.toLowerCase().replace(/-/g, " ")];
+  }),
+);
+// Every word typed has to match, so "incline dumbbell" finds just the incline dumbbell moves.
+const matchesQuery = (e: Exercise, query: string) => {
+  const text = searchText.get(e.id) ?? "";
+  return query
+    .toLowerCase()
+    .replace(/-/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(word));
+};
 
 const defaults = (exerciseId: string): WorkoutItem => {
   const m = getExercise(exerciseId)?.measure;
@@ -29,6 +52,7 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
   const [kit, setKit] = useState("");
+  const [muscle, setMuscle] = useState("");
   const [date, setDate] = useState(todayISO);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -63,10 +87,19 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
         (e) =>
           (!group || e.group === group) &&
           (!kit || kitOf(e) === kit) &&
-          (!query || `${e.name} ${e.equipment}`.toLowerCase().includes(query.toLowerCase())),
+          (!muscle || !!musclesFor(e.id)?.main.includes(muscle as MuscleId)) &&
+          matchesQuery(e, query),
       ),
-    [query, group, kit],
+    [query, group, kit, muscle],
   );
+  const filtered = !!(query || group || kit || muscle);
+  const clearFilters = () => {
+    setQuery("");
+    setGroup("");
+    setKit("");
+    setMuscle("");
+    document.getElementById("ex-search")?.focus();
+  };
   // The list is grouped by equipment so gym moves are easy to find.
   const byKit = useMemo(
     () => USED_KITS.map((k) => ({ kit: k, list: matches.filter((e) => kitOf(e) === k) })).filter((g) => g.list.length),
@@ -103,7 +136,16 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
         <div className="filters">
           <div>
             <label htmlFor="ex-search">Search</label>
-            <input id="ex-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input
+              id="ex-search"
+              type="search"
+              value={query}
+              aria-describedby="ex-search-hint"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <span id="ex-search-hint" className="hint">
+              Name, equipment or muscle, like &ldquo;incline dumbbell&rdquo;
+            </span>
           </div>
           <div>
             <label htmlFor="ex-group">Body area</label>
@@ -123,10 +165,28 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
               ))}
             </select>
           </div>
+          <div>
+            <label htmlFor="ex-muscle">Main muscle</label>
+            <select id="ex-muscle" value={muscle} onChange={(e) => setMuscle(e.target.value)}>
+              <option value="">All</option>
+              {MAIN_MUSCLES.map((m) => (
+                <option key={m} value={m}>
+                  {MUSCLES[m].name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-        <p className="hint" role="status">
-          {matches.length} {matches.length === 1 ? "exercise" : "exercises"}
-        </p>
+        <div className="row filter-count">
+          <p className="hint" role="status">
+            {matches.length} {matches.length === 1 ? "exercise" : "exercises"}
+          </p>
+          {filtered && (
+            <button type="button" className="text-button" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+        </div>
         <div className="exercise-list">
           {byKit.map(({ kit: k, list }) => (
             <div key={k} className="kit-group">

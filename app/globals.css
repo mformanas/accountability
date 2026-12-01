@@ -427,6 +427,9 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
 .filters > div { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
 .filters label, .field label { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+.filters .hint { margin-top: 4px; font-size: 0.85rem; }
+.filter-count { align-items: center; margin-bottom: 8px; }
+.filter-count p { margin: 0; }
 select, input[type="search"], input[type="date"], input[type="number"] {
   font: inherit; color: var(--text); background: var(--bg);
   border: 2px solid var(--border); border-radius: 14px; padding: 8px 10px;
