@@ -49,6 +49,9 @@ export const workoutApi = {
   logs: (limit = 10): Promise<WorkoutLog[]> =>
     getStore().listWorkoutLogs(requireUser().id, Math.min(100, Math.max(1, limit))),
 
+  /** Every logged workout, newest first, for the Stats tab. */
+  history: (): Promise<WorkoutLog[]> => getStore().listWorkoutLogs(requireUser().id, 5000),
+
   /** Saves the workout and ticks the workout category for that day. */
   async log(body: {
     date: string;

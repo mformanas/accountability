@@ -1,0 +1,388 @@
+"use client";
+
+import { useEffect, useId, useMemo, useState } from "react";
+import { api } from "@/lib/api";
+import { addDays, fromISO, todayISO } from "@/lib/dates";
+import { workoutApi } from "@/lib/workoutApi";
+import type { WorkoutLog } from "@/lib/workouts";
+import {
+  daysPerWeek,
+  exerciseHistory,
+  loggedExercises,
+  METRIC_LABEL,
+  metricValue,
+  setsByGroup,
+  streaks,
+  timeTotals,
+  workoutCounts,
+} from "@/lib/workoutStats";
+
+const WEEKS = 8;
+const SESSIONS_IN_CHART = 8;
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const shortDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const longDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+function hoursAndMinutes(min: number) {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h ? `${h} hr${m ? ` ${m} min` : ""}` : `${m} min`;
+}
+
+/** Progress over time from the person's own logs. Days also count when Workout was ticked on the calendar. */
+export function StatsTab({ categoryId }: { categoryId: string }) {
+  const [logs, setLogs] = useState<WorkoutLog[] | null>(null);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const today = todayISO();
+
+  useEffect(() => {
+    workoutApi.history().then(setLogs, (e: Error) => setError(e.message));
+    // Ticks are extra: if they fail to load, the stats still show from the logs.
+    api.checkIns(addDays(todayISO(), -730), todayISO()).then(
+      (rows) => setTicked(rows.filter((r) => r.done && r.categoryId === categoryId).map((r) => r.date)),
+      () => {},
+    );
+  }, [categoryId]);
+
+  const days = useMemo(() => new Set([...(logs ?? []).map((l) => l.date), ...ticked]), [logs, ticked]);
+
+  if (error) return <p role="alert" className="error">Couldn&apos;t load your stats. {error}</p>;
+  if (!logs) return <p role="status">Loading your stats…</p>;
+
+  if (days.size === 0) {
+    return (
+      <div className="card stats-empty">
+        <h2>No workouts yet</h2>
+        <p>
+          Finish a quick workout or log one in Manual, and your progress shows up here: workouts each week, your
+          streak, which muscles you trained and how each exercise is going.
+        </p>
+      </div>
+    );
+  }
+
+  const { current, best } = streaks(days, today);
+  const weeks = daysPerWeek(days, today, WEEKS);
+  const thisWeek = weeks[weeks.length - 1].days;
+  const time = timeTotals(logs);
+
+  return (
+    <div className="workout-stats">
+      {days.size < 3 && (
+        <p className="hint stats-early">
+          A good start. These charts fill in as you log more workouts.
+        </p>
+      )}
+
+      <h2 className="visually-hidden">Summary</h2>
+      <dl className="stats">
+        <div>
+          <dt>This week</dt>
+          <dd>{plural(thisWeek, "day")}</dd>
+        </div>
+        <div>
+          <dt>Current streak</dt>
+          <dd>{plural(current, "day")}</dd>
+        </div>
+        <div>
+          <dt>Best streak</dt>
+          <dd>{plural(best, "day")}</dd>
+        </div>
+        <div>
+          <dt>Workouts logged</dt>
+          <dd>{logs.length}</dd>
+        </div>
+        {time.guided > 0 && (
+          <div>
+            <dt>Guided time</dt>
+            <dd>{hoursAndMinutes(time.guided)}</dd>
+          </div>
+        )}
+        {time.cardio > 0 && (
+          <div>
+            <dt>Cardio logged</dt>
+            <dd>{hoursAndMinutes(round1(time.cardio))}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="hint stats-note">
+        A day counts when you logged a workout or ticked Workout on the calendar.
+        {time.guided > 0 && ` Guided time adds up each quick workout's listed length (${plural(time.guidedCount, "workout")}).`}
+      </p>
+
+      <WeeklyChart weeks={weeks} />
+      {logs.length > 0 && <Breakdowns logs={logs} />}
+      {logs.length > 0 && <ExerciseProgress logs={logs} />}
+    </div>
+  );
+}
+
+function WeeklyChart({ weeks }: { weeks: { start: string; days: number }[] }) {
+  const total = weeks.reduce((n, w) => n + w.days, 0);
+  const bestWeek = weeks.reduce((a, b) => (b.days > a.days ? b : a));
+  const summary =
+    total === 0
+      ? `No workout days in the last ${WEEKS} weeks.`
+      : `${plural(total, "workout day")} in the last ${WEEKS} weeks, about ${round1(total / WEEKS)} a week. ` +
+        `This week so far: ${plural(weeks[weeks.length - 1].days, "day")}. ` +
+        `Best week: ${plural(bestWeek.days, "day")}, the week of ${longDate(bestWeek.start)}.`;
+  return (
+    <BarChart
+      title="Workout days per week"
+      summary={summary}
+      max={7}
+      columnLabel="Week starting"
+      valueLabel="Workout days"
+      bars={weeks.map((w, i) => ({
+        key: w.start,
+        label: i === weeks.length - 1 ? "This wk" : shortDate(w.start),
+        fullLabel: i === weeks.length - 1 ? `${longDate(w.start)} (this week)` : longDate(w.start),
+        value: w.days,
+      }))}
+    />
+  );
+}
+
+function Breakdowns({ logs }: { logs: WorkoutLog[] }) {
+  const groups = setsByGroup(logs);
+  const workouts = workoutCounts(logs).slice(0, 6);
+  const totalSets = groups.reduce((n, g) => n + g.value, 0);
+  return (
+    <>
+      <section className="card stat-card" aria-labelledby="stat-groups">
+        <h2 id="stat-groups">Sets by muscle group</h2>
+        <p className="hint">
+          All time. {plural(totalSets, "set")} in total; most went to {groups[0].label.toLowerCase()}. An exercise logged
+          without a set count counts as one set.
+        </p>
+        <RowBars caption="Sets by muscle group" nameHeader="Muscle group" valueHeader="Sets" rows={groups} />
+      </section>
+
+      <section className="card stat-card" aria-labelledby="stat-workouts">
+        <h2 id="stat-workouts">Your workouts</h2>
+        <p className="hint">All time, by how often you did each one.</p>
+        <RowBars
+          caption="Times each workout was done"
+          nameHeader="Workout"
+          valueHeader="Times"
+          rows={workouts.map((w) => ({ label: w.label, value: w.value, tag: w.guided ? "Guided" : "Manual" }))}
+        />
+      </section>
+    </>
+  );
+}
+
+function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
+  const exercises = useMemo(() => loggedExercises(logs), [logs]);
+  const [picked, setPicked] = useState(exercises[0]?.id ?? "");
+  const pickerId = useId();
+  const id = exercises.some((e) => e.id === picked) ? picked : exercises[0]?.id;
+  if (!id) return null;
+  const name = exercises.find((e) => e.id === id)!.name;
+  const { sessions, metric } = exerciseHistory(logs, id);
+  // Days logged without this number (say, a guided workout with no weight) stay out of the chart, not shown as 0.
+  const charted = metric ? sessions.filter((s) => metricValue(s, metric) > 0) : [];
+  const recent = charted.slice(-SESSIONS_IN_CHART);
+
+  let summary = "";
+  if (metric) {
+    const unit = metric === "weight" ? " lb" : metric === "reps" ? " reps" : metric === "seconds" ? " seconds" : " minutes";
+    const withValue = sessions.filter((s) => metricValue(s, metric) > 0);
+    const first = withValue[0];
+    const last = withValue[withValue.length - 1];
+    const top = withValue.reduce((a, b) => (metricValue(b, metric) > metricValue(a, metric) ? b : a));
+    const label = metric === "weight" ? "top weight" : METRIC_LABEL[metric].toLowerCase();
+    summary =
+      withValue.length < 2
+        ? `${name}, ${label}: ${metricValue(last, metric)}${unit} on ${longDate(last.date)}. Log it again to see a trend.`
+        : `${name}, ${label}: ${metricValue(first, metric)}${unit} on ${longDate(first.date)}, ` +
+          `${metricValue(last, metric)}${unit} most recently on ${longDate(last.date)}. ` +
+          `Best: ${metricValue(top, metric)}${unit} on ${longDate(top.date)}.`;
+  }
+  const showVolume = sessions.some((s) => s.volume > 0);
+
+  return (
+    <section className="card stat-card" aria-labelledby="stat-exercise">
+      <h2 id="stat-exercise">Exercise progress</h2>
+      <div className="field-stack">
+        <label htmlFor={pickerId}>Exercise</label>
+        <select id={pickerId} value={id} onChange={(e) => setPicked(e.target.value)}>
+          {exercises.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name} ({plural(e.sessions, "day")})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {metric ? (
+        <BarChart
+          title={`${name}: ${METRIC_LABEL[metric].toLowerCase()} per day`}
+          summary={summary}
+          columnLabel="Date"
+          valueLabel={METRIC_LABEL[metric]}
+          plain
+          bars={recent.map((s) => ({
+            key: s.date,
+            label: shortDate(s.date),
+            fullLabel: longDate(s.date),
+            value: round1(metricValue(s, metric)),
+          }))}
+          note={
+            charted.length > SESSIONS_IN_CHART
+              ? `Chart shows the last ${SESSIONS_IN_CHART} days; the table below has every day.`
+              : charted.length < sessions.length
+                ? "Days logged without this number are only in the table below."
+                : undefined
+          }
+        />
+      ) : (
+        <p className="hint">{name} was logged without numbers, so there&apos;s no trend to show yet.</p>
+      )}
+      {metric !== "weight" && (
+        <p className="hint">Log a weight for it in Manual to see top weight and volume here.</p>
+      )}
+
+      <table className="stat-table">
+        <caption>Every day you logged {name}, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">What you did</th>
+            {showVolume && (
+              <th scope="col">
+                Volume <span className="hint-inline">(sets × reps × lb)</span>
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {[...sessions].reverse().map((s) => (
+            <tr key={s.date}>
+              <th scope="row">{shortDate(s.date)}</th>
+              <td>{s.detail || "Logged"}</td>
+              {showVolume && <td>{s.volume ? `${s.volume.toLocaleString()} lb` : "–"}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+type Bar = { key: string; label: string; fullLabel: string; value: number };
+
+/**
+ * Column chart for phones. The bars are a picture for sighted people (each shows its number, so color isn't
+ * needed); screen readers get the summary and the table, which sighted people can open too.
+ */
+function BarChart({
+  title,
+  summary,
+  bars,
+  max,
+  columnLabel,
+  valueLabel,
+  note,
+  plain,
+}: {
+  title: string;
+  summary: string;
+  bars: Bar[];
+  max?: number;
+  columnLabel: string;
+  valueLabel: string;
+  note?: string;
+  /** Inside another card already, so no card of its own. */
+  plain?: boolean;
+}) {
+  const headingId = useId();
+  const top = Math.max(max ?? 0, ...bars.map((b) => b.value), 1);
+  return (
+    <section className={plain ? "stat-chart" : "card stat-card stat-chart"} aria-labelledby={headingId}>
+      {plain ? (
+        <h3 id={headingId}>{title}</h3>
+      ) : (
+        <h2 id={headingId}>{title}</h2>
+      )}
+      <p className="stat-summary">{summary}</p>
+      <div className="bar-chart" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
+        {bars.map((b) => (
+          <div key={b.key} className="bar-col">
+            <span className="bar-value">{b.value}</span>
+            <span className="bar-track">
+              <span className={`bar${b.value ? "" : " is-zero"}`} style={{ height: `${(b.value / top) * 100}%` }} />
+            </span>
+            <span className="bar-label">{b.label}</span>
+          </div>
+        ))}
+      </div>
+      {note && <p className="hint">{note}</p>}
+      <details className="stat-details">
+        <summary>Show as a table</summary>
+        <table className="stat-table">
+          <caption className="visually-hidden">{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{columnLabel}</th>
+              <th scope="col">{valueLabel}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bars.map((b) => (
+              <tr key={b.key}>
+                <th scope="row">{b.fullLabel}</th>
+                <td>{b.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
+  );
+}
+
+/** A real table whose number cells also draw a bar, so it reads the same with or without sight. */
+function RowBars({
+  caption,
+  nameHeader,
+  valueHeader,
+  rows,
+}: {
+  caption: string;
+  nameHeader: string;
+  valueHeader: string;
+  rows: { label: string; value: number; tag?: string }[];
+}) {
+  const top = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <table className="row-bars">
+      <caption className="visually-hidden">{caption}</caption>
+      <thead className="visually-hidden">
+        <tr>
+          <th scope="col">{nameHeader}</th>
+          <th scope="col">{valueHeader}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.label}>
+            <th scope="row">
+              {r.label}
+              {r.tag && <span className="row-tag"> · {r.tag}</span>}
+            </th>
+            <td>
+              <span className="row-bar-wrap">
+                <span className="row-bar" style={{ width: `${(r.value / top) * 100}%` }} aria-hidden="true" />
+                <span className="row-value">{r.value}</span>
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

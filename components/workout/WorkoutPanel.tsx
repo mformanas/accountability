@@ -15,6 +15,7 @@ import {
 import { ManualMode } from "./ManualMode";
 import { Player } from "./Player";
 import { QuickMode } from "./QuickMode";
+import { StatsTab } from "./StatsTab";
 import { Tabs } from "./Tabs";
 
 type Running = { name: string; items: WorkoutItem[]; restSeconds?: number; warmup?: string[]; step?: number };
@@ -300,6 +301,11 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 onFocused={() => setFavFocus(null)}
               />
             ),
+          },
+          {
+            id: "stats",
+            label: "Stats",
+            content: <StatsTab categoryId={categoryId} />,
           },
         ]}
       />

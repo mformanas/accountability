@@ -1,0 +1,151 @@
+// Progress numbers for the Workout page's Stats tab, worked out only from what the logs record.
+import { addDays, fromISO, toISO } from "./dates";
+import { describeItem, getExercise, QUICK_WORKOUTS, WorkoutItem, WorkoutLog } from "./workouts";
+
+/** Sunday that starts the week holding this date (the calendar's weeks start on Sunday too). */
+export function weekStart(date: string) {
+  const d = fromISO(date);
+  d.setDate(d.getDate() - d.getDay());
+  return toISO(d);
+}
+
+/** Current and best run of back-to-back days. The current run may end yesterday if today has nothing yet. */
+export function streaks(days: Set<string>, today: string) {
+  let current = 0;
+  let cursor = days.has(today) ? today : addDays(today, -1);
+  while (days.has(cursor)) {
+    current++;
+    cursor = addDays(cursor, -1);
+  }
+  let best = 0;
+  for (const d of days) {
+    if (days.has(addDays(d, -1))) continue; // only count from the first day of each run
+    let run = 0;
+    let c = d;
+    while (days.has(c)) {
+      run++;
+      c = addDays(c, 1);
+    }
+    best = Math.max(best, run);
+  }
+  return { current, best };
+}
+
+/** Workout days in each of the last `count` weeks, oldest first. */
+export function daysPerWeek(days: Set<string>, today: string, count: number) {
+  const thisWeek = weekStart(today);
+  return Array.from({ length: count }, (_, i) => {
+    const start = addDays(thisWeek, (i - count + 1) * 7);
+    let n = 0;
+    for (let k = 0; k < 7; k++) if (days.has(addDays(start, k))) n++;
+    return { start, days: n };
+  });
+}
+
+const setsOf = (i: WorkoutItem) => i.sets ?? 1;
+
+/** Sets per muscle group. An exercise logged without a set count counts as one set. */
+export function setsByGroup(logs: WorkoutLog[]) {
+  const totals = new Map<string, number>();
+  for (const l of logs)
+    for (const i of l.items) {
+      const group = getExercise(i.exerciseId)?.group ?? "Other";
+      totals.set(group, (totals.get(group) ?? 0) + setsOf(i));
+    }
+  return [...totals].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+}
+
+/** How often each workout was done, by its name. */
+export function workoutCounts(logs: WorkoutLog[]) {
+  const totals = new Map<string, { label: string; value: number; guided: boolean }>();
+  for (const l of logs) {
+    const key = l.name.toLowerCase();
+    const row = totals.get(key) ?? { label: l.name, value: 0, guided: l.mode === "quick" };
+    row.value++;
+    totals.set(key, row);
+  }
+  return [...totals.values()].sort((a, b) => b.value - a.value);
+}
+
+/** A guided workout's listed length, found by its name. Manual logs record no length. */
+const routineMinutes = (l: WorkoutLog) =>
+  l.mode === "quick" ? QUICK_WORKOUTS.find((w) => w.name.toLowerCase() === l.name.toLowerCase())?.minutes ?? 0 : 0;
+
+export function timeTotals(logs: WorkoutLog[]) {
+  let guided = 0;
+  let guidedCount = 0;
+  let cardio = 0;
+  for (const l of logs) {
+    const m = routineMinutes(l);
+    if (m) {
+      guided += m;
+      guidedCount++;
+    }
+    for (const i of l.items) if (i.minutes) cardio += i.minutes * (i.sets ?? 1);
+  }
+  return { guided, guidedCount, cardio };
+}
+
+/** Exercises that appear in the logs, most logged first. */
+export function loggedExercises(logs: WorkoutLog[]) {
+  const counts = new Map<string, number>();
+  for (const l of logs) for (const id of new Set(l.items.map((i) => i.exerciseId))) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return [...counts]
+    .map(([id, sessions]) => ({ id, name: getExercise(id)?.name ?? id, sessions }))
+    .sort((a, b) => b.sessions - a.sessions || a.name.localeCompare(b.name));
+}
+
+export type Metric = "weight" | "reps" | "seconds" | "minutes";
+
+export const METRIC_LABEL: Record<Metric, string> = {
+  weight: "Top weight (lb)",
+  reps: "Total reps",
+  seconds: "Total time (seconds)",
+  minutes: "Total minutes",
+};
+
+export type Session = {
+  date: string;
+  /** What was logged that day, e.g. "3 × 12", "45 lb", "Two 15 lb dumbbells". */
+  detail: string;
+  topWeight: number;
+  /** sets × reps × weight, only when all three were logged. */
+  volume: number;
+  reps: number;
+  seconds: number;
+  minutes: number;
+};
+
+/** One row per day the exercise was logged, oldest first, plus which number best shows its progress. */
+export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
+  const byDate = new Map<string, Session>();
+  for (const l of logs)
+    for (const i of l.items) {
+      if (i.exerciseId !== exerciseId) continue;
+      const s =
+        byDate.get(l.date) ?? { date: l.date, detail: "", topWeight: 0, volume: 0, reps: 0, seconds: 0, minutes: 0 };
+      const sets = setsOf(i);
+      if (i.weight) s.topWeight = Math.max(s.topWeight, i.weight);
+      if (i.weight && i.reps) s.volume += sets * i.reps * i.weight;
+      if (i.reps) s.reps += sets * i.reps;
+      if (i.seconds) s.seconds += sets * i.seconds;
+      if (i.minutes) s.minutes += sets * i.minutes;
+      const text = [describeItem(i), i.load].filter(Boolean).join(", ");
+      s.detail = [s.detail, text].filter(Boolean).join("; ");
+      byDate.set(l.date, s);
+    }
+  const sessions = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const metric: Metric | null = sessions.some((s) => s.topWeight)
+    ? "weight"
+    : sessions.some((s) => s.reps)
+      ? "reps"
+      : sessions.some((s) => s.seconds)
+        ? "seconds"
+        : sessions.some((s) => s.minutes)
+          ? "minutes"
+          : null;
+  return { sessions, metric };
+}
+
+export const metricValue = (s: Session, m: Metric) =>
+  m === "weight" ? s.topWeight : m === "reps" ? s.reps : m === "seconds" ? s.seconds : s.minutes;
