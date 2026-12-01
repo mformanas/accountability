@@ -75,7 +75,7 @@ export function DayChecklist({
               </p>
               <p className="counts-note">
                 <span aria-hidden="true">⭐ </span>
-                {counted.map((c) => c.name).join(", ")} {counted.length === 1 ? "counts" : "count"} toward your day.
+                {listNames(counted.map((c) => c.name))} {counted.length === 1 ? "counts" : "count"} toward your day.
               </p>
             </>
           ) : (
@@ -125,4 +125,9 @@ export function DayChecklist({
       </p>
     </section>
   );
+}
+
+/** ["A"] -> "A", ["A", "B"] -> "A and B", ["A", "B", "C"] -> "A, B and C". */
+function listNames(names: string[]) {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }

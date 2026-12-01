@@ -1,7 +1,7 @@
 // Small bits of cheer: an emoji for each category and friendly lines for the day's progress.
 
 const KEYWORDS: [RegExp, string][] = [
-  [/^\s*steps?\s*$|pedometer/i, "👟"],
+  [/^\s*(\d+k\s+)?steps?\s*$|pedometer/i, "👟"],
   [/work ?out|gym|exercise|fitness|lift|yoga|run|walk|cardio/i, "💪"],
   [/career|work|job|study|learn|read|course|code/i, "💼"],
   [/protein|food|eat|meal|nutrition|diet|veg/i, "🥚"],
