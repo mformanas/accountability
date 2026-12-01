@@ -498,7 +498,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: number, h: number, m: Mot
   const sp = Math.abs(Math.sin(pitch));
   const tall = fit.half * Math.cos(pitch) + fit.across * sp;
   const near = dist - fit.across;
-  const scale = Math.min((w / 2) * 0.96 / fit.across, (h / 2) * 0.92 / tall) * near;
+  const scale = Math.min((w / 2) * 0.98 / fit.across, (h / 2) * 0.97 / tall) * near;
   const cx = w / 2;
   const cy = h / 2;
   const project = (p: V3): [number, number, number, number] => {

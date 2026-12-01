@@ -175,7 +175,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
   if (failed || (eng && !motion)) return <>{fallback ?? null}</>;
 
   return (
-    <figure className="exercise-figure" ref={box}>
+    <figure className="exercise-figure" ref={box} aria-label={`How to do ${name}`}>
       <canvas
         ref={canvas}
         role="img"
@@ -187,7 +187,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       />
-      <figcaption className="figure-controls">
+      <div className="figure-controls">
         <button type="button" className="icon-button" onClick={() => turn(45)} aria-label="Turn left">
           <span aria-hidden="true">↺</span>
         </button>
@@ -198,7 +198,7 @@ export function ExerciseFigure({ exerciseId, name, fallback }: Props) {
           <span aria-hidden="true">↻</span>
         </button>
         <span className="hint figure-hint">Drag to turn</span>
-      </figcaption>
+      </div>
     </figure>
   );
 }
