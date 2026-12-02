@@ -862,12 +862,14 @@ export function heatTrack(m: Motion): (t: number) => [number, number] {
 
 // ---------- drawing primitives ----------
 export type Paint = "body" | "skin" | "db" | "band" | "frame" | "cable";
+/** Which hand a prop moves with: 0 left, 1 right, 2 both (the middle of a bar held in both hands). */
+export type HandTag = 0 | 1 | 2;
 export type Prim =
-  /** zb moves it back or forward in the draw order, in metres. */
-  | { k: "line"; a: V3; b: V3; w: number; paint: Paint; zb?: number }
-  | { k: "ball"; c: V3; r: number; paint: Paint }
+  /** zb moves it back or forward in the draw order, in metres. ha and hb: the hand each end is held in, if any. */
+  | { k: "line"; a: V3; b: V3; w: number; paint: Paint; zb?: number; ha?: HandTag; hb?: HandTag }
+  | { k: "ball"; c: V3; r: number; paint: Paint; h?: HandTag }
   /** A flat round plate centred on c, facing n. */
-  | { k: "disc"; c: V3; n: V3; r: number; paint: Paint }
+  | { k: "disc"; c: V3; n: V3; r: number; paint: Paint; h?: HandTag }
   /** A solid made of convex parts, drawn as one shape with one outline: each part is the hull of its points. */
   | { k: "hull"; parts: V3[][]; paint: Paint; zb: number }
   /** A muscle belly from a to b, widest in the middle. s is the side, 0 left, 1 right. */
@@ -909,6 +911,7 @@ const BALL: V3[] = (() => {
 export function primsAt(m: Motion, t: number): Prim[] {
   const J = jointsAt(m, t);
   const out: Prim[] = [];
+  const holding = holdsAt(m, J).map(Boolean);
   const line = (a: V3, b: V3, w: number, paint: Paint = "body") => out.push({ k: "line", a, b, w, paint });
   /**
    * A spindle-shaped belly from a to b, w wide at its fullest. `core` is the point on the bone under it, for shading;
@@ -1009,8 +1012,9 @@ export function primsAt(m: Motion, t: number): Prim[] {
     line(J.hip[i], J.knee[i], 0.132);
     line(J.knee[i], J.ankle[i], 0.084);
 
-    // Hands and feet.
-    line(wr, add(wr, mul(J.hand[i], 0.09)), 0.055, "skin");
+    // Hands and feet. A hand holding something is a short fist round it.
+    const held = holding[i];
+    line(wr, add(wr, mul(J.hand[i], held ? 0.07 : 0.09)), held ? 0.066 : 0.055, "skin");
     line(J.heel[i], J.toe[i], 0.05, "skin");
     line(J.ankle[i], J.heel[i], 0.05, "skin");
 
@@ -1194,13 +1198,13 @@ function addProps(out: Prim[], m: Motion, J: Joints) {
         return J.P.o;
     }
   };
-  for (const [a, b] of m.bands ?? []) out.push({ k: "line", a: anchor(a), b: anchor(b), w: 0.022, paint: "band" });
+  for (const [a, b] of m.bands ?? []) out.push({ k: "line", a: anchor(a), b: anchor(b), w: 0.022, paint: "band", ha: handOf(a), hb: handOf(b) });
   if (m.bar) addBar(out, m.bar, J);
   const gearPt = (g: GearPt): V3 =>
     typeof g === "string" ? anchor(g) : typeof g[0] === "string" ? add(anchor(g[0]), g[1] as V3) : (g as V3);
   for (const g of m.gear ?? []) {
     const paint: Paint = g.kind === "cable" ? "cable" : g.kind === "metal" ? "db" : "frame";
-    out.push({ k: "line", a: gearPt(g.a), b: gearPt(g.b), w: g.w ?? (g.kind === "cable" ? 0.008 : 0.045), paint });
+    out.push({ k: "line", a: gearPt(g.a), b: gearPt(g.b), w: g.w ?? (g.kind === "cable" ? 0.008 : 0.045), paint, ha: gearHand(g.a), hb: gearHand(g.b) });
   }
   if (m.ankleBand) {
     const fwd = norm(sub(J.toe[0], J.heel[0]));
@@ -1211,66 +1215,145 @@ function addProps(out: Prim[], m: Motion, J: Joints) {
   }
 }
 
+/** Where a hand holds things: the middle of the grip, a little past the wrist. */
+export const gripPoint = (J: Joints, i: number): V3 => add(J.wrist[i], mul(J.hand[i], 0.045));
+
+const handOf = (a: Anchor): HandTag | undefined => (a === "handL" ? 0 : a === "handR" ? 1 : a === "hands" ? 2 : undefined);
+const gearHand = (g: GearPt): HandTag | undefined =>
+  typeof g === "string" ? handOf(g) : typeof g[0] === "string" ? handOf(g[0] as Anchor) : undefined;
+
+/** The dumbbell's handle direction in each hand. */
+function dumbbellAxis(db: Dumbbell, J: Joints, i: number): V3 {
+  if (db.axis) {
+    const s = spec(db.axis);
+    return norm(s.kind === "w" ? s.v : dirInFrame(s.kind === "c" ? J.C : J.P, s.v));
+  }
+  const fore = J.hand[i];
+  const ref = db.grip === "x" ? J.C.l : db.grip === "f" ? J.C.f : db.grip === "u" ? J.C.u : null;
+  if (!ref) {
+    const a = cross(fore, J.C.l);
+    return norm(len(a) < 1e-3 ? J.C.f : a);
+  }
+  const a = sub(ref, mul(fore, dot(ref, fore)));
+  return norm(len(a) < 1e-3 ? J.C.f : a);
+}
+
+/** A kettlebell's handle direction: across the hand, as near the chest's left-right as it can be. */
+function kettleAxis(along: V3, J: Joints): V3 {
+  const d = norm(along);
+  const a = sub(J.C.l, mul(d, dot(J.C.l, d)));
+  return len(a) < 1e-3 ? J.C.l : norm(a);
+}
+
 function addDumbbells(out: Prim[], db: Dumbbell, J: Joints) {
-  const bar = (c: V3, axis: V3) => {
+  // A dumbbell sized like a real one, so it reads at phone size: a thick handle a hand's width and a bit,
+  // and round heads wider than the wrist.
+  const bar = (c: V3, axis: V3, h?: HandTag) => {
     const a = norm(axis);
-    out.push({ k: "line", a: add(c, mul(a, -0.08)), b: add(c, mul(a, 0.08)), w: 0.022, paint: "db" });
+    out.push({ k: "line", a: add(c, mul(a, -0.07)), b: add(c, mul(a, 0.07)), w: 0.03, paint: "db", ha: h, hb: h });
     for (const s of [1, -1]) {
-      out.push({ k: "line", a: add(c, mul(a, s * 0.08)), b: add(c, mul(a, s * 0.135)), w: 0.075, paint: "db" });
+      out.push({ k: "line", a: add(c, mul(a, s * 0.068)), b: add(c, mul(a, s * 0.128)), w: 0.105, paint: "db", ha: h, hb: h });
     }
   };
-  const fixed = (c: V3) => {
-    const s = spec(db.axis!);
-    return s.kind === "w" ? s.v : dirInFrame(s.kind === "c" ? J.C : J.P, s.v);
-  };
-  const gripAxis = (i: number): V3 => {
-    if (db.axis) return fixed(J.wrist[i]);
-    const fore = J.hand[i];
-    const ref = db.grip === "x" ? J.C.l : db.grip === "f" ? J.C.f : db.grip === "u" ? J.C.u : null;
-    if (!ref) {
-      const a = cross(fore, J.C.l);
-      return len(a) < 1e-3 ? J.C.f : a;
-    }
-    const a = sub(ref, mul(fore, dot(ref, fore)));
-    return len(a) < 1e-3 ? J.C.f : a;
-  };
-  const inHand = (i: number) => add(J.wrist[i], mul(J.hand[i], 0.045));
+  const inHand = (i: number) => gripPoint(J, i);
   if (db.bell) {
     // A kettlebell: a handle across the grip and a round bell below it.
-    const kettle = (c: V3, along: V3, across: V3) => {
+    const kettle = (c: V3, along: V3, h: HandTag) => {
       const d = norm(along);
-      let a = sub(across, mul(d, dot(across, d)));
-      a = len(a) < 1e-3 ? J.C.l : norm(a);
-      for (const s of [1, -1]) out.push({ k: "line", a: add(c, mul(a, s * 0.06)), b: add(add(c, mul(a, s * 0.06)), mul(d, 0.07)), w: 0.02, paint: "db" });
-      out.push({ k: "line", a: add(c, mul(a, -0.06)), b: add(c, mul(a, 0.06)), w: 0.022, paint: "db" });
-      out.push({ k: "ball", c: add(c, mul(d, 0.13)), r: 0.085, paint: "db" });
+      const a = kettleAxis(along, J);
+      for (const s of [1, -1]) out.push({ k: "line", a: add(c, mul(a, s * 0.065)), b: add(add(c, mul(a, s * 0.065)), mul(d, 0.075)), w: 0.024, paint: "db", ha: h, hb: h });
+      out.push({ k: "line", a: add(c, mul(a, -0.065)), b: add(c, mul(a, 0.065)), w: 0.026, paint: "db", ha: h, hb: h });
+      out.push({ k: "ball", c: add(c, mul(d, 0.14)), r: 0.095, paint: "db", h });
     };
     const dir = (i: number): V3 => (db.bell === "down" ? [0, -1, 0] : J.hand[i]);
-    if (db.at === "both" || db.at === "L") kettle(inHand(0), dir(0), J.C.l);
-    if (db.at === "both" || db.at === "R") kettle(inHand(1), dir(1), J.C.l);
-    if (db.at === "one") kettle(lerp3(inHand(0), inHand(1), 0.5), db.bell === "down" ? [0, -1, 0] : norm(add(J.hand[0], J.hand[1])), J.C.l);
+    if (db.at === "both" || db.at === "L") kettle(inHand(0), dir(0), 0);
+    if (db.at === "both" || db.at === "R") kettle(inHand(1), dir(1), 1);
+    if (db.at === "one") kettle(lerp3(inHand(0), inHand(1), 0.5), db.bell === "down" ? [0, -1, 0] : norm(add(J.hand[0], J.hand[1])), 2);
     return;
   }
-  if (db.at === "both" || db.at === "L") bar(inHand(0), gripAxis(0));
-  if (db.at === "both" || db.at === "R") bar(inHand(1), gripAxis(1));
-  if (db.at === "one") bar(lerp3(inHand(0), inHand(1), 0.5), db.axis ? fixed(J.wrist[0]) : J.C.l);
+  if (db.at === "both" || db.at === "L") bar(inHand(0), dumbbellAxis(db, J, 0), 0);
+  if (db.at === "both" || db.at === "R") bar(inHand(1), dumbbellAxis(db, J, 1), 1);
+  if (db.at === "one") bar(lerp3(inHand(0), inHand(1), 0.5), db.axis ? dumbbellAxis(db, J, 0) : J.C.l, 2);
   if (db.at === "hips") bar(inFrame(J.P, [0, 0.03, 0.15]), J.P.l);
 }
 
 /** A straight bar through both hands, with weight plates near the ends when it is a barbell. */
 function addBar(out: Prim[], bar: Bar, J: Joints) {
-  const a = add(J.wrist[0], mul(J.hand[0], 0.045));
-  const b = add(J.wrist[1], mul(J.hand[1], 0.045));
+  const a = gripPoint(J, 0);
+  const b = gripPoint(J, 1);
   const c = lerp3(a, b, 0.5);
   const ax = len(sub(a, b)) < 1e-3 ? J.C.l : norm(sub(a, b));
   const at = (d: number) => add(c, mul(ax, d));
-  out.push({ k: "line", a: at(-bar.half), b: at(bar.half), w: 0.03, paint: "db" });
+  out.push({ k: "line", a: at(-bar.half), b: at(bar.half), w: 0.03, paint: "db", ha: 2, hb: 2 });
   if (!bar.plates) return;
   for (const s of [1, -1]) {
     // Two plates a little apart so they read as thick from the front, and a collar inside them.
-    for (const d of [bar.half - 0.2, bar.half - 0.14]) out.push({ k: "disc", c: at(s * d), n: ax, r: 0.19, paint: "db" });
-    out.push({ k: "line", a: at(s * (bar.half - 0.24)), b: at(s * (bar.half - 0.22)), w: 0.06, paint: "db" });
+    for (const d of [bar.half - 0.2, bar.half - 0.14]) out.push({ k: "disc", c: at(s * d), n: ax, r: 0.19, paint: "db", h: 2 });
+    out.push({ k: "line", a: at(s * (bar.half - 0.24)), b: at(s * (bar.half - 0.22)), w: 0.06, paint: "db", ha: 2, hb: 2 });
   }
+}
+
+/**
+ * What a hand holds: a handle or bar to close round. axis is the handle's direction when it has one the hand should
+ * line up with (a dumbbell, kettlebell or bar); null for a cable handle, band or rope, where the hand just closes.
+ */
+export type Hold = { axis: V3 | null; firm: number };
+
+/** Nearest point to p on the segment a-b. */
+function nearestOn(p: V3, a: V3, b: V3): V3 {
+  const ab = sub(b, a);
+  const l2 = dot(ab, ab);
+  if (l2 < 1e-9) return a;
+  const t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2));
+  return add(a, mul(ab, t));
+}
+
+/** What each hand holds in this moment, if anything. Hands flat on the floor hold nothing. */
+export function holdsAt(m: Motion, J: Joints): [Hold | null, Hold | null] {
+  const out: [Hold | null, Hold | null] = [null, null];
+  const set = (i: number, h: Hold) => {
+    if (J.flat[i] > 0.5) return;
+    const cur = out[i];
+    if (!cur || (!cur.axis && h.axis)) out[i] = h;
+  };
+  const db = m.db;
+  if (db) {
+    for (const i of [0, 1]) {
+      const mine = db.at === "both" || db.at === (i === 0 ? "L" : "R");
+      if (!mine && db.at !== "one") continue;
+      if (db.bell) set(i, { axis: db.at === "one" ? null : kettleAxis(db.bell === "down" ? [0, -1, 0] : J.hand[i], J), firm: 1 });
+      else set(i, { axis: db.at === "one" ? null : dumbbellAxis(db, J, i), firm: 1 });
+    }
+  }
+  if (m.bar) {
+    const ax = norm(sub(gripPoint(J, 0), gripPoint(J, 1)));
+    set(0, { axis: ax, firm: 1 });
+    set(1, { axis: ax, firm: 1 });
+  }
+  const anchored = (a: Anchor) => {
+    if (a === "handL" || a === "hands") set(0, { axis: null, firm: 0.85 });
+    if (a === "handR" || a === "hands") set(1, { axis: null, firm: 0.85 });
+  };
+  for (const [a, b] of m.bands ?? []) {
+    anchored(a);
+    anchored(b);
+  }
+  for (const g of m.gear ?? []) {
+    for (const e of [g.a, g.b]) {
+      const a = typeof e === "string" ? e : typeof e[0] === "string" ? (e[0] as Anchor) : null;
+      if (a) anchored(a);
+    }
+    // A fixed handle or bar (a pull-up bar, dip bars, machine handles) that a hand is on.
+    if (g.kind !== "metal" || typeof g.a === "string" || typeof g.b === "string") continue;
+    if (typeof g.a[0] === "string" || typeof g.b[0] === "string") continue;
+    const a = g.a as V3;
+    const b = g.b as V3;
+    for (const i of [0, 1]) {
+      const p = gripPoint(J, i);
+      if (len(sub(nearestOn(p, a, b), p)) < 0.13) set(i, { axis: norm(sub(b, a)), firm: 1 });
+    }
+  }
+  return out;
 }
 
 /** Points round a disc, for drawing and framing it. */

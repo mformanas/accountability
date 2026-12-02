@@ -5,12 +5,25 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { SpecificId, SpecificWork } from "@/lib/muscles";
-import { BONES, gripTwist, poser, splitFigure, type FigureHeader } from "./anatomy";
+import {
+  BONES,
+  FINGER_BONES,
+  addFingerBones,
+  fingerPoser,
+  gripRest,
+  gripTwist,
+  handTrack,
+  poser,
+  splitFigure,
+  type FigureHeader,
+} from "./anatomy";
 import {
   HELPER,
   boxes,
   cycleLength,
   heatHsl,
+  gripPoint,
+  holdsAt,
   isGrounded,
   jointsAt,
   propsAt,
@@ -73,6 +86,7 @@ export function loadFigure(url: string): Promise<Figure> {
       }
     }
     addJointBones(header, skinIndex, skinWeight);
+    addFingerBones(header.rest, position, skinIndex, skinWeight, BONES.length + jointPairs(header).length);
     return { header, position, normal, ao, mat, skinIndex, skinWeight, index };
   })().catch((e) => {
     figure = null;
@@ -145,11 +159,14 @@ export function addJointBones(header: FigureHeader, si: Uint8Array, sw: Uint8Arr
   }
 }
 
-/** Every bone's matrix for a set of joints, the joint helpers after the rig's own bones. */
-export function jointPoser(header: FigureHeader): (J: Joints, twist: [number, number]) => Float32Array {
+/** Every bone's matrix for a set of joints: the rig's own bones, then the joint helpers, then the fingers. */
+export function jointPoser(header: FigureHeader): (J: Joints, twist: [number, number], curl: [number, number]) => Float32Array {
   const pairs = jointPairs(header);
   const rigPose = poser(header.rest);
-  const posed = new Float32Array((BONES.length + pairs.length) * 16);
+  const fingers = fingerPoser(header.rest);
+  const firstFinger = BONES.length + pairs.length;
+  const hands = [BONES.indexOf("handL"), BONES.indexOf("handR")];
+  const posed = new Float32Array((firstFinger + 2 * FINGER_BONES) * 16);
   const ma = new THREE.Matrix4();
   const mb = new THREE.Matrix4();
   const qa = new THREE.Quaternion();
@@ -158,8 +175,9 @@ export function jointPoser(header: FigureHeader): (J: Joints, twist: [number, nu
   const one = new THREE.Vector3();
   const piv = new THREE.Vector3();
   const mm = new THREE.Matrix4();
-  return (J, tw) => {
+  return (J, tw, curl) => {
     posed.set(rigPose(J, tw));
+    for (const side of [0, 1]) fingers(posed, hands[side], side, curl[side], posed, firstFinger + side * FINGER_BONES);
     pairs.forEach((p, i) => {
       ma.fromArray(posed, p.a * 16).decompose(tmp, qa, one);
       mb.fromArray(posed, p.b * 16).decompose(tmp, qb, one);
@@ -257,13 +275,19 @@ export async function createFigure3D(
   const material = new THREE.MeshStandardMaterial({ map: palette, vertexColors: true, roughness: 0.62, metalness: 0 });
   const mesh = new THREE.SkinnedMesh(geo, material);
   mesh.frustumCulled = false;
-  const bones = [...BONES, ...jointPairs(fig.header)].map(() => new THREE.Bone());
+  const boneCount = BONES.length + jointPairs(fig.header).length + 2 * FINGER_BONES;
+  const bones = Array.from({ length: boneCount }, () => new THREE.Bone());
   const skeleton = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
   mesh.bind(skeleton, new THREE.Matrix4());
   // Big enough for any pose; saves three.js working it out from the rest pose.
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.5);
   const pose = jointPoser(fig.header);
-  const twistAt = (J: Joints): [number, number] => (motion.grip ? gripTwist(J, motion.grip, twist) : twist);
+  // Hands close round what they hold and turn so a handle lies along the knuckles.
+  const hands = handTrack(fig.header.rest, motion, (J) => (motion.grip ? gripTwist(J, motion.grip, twist) : twist));
+  const poseAt = (J: Joints, t: number) => {
+    const h = hands(t);
+    return pose(J, h.twist, h.curl);
+  };
   let posed: Float32Array = new Float32Array(bones.length * 16);
   // The bone matrices come straight from the rig, not from a bone hierarchy.
   skeleton.update = () => {
@@ -283,7 +307,7 @@ export async function createFigure3D(
     const grounded = isGrounded(motion);
     for (let f = 0; f < N; f++) {
       const Jf = jointsAt(motion, (f / N) * total);
-      const M = pose(Jf, twistAt(Jf));
+      const M = poseAt(Jf, (f / N) * total);
       let lo = Infinity;
       for (let i = 0; i < pos.length / 3; i += 3) {
         let y = 0;
@@ -484,9 +508,36 @@ export async function createFigure3D(
   };
   const up = new THREE.Vector3(0, 1, 0);
   const v = new THREE.Vector3();
-  const drawProps = (t: number) => {
+  // The rig puts a held prop a little past the wrist, inside the open hand; move it into the closed hand's hollow.
+  const grips = [gripRest(fig.header.rest, 0).p, gripRest(fig.header.rest, 1).p];
+  const handBones = [BONES.indexOf("handL"), BONES.indexOf("handR")];
+  const shift: V3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const held = (J: Joints) => {
+    const holds = holdsAt(motion, J);
+    for (const i of [0, 1]) {
+      if (!holds[i]) {
+        shift[i] = [0, 0, 0];
+        continue;
+      }
+      const b = handBones[i] * 16;
+      const g = grips[i];
+      const r = gripPoint(J, i);
+      shift[i] = [0, 1, 2].map((k) => posed[b + k] * g[0] + posed[b + 4 + k] * g[1] + posed[b + 8 + k] * g[2] + posed[b + 12 + k] - r[k]) as V3;
+    }
+    shift[2] = [0, 1, 2].map((k) => (shift[0][k] + shift[1][k]) / 2) as V3;
+  };
+  const moved = (p: V3, tag: number | undefined): [number, number, number] =>
+    tag === undefined ? p : [p[0] + shift[tag][0], p[1] + shift[tag][1], p[2] + shift[tag][2]];
+  const drawProps = (t: number, J: Joints) => {
     const used = { rod: 0, ball: 0, disc: 0 };
-    for (const p of propsAt(motion, t)) {
+    held(J);
+    for (const p0 of propsAt(motion, t)) {
+      const p =
+        p0.k === "line"
+          ? { ...p0, a: moved(p0.a, p0.ha), b: moved(p0.b, p0.hb) }
+          : p0.k === "ball" || p0.k === "disc"
+            ? { ...p0, c: moved(p0.c, p0.h) }
+            : p0;
       if (p.k === "line") {
         const r = take("rod", used, p.paint);
         v.set(p.b[0] - p.a[0], p.b[1] - p.a[1], p.b[2] - p.a[2]);
@@ -581,12 +632,12 @@ export async function createFigure3D(
     },
     render(t, view, heat) {
       const J = jointsAt(motion, t);
-      posed = pose(J, twistAt(J));
+      posed = poseAt(J, t);
       const lift = settle(t);
       mesh.position.y = lift;
       props.position.y = lift;
       paintMuscles(heat);
-      drawProps(t);
+      drawProps(t, J);
       const P: V3 = J.P.o;
       shadow.position.set(P[0], 0.001, P[2]);
       shadow.scale.setScalar(0.75);

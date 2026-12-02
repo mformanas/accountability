@@ -2,7 +2,7 @@
 // Each vertex of the scanned figure is weighted to a few bones; here every bone gets the matrix that
 // carries it from the figure's rest pose to the rig's current pose. Pure maths, no WebGL.
 
-import type { Grip, Joints, V3 } from "./rig";
+import { cycleLength, holdsAt, jointsAt, type Grip, type Joints, type Motion, type V3 } from "./rig";
 
 /** Rest-pose joint positions of the figure (left side; the right side mirrors x). Read from the file header. */
 export type Rest = {
@@ -240,6 +240,319 @@ function jointPts(J: Joints): Pts {
     elbowDir: J.elbowDir,
     hip: J.hip, knee: J.knee, ankle: J.ankle, toe: J.toe, kneeDir: J.kneeDir,
     flat: J.flat,
+  };
+}
+
+// ---------- fingers ----------
+// The figure's hand is one bone, so on its own every hand is open with straight fingers. Here the fingers get bones of
+// their own (three per finger, two for the thumb), so a hand can close round a handle. The layout below was measured
+// on the figure's left hand, in a frame at the wrist: s along the hand toward the knuckles, p toward the palm, l across
+// the hand toward the little finger. The right hand mirrors it.
+
+type FingerSpec = {
+  /** Where each joint is along the hand (s), from the knuckle out. */
+  joints: number[];
+  /** The finger's middle line across the hand: l at s0 and how far it drifts per metre along. */
+  l0: [number, number];
+  /** How far each joint bends in a full grip, in radians. */
+  bend: number[];
+  /** Depth of the joints' turning axis toward the palm. */
+  p: number;
+};
+
+const FINGERS: FingerSpec[] = [
+  // index, middle, ring, little
+  { joints: [0.106, 0.148, 0.17], l0: [-0.026, -0.12], bend: [1.05, 1.5, 0.8], p: 0.008 },
+  { joints: [0.1, 0.147, 0.175], l0: [-0.002, 0.07], bend: [1.1, 1.5, 0.8], p: 0.008 },
+  { joints: [0.09, 0.134, 0.163], l0: [0.02, 0.15], bend: [1.15, 1.5, 0.8], p: 0.01 },
+  { joints: [0.08, 0.116, 0.136], l0: [0.038, 0.3], bend: [1.2, 1.5, 0.8], p: 0.014 },
+];
+/** The thumb: its two joints, its line, how far it bends, and the axis it bends about in the hand frame [s, p, l]. */
+const THUMB = { joints: [0.07, 0.103], l0: [-0.056, -0.06] as [number, number], bend: [0.75, 0.7], p: 0.026, axis: [0.25, -0.75, 0.6] as V3 };
+/** Bones per hand: three per finger, then two for the thumb. */
+export const FINGER_BONES = FINGERS.length * 3 + 2;
+
+/** The rest hand frame (left side): origin at the wrist, unit s, p, l. */
+function handFrame(r: Rest) {
+  const s = norm(sub(r.knuckle, r.wrist));
+  const z: V3 = [0, 0, 1];
+  const p = norm(sub(z, mul(s, dot(z, s))));
+  return { o: r.wrist, s, p, l: cross(s, p) };
+}
+
+/** Which finger bone, if any, carries a point of the left hand, and with how much of its weight. */
+function fingerOf(q: V3): { bone: number; next: number; t: number } | null {
+  const [s, , l] = q;
+  // The thumb: out past the thumb's root, on the thumb side.
+  if (s > THUMB.joints[0] - 0.004 && l < -0.044 && s < 0.16) {
+    const k = s < THUMB.joints[1] - 0.004 ? 0 : 1;
+    const base = FINGERS.length * 3;
+    // t: share on this bone; the rest stays on the one before it (the hand, or the first thumb bone).
+    return { bone: base + k, next: k === 0 ? -1 : base, t: smooth((s - THUMB.joints[k] + 0.004) / 0.008) };
+  }
+  // A finger: the nearest finger line at this point along the hand.
+  let f = -1;
+  let best = Infinity;
+  FINGERS.forEach((F, i) => {
+    const d = Math.abs(l - (F.l0[0] + F.l0[1] * (s - F.joints[0])));
+    if (d < best) {
+      best = d;
+      f = i;
+    }
+  });
+  const F = FINGERS[f];
+  if (s < F.joints[0] - 0.004 || best > 0.025) return null;
+  let k = 0;
+  while (k < 2 && s > F.joints[k + 1] - 0.004) k++;
+  const t = smooth((s - F.joints[k] + 0.004) / 0.008);
+  return { bone: f * 3 + k, next: k === 0 ? -1 : f * 3 + k - 1, t };
+}
+const smooth = (x: number) => {
+  const c = Math.max(0, Math.min(1, x));
+  return c * c * (3 - 2 * c);
+};
+
+/**
+ * Moves each hand point's weight onto its finger's bones, blending across each knuckle so the skin bends rather than
+ * tearing. Also drops the hint of hip and thigh weight that some hand points carry from the rest pose, where the
+ * hands hang by the thighs. `first` is the index of the first finger bone (left hand, then right).
+ */
+export function addFingerBones(rest: Rest, pos: Float32Array, si: Uint8Array, sw: Uint8Array, first: number) {
+  const H = handFrame(rest);
+  const hand = [BONES.indexOf("handL"), BONES.indexOf("handR")];
+  const hips = ["pelvis", "spine", "thighL", "thighR"].map((b) => BONES.indexOf(b as (typeof BONES)[number]));
+  for (let v = 0; v < pos.length / 3; v++) {
+    for (const side of [0, 1]) {
+      let k = -1;
+      for (let j = 0; j < 4; j++) if (sw[v * 4 + j] && si[v * 4 + j] === hand[side]) k = j;
+      if (k < 0) continue;
+      const total = sw[v * 4 + k];
+      // A hand point mostly on the hand: no share on the hips or thighs.
+      if (total > 128) {
+        for (let j = 0; j < 4; j++) {
+          if (j !== k && hips.includes(si[v * 4 + j]) && sw[v * 4 + j]) {
+            sw[v * 4 + k] += sw[v * 4 + j];
+            sw[v * 4 + j] = 0;
+          }
+        }
+      }
+      const x = side === 0 ? pos[v * 3] : -pos[v * 3];
+      const d = sub([x, pos[v * 3 + 1], pos[v * 3 + 2]], H.o);
+      const f = fingerOf([dot(d, H.s), dot(d, H.p), dot(d, H.l)]);
+      if (!f) continue;
+      const base = first + side * FINGER_BONES;
+      const w = sw[v * 4 + k];
+      const onBone = Math.round(w * f.t);
+      if (onBone === w || onBone === 0) {
+        if (onBone === w) si[v * 4 + k] = base + f.bone;
+        else if (f.next >= 0) si[v * 4 + k] = base + f.next;
+        continue;
+      }
+      // Split between the finger bone and the one before it: needs a free slot.
+      let free = -1;
+      for (let j = 0; j < 4; j++) if (!sw[v * 4 + j]) free = j;
+      if (free < 0) {
+        si[v * 4 + k] = base + (f.t >= 0.5 ? f.bone : Math.max(f.next, 0));
+        if (f.t < 0.5 && f.next < 0) si[v * 4 + k] = hand[side];
+        continue;
+      }
+      si[v * 4 + free] = base + f.bone;
+      sw[v * 4 + free] = onBone;
+      sw[v * 4 + k] = w - onBone;
+      if (f.next >= 0) si[v * 4 + k] = base + f.next;
+    }
+  }
+}
+
+// 4x4 column-major helpers for the finger bones.
+type M4 = Float32Array | number[];
+function m4mul(a: M4, b: M4, out: Float32Array, o = 0) {
+  const r = new Array(16);
+  for (let c = 0; c < 4; c++)
+    for (let row = 0; row < 4; row++)
+      r[c * 4 + row] = a[row] * b[c * 4] + a[4 + row] * b[c * 4 + 1] + a[8 + row] * b[c * 4 + 2] + a[12 + row] * b[c * 4 + 3];
+  out.set(r, o);
+  return out;
+}
+/** Rotation by angle a about a line through point c with unit direction ax, as a 4x4. */
+function turnAbout(c: V3, ax: V3, a: number): number[] {
+  const R = axisAngle(ax, a);
+  const rc = apply(R, c);
+  return [...R[0], 0, ...R[1], 0, ...R[2], 0, c[0] - rc[0], c[1] - rc[1], c[2] - rc[2], 1];
+}
+
+/**
+ * The finger bones' matrices for one hand: each finger bent `curl` of the way to a full grip (0 open, 1 closed),
+ * carried by the hand bone's matrix. Writes FINGER_BONES matrices into out at bone `at`.
+ */
+export function fingerPoser(rest: Rest) {
+  const H = handFrame(rest);
+  const toW = (s: number, p: number, l: number, side: number): V3 => {
+    const v = add(H.o, add(add(mul(H.s, s), mul(H.p, p)), mul(H.l, l)));
+    return side === 0 ? v : mir(v);
+  };
+  const dirW = (s: number, p: number, l: number, side: number): V3 => {
+    const v = norm(add(add(mul(H.s, s), mul(H.p, p)), mul(H.l, l)));
+    return side === 0 ? v : mir(v);
+  };
+  const local = new Float32Array(16);
+  const chain = new Float32Array(16);
+  return (handM: Float32Array, handAt: number, side: number, curl: number, out: Float32Array, at: number) => {
+    const hm = handM.subarray(handAt * 16, handAt * 16 + 16);
+    // Mirroring flips which way a turn goes.
+    const sg = side === 0 ? 1 : -1;
+    FINGERS.forEach((F, f) => {
+      chain.set(hm);
+      for (let k = 0; k < 3; k++) {
+        const s = F.joints[k];
+        const c = toW(s, F.p, F.l0[0] + F.l0[1] * (s - F.joints[0]), side);
+        const ax = dirW(0, 0, 1, side);
+        local.set(turnAbout(c, ax, sg * F.bend[k] * curl));
+        m4mul(chain, local, chain);
+        out.set(chain, (at + f * 3 + k) * 16);
+      }
+    });
+    chain.set(hm);
+    for (let k = 0; k < 2; k++) {
+      const s = THUMB.joints[k];
+      const c = toW(s, THUMB.p, THUMB.l0[0] + THUMB.l0[1] * (s - THUMB.joints[0]), side);
+      const ax = dirW(THUMB.axis[0], THUMB.axis[1], THUMB.axis[2], side);
+      local.set(turnAbout(c, ax, sg * THUMB.bend[k] * curl));
+      m4mul(chain, local, chain);
+      out.set(chain, (at + FINGERS.length * 3 + k) * 16);
+    }
+  };
+}
+
+/** Where a closed hand's hollow is, and the direction a handle lies in it, in the rest pose (world). */
+export function gripRest(rest: Rest, side: number): { p: V3; axis: V3 } {
+  const H = handFrame(rest);
+  const p = add(H.o, add(add(mul(H.s, GRIP.s), mul(H.p, GRIP.p)), mul(H.l, GRIP.l)));
+  const axis = norm(add(mul(H.s, GRIP.axis[0]), mul(H.l, GRIP.axis[1])));
+  return side === 0 ? { p, axis } : { p: mir(p), axis: mir(axis) };
+}
+/** The hollow of the closed hand in the hand frame, and the handle's line across it [s, l]. */
+const GRIP = { s: 0.088, p: 0.03, l: 0.008, axis: [-0.4, 1] as [number, number] };
+
+/**
+ * The forearm turn that lines a closed hand up with a handle: the handle lies along the knuckles. Of the two turns
+ * that do (palm one way or the other), the one nearer `near` and within what a forearm can do.
+ */
+export function alignTwist(rest: Rest) {
+  const R = framesOf(restPts(rest), [0, 0]);
+  const hb = [BONES.indexOf("handL"), BONES.indexOf("handR")];
+  const axes = [gripRest(rest, 0).axis, gripRest(rest, 1).axis];
+  return (J: Joints, side: number, target: V3, near: number, strict = true): number => {
+    const back = J.elbowDir[side];
+    const fore = limbFrame(J.elbow[side], sub(J.wrist[side], J.elbow[side]), mul(back, -1));
+    const B = between(fore[1], norm(J.hand[side]));
+    const Rr = R[hb[side]].r;
+    // The handle axis in the hand's rest frame, then carried by the untwisted forearm.
+    const a = axes[side];
+    const loc: V3 = [dot(a, Rr[0]), dot(a, Rr[1]), dot(a, Rr[2])];
+    const v0 = apply(fore, loc);
+    // The target brought back through the wrist bend.
+    const Bt: M3 = [
+      [B[0][0], B[1][0], B[2][0]],
+      [B[0][1], B[1][1], B[2][1]],
+      [B[0][2], B[1][2], B[2][2]],
+    ];
+    const g = apply(Bt, norm(target));
+    const y = fore[1];
+    const pv = norm(sub(v0, mul(y, dot(v0, y))));
+    const pg = sub(g, mul(y, dot(g, y)));
+    if (len(pg) < 0.2) return near;
+    const pgn = norm(pg);
+    const phi = Math.atan2(dot(cross(pv, pgn), y), dot(pv, pgn));
+    // axisAngle(y, s) turns pv by s about y; the twist on the right side runs the other way.
+    let bestT = near;
+    let bestD = Infinity;
+    for (const s of [phi, phi + Math.PI]) {
+      let t = side === 0 ? s : -s;
+      const mid = 4.39;
+      while (t >= mid) t -= 2 * Math.PI;
+      while (t < mid - 2 * Math.PI) t += 2 * Math.PI;
+      const out = Math.max(0, -0.9 - t, t - 3.4);
+      // strict: keep within what a forearm can do if either turn is; otherwise just the nearer, held at the limit.
+      const d = Math.abs(t - near) + (strict ? out * 4 : 0);
+      if (d < bestD) {
+        bestD = d;
+        bestT = t;
+      }
+    }
+    return Math.max(-0.9, Math.min(3.4, bestT));
+  };
+}
+
+/** How curled a hand at ease is: a little, as a relaxed hand is, not a flat open palm. */
+const RELAX = 0.28;
+
+/**
+ * Each hand's forearm turn and curl in this moment, from what it holds: a hand on a handle closes round it and turns so
+ * the handle lies along its knuckles; an empty hand rests half closed, or flat on the floor where it is pressed there.
+ * `base` is the turn to use when nothing says otherwise.
+ */
+export function handState(
+  align: ReturnType<typeof alignTwist>,
+  J: Joints,
+  holds: [{ axis: V3 | null; firm: number } | null, { axis: V3 | null; firm: number } | null],
+  base: [number, number],
+  strict = true,
+): { twist: [number, number]; curl: [number, number] } {
+  const twist: [number, number] = [base[0], base[1]];
+  const curl: [number, number] = [0, 0];
+  for (const i of [0, 1]) {
+    const h = holds[i];
+    if (h?.axis) twist[i] = align(J, i, h.axis, base[i], strict);
+    curl[i] = h ? h.firm : RELAX * (1 - J.flat[i]);
+  }
+  return { twist, curl };
+}
+
+/**
+ * Hand turn and curl over one loop of a motion, sampled and smoothed, so a hand never flips over in one frame (two turns
+ * can line a hand up with a handle, and the nearer one can change sides mid-move) and closes or opens over a moment
+ * rather than at once. `base` is the turn to use when nothing says otherwise, per moment.
+ */
+export function handTrack(rest: Rest, motion: Motion, base: (J: Joints) => [number, number], samples = 96) {
+  const align = alignTwist(rest);
+  const total = cycleLength(motion);
+  const tw = [new Float32Array(samples), new Float32Array(samples)];
+  const cu = [new Float32Array(samples), new Float32Array(samples)];
+  let prev: [number, number] | null = null;
+  for (let f = 0; f < samples; f++) {
+    const J = jointsAt(motion, (f / samples) * total);
+    const b = base(J);
+    const holds = holdsAt(motion, J);
+    // From the second sample on, line up with the turn nearest the one before, not the default.
+    const near: [number, number] = prev ? [prev[0], prev[1]] : b;
+    const st = handState(align, J, holds, near, !prev);
+    for (const i of [0, 1]) if (!holds[i]?.axis) st.twist[i] = b[i];
+    for (const i of [0, 1]) {
+      tw[i][f] = st.twist[i];
+      cu[i][f] = st.curl[i];
+    }
+    prev = st.twist;
+  }
+  // A short circular average: softens what is left of any sudden change.
+  const soft = (a: Float32Array) => {
+    const out = new Float32Array(samples);
+    for (let f = 0; f < samples; f++) {
+      let sum = 0;
+      for (let d = -2; d <= 2; d++) sum += a[(f + d + samples) % samples] * (3 - Math.abs(d));
+      out[f] = sum / 9;
+    }
+    return out;
+  };
+  const T = tw.map(soft);
+  const C = cu.map(soft);
+  return (t: number): { twist: [number, number]; curl: [number, number] } => {
+    const x = ((((t % total) + total) % total) / total) * samples;
+    const i = Math.floor(x) % samples;
+    const j = (i + 1) % samples;
+    const k = x - Math.floor(x);
+    const at = (a: Float32Array) => a[i] + (a[j] - a[i]) * k;
+    return { twist: [at(T[0]), at(T[1])], curl: [at(C[0]), at(C[1])] };
   };
 }
 
