@@ -1,4 +1,5 @@
 // Data calls for the Workout page, straight to the Sheet's script from the browser.
+import { cleanMinutes } from "./duration";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
 import { cleanName, getQuickWorkout, parseItems } from "./workouts";
@@ -66,6 +67,8 @@ export const workoutApi = {
     name: string;
     mode: "quick" | "manual";
     items: WorkoutItem[];
+    /** Total time in minutes, if typed or timed. */
+    minutes?: number | null;
     categoryId: string;
   }): Promise<WorkoutLog> {
     const user = requireUser();
@@ -76,7 +79,8 @@ export const workoutApi = {
     const items = parseItems(body.items);
     if (!items) throw new Error("Add at least one exercise from the list.");
     const store = getStore();
-    const log = await store.addWorkoutLog(user.id, { date: body.date, name, mode, items });
+    const minutes = cleanMinutes(body.minutes);
+    const log = await store.addWorkoutLog(user.id, { date: body.date, name, mode, items, ...(minutes ? { minutes } : {}) });
     if (body.categoryId) await store.setCheckIn(user.id, body.date, body.categoryId, true);
     return log;
   },
@@ -100,6 +104,17 @@ export const workoutApi = {
     if (!ticks.some((c) => c.categoryId === categoryId && c.done)) return { unticked: false };
     await store.setCheckIn(user.id, log.date, categoryId, false);
     return { unticked: true };
+  },
+
+  /** Adds, changes or (with null) clears a logged workout's total time. Returns the log as saved. */
+  async setLogMinutes(log: WorkoutLog, minutes: number | null): Promise<WorkoutLog> {
+    const user = requireUser();
+    const clean = minutes === null ? null : cleanMinutes(minutes);
+    if (clean === undefined) throw new Error("Total time must be between 1 minute and 10 hours.");
+    const saved = await getStore().setWorkoutLogMinutes(user.id, log.id, clean);
+    if (!saved) throw new Error("That workout was removed, so its time can't be changed.");
+    const { minutes: _old, ...rest } = log;
+    return clean ? { ...rest, minutes: clean } : rest;
   },
 
   /** Undo for removeLog: the same log comes back, and the Workout tick too if removing took it off. */

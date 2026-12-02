@@ -91,6 +91,8 @@ export type WorkoutLog = {
   name: string;
   mode: "quick" | "manual";
   items: WorkoutItem[];
+  /** Total time for the whole workout, in minutes, when one was typed or timed. Older logs have none. */
+  minutes?: number;
   createdAt: string;
 };
 

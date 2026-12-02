@@ -13,6 +13,7 @@ import {
   loggedExercises,
   METRIC_LABEL,
   metricValue,
+  minutesPerWeek,
   setsByGroup,
   streaks,
   timeTotals,
@@ -110,6 +111,8 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
   const weeks = daysPerWeek(days, today, WEEKS);
   const thisWeek = weeks[weeks.length - 1].days;
   const time = timeTotals(logs);
+  const timeWeeks = minutesPerWeek(logs, today, WEEKS);
+  const timeThisWeek = timeWeeks[timeWeeks.length - 1].minutes;
   const distance = distanceTotals(logs);
 
   return (
@@ -138,10 +141,16 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
           <dt>Workouts logged</dt>
           <dd>{logs.length}</dd>
         </div>
-        {time.guided > 0 && (
+        {time.timed > 0 && (
           <div>
-            <dt>Guided time</dt>
-            <dd>{hoursAndMinutes(time.guided)}</dd>
+            <dt>Time this week</dt>
+            <dd>{hoursAndMinutes(timeThisWeek)}</dd>
+          </div>
+        )}
+        {time.timed > 0 && (
+          <div>
+            <dt>Average workout</dt>
+            <dd>{hoursAndMinutes(time.average)}</dd>
           </div>
         )}
         {time.cardio > 0 && (
@@ -171,10 +180,13 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
       </dl>
       <p className="hint stats-note">
         A day counts when you logged a workout or ticked Workout on the calendar.
-        {time.guided > 0 && ` Guided time adds up each quick workout's listed length (${plural(time.guidedCount, "workout")}).`}
+        {time.timed > 0 &&
+          time.timed < logs.length &&
+          ` Time counts only workouts with a total time (${plural(time.timed, "workout")} of ${logs.length}).`}
       </p>
 
       <WeeklyChart weeks={weeks} />
+      {timeWeeks.some((w) => w.minutes > 0) && <WeeklyTimeChart weeks={timeWeeks} />}
       {logs.length > 0 && <Breakdowns logs={logs} />}
       {logs.length > 0 && <ExerciseProgress logs={logs} />}
     </div>
@@ -232,6 +244,30 @@ function WeeklyChart({ weeks }: { weeks: { start: string; days: number }[] }) {
         fullLabel: i === weeks.length - 1 ? `${longDate(w.start)} (this week)` : longDate(w.start),
         value: w.days,
       }))}
+    />
+  );
+}
+
+function WeeklyTimeChart({ weeks }: { weeks: { start: string; minutes: number; timed: number }[] }) {
+  const total = weeks.reduce((n, w) => n + w.minutes, 0);
+  const bestWeek = weeks.reduce((a, b) => (b.minutes > a.minutes ? b : a));
+  const summary =
+    `${hoursAndMinutes(total)} of workouts in the last ${WEEKS} weeks, about ${hoursAndMinutes(Math.round(total / WEEKS))} a week. ` +
+    `This week so far: ${hoursAndMinutes(weeks[weeks.length - 1].minutes)}. ` +
+    `Most: ${hoursAndMinutes(bestWeek.minutes)}, the week of ${longDate(bestWeek.start)}.`;
+  return (
+    <BarChart
+      title="Workout minutes per week"
+      summary={summary}
+      columnLabel="Week starting"
+      valueLabel="Minutes"
+      bars={weeks.map((w, i) => ({
+        key: w.start,
+        label: i === weeks.length - 1 ? "This wk" : shortDate(w.start),
+        fullLabel: i === weeks.length - 1 ? `${longDate(w.start)} (this week)` : longDate(w.start),
+        value: w.minutes,
+      }))}
+      note="Counts workouts with a total time; a cardio-only workout counts its minutes."
     />
   );
 }

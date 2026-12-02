@@ -7,13 +7,16 @@ import { EXERCISES, Exercise, getExercise, Kit, KITS, kitOf, WorkoutItem, Workou
 import { ExerciseDemo } from "./ExerciseDemo";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { ItemNumbers } from "./ItemNumbers";
+import { TIME_ERROR, TotalTime } from "./TotalTime";
+import { parseMinutes } from "@/lib/duration";
 
 type Props = {
   items: WorkoutItem[];
   setItems: (items: WorkoutItem[]) => void;
   name: string;
   setName: (name: string) => void;
-  onLog: (date: string) => Promise<void>;
+  /** Logs the workout on that date with its total time in minutes, or null for none. */
+  onLog: (date: string, minutes: number | null) => Promise<void>;
   onSaveFavorite: () => Promise<void>;
   /** Recent logs, newest first, for each exercise's past sessions; null while loading. */
   logs: WorkoutLog[] | null;
@@ -58,6 +61,8 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
   const [kit, setKit] = useState("");
   const [muscle, setMuscle] = useState("");
   const [date, setDate] = useState(todayISO);
+  const [timeText, setTimeText] = useState("");
+  const [timeError, setTimeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   // One demo open at a time, so a phone only ever draws one figure.
@@ -126,9 +131,24 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
     }
   }
 
+  // Cardio already has its own minutes: a workout of only cardio takes their sum as its total time unless one is typed.
+  const allCardio = items.length > 0 && items.every((i) => getExercise(i.exerciseId)?.measure === "cardio");
+  const cardioMinutes = Math.round(items.reduce((n, i) => n + (i.minutes ?? 0) * (i.sets ?? 1), 0));
+
   function submit(e: FormEvent) {
     e.preventDefault();
-    run(() => onLog(date), "Workout logged and ticked off for that day.");
+    const typed = parseMinutes(timeText);
+    if (Number.isNaN(typed)) {
+      setTimeError(TIME_ERROR);
+      document.getElementById("wk-time")?.focus();
+      return;
+    }
+    setTimeError(null);
+    const minutes = typed ?? (allCardio && cardioMinutes > 0 ? cardioMinutes : null);
+    run(async () => {
+      await onLog(date, minutes);
+      setTimeText("");
+    }, "Workout logged and ticked off for that day.");
   }
 
   return (
@@ -291,6 +311,21 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
             <label htmlFor="wk-date">Date</label>
             <input id="wk-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </div>
+          <TotalTime
+            id="wk-time"
+            value={timeText}
+            onChange={(t) => {
+              setTimeError(null);
+              setTimeText(t);
+            }}
+            placeholder={allCardio && cardioMinutes > 0 ? String(cardioMinutes) : "e.g. 45"}
+            hint={
+              allCardio && cardioMinutes > 0 && !timeText.trim()
+                ? `Optional. Left blank, it uses your cardio time (${cardioMinutes} min).`
+                : "Optional. Minutes, like 45, or 1:15."
+            }
+            error={timeError}
+          />
         </div>
 
         {message && (

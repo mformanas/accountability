@@ -6,6 +6,8 @@ import type { WorkoutLog } from "./workouts";
 export type LogChange =
   | { type: "removed"; log: WorkoutLog }
   | { type: "restored"; log: WorkoutLog }
+  /** A log was edited (its total time); lists that hold it swap in the new copy. */
+  | { type: "changed"; log: WorkoutLog }
   /** The day's Workout tick came off (removing the day's last log) or went back on (Undo). */
   | { type: "tick"; date: string; done: boolean };
 
@@ -29,6 +31,7 @@ const newestFirst = (a: WorkoutLog, b: WorkoutLog) => (b.date + b.createdAt).loc
 /** Applies a removal or a restore to a newest-first list. `keep` says which logs belong in this list. */
 export function applyLogChange(list: WorkoutLog[], c: LogChange, keep: (l: WorkoutLog) => boolean = () => true) {
   if (c.type === "removed") return list.some((l) => l.id === c.log.id) ? list.filter((l) => l.id !== c.log.id) : list;
+  if (c.type === "changed") return list.map((l) => (l.id === c.log.id ? c.log : l));
   if (c.type === "restored") {
     if (!keep(c.log) || list.some((l) => l.id === c.log.id)) return list;
     return [...list, c.log].sort(newestFirst);

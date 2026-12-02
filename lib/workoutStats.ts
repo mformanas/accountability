@@ -5,7 +5,6 @@ import {
   DistanceUnit,
   elevationUnit,
   getExercise,
-  QUICK_WORKOUTS,
   setsOf,
   workingSets,
   Sport,
@@ -91,23 +90,46 @@ export function workoutCounts(logs: WorkoutLog[]) {
   return [...totals.values()].sort((a, b) => b.value - a.value);
 }
 
-/** A guided workout's listed length, found by its name. Manual logs record no length. */
-const routineMinutes = (l: WorkoutLog) =>
-  l.mode === "quick" ? QUICK_WORKOUTS.find((w) => w.name.toLowerCase() === l.name.toLowerCase())?.minutes ?? 0 : 0;
+/**
+ * A workout's total time in minutes: the time saved with it, or, for a log of cardio only, its cardio minutes
+ * added up (that's how long it took). Anything else without a saved time has none.
+ */
+export function workoutMinutes(l: WorkoutLog): number | undefined {
+  if (l.minutes) return l.minutes;
+  if (!l.items.length || !l.items.every((i) => getExercise(i.exerciseId)?.measure === "cardio" && i.minutes)) return undefined;
+  return Math.round(l.items.reduce((n, i) => n + (i.minutes ?? 0) * (i.sets ?? 1), 0)) || undefined;
+}
 
+/** Time across all workouts: total and average of those with a time, and the cardio minutes logged. */
 export function timeTotals(logs: WorkoutLog[]) {
-  let guided = 0;
-  let guidedCount = 0;
+  let total = 0;
+  let timed = 0;
   let cardio = 0;
   for (const l of logs) {
-    const m = routineMinutes(l);
+    const m = workoutMinutes(l);
     if (m) {
-      guided += m;
-      guidedCount++;
+      total += m;
+      timed++;
     }
     for (const i of l.items) if (i.minutes) cardio += i.minutes * (i.sets ?? 1);
   }
-  return { guided, guidedCount, cardio };
+  return { total, timed, average: timed ? Math.round(total / timed) : 0, cardio };
+}
+
+/** Workout minutes in each of the last `count` weeks (Sunday weeks), oldest first, with how many workouts had a time. */
+export function minutesPerWeek(logs: WorkoutLog[], today: string, count: number) {
+  const thisWeek = weekStart(today);
+  const weeks = Array.from({ length: count }, (_, i) => ({ start: addDays(thisWeek, (i - count + 1) * 7), minutes: 0, timed: 0 }));
+  const byStart = new Map(weeks.map((w) => [w.start, w]));
+  for (const l of logs) {
+    const m = workoutMinutes(l);
+    const w = m ? byStart.get(weekStart(l.date)) : undefined;
+    if (w && m) {
+      w.minutes += m;
+      w.timed++;
+    }
+  }
+  return weeks;
 }
 
 /** All-time distance for each sport, in its default unit (miles for running and riding, yards for swimming). */

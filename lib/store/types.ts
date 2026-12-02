@@ -95,6 +95,8 @@ export interface Store {
   removeWorkoutLog(userId: string, id: string): Promise<boolean>;
   /** Undo for removeWorkoutLog: brings the same log back (same id), adding it again if it's gone. */
   restoreWorkoutLog(userId: string, log: WorkoutLog): Promise<void>;
+  /** Sets (or, with null, clears) a log's total time in minutes. False if it isn't theirs or is gone. */
+  setWorkoutLogMinutes(userId: string, id: string, minutes: number | null): Promise<boolean>;
 
   // Settings that follow the person to any device (the settings tab), such as workout_tab.
   /** This person's value for the key, or null if they never saved one. */

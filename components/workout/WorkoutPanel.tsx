@@ -30,6 +30,8 @@ type Running = {
   step?: number;
   /** Set when started from a favorite: finishing saves the numbers used back to it. */
   favId?: string;
+  /** When it was started (ms since 1970), for the total time. */
+  startedAt?: number;
 };
 
 /** Marks the browser history entry added while a workout is open, so the phone's back gesture returns here. */
@@ -169,7 +171,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
 
   function start(r: Running) {
     setStatus("");
-    setRunning(r);
+    setRunning({ ...r, startedAt: r.startedAt ?? Date.now() });
     openPlayer();
   }
 
@@ -314,8 +316,8 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     </>
   );
 
-  async function log(date: string, name: string, mode: "quick" | "manual", items: WorkoutItem[]) {
-    const entry = await workoutApi.log({ date, name, mode, items, categoryId });
+  async function log(date: string, name: string, mode: "quick" | "manual", items: WorkoutItem[], minutes: number | null) {
+    const entry = await workoutApi.log({ date, name, mode, items, minutes, categoryId });
     setRecent((ls) => [entry, ...(ls ?? [])]);
     onLogged?.();
   }
@@ -330,15 +332,16 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         initialStep={running.step}
         onStepChange={rememberStep}
         logs={recent}
+        startedAt={running.startedAt}
         onChangeItem={(i, patch) =>
           setRunning((r) => (r ? { ...r, items: r.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) } : r))
         }
         onBack={leavePlayer}
-        onFinish={async () => {
+        onFinish={async (minutes) => {
           const r = running;
           // Save the numbers used back to the favorite at the same time, so next time starts from them.
           const [, kept] = await Promise.all([
-            log(todayISO(), r.name, "quick", r.items),
+            log(todayISO(), r.name, "quick", r.items, minutes),
             r.favId
               ? saveFavoriteItems(r.favId, r.items).then(
                   () => true,
@@ -437,7 +440,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 name={draftName}
                 setName={setDraftName}
                 logs={recent}
-                onLog={(date) => log(date, draftName.trim() || "Workout", "manual", draft)}
+                onLog={(date, minutes) => log(date, draftName.trim() || "Workout", "manual", draft, minutes)}
                 onSaveFavorite={async () => {
                   const f = await workoutApi.saveCustom(draftName, draft);
                   setFavorites((fs) => [...fs, f]);

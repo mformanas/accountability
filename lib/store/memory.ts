@@ -303,6 +303,15 @@ export const memoryStore: Store = {
     save();
   },
 
+  async setWorkoutLogMinutes(userId, id, minutes) {
+    const l = data.logs.find((x) => x.userId === userId && x.id === id);
+    if (!l) return false;
+    if (minutes) l.minutes = minutes;
+    else delete l.minutes;
+    save();
+    return true;
+  },
+
   async getSetting(userId, key) {
     return data.settings.find((r) => r.userId === userId && r.key === key)?.value ?? null;
   },

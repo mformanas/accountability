@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { describeItem, getExercise, WorkoutItem, WorkoutLog } from "@/lib/workouts";
+import { MAX_WORKOUT_MINUTES, parseMinutes } from "@/lib/duration";
 import { ExerciseDemo } from "./ExerciseDemo";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { ItemNumbers } from "./ItemNumbers";
 import { Timer } from "./Timer";
+import { TIME_ERROR, TotalTime } from "./TotalTime";
 
 type Props = {
   name: string;
@@ -13,7 +15,10 @@ type Props = {
   restSeconds?: number;
   /** Warm-up moves, shown as a first step before the exercises. */
   warmup?: string[];
-  onFinish: () => Promise<void>;
+  /** Logs the workout with its total time in minutes (null when the box was cleared). */
+  onFinish: (minutes: number | null) => Promise<void>;
+  /** When the workout was started (ms since 1970), so the total time can be filled in for you. */
+  startedAt?: number;
   /** Back to the Workout page's home. The parent keeps the run so it can be resumed. */
   onBack: () => void;
   /** Step to open on, for a resumed run. */
@@ -26,7 +31,14 @@ type Props = {
 };
 
 /** Guided, step-by-step run through a workout. Step -1 is the warm-up, when there is one. */
-export function Player({ name, items, restSeconds, warmup, onFinish, onBack, initialStep, onStepChange, onChangeItem, logs }: Props) {
+/** Whole minutes since the start, or "" when it's too long to be one workout (say, resumed the next day). */
+function elapsedText(startedAt?: number) {
+  if (!startedAt) return "";
+  const m = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
+  return m <= MAX_WORKOUT_MINUTES ? String(m) : "";
+}
+
+export function Player({ name, items, restSeconds, warmup, onFinish, onBack, initialStep, onStepChange, onChangeItem, logs, startedAt }: Props) {
   const hasWarmup = !!warmup?.length;
   const first = hasWarmup ? -1 : 0;
   const [step, setStep] = useState(initialStep ?? first);
@@ -35,6 +47,10 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
   // The number boxes stay closed until asked for, so the exercise still fits on one phone screen.
   const [editing, setEditing] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  // Total time, filled from the clock and kept ticking until the person types their own.
+  const [timeText, setTimeText] = useState(() => elapsedText(startedAt));
+  const [timeTyped, setTimeTyped] = useState(false);
+  const [timeError, setTimeError] = useState<string | null>(null);
 
   // Move focus to the new step so keyboard and screen reader users land on it.
   useEffect(() => {
@@ -50,11 +66,26 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
   const totalSteps = items.length + (hasWarmup ? 1 : 0);
   const position = step + (hasWarmup ? 2 : 1);
 
+  // On the last exercise the time box shows; keep it in step with the clock until it's typed in.
+  useEffect(() => {
+    if (!last || timeTyped || !startedAt) return;
+    setTimeText(elapsedText(startedAt));
+    const t = setInterval(() => setTimeText(elapsedText(startedAt)), 15000);
+    return () => clearInterval(t);
+  }, [last, timeTyped, startedAt]);
+
   async function finish() {
+    const minutes = parseMinutes(timeText);
+    if (Number.isNaN(minutes)) {
+      setTimeError(TIME_ERROR);
+      document.getElementById("player-time")?.focus();
+      return;
+    }
+    setTimeError(null);
     setSaving(true);
     setError(null);
     try {
-      await onFinish();
+      await onFinish(minutes);
     } catch (e) {
       setError((e as Error).message);
       setSaving(false);
@@ -143,6 +174,25 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
         )
       )}
 
+      {last && (
+        <TotalTime
+          id="player-time"
+          value={timeText}
+          onChange={(t) => {
+            setTimeTyped(true);
+            setTimeError(null);
+            setTimeText(t);
+          }}
+          hint={
+            timeTyped
+              ? "Clear it to log without a time."
+              : startedAt && timeText
+                ? "Timed from when you started. Change it if you took a break."
+                : "Optional."
+          }
+          error={timeError}
+        />
+      )}
       {error && (
         <p role="alert" className="error">
           {error}

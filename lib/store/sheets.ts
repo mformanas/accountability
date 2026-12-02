@@ -12,6 +12,7 @@ import {
   WEIGHT_ITEM_NAME,
 } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
+import { cleanMinutes } from "../duration";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
 
@@ -38,6 +39,9 @@ import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedS
  *
  * A removed workout log stays in workout_logs with "REMOVED " before its mode (REMOVED quick,
  * REMOVED manual), so Undo can bring it back and no column or script change is needed.
+ *
+ * A workout log's total time rides in its items_json cell too: a log with a time stores
+ * {"items":[...],"minutes":45}; a log without one stores the plain list of items, as every older log does.
  *
  * Times: every row has created_at, and every row that can change has updated_at (UTC ISO 8601).
  * The day key (date) is unchanged; times sit beside it. Newer columns sit at the end of each tab,
@@ -138,8 +142,25 @@ const bool = (v: string) => v.toUpperCase() === "TRUE";
 const REMOVED = "REMOVED ";
 const isRemovedLog = (mode: string) => mode.toUpperCase().startsWith(REMOVED);
 const logRow = (userId: string, l: WorkoutLog, updatedAt: string): Cell[] => [
-  l.id, userId, l.date, l.name, l.mode, JSON.stringify(l.items), l.createdAt, updatedAt,
+  l.id, userId, l.date, l.name, l.mode, logCell(l.items, l.minutes), l.createdAt, updatedAt,
 ];
+
+/** A log's items_json cell: the items, with the total time beside them when there is one. */
+const logCell = (items: WorkoutItem[], minutes?: number) =>
+  JSON.stringify(cleanMinutes(minutes) ? { items, minutes: cleanMinutes(minutes) } : items);
+
+/** Reads a log's items_json cell, old (a plain list) or new (items and total time). */
+function readLogCell(s: string): { items: WorkoutItem[]; minutes?: number } {
+  try {
+    const v = JSON.parse(s);
+    if (Array.isArray(v)) return { items: v };
+    if (v && typeof v === "object" && Array.isArray(v.items)) {
+      const minutes = cleanMinutes(v.minutes);
+      return minutes ? { items: v.items, minutes } : { items: v.items };
+    }
+  } catch {}
+  return { items: [] };
+}
 
 /** A done cell is TRUE/FALSE for a tick, or a whole number for a number item like Steps. */
 function readDone(v: string): { done: boolean; value?: number } {
@@ -534,7 +555,7 @@ export const sheetsStore: Store = {
         date,
         name,
         mode: mode === "quick" ? ("quick" as const) : ("manual" as const),
-        items: parseJson(itemsJson),
+        ...readLogCell(itemsJson),
         createdAt,
       }))
       .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
@@ -569,6 +590,18 @@ export const sheetsStore: Store = {
     cells[4] = cells[4].slice(REMOVED.length);
     cells[7] = nowIso();
     await saveOwnRow("workout_logs", cells);
+  },
+
+  async setWorkoutLogMinutes(userId, id, minutes) {
+    const row = (await readTab("workout_logs")).find(
+      ({ cells }) => cells[0] === id && cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]),
+    );
+    if (!row) return false;
+    const cells = [...row.cells];
+    cells[5] = logCell(readLogCell(cells[5]).items, minutes ?? undefined);
+    cells[7] = nowIso();
+    await saveOwnRow("workout_logs", cells);
+    return true;
   },
 
   async getSetting(userId, key) {

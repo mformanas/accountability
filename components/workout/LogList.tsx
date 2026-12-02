@@ -5,6 +5,8 @@ import { fromISO } from "@/lib/dates";
 import { emitLogChange } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
 import { describeItem, getExercise, WorkoutLog } from "@/lib/workouts";
+import { formatMinutes, parseMinutes } from "@/lib/duration";
+import { TIME_ERROR, TotalTime } from "./TotalTime";
 
 /** "Mon, Dec 1", plus the year when it isn't this year. */
 const dayLabel = (d: string) => {
@@ -66,6 +68,35 @@ export function LogList({
   const [focusId, setFocusId] = useState<string | null>(null);
   const pending = useRef(new Map<string, Promise<{ unticked: boolean }>>());
   const undoButton = useRef<HTMLButtonElement>(null);
+  // One entry's total time can be added or changed at a time, in a small form under it.
+  const [editing, setEditing] = useState<{ id: string; text: string; error?: string; saving?: boolean } | null>(null);
+  const [timeStatus, setTimeStatus] = useState("");
+
+  function closeEditor(id: string) {
+    setEditing(null);
+    // Back to the button that opened it (its id stays the same whether it says Add or Edit).
+    setTimeout(() => document.getElementById(`${idPrefix}-time-${id}`)?.focus(), 0);
+  }
+
+  async function saveTime(log: WorkoutLog) {
+    if (!editing) return;
+    const minutes = parseMinutes(editing.text);
+    if (Number.isNaN(minutes)) {
+      setEditing({ ...editing, error: TIME_ERROR });
+      document.getElementById(`${idPrefix}-time-input-${log.id}`)?.focus();
+      return;
+    }
+    if ((minutes ?? undefined) === log.minutes) return closeEditor(log.id);
+    setEditing({ ...editing, error: undefined, saving: true });
+    try {
+      const saved = await workoutApi.setLogMinutes(log, minutes);
+      emitLogChange({ type: "changed", log: saved });
+      setTimeStatus(minutes ? `Saved ${formatMinutes(minutes)} for ${log.name}.` : `Took the time off ${log.name}.`);
+      closeEditor(log.id);
+    } catch (e) {
+      setEditing((ed) => (ed && ed.id === log.id ? { ...ed, saving: false, error: (e as Error).message } : ed));
+    }
+  }
 
   // After an entry leaves or comes back, put focus on an entry's name so keyboard and screen reader
   // users aren't dropped at the top of the page.
@@ -137,6 +168,56 @@ export function LogList({
                     .map((i) => `${getExercise(i.exerciseId)?.name ?? i.exerciseId} ${describeItem(i)}`.trim())
                     .join("; ")}
                 </div>
+                {editing?.id === l.id ? (
+                  <form
+                    className="log-time-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      saveTime(l);
+                    }}
+                  >
+                    <TotalTime
+                      id={`${idPrefix}-time-input-${l.id}`}
+                      value={editing.text}
+                      onChange={(text) => setEditing({ ...editing, text, error: undefined })}
+                      hint="Minutes, like 45, or 1:15. Clear it to take the time off."
+                      error={editing.error}
+                      autoFocus
+                    />
+                    <div className="row">
+                      <button type="submit" className="primary-button" disabled={editing.saving}>
+                        {editing.saving ? "Saving…" : "Save time"}
+                      </button>
+                      <button type="button" className="text-button" onClick={() => closeEditor(l.id)} disabled={editing.saving}>
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="log-time">
+                    {l.minutes ? (
+                      <span>
+                        <span aria-hidden="true">⏱️ </span>
+                        <span className="visually-hidden">Total time </span>
+                        {formatMinutes(l.minutes)}
+                      </span>
+                    ) : null}
+                    <button
+                      id={`${idPrefix}-time-${l.id}`}
+                      type="button"
+                      className="text-button log-time-button"
+                      onClick={() => setEditing({ id: l.id, text: l.minutes ? String(l.minutes) : "" })}
+                    >
+                      {l.minutes ? "Edit time" : "Add time"}
+                      <span className="visually-hidden">
+                        {" "}
+                        for {l.name}
+                        {showDate ? `, ${dayLabel(l.date)}` : ""}
+                        {loggedAt(l.createdAt)}
+                      </span>
+                    </button>
+                  </div>
+                )}
               </div>
               <button type="button" className="danger-button log-remove" onClick={() => remove(l)}>
                 Remove
@@ -151,6 +232,10 @@ export function LogList({
           ))}
         </ul>
       )}
+
+      <p role="status" className="visually-hidden">
+        {timeStatus}
+      </p>
 
       {/* Same notice as removing a favorite. The status line is always in the page so screen readers pick up each change. */}
       <div className={`fav-notice${notice ? " is-shown" : ""}${bad ? " is-bad" : ""}`} aria-busy={busy || undefined}>
