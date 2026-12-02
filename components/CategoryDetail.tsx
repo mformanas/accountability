@@ -44,9 +44,11 @@ export function CategoryDetail() {
       <div className="title-row">
         <BackToCalendar />
         <h1>
-          <span className="cat-emoji big" aria-hidden="true">
-            {categoryEmoji(category.name)}
-          </span>
+          {!isWorkoutCategory(category.name) && (
+            <span className="cat-emoji big" aria-hidden="true">
+              {categoryEmoji(category.name)}
+            </span>
+          )}
           {category.name}
         </h1>
       </div>
