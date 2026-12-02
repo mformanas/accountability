@@ -399,12 +399,6 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
       <p className="visually-hidden" role="status">
         {searching ? `${matches.length} ${matches.length === 1 ? "exercise" : "exercises"} found` : ""}
       </p>
-      {items.length === 0 && !searching && !message && (
-        <p className="hint cx-start">
-          Use the search at the bottom to find an exercise, or tap Filters for a body area, HIIT, Yoga or Cardio, and
-          tap one to start logging.
-        </p>
-      )}
 
       {items.length > 0 && (
         <form onSubmit={submit} aria-label="This workout">
