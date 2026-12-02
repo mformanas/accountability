@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { fromISO } from "@/lib/dates";
 import { emitLogChange } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
-import { describeItem, getExercise, WorkoutLog } from "@/lib/workouts";
+import { cardioExtras, describeItem, getExercise, WorkoutLog } from "@/lib/workouts";
 import { formatMinutes, parseMinutes } from "@/lib/duration";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
 
@@ -168,6 +168,18 @@ export function LogList({
                     .map((i) => `${getExercise(i.exerciseId)?.name ?? i.exerciseId} ${describeItem(i)}`.trim())
                     .join("; ")}
                 </div>
+                {l.items.map((i, k) => {
+                  const extras = cardioExtras(i);
+                  if (!extras.length) return null;
+                  const name = getExercise(i.exerciseId)?.name ?? i.exerciseId;
+                  return (
+                    <div key={k} className="hint log-extras">
+                      <span aria-hidden="true">📊 </span>
+                      {l.items.length > 1 ? `${name}: ` : <span className="visually-hidden">{name}: </span>}
+                      {extras.join(" · ")}
+                    </div>
+                  );
+                })}
                 {editing?.id === l.id ? (
                   <form
                     className="log-time-form"

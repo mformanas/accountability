@@ -1,6 +1,7 @@
 // Progress numbers for the Workout page's Stats tab, worked out only from what the logs record.
 import { addDays, fromISO, toISO } from "./dates";
 import {
+  cardioExtras,
   describeItem,
   DistanceUnit,
   elevationUnit,
@@ -132,6 +133,28 @@ export function minutesPerWeek(logs: WorkoutLog[], today: string, count: number)
   return weeks;
 }
 
+/**
+ * Average heart rate across cardio logged in the last `days` days (today included), weighted by each item's
+ * minutes when it has them, with how many items had a heart rate. Null when none did.
+ */
+export function cardioHeartRate(logs: WorkoutLog[], today: string, days = 30) {
+  const from = addDays(today, -(days - 1));
+  let sum = 0;
+  let weight = 0;
+  let count = 0;
+  for (const l of logs) {
+    if (l.date < from || l.date > today) continue;
+    for (const i of l.items) {
+      if (!i.hrAvg || getExercise(i.exerciseId)?.measure !== "cardio") continue;
+      const w = i.minutes || 1;
+      sum += i.hrAvg * w;
+      weight += w;
+      count++;
+    }
+  }
+  return count ? { bpm: Math.round(sum / weight), count } : null;
+}
+
 /** All-time distance for each sport, in its default unit (miles for running and riding, yards for swimming). */
 export function distanceTotals(logs: WorkoutLog[]) {
   const totals: Record<Sport, number> = { run: 0, ride: 0, swim: 0 };
@@ -157,7 +180,7 @@ export function loggedExercises(logs: WorkoutLog[]) {
     .sort((a, b) => b.sessions - a.sessions || Number(b.weighted) - Number(a.weighted) || a.name.localeCompare(b.name));
 }
 
-export type Metric = "weight" | "reps" | "seconds" | "distance" | "minutes";
+export type Metric = "weight" | "reps" | "seconds" | "distance" | "minutes" | "hr" | "power" | "calories";
 
 export const METRIC_LABEL: Record<Metric, string> = {
   weight: "Top weight (lb)",
@@ -165,7 +188,13 @@ export const METRIC_LABEL: Record<Metric, string> = {
   seconds: "Total time (seconds)",
   distance: "Total distance",
   minutes: "Total minutes",
+  hr: "Avg heart rate (bpm)",
+  power: "Avg power (W)",
+  calories: "Calories (kcal)",
 };
+
+/** Cardio numbers a chart can switch to, in the order offered. */
+export const CARDIO_METRICS: Metric[] = ["distance", "minutes", "hr", "power", "calories"];
 
 export type Session = {
   date: string;
@@ -183,6 +212,10 @@ export type Session = {
   distance: number;
   /** In the elevation unit that goes with the history's distance unit. */
   elevation: number;
+  /** Average heart rate and power that day (weighted by minutes when more than one entry), 0 when none. */
+  hr: number;
+  power: number;
+  calories: number;
 };
 
 /** One row per day the exercise was logged, oldest first, plus which number best shows its progress. */
@@ -201,6 +234,7 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
     }
     unit ??= UNITS[sport][0];
   }
+  const avgs = new Map<string, [number, number]>();
   for (const l of logs)
     for (const i of l.items) {
       if (i.exerciseId !== exerciseId) continue;
@@ -216,6 +250,9 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
           minutes: 0,
           distance: 0,
           elevation: 0,
+          hr: 0,
+          power: 0,
+          calories: 0,
         };
       // Set by set, so a heavier last set or fewer reps on the way down count as done.
       const list = setsOf(i);
@@ -231,7 +268,19 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
       const from = unitOf(i);
       if (unit && from && i.distance) s.distance += convert(i.distance, from, unit);
       if (unit && from && i.elevation) s.elevation += convertElevation(i.elevation, from, unit);
-      const text = [describeItem(i), i.load].filter(Boolean).join(", ");
+      const w = i.minutes || 1;
+      if (i.hrAvg) {
+        const acc = (avgs.get(`${l.date}|hr`) ?? [0, 0]) as [number, number];
+        avgs.set(`${l.date}|hr`, [acc[0] + i.hrAvg * w, acc[1] + w]);
+        s.hr = Math.round((acc[0] + i.hrAvg * w) / (acc[1] + w));
+      }
+      if (i.powerAvg) {
+        const acc = (avgs.get(`${l.date}|power`) ?? [0, 0]) as [number, number];
+        avgs.set(`${l.date}|power`, [acc[0] + i.powerAvg * w, acc[1] + w]);
+        s.power = Math.round((acc[0] + i.powerAvg * w) / (acc[1] + w));
+      }
+      if (i.calories) s.calories += i.calories;
+      const text = [describeItem(i), ...cardioExtras(i), i.load].filter(Boolean).join(", ");
       s.detail = [s.detail, text].filter(Boolean).join("; ");
       byDate.set(l.date, s);
     }
@@ -247,7 +296,10 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
           : sessions.some((s) => s.minutes)
             ? "minutes"
             : null;
-  return { sessions, metric, unit };
+  // Cardio can chart any number it has; the picker offers these.
+  const metrics: Metric[] =
+    getExercise(exerciseId)?.measure === "cardio" ? CARDIO_METRICS.filter((m) => sessions.some((s) => metricValue(s, m) > 0)) : [];
+  return { sessions, metric, metrics, unit };
 }
 
 export const metricValue = (s: Session, m: Metric) =>
@@ -259,4 +311,10 @@ export const metricValue = (s: Session, m: Metric) =>
         ? s.seconds
         : m === "distance"
           ? s.distance
-          : s.minutes;
+          : m === "hr"
+            ? s.hr
+            : m === "power"
+              ? s.power
+              : m === "calories"
+                ? s.calories
+                : s.minutes;

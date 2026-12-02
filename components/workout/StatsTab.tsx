@@ -7,11 +7,13 @@ import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
 import { getExercise, type WorkoutLog } from "@/lib/workouts";
 import {
+  cardioHeartRate,
   daysPerWeek,
   distanceTotals,
   exerciseHistory,
   loggedExercises,
   METRIC_LABEL,
+  type Metric,
   metricValue,
   minutesPerWeek,
   setsByGroup,
@@ -114,6 +116,7 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
   const timeWeeks = minutesPerWeek(logs, today, WEEKS);
   const timeThisWeek = timeWeeks[timeWeeks.length - 1].minutes;
   const distance = distanceTotals(logs);
+  const heart = cardioHeartRate(logs, today);
 
   return (
     <div className="workout-stats">
@@ -175,6 +178,12 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
           <div>
             <dt>Distance swum</dt>
             <dd>{Math.round(distance.swim).toLocaleString()} yd</dd>
+          </div>
+        )}
+        {heart && (
+          <div>
+            <dt>Cardio heart rate, 30 days</dt>
+            <dd>{heart.bpm} bpm avg</dd>
           </div>
         )}
       </dl>
@@ -301,14 +310,28 @@ function Breakdowns({ logs }: { logs: WorkoutLog[] }) {
   );
 }
 
+/** Short names for the chart switch on cardio exercises. */
+const METRIC_SHORT: Record<Metric, string> = {
+  weight: "Weight",
+  reps: "Reps",
+  seconds: "Time",
+  distance: "Distance",
+  minutes: "Minutes",
+  hr: "Heart rate",
+  power: "Power",
+  calories: "Calories",
+};
+
 function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
   const exercises = useMemo(() => loggedExercises(logs), [logs]);
   const [picked, setPicked] = useState(exercises[0]?.id ?? "");
   const pickerId = useId();
+  const [chosen, setChosen] = useState<Metric | null>(null);
   const id = exercises.some((e) => e.id === picked) ? picked : exercises[0]?.id;
   if (!id) return null;
   const name = exercises.find((e) => e.id === id)!.name;
-  const { sessions, metric, unit: distUnit } = exerciseHistory(logs, id);
+  const { sessions, metric: defaultMetric, metrics, unit: distUnit } = exerciseHistory(logs, id);
+  const metric = chosen && metrics.includes(chosen) ? chosen : defaultMetric;
   const isCardio = getExercise(id)?.measure === "cardio";
   const metricLabel = metric === "distance" && distUnit ? `${METRIC_LABEL.distance} (${distUnit})` : metric && METRIC_LABEL[metric];
   // Days logged without this number (say, a guided workout with no weight) stay out of the chart, not shown as 0.
@@ -326,7 +349,13 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
             ? " seconds"
             : metric === "distance"
               ? ` ${distUnit}`
-              : " minutes";
+              : metric === "hr"
+                ? " bpm"
+                : metric === "power"
+                  ? " W"
+                  : metric === "calories"
+                    ? " kcal"
+                    : " minutes";
     const value = (s: (typeof sessions)[number]) => round2(metricValue(s, metric));
     const withValue = sessions.filter((s) => metricValue(s, metric) > 0);
     const first = withValue[0];
@@ -338,7 +367,7 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
         ? `${name}, ${label}: ${value(last)}${unit} on ${longDate(last.date)}. Log it again to see a trend.`
         : `${name}, ${label}: ${value(first)}${unit} on ${longDate(first.date)}, ` +
           `${value(last)}${unit} most recently on ${longDate(last.date)}. ` +
-          `Best: ${value(top)}${unit} on ${longDate(top.date)}.`;
+          `${metric === "hr" ? "Highest" : "Best"}: ${value(top)}${unit} on ${longDate(top.date)}.`;
   }
   const showVolume = sessions.some((s) => s.volume > 0);
   const showEffort = sessions.some((s) => s.topEffort > 0);
@@ -357,6 +386,20 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
         </select>
       </div>
 
+      {metrics.length > 1 && metric && (
+        <div className="set-style chart-metric">
+          <span className="set-style-label" id={`${pickerId}-metric`}>
+            Chart
+          </span>
+          <div className="type-switch" role="group" aria-labelledby={`${pickerId}-metric`}>
+            {metrics.map((m) => (
+              <button key={m} type="button" className={metric === m ? "on" : ""} aria-pressed={metric === m} onClick={() => setChosen(m)}>
+                {METRIC_SHORT[m]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {metric ? (
         <BarChart
           title={`${name}: ${metricLabel!.toLowerCase()} per day`}

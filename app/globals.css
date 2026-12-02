@@ -978,6 +978,16 @@ main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
 .item-numbers { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
 .item-numbers .field input { width: 84px; min-height: 44px; box-sizing: border-box; }
 .item-numbers .field select { min-height: 44px; }
+.item-numbers .cardio-data { flex-basis: 100%; }
+.cardio-pace { margin: 0; }
+.cardio-toggle { min-height: 44px; padding-left: 0; padding-right: 0; text-align: left; }
+.cardio-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px 12px; align-items: end; }
+.cardio-fields[hidden] { display: none; }
+.item-numbers .cardio-fields .field input, .player-numbers .item-numbers .cardio-fields .field input { width: 100%; }
+.cardio-hint { grid-column: 1 / -1; margin: 0; }
+.log-extras { font-size: 0.85rem; }
+.chart-metric { margin: 8px 0 4px; }
+.chart-metric .type-switch { flex-wrap: wrap; }
 .setup-load { margin: 6px 0 0; }
 .setup-actions { margin-top: 4px; }
 .setup .text-button, .setup .primary-button { min-height: 44px; }

@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { dropAfter, makeDropSet, makePyramid, PYRAMID_SHAPES, PyramidShape, removeDrops, shapeOf } from "@/lib/setStyles";
 import {
+  cardioFields,
   DistanceUnit,
   elevationUnit,
   getExercise,
   hasElevation,
   MAX_EFFORT,
+  paceText,
   SetEntry,
   SetStyle,
   setsOf,
@@ -30,10 +32,13 @@ export function ItemNumbers({
   idPrefix,
   item,
   onChange,
+  cardioData = true,
 }: {
   idPrefix: string;
   item: WorkoutItem;
   onChange: (patch: Partial<WorkoutItem>) => void;
+  /** Show the optional heart rate, power and similar boxes (off for favorites, which keep plans). */
+  cardioData?: boolean;
 }) {
   const ex = getExercise(item.exerciseId);
   const name = ex?.name ?? item.exerciseId;
@@ -81,10 +86,74 @@ export function ItemNumbers({
             )}
           </>
         )}
+        {cardioData && <CardioData idPrefix={idPrefix} item={item} name={name} onChange={onChange} />}
       </div>
     );
   }
   return <SetRows idPrefix={idPrefix} item={item} name={name} timed={ex?.measure === "time"} onChange={onChange} />;
+}
+
+/**
+ * Heart rate, power, cadence, calories and the like, tucked under a "More data" toggle so the card stays short
+ * on a phone. Blank by default; opens by itself when the item already has any of these numbers.
+ * Pace or speed shows above it once minutes and distance are both in.
+ */
+function CardioData({
+  idPrefix,
+  item,
+  name,
+  onChange,
+}: {
+  idPrefix: string;
+  item: WorkoutItem;
+  name: string;
+  onChange: (patch: Partial<WorkoutItem>) => void;
+}) {
+  const fields = cardioFields(item.exerciseId);
+  const filled = fields.filter((f) => item[f.key] !== undefined).length;
+  const [open, setOpen] = useState(filled > 0);
+  const panelId = useId();
+  const pace = paceText(item);
+  if (!fields.length) return null;
+  const what = fields
+    .filter((f) => f.key !== "hrMax" && f.key !== "powerMax" && f.key !== "powerNorm")
+    .map((f) => f.label.replace("Avg ", "").toLowerCase())
+    .join(", ");
+  return (
+    <div className="cardio-data">
+      {pace && (
+        <p className="hint cardio-pace" aria-live="polite">
+          {pace.includes("/") ? "Pace" : "Speed"}: <strong>{pace}</strong>
+        </p>
+      )}
+      <button
+        type="button"
+        className="text-button cardio-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(!open)}
+      >
+        <span aria-hidden="true">{open ? "▾ " : "▸ "}</span>
+        More data<span className="visually-hidden"> for {name}</span>
+        <span className="hint-inline"> ({filled ? `${filled} filled` : what})</span>
+      </button>
+      <div id={panelId} className="cardio-fields" hidden={!open}>
+        {fields.map((f) => (
+          <NumberBox
+            key={f.key}
+            id={`${idPrefix}-${f.key}`}
+            label={f.unit ? `${f.label} (${f.unit})` : f.label}
+            name={name}
+            value={item[f.key]}
+            step={f.decimals ? "any" : "1"}
+            inputMode={f.decimals ? "decimal" : "numeric"}
+            onChange={(v) => onChange({ [f.key]: num(v) } as Partial<WorkoutItem>)}
+          />
+        ))}
+        <p className="hint cardio-hint">All optional. Copy them from your watch, bike computer or machine.</p>
+      </div>
+    </div>
+  );
 }
 
 const STYLE_CHOICES: { id: SetStyle | "straight"; label: string }[] = [

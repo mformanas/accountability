@@ -59,6 +59,21 @@ export type WorkoutItem = {
   /** Climb for running and riding: feet when the unit is mi, metres when it is km. */
   elevation?: number;
   unit?: DistanceUnit;
+  /** Optional cardio data from a watch, bike computer or machine (see CARDIO_FIELDS). Blank unless typed or imported. */
+  hrAvg?: number;
+  hrMax?: number;
+  /** Watts. */
+  powerAvg?: number;
+  powerMax?: number;
+  /** Normalized (weighted average) power, watts. */
+  powerNorm?: number;
+  /** Steps a minute for running and walking, pedal turns (rpm) for riding. */
+  cadence?: number;
+  calories?: number;
+  /** Strokes a minute, for swimming and rowing. */
+  strokeRate?: number;
+  /** Seconds plus strokes for one length. */
+  swolf?: number;
   note?: string;
   /** Which dumbbells or band to use, e.g. "Two 15 lb dumbbells". */
   load?: string;
@@ -147,6 +162,95 @@ export const unitOf = (item: WorkoutItem): DistanceUnit | undefined => {
 };
 /** Elevation is in feet with miles or yards, metres with km or metres. */
 export const elevationUnit = (unit?: DistanceUnit) => (unit === "km" || unit === "m" ? "m" : "ft");
+
+/** Optional cardio numbers. Which ones an exercise offers depends on what it is (cardioFields). */
+export type CardioKey = "hrAvg" | "hrMax" | "powerAvg" | "powerMax" | "powerNorm" | "cadence" | "calories" | "strokeRate" | "swolf";
+export type CardioField = { key: CardioKey; label: string; unit: string; max: number; decimals: boolean };
+export const CARDIO_KEYS: CardioKey[] = ["hrAvg", "hrMax", "powerAvg", "powerMax", "powerNorm", "cadence", "calories", "strokeRate", "swolf"];
+const F = (key: CardioKey, label: string, unit: string, max: number, decimals = false): CardioField => ({ key, label, unit, max, decimals });
+
+/**
+ * The extra boxes an exercise gets: heart rate and calories for all cardio, then what its sport measures.
+ * Running: cadence (steps a minute) and power (from a running power meter or watch). Riding: power, max power,
+ * normalized power and cadence (rpm). Swimming: stroke rate and SWOLF. Rowing: power and stroke rate. Walking: cadence.
+ */
+export function cardioFields(exerciseId: string): CardioField[] {
+  const ex = getExercise(exerciseId);
+  if (ex?.measure !== "cardio") return [];
+  const hr = [F("hrAvg", "Avg heart rate", "bpm", 250), F("hrMax", "Max heart rate", "bpm", 250)];
+  const cal = F("calories", "Calories", "kcal", 10000);
+  const extra: CardioField[] =
+    ex.sport === "run"
+      ? [F("cadence", "Avg cadence", "spm", 300, true), F("powerAvg", "Avg power", "W", 3000)]
+      : ex.sport === "ride"
+        ? [
+            F("powerAvg", "Avg power", "W", 3000),
+            F("powerMax", "Max power", "W", 3000),
+            F("powerNorm", "Normalized power", "W", 3000),
+            F("cadence", "Avg cadence", "rpm", 300, true),
+          ]
+        : ex.sport === "swim"
+          ? [F("strokeRate", "Stroke rate", "per min", 150, true), F("swolf", "SWOLF", "", 300)]
+          : ex.id === "rowing-machine"
+            ? [F("powerAvg", "Avg power", "W", 3000), F("strokeRate", "Stroke rate", "spm", 150, true)]
+            : ex.id === "walk"
+              ? [F("cadence", "Avg cadence", "spm", 300, true)]
+              : [];
+  return [...hr, ...extra, cal];
+}
+
+/** Drops cardio data from an item (favorites keep plans, not one day's heart rate). */
+export function withoutCardioData(item: WorkoutItem): WorkoutItem {
+  const out = { ...item };
+  for (const k of CARDIO_KEYS) delete out[k];
+  return out;
+}
+
+const clock = (minutes: number) => {
+  const total = Math.round(minutes * 60);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+/**
+ * Pace or speed worked out from minutes and distance: "9:40 /mi" for running, "15.2 mph" for riding,
+ * "2:05 /100 yd" for swimming. Undefined when either number is missing or the result is silly.
+ */
+export function paceText(item: WorkoutItem): string | undefined {
+  const sport = sportOf(item.exerciseId);
+  const unit = unitOf(item);
+  if (!sport || !unit || !item.minutes || !item.distance) return undefined;
+  if (sport === "ride") {
+    const speed = item.distance / (item.minutes / 60);
+    return speed < 200 ? `${speed.toFixed(1)} ${unit === "mi" ? "mph" : "km/h"}` : undefined;
+  }
+  const per = sport === "swim" ? item.minutes / (item.distance / 100) : item.minutes / item.distance;
+  if (per <= 0 || per >= 100) return undefined;
+  return sport === "swim" ? `${clock(per)} /100 ${unit}` : `${clock(per)} /${unit}`;
+}
+
+/** The cardio data and pace as short pieces: ["9:40 /mi", "HR 148 avg, 172 max", "205 W avg, 610 max", "172 spm", "540 kcal"]. */
+export function cardioExtras(item: WorkoutItem): string[] {
+  const fields = cardioFields(item.exerciseId);
+  if (!fields.length) return [];
+  const has = (k: CardioKey) => fields.some((f) => f.key === k) && item[k] !== undefined;
+  const out: string[] = [];
+  const pace = paceText(item);
+  if (pace) out.push(pace);
+  if (has("hrAvg") || has("hrMax"))
+    out.push(`HR ${[has("hrAvg") ? `${item.hrAvg} avg` : "", has("hrMax") ? `${item.hrMax} max` : ""].filter(Boolean).join(", ")}`);
+  // "205 W avg, 610 max, 221 NP": the unit once, on the first number.
+  const watts = [
+    has("powerAvg") ? [item.powerAvg, "avg"] : null,
+    has("powerMax") ? [item.powerMax, "max"] : null,
+    has("powerNorm") ? [item.powerNorm, "NP"] : null,
+  ].filter((w): w is [number, string] => w !== null);
+  if (watts.length) out.push(watts.map(([n, what], k) => (k === 0 ? `${n} W ${what}` : `${n} ${what}`)).join(", "));
+  if (has("cadence")) out.push(`${fmt(item.cadence!)} ${fields.find((f) => f.key === "cadence")!.unit}`);
+  if (has("strokeRate")) out.push(`${fmt(item.strokeRate!)} strokes/min`);
+  if (has("swolf")) out.push(`SWOLF ${item.swolf}`);
+  if (has("calories")) out.push(`${item.calories!.toLocaleString("en-US")} kcal`);
+  return out;
+}
 
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 export const getQuickWorkout = (id: string) => QUICK_WORKOUTS.find((w) => w.id === id);
@@ -290,8 +394,12 @@ const NUM_LIMITS: Record<string, number> = {
   elevation: 60000,
 };
 
-/** Validates and cleans workout items from a request body. Returns null if invalid. */
-export function parseItems(input: unknown): WorkoutItem[] | null {
+/**
+ * Validates and cleans workout items from a request body. Returns null if invalid.
+ * Cardio data (heart rate, power and so on) is optional: a blank or out-of-range box is left off rather than
+ * refusing the log. Pass `{ cardioData: false }` for favorites, which keep plans, not one day's readings.
+ */
+export function parseItems(input: unknown, opts: { cardioData?: boolean } = {}): WorkoutItem[] | null {
   if (!Array.isArray(input) || input.length === 0 || input.length > 50) return null;
   const out: WorkoutItem[] = [];
   for (const raw of input) {
@@ -344,6 +452,14 @@ export function parseItems(input: unknown): WorkoutItem[] | null {
       for (const k of ["setList", "sets", "reps", "seconds", "weight"] as const) if (item[k] === undefined) delete item[k];
       if (SET_STYLES.includes(r.style as SetStyle)) item.style = r.style as SetStyle;
     }
+    if (opts.cardioData !== false)
+      for (const f of cardioFields(item.exerciseId)) {
+        const v = r[f.key];
+        if (v === undefined || v === null || v === "") continue;
+        const n = Number(v);
+        if (!Number.isFinite(n) || n <= 0 || n > f.max) continue;
+        item[f.key] = f.decimals ? Math.round(n * 10) / 10 : Math.round(n);
+      }
     if (typeof r.note === "string" && r.note.trim()) item.note = r.note.trim().slice(0, 80);
     if (typeof r.load === "string" && r.load.trim()) item.load = r.load.trim().slice(0, 60);
     out.push(item);

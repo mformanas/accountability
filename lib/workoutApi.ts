@@ -29,7 +29,7 @@ export const workoutApi = {
     const store = getStore();
     const name = cleanName(rawName);
     if (!name) throw new Error("Give the workout a name of up to 60 characters.");
-    const items = parseItems(rawItems);
+    const items = parseItems(rawItems, { cardioData: false });
     if (!items) throw new Error("Add at least one exercise from the list.");
     const existing = await store.listFavorites(user.id);
     if (existing.length >= MAX_FAVORITES) throw new Error("You can save up to 100 favorites.");
@@ -45,7 +45,7 @@ export const workoutApi = {
 
   /** New numbers (or exercises) for a saved favorite. Returns the cleaned items that were saved. */
   async updateFavorite(id: string, rawItems: WorkoutItem[]): Promise<WorkoutItem[]> {
-    const items = parseItems(rawItems);
+    const items = parseItems(rawItems, { cardioData: false });
     if (!items) throw new Error("Each exercise needs numbers between 0 and the usual limits.");
     if (!(await getStore().updateFavoriteItems(requireUser().id, id, items))) throw new Error("Favorite not found.");
     return items;

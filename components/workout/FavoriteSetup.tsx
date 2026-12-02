@@ -119,7 +119,7 @@ export function FavoriteSetup({ name, items: favItems, hasOwnNumbers, last, logs
                     )}
                   </p>
                 )}
-                <ItemNumbers idPrefix={`setup-${i}`} item={it} onChange={(p) => update(i, p)} />
+                <ItemNumbers idPrefix={`setup-${i}`} item={it} onChange={(p) => update(i, p)} cardioData={false} />
                 {it.load && <p className="hint setup-load">{it.load}</p>}
               </fieldset>
             </li>
