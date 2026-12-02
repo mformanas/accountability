@@ -122,15 +122,20 @@ const logName = (s: unknown) => {
 
 const isRemoved = (mode: string) => mode.toUpperCase().startsWith("REMOVED ");
 
-function readLogCell(s: string): { items: WorkoutItem[]; minutes?: number } {
+/** A log's items_json cell. `rest` keeps the other parts of a newer cell (open, startedAt) as they were. */
+function readLogCell(s: string): { items: WorkoutItem[]; minutes?: number; rest?: Record<string, unknown> } {
   try {
     const v = JSON.parse(s);
     if (Array.isArray(v)) return { items: v };
-    if (v && typeof v === "object" && Array.isArray(v.items)) return { items: v.items, minutes: v.minutes };
+    if (v && typeof v === "object" && Array.isArray(v.items)) {
+      const { items, minutes, ...rest } = v;
+      return { items, minutes, rest };
+    }
   } catch {}
   return { items: [] };
 }
-const logCell = (items: WorkoutItem[], minutes?: number) => JSON.stringify(minutes ? { items, minutes } : items);
+const logCell = (items: WorkoutItem[], minutes?: number, rest: Record<string, unknown> = {}) =>
+  JSON.stringify(minutes || Object.keys(rest).length ? { items, ...(minutes ? { minutes } : {}), ...rest } : items);
 
 /** About the same workout: same kind, and time within 25% (at least 5 min) or distance within 10%. */
 function sameWorkout(typed: WorkoutItem, synced: WorkoutItem) {
@@ -224,7 +229,7 @@ export function planStravaImport(opts: {
       }
       if (added.length) {
         parsed.items[idx] = typed;
-        cells[5] = logCell(parsed.items, parsed.minutes);
+        cells[5] = logCell(parsed.items, parsed.minutes, parsed.rest);
         cells[7] = now;
         result.writes.push({ action: "upsert", tab: "workout_logs", keyColumns: [0, 1], values: [...cells] });
         result.filled.push(`${label}: added ${added.join(", ")} to "${cells[3]}"`);

@@ -1318,6 +1318,39 @@ p.ex-history.hint { margin: 0 0 8px; }
 .cx-head h3:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 .cx-card .item-demo { margin-top: 8px; }
 .cx-finish { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--border); }
+.cx-finish > .hint:first-child { margin: 0 0 10px; }
+.cx-log-one { margin-top: 12px; }
+/* Logged today, under the Exercises list: each workout, its exercises editable one by one, and Finish for one in progress. */
+.today-logged { margin-top: 24px; }
+.today-title { margin: 0 0 10px; font-size: 1.15rem; }
+.today-log { border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px 14px; margin-bottom: 12px; }
+.today-log.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.today-log-head h4 { margin: 0; font-size: 1.05rem; line-height: 1.25; }
+.today-log-head h4:focus { outline: none; }
+.today-log-head h4:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.today-log-meta { margin: 2px 0 6px; }
+.today-items { list-style: none; margin: 0; padding: 0; }
+.today-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.today-item:last-child { border-bottom: 0; }
+.today-item-row { display: flex; align-items: center; gap: 10px; }
+.today-item-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.today-item-text .hint { margin: 2px 0 0; }
+.today-item-text strong:focus { outline: none; }
+.today-item-text strong:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.today-item .row-actions { flex: none; display: flex; gap: 6px; }
+.today-edit { margin-top: 8px; }
+.today-edit > .row { margin-top: 10px; }
+.today-finish { margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--border); }
+.today-finish .check-label { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; font-weight: 700; cursor: pointer; }
+.today-finish .check-label input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.today-log-actions { margin-top: 8px; }
+.today-log-actions .hint { margin: 0; }
+.today-message { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.today-message p { margin: 0; }
+.log-open-badge {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+  background: var(--accent-soft); color: var(--accent);
+}
 .trend { margin: 6px 0 10px; }
 .trend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .trend-last { margin: 0; display: flex; flex-direction: column; gap: 1px; font-size: 0.95rem; min-width: 0; }

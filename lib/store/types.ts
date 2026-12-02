@@ -95,6 +95,15 @@ export interface Store {
   removeWorkoutLog(userId: string, id: string): Promise<boolean>;
   /** Undo for removeWorkoutLog: brings the same log back (same id), adding it again if it's gone. */
   restoreWorkoutLog(userId: string, log: WorkoutLog): Promise<void>;
+  /**
+   * Saves a log's name, exercises, total time and whether it's still open (date, mode and created_at stay).
+   * False if it isn't theirs or is gone.
+   */
+  updateWorkoutLog(
+    userId: string,
+    id: string,
+    log: Pick<WorkoutLog, "name" | "items" | "minutes" | "open" | "startedAt">,
+  ): Promise<boolean>;
   /** Sets (or, with null, clears) a log's total time in minutes. False if it isn't theirs or is gone. */
   setWorkoutLogMinutes(userId: string, id: string, minutes: number | null): Promise<boolean>;
 

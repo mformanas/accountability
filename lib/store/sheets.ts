@@ -188,21 +188,39 @@ const bool = (v: string) => v.toUpperCase() === "TRUE";
 const REMOVED = "REMOVED ";
 const isRemovedLog = (mode: string) => mode.toUpperCase().startsWith(REMOVED);
 const logRow = (userId: string, l: WorkoutLog, updatedAt: string): Cell[] => [
-  l.id, userId, l.date, l.name, l.mode, logCell(l.items, l.minutes), l.createdAt, updatedAt,
+  l.id, userId, l.date, l.name, l.mode, logCell(l.items, l.minutes, l), l.createdAt, updatedAt,
 ];
 
-/** A log's items_json cell: the items, with the total time beside them when there is one. */
-const logCell = (items: WorkoutItem[], minutes?: number) =>
-  JSON.stringify(cleanMinutes(minutes) ? { items, minutes: cleanMinutes(minutes) } : items);
+type LogMeta = { open?: boolean; startedAt?: string };
 
-/** Reads a log's items_json cell, old (a plain list) or new (items and total time). */
-function readLogCell(s: string): { items: WorkoutItem[]; minutes?: number } {
+/**
+ * A log's items_json cell: the plain list of items, or, when the log has a total time or is a workout logged
+ * one exercise at a time, {"items":[...],"minutes":45,"open":true,"startedAt":"..."} (only the parts it has).
+ */
+const logCell = (items: WorkoutItem[], minutes?: number, meta: LogMeta = {}) => {
+  const m = cleanMinutes(minutes);
+  if (!m && !meta.open && !meta.startedAt) return JSON.stringify(items);
+  return JSON.stringify({
+    items,
+    ...(m ? { minutes: m } : {}),
+    ...(meta.open ? { open: true } : {}),
+    ...(meta.startedAt ? { startedAt: meta.startedAt } : {}),
+  });
+};
+
+/** Reads a log's items_json cell, old (a plain list) or new (items with total time and the rest). */
+function readLogCell(s: string): { items: WorkoutItem[]; minutes?: number } & LogMeta {
   try {
     const v = JSON.parse(s);
     if (Array.isArray(v)) return { items: v };
     if (v && typeof v === "object" && Array.isArray(v.items)) {
       const minutes = cleanMinutes(v.minutes);
-      return minutes ? { items: v.items, minutes } : { items: v.items };
+      return {
+        items: v.items,
+        ...(minutes ? { minutes } : {}),
+        ...(v.open === true ? { open: true } : {}),
+        ...(typeof v.startedAt === "string" && v.startedAt ? { startedAt: v.startedAt } : {}),
+      };
     }
   } catch {}
   return { items: [] };
@@ -644,7 +662,21 @@ export const sheetsStore: Store = {
     );
     if (!row) return false;
     const cells = [...row.cells];
-    cells[5] = logCell(readLogCell(cells[5]).items, minutes ?? undefined);
+    const { items, minutes: _old, ...meta } = readLogCell(cells[5]);
+    cells[5] = logCell(items, minutes ?? undefined, meta);
+    cells[7] = nowIso();
+    await saveOwnRow("workout_logs", cells);
+    return true;
+  },
+
+  async updateWorkoutLog(userId, id, log) {
+    const row = (await readTab("workout_logs")).find(
+      ({ cells }) => cells[0] === id && cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]),
+    );
+    if (!row) return false;
+    const cells = [...row.cells];
+    cells[3] = log.name;
+    cells[5] = logCell(log.items, log.minutes, log);
     cells[7] = nowIso();
     await saveOwnRow("workout_logs", cells);
     return true;

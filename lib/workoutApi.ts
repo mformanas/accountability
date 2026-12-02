@@ -106,6 +106,60 @@ export const workoutApi = {
     return { unticked: true };
   },
 
+  /**
+   * Starts a workout logged one exercise at a time: saves it open with its first exercises and ticks the workout
+   * category for that day. It's finished later with saveWorkout.
+   */
+  async startWorkout(body: {
+    date: string;
+    name: string;
+    items: WorkoutItem[];
+    startedAt: string;
+    categoryId: string;
+  }): Promise<WorkoutLog> {
+    const user = requireUser();
+    if (!isDate(body.date)) throw new Error("date must be YYYY-MM-DD.");
+    const items = parseItems(body.items);
+    if (!items) throw new Error("Check this exercise's numbers.");
+    const name = cleanName(body.name, "Workout") || "Workout";
+    const store = getStore();
+    const log = await store.addWorkoutLog(user.id, {
+      date: body.date,
+      name,
+      mode: "manual",
+      items,
+      open: true,
+      startedAt: body.startedAt,
+    });
+    if (body.categoryId) await store.setCheckIn(user.id, body.date, body.categoryId, true);
+    return log;
+  },
+
+  /**
+   * Saves a logged workout's exercises, name and total time, and whether it's still open. Used to add, change or
+   * take out one exercise, and to finish a workout. Returns the log as saved.
+   */
+  async saveWorkout(
+    log: WorkoutLog,
+    next: { name: string; items: WorkoutItem[]; minutes?: number | null; open: boolean },
+  ): Promise<WorkoutLog> {
+    const user = requireUser();
+    const items = parseItems(next.items);
+    if (!items) throw new Error("Each exercise needs numbers between 0 and the usual limits.");
+    const name = cleanName(next.name, "Workout");
+    if (!name) throw new Error("Give the workout a name of up to 60 characters.");
+    const minutes = next.minutes === null ? undefined : cleanMinutes(next.minutes);
+    if (next.minutes != null && minutes === undefined) throw new Error("Total time must be between 1 minute and 10 hours.");
+    const saved: WorkoutLog = { ...log, name, items };
+    delete saved.minutes;
+    delete saved.open;
+    if (minutes) saved.minutes = minutes;
+    if (next.open) saved.open = true;
+    const ok = await getStore().updateWorkoutLog(user.id, log.id, saved);
+    if (!ok) throw new Error("That workout was removed in Stats, so it can't be changed here.");
+    return saved;
+  },
+
   /** Adds, changes or (with null) clears a logged workout's total time. Returns the log as saved. */
   async setLogMinutes(log: WorkoutLog, minutes: number | null): Promise<WorkoutLog> {
     const user = requireUser();

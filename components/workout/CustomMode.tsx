@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { parseMinutes } from "@/lib/duration";
 import { MuscleId, MUSCLES, musclesFor, SPECIFIC, SpecificId, specificFor } from "@/lib/muscles";
@@ -21,6 +21,12 @@ type Props = {
   /** Logs the workout on that date with its total time in minutes, or null for none. */
   onLog: (date: string, minutes: number | null) => Promise<void>;
   onSaveFavorite: () => Promise<void>;
+  /** Logs these exercises into today's workout in progress (starting one if needed) and takes them off the list. */
+  onLogExercises: (items: WorkoutItem[]) => Promise<void>;
+  /** Whether today has a workout in progress (exercises logged one at a time, not finished yet). */
+  hasOpenWorkout: boolean;
+  /** What's logged today, shown under the list. */
+  today: ReactNode;
   /** Recent logs, newest first, for last time and history; null while loading. */
   logs: WorkoutLog[] | null;
 };
@@ -170,7 +176,18 @@ const defaults = (exerciseId: string): WorkoutItem => {
  * The newest exercise sits on top, with last time's numbers and a quick history graph. Log workout saves them
  * all, in the order they were added.
  */
-export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavorite, logs }: Props) {
+export function CustomMode({
+  items,
+  setItems,
+  name,
+  setName,
+  onLog,
+  onSaveFavorite,
+  onLogExercises,
+  hasOpenWorkout,
+  today,
+  logs,
+}: Props) {
   const [query, setQuery] = useState("");
   const [group, setGroupValue] = useState("");
   const [kit, setKit] = useState("");
@@ -193,6 +210,8 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
   const [timeText, setTimeText] = useState("");
   const [timeError, setTimeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The exercise (by id) being logged on its own, or "all".
+  const [logging, setLogging] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   // One demo open at a time (by the item's place in the list), so a phone only draws one figure.
   const [demo, setDemo] = useState<number | null>(null);
@@ -277,6 +296,26 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
       setMessage({ kind: "error", text: (e as Error).message });
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Logs one exercise (or every one on the list) into today's workout in progress. */
+  async function logNow(list: WorkoutItem[], key: string) {
+    setLogging(key);
+    setMessage(null);
+    setDemo(null);
+    try {
+      await onLogExercises(list);
+      const what = list.length === 1 ? getExercise(list[0].exerciseId)?.name ?? "Exercise" : `${list.length} exercises`;
+      setMessage({
+        kind: "ok",
+        text: `Logged ${what}. ${hasOpenWorkout ? "" : "Your workout has started. "}Finish it under Logged today when you're done.`,
+      });
+      document.getElementById("ex-search")?.focus({ preventScroll: true });
+    } catch (e) {
+      setMessage({ kind: "error", text: (e as Error).message });
+    } finally {
+      setLogging(null);
     }
   }
 
@@ -437,12 +476,48 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
                   </div>
                   <ExerciseTrend exerciseId={it.exerciseId} logs={logs} />
                   <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
+                  <div className="row cx-log-one">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={!!logging || busy}
+                      onClick={() => logNow([it], it.exerciseId)}
+                    >
+                      {logging === it.exerciseId ? "Logging…" : "Log exercise"}
+                      <span className="visually-hidden"> {ex?.name}</span>
+                    </button>
+                  </div>
                 </li>
               );
             })}
           </ul>
 
+          {hasOpenWorkout ? (
+            <div className="cx-finish">
+              <p className="hint">These go into your workout in progress when you log them.</p>
+              <div className="row">
+                {items.length > 1 && (
+                  <button type="button" className="text-button" disabled={!!logging || busy} onClick={() => logNow(items, "all")}>
+                    {logging === "all" ? "Logging…" : `Log all ${items.length}`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={!!logging || busy}
+                  onClick={() => {
+                    setDemo(null);
+                    setItems([]);
+                    setMessage(null);
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          ) : (
           <div className="cx-finish">
+            <p className="hint">Log each exercise as you go, or log them all at once as one workout here.</p>
             <div className="filters">
               <div>
                 <label htmlFor="wk-date">Date</label>
@@ -469,7 +544,7 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
               </div>
             </div>
             <div className="row">
-              <button type="submit" className="primary-button" disabled={busy}>
+              <button type="submit" className="primary-button" disabled={busy || !!logging}>
                 Log workout
               </button>
               <button
@@ -496,6 +571,7 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
               </button>
             </div>
           </div>
+          )}
         </form>
       )}
 
@@ -504,6 +580,8 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
           {message.text}
         </p>
       )}
+
+      {today}
     </div>
   );
 }

@@ -110,6 +110,10 @@ export type WorkoutLog = {
   items: WorkoutItem[];
   /** Total time for the whole workout, in minutes, when one was typed or timed. Older logs have none. */
   minutes?: number;
+  /** A workout still going: exercises are being logged one by one and it hasn't been finished yet. */
+  open?: boolean;
+  /** When the workout started (UTC ISO), for its total time. Only workouts logged one exercise at a time have one. */
+  startedAt?: string;
   createdAt: string;
 };
 
@@ -479,3 +483,13 @@ export function cleanName(input: unknown, fallback = ""): string | null {
   if (!name || name.length > 60) return null;
   return name;
 }
+
+/** A workout left unnamed is called Cardio when every move in it is cardio, else Workout. */
+export const defaultLogName = (items: WorkoutItem[]) =>
+  items.length > 0 &&
+  items.every((i) => {
+    const e = getExercise(i.exerciseId);
+    return !!e && isCardio(e);
+  })
+    ? "Cardio"
+    : "Workout";
