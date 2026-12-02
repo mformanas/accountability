@@ -6,6 +6,7 @@ import {
   elevationUnit,
   getExercise,
   hasElevation,
+  MAX_EFFORT,
   SetEntry,
   setsOf,
   UNIT_NAME,
@@ -114,7 +115,9 @@ function SetRows({
     save(list.map((s, j) => (j === k ? { ...s, [key]: num(v) } : s)));
   const add = () => {
     const prev = list[list.length - 1];
-    save([...list, prev ? { ...prev } : timed ? { seconds: 30 } : { reps: 10 }]);
+    // Effort starts blank on a new set: it rarely matches the last one, and it's optional.
+    const copy = prev ? { ...prev, effort: undefined } : timed ? { seconds: 30 } : { reps: 10 };
+    save([...list, copy]);
     focusBox(list.length);
   };
   const remove = (k: number) => {
@@ -130,6 +133,7 @@ function SetRows({
           <span>Set</span>
           <span>{timed ? "Sec" : "Reps"}</span>
           <span>lb</span>
+          <span>RPE</span>
         </div>
       )}
       <ol className="set-list" aria-label={`Sets for ${name}`}>
@@ -151,6 +155,12 @@ function SetRows({
               step="0.5"
               onChange={(v) => setValue(k, "weight", v)}
             />
+            <EffortBox
+              id={`${idPrefix}-s${k}-rpe`}
+              label={`Set ${k + 1} effort for ${name}, RPE 1 to 10, optional`}
+              value={s.effort}
+              onChange={(v) => setValue(k, "effort", v)}
+            />
             {list.length > 1 ? (
               <button type="button" className="icon-button set-remove" onClick={() => remove(k)}>
                 <span aria-hidden="true">✕</span>
@@ -167,7 +177,37 @@ function SetRows({
       <button ref={addButton} type="button" className="text-button add-set" onClick={add}>
         <span aria-hidden="true">+ </span>Add set<span className="visually-hidden"> to {name}</span>
       </button>
+      {list.length > 0 && <p className="hint set-hint">RPE (optional): 10 = nothing left, 8 = 2 more reps left.</p>}
     </div>
+  );
+}
+
+/** Effort for one set: blank, or RPE 10 (hardest) down to 1, picked from a list so it's one tap and a choice. */
+function EffortBox({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value?: number;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <span className="set-box">
+      <label htmlFor={id} className="visually-hidden">
+        {label}
+      </label>
+      <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+        <option value="">–</option>
+        {Array.from({ length: MAX_EFFORT }, (_, j) => MAX_EFFORT - j).map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }
 

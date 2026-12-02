@@ -27,7 +27,8 @@ export function numbersOf(i: WorkoutItem): Partial<WorkoutItem> {
   for (const k of NUMBER_KEYS) if (i[k] !== undefined) n[k] = i[k];
   if (i.unit !== undefined) n.unit = i.unit;
   // Always present, so laying an older log (no set list) over a favorite clears the favorite's own sets.
-  n.setList = i.setList?.map((s) => ({ ...s }));
+  // Effort is how one session felt, so it isn't carried into the next one.
+  n.setList = i.setList?.map(({ effort: _, ...s }) => ({ ...s }));
   return n;
 }
 
@@ -53,7 +54,8 @@ export function nextStep(last: WorkoutItem): WorkoutItem | null {
   const measure = getExercise(last.exerciseId)?.measure;
   if (measure === "cardio") return null;
   const timed = measure === "time";
-  const list = setsOf(last);
+  // The suggestion is numbers only; effort is logged fresh each time.
+  const list = setsOf(last).map(({ effort: _, ...s }) => s);
   if (!list.some((s) => (timed ? s.seconds : s.reps))) return null;
   if (timed) return withSets(last, list.map((s) => (s.seconds ? { ...s, seconds: s.seconds + SECONDS_STEP } : s)));
   const topped = new Map<number, boolean>();

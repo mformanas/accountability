@@ -305,6 +305,7 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
           `Best: ${value(top)}${unit} on ${longDate(top.date)}.`;
   }
   const showVolume = sessions.some((s) => s.volume > 0);
+  const showEffort = sessions.some((s) => s.topEffort > 0);
 
   return (
     <section className="card stat-card" aria-labelledby="stat-exercise">
@@ -359,6 +360,11 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
                 Volume <span className="hint-inline">(reps × lb, all sets)</span>
               </th>
             )}
+            {showEffort && (
+              <th scope="col">
+                Hardest set <span className="hint-inline">(RPE)</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -367,6 +373,7 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
               <th scope="row">{shortDate(s.date)}</th>
               <td>{s.detail || "Logged"}</td>
               {showVolume && <td>{s.volume ? `${s.volume.toLocaleString()} lb` : "–"}</td>}
+              {showEffort && <td>{s.topEffort || "–"}</td>}
             </tr>
           ))}
         </tbody>

@@ -25,6 +25,8 @@ export type SetEntry = {
   seconds?: number;
   /** Pounds. */
   weight?: number;
+  /** How hard the set felt, RPE 1 to 10 (10 = nothing left). Optional. */
+  effort?: number;
 };
 
 /**
@@ -146,6 +148,8 @@ export const isWorkoutCategory = (name: string) => name.trim().toLowerCase() ===
 export const usesSets = (exerciseId: string) => getExercise(exerciseId)?.measure !== "cardio";
 
 const SET_KEYS = ["reps", "seconds", "weight"] as const;
+/** Effort is RPE, whole numbers 1 to 10. */
+export const MAX_EFFORT = 10;
 
 /**
  * Every set of an exercise. A log from before sets were kept one by one comes back as `sets` copies of
@@ -182,6 +186,7 @@ export function withSets(item: WorkoutItem, list: SetEntry[]): WorkoutItem {
     const out: SetEntry = {};
     if (timed ? s.seconds : s.reps) out[timed ? "seconds" : "reps"] = timed ? s.seconds : s.reps;
     if (s.weight) out.weight = s.weight;
+    if (s.effort) out.effort = s.effort;
     return out;
   });
   const top = topSet(clean);
@@ -196,12 +201,13 @@ export function withSets(item: WorkoutItem, list: SetEntry[]): WorkoutItem {
 }
 
 const sameSet = (a: SetEntry, b: SetEntry) => SET_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+const sameEffort = (list: SetEntry[]) => list.every((s) => (s.effort ?? 0) === (list[0]?.effort ?? 0));
 
-/** "25 lb × 10" for one set, "10" without a weight, "30 sec" for timed moves. */
+/** "25 lb × 10" for one set, "10" without a weight, "30 sec" for timed moves, then " @ RPE 8" when effort was logged. */
 function describeSet(s: SetEntry) {
   const amount = s.seconds ? `${s.seconds} sec` : s.reps ? `${s.reps}` : "";
-  if (s.weight) return amount ? `${s.weight} lb × ${amount}` : `${s.weight} lb`;
-  return amount || "–";
+  const base = s.weight ? (amount ? `${s.weight} lb × ${amount}` : `${s.weight} lb`) : amount || "–";
+  return s.effort ? `${base} @ RPE ${s.effort}` : base;
 }
 
 /**
@@ -210,23 +216,28 @@ function describeSet(s: SetEntry) {
  */
 export function describeItem(item: WorkoutItem): string {
   const list = setsOf(item);
-  if (list.length > 1 && !list.every((s) => sameSet(s, list[0]))) {
+  const mixedEffort = !sameEffort(list);
+  if (list.length > 1 && (mixedEffort || !list.every((s) => sameSet(s, list[0])))) {
+    if (mixedEffort) return list.map(describeSet).join(", ");
     const weights = new Set(list.map((s) => s.weight ?? 0));
     if (weights.size === 1) {
       const w = list[0].weight;
       const timed = list.some((s) => s.seconds);
       const amounts = list.map((s) => (timed ? s.seconds : s.reps) ?? "–").join(", ");
-      return [`${amounts} ${timed ? "sec" : "reps"}`, w ? `${w} lb` : ""].filter(Boolean).join(", ");
+      const e = list[0].effort;
+      return [`${amounts} ${timed ? "sec" : "reps"}`, w ? `${w} lb` : "", e ? `RPE ${e}` : ""].filter(Boolean).join(", ");
     }
     return list.map(describeSet).join(", ");
   }
   const parts: string[] = [];
+  const effort = list[0]?.effort;
   const sets = item.sets ? `${item.sets} × ` : "";
   if (item.reps) parts.push(`${sets}${item.reps}`);
   else if (item.seconds) parts.push(`${sets}${item.seconds} sec`);
   else if (item.sets) parts.push(`${item.sets} sets`);
   if (item.minutes) parts.push(`${item.minutes} min`);
   if (item.weight) parts.push(`${item.weight} lb`);
+  if (effort) parts.push(`RPE ${effort}`);
   const unit = unitOf(item);
   if (unit && item.distance) parts.push(`${fmt(item.distance)} ${unit}`);
   if (unit && item.elevation && hasElevation(sportOf(item.exerciseId)))
@@ -287,6 +298,9 @@ export function parseItems(input: unknown): WorkoutItem[] | null {
             if (!Number.isFinite(n) || n < 0 || n > NUM_LIMITS[k]) return null;
             if (n > 0) set[k] = Math.round(n * 10) / 10;
           }
+          // Effort is optional: blank or out of range is simply left off rather than refusing the log.
+          const e = Number((rawSet as Record<string, unknown>).effort);
+          if (Number.isFinite(e) && e >= 1 && e <= MAX_EFFORT) set.effort = Math.round(e);
           list.push(set);
         }
       }

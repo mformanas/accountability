@@ -1172,11 +1172,12 @@ p.ex-history.hint { margin: 0 0 8px; }
 .open-arrow.health-link { font-size: 1.05rem; }
 /* One row per set: set number, reps (or seconds), weight, remove. Compact enough for a 320px phone. */
 .set-rows { flex-basis: 100%; }
-.set-row { display: grid; grid-template-columns: 2rem 76px 84px 44px; gap: 6px; align-items: center; }
+.set-row { display: grid; grid-template-columns: 2rem 70px 80px 60px 44px; gap: 6px; align-items: center; }
 .set-head { color: var(--muted); font-size: 0.8rem; font-weight: 700; padding-bottom: 2px; }
 .set-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .set-num { font-weight: 800; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
-.set-box input { width: 100%; min-height: 44px; box-sizing: border-box; }
+.set-box input, .set-box select { width: 100%; min-height: 44px; box-sizing: border-box; }
+.set-hint { margin: 4px 0 0; font-size: 0.8rem; }
 .set-remove { font-size: 1rem; color: var(--muted); }
 .add-set { margin-top: 6px; min-height: 44px; }
-.player-numbers .set-row { grid-template-columns: 1.6rem 70px 76px 44px; }
+.player-numbers .set-row { grid-template-columns: 1.6rem 62px 70px 56px 44px; }

@@ -151,6 +151,8 @@ export type Session = {
   topWeight: number;
   /** Reps × weight added up over every set that has both. */
   volume: number;
+  /** The highest effort (RPE) logged on any set that day, 0 when none was logged. */
+  topEffort: number;
   reps: number;
   seconds: number;
   minutes: number;
@@ -185,6 +187,7 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
           detail: "",
           topWeight: 0,
           volume: 0,
+          topEffort: 0,
           reps: 0,
           seconds: 0,
           minutes: 0,
@@ -198,6 +201,7 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
         if (set.weight && set.reps) s.volume += set.reps * set.weight;
         if (set.reps) s.reps += set.reps;
         if (set.seconds) s.seconds += set.seconds;
+        if (set.effort) s.topEffort = Math.max(s.topEffort, set.effort);
       }
       if (!list.length && i.weight) s.topWeight = Math.max(s.topWeight, i.weight);
       if (i.minutes) s.minutes += setCount(i) * i.minutes;
