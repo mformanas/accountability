@@ -305,7 +305,7 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
         query={query}
         onQuery={setQuery}
         closeSignal={closeFilters}
-        placeholder="Search, like incline dumbbell or run"
+        placeholder="Search, like squat or run"
         hint="Matches name, equipment or muscle. Use the Filters button for focus (a body area, HIIT, Yoga or Cardio), equipment, muscle, and for cardio the activity and indoor or outdoor."
         filters={filters}
       />
