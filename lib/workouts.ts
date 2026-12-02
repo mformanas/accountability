@@ -151,7 +151,7 @@ export function kitOf(e: Exercise): Kit {
 }
 export const getExercise = (id: string) => byId.get(id);
 
-/** Cardio moves show on the Cardio tab; everything else (weights, bodyweight, HIIT, yoga) on Strength. */
+/** Cardio moves (Focus: Cardio in the Exercises search) and everything else (weights, bodyweight, HIIT, yoga). */
 export const isCardio = (e: Exercise) => e.group === "Cardio";
 export const STRENGTH_EXERCISES = EXERCISES.filter((e) => !isCardio(e));
 export const CARDIO_EXERCISES = EXERCISES.filter(isCardio);

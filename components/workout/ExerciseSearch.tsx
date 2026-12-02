@@ -15,6 +15,8 @@ export type SearchFilter = {
   sub?: {
     key: string;
     label: string;
+    /** The label when it depends on the picked option, like Activity under Cardio and Muscle under Legs. */
+    labelFor?: (parent: string) => string;
     optionsFor: (parent: string) => FilterOption[];
     value: string;
     onChange: (value: string) => void;
@@ -86,7 +88,8 @@ export function ExerciseSearch({
       },
     ];
     const s = f.sub && f.sub.optionsFor(f.value).find((x) => x.value === f.sub!.value);
-    if (f.sub && s) chips.push({ key: f.sub.key, label: f.sub.label, text: s.label, clear: () => f.sub!.onChange("") });
+    if (f.sub && s)
+      chips.push({ key: f.sub.key, label: f.sub.labelFor?.(f.value) ?? f.sub.label, text: s.label, clear: () => f.sub!.onChange("") });
     return chips;
   });
   const any = active.length > 0 || !!query;
@@ -205,7 +208,7 @@ export function ExerciseSearch({
                 {f.sub && picked && subOptions.length > 0 && (
                   <fieldset className="search-sub">
                     <legend>
-                      {f.sub.label} in {picked.label}
+                      {f.sub.labelFor?.(picked.value) ?? f.sub.label} in {picked.label}
                     </legend>
                     <div className="search-options">
                       <button

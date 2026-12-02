@@ -10,20 +10,28 @@ import { getStore } from "./store";
  * that order is the one the page opens on, unless the address names another.
  */
 export const WORKOUT_TABS = [
-  { id: "strength", name: "Strength" },
-  { id: "cardio", name: "Cardio" },
+  { id: "exercises", name: "Exercises" },
   { id: "favorites", name: "Favorites" },
   { id: "stats", name: "Stats" },
 ] as const;
-export const FALLBACK_TAB = "strength";
+export const FALLBACK_TAB = "exercises";
 
-/** Old tab names (Quick workout, Custom saved as "manual") in an address open Strength. */
-const OLD_TABS: Record<string, string> = { quick: "strength", manual: "strength", custom: "strength" };
-const normalize = (v: unknown) => (typeof v === "string" ? OLD_TABS[v] ?? v : v);
+/**
+ * Older tabs, now one Exercises tab: Strength and Cardio (merged), Quick workout / Home workout (removed) and
+ * Custom (saved as "manual"). In an address or a saved order they all mean Exercises.
+ */
+const OLD_TABS: Record<string, string> = {
+  strength: "exercises",
+  cardio: "exercises",
+  quick: "exercises",
+  manual: "exercises",
+  custom: "exercises",
+};
+const normalize = (v: unknown) => (typeof v === "string" ? OLD_TABS[v.trim()] ?? v.trim() : v);
 const isTab = (v: unknown): v is string => typeof v === "string" && WORKOUT_TABS.some((t) => t.id === v);
 export const tabName = (id: string) => WORKOUT_TABS.find((t) => t.id === id)?.name ?? id;
 
-/** A tab named in the address (?tab=cardio). Old names (?tab=quick, custom) open Strength. */
+/** A tab named in the address (?tab=stats). Old names (?tab=strength, cardio, quick) open Exercises. */
 export function tabFromUrl(): string | null {
   try {
     const v = normalize(new URLSearchParams(window.location.search).get("tab"));
@@ -33,35 +41,23 @@ export function tabFromUrl(): string | null {
   }
 }
 
-/**
- * Which part of Strength opens: Home workout when the address says ?tab=quick (or ?view=home), else the exercise
- * picker.
- */
-export function strengthViewFromUrl(): "home" | null {
-  try {
-    const q = new URLSearchParams(window.location.search);
-    return q.get("tab") === "quick" || q.get("view") === "home" ? "home" : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Which tab the Workout page opens on: the one the address names, else the first in the person's order. */
 export const initialWorkoutTab = () => tabFromUrl() ?? cachedTabOrder()[0] ?? FALLBACK_TAB;
 
-const ORDER_KEY = "workout_tab_order"; // settings key in the Sheet; value like "cardio,strength,favorites,stats"
+const ORDER_KEY = "workout_tab_order"; // settings key in the Sheet; value like "favorites,exercises,stats"
 const ORDER_COPY = "workoutTabOrder"; // this device's copy (lib/localCache)
 export const DEFAULT_TAB_ORDER: string[] = WORKOUT_TABS.map((t) => t.id);
 
 /**
  * A usable order from whatever was saved: known tab ids only, each once, and any tab missing from it
- * (say, one added to the app later) at the end in its usual place.
+ * (say, one added to the app later) at the end in its usual place. An old order that lists Strength and
+ * Cardio puts Exercises where the first of them was.
  */
 export function cleanTabOrder(v: unknown): string[] {
   const parts = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : [];
   const seen: string[] = [];
   for (const p of parts) {
-    const id = typeof p === "string" ? p.trim() : "";
+    const id = normalize(p);
     if (isTab(id) && !seen.includes(id)) seen.push(id);
   }
   return [...seen, ...DEFAULT_TAB_ORDER.filter((id) => !seen.includes(id))];

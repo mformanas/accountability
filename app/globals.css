@@ -1309,6 +1309,3 @@ p.ex-history.hint { margin: 0 0 8px; }
 .strava-import .primary-button { justify-self: start; }
 .strava-result ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .strava-link { margin-top: 4px; }
-/* Strength: pick exercises or follow a home workout */
-.type-switch.strength-view { display: flex; width: 100%; margin: 0 0 14px; }
-.type-switch.strength-view button { flex: 1 1 0; min-height: 44px; font-size: 0.95rem; }

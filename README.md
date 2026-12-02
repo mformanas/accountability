@@ -8,11 +8,10 @@ A small web app for keeping yourself on track. Each day has a checklist (Workout
 - **Calendar** (`/`): month view with a progress bar on each day. Pick a day to see and tick its checklist. Keyboard: arrow keys move between days, Page Up and Page Down change month.
 - **Categories** (`/categories/`): add or remove categories. Removing one hides it but keeps its past check-ins.
 - **Category detail** (`/category/?id=<id>`): streak, last 30 days and a two-week strip, plus a section to build out later.
-- **Workout page**: the detail page of any category named "Workout" has three tabs:
-  - *Quick workout*: guided routines you follow one exercise at a time, with instructions, a timer for timed moves, and an animated 3D skeleton showing the move (drag to turn it). Each starts with a warm-up and says which dumbbells or band to use. Finishing logs the workout and ticks Workout for today.
-  - *Manual*: build your own workout from the exercise list (search or filter by body area), set sets, reps, seconds, weight or minutes, pick a date and log it. You can also save it as a favorite.
-  - *Favorites*: star a guided routine or save your own; start, edit or remove them.
-  - *Recent workouts* lists your last 10 logs.
+- **Workout page**: the detail page of any category named "Workout" has three tabs, which you can drag into your own order (saved in the Sheet):
+  - *Exercises*: one search box with Filters for every move (strength, HIIT, yoga and cardio). Filters: Focus (a body area with its muscles, HIIT, Yoga, or Cardio with its activity), Equipment, and for cardio indoor or outdoor. Set sets, reps, seconds, weight or minutes, pick a date and log it, or save it as a favorite.
+  - *Favorites*: your saved workouts (and any guided routine starred earlier); start one with today's numbers, edit and log it, or remove it.
+  - *Stats*: weekly workouts, streak, muscles trained, each exercise's trend, and your logged workouts, which you can edit or remove.
 - Accessible by design: semantic HTML, labelled controls, visible focus, screen reader announcements for saves and errors, light and dark mode.
 
 ## Stack
