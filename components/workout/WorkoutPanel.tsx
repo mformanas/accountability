@@ -1,21 +1,12 @@
 "use client";
 
-import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { lastTimes } from "@/lib/progression";
 import { workoutApi } from "@/lib/workoutApi";
 import { loadWithCache, writeCached } from "@/lib/localCache";
-import {
-  FALLBACK_TAB,
-  getDefaultTab,
-  initialWorkoutTab,
-  setDefaultTab,
-  strengthViewFromUrl,
-  syncDefaultTab,
-  tabFromUrl,
-  tabName,
-} from "@/lib/workoutTab";
+import { initialWorkoutTab, strengthViewFromUrl } from "@/lib/workoutTab";
 import {
   FavoriteWorkout,
   getExercise,
@@ -93,20 +84,11 @@ const hasOwnItems = (f: FavoriteWorkout) => f.source === "custom" || f.items.len
 const itemsOf = (f: FavoriteWorkout) => (hasOwnItems(f) ? f.items : getQuickWorkout(f.quickId ?? "")?.items ?? []);
 
 export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onLogged?: () => void }) {
-  // Opens on the tab named in the address, else the one this person made their default, else Strength.
+  // Opens on the tab named in the address, else Strength.
   const [tab, setTab] = useState(initialWorkoutTab);
   // Strength holds two ways to train: pick exercises yourself, or follow a guided home workout.
   const [strengthView, setStrengthView] = useState<"pick" | "home">(() => strengthViewFromUrl() ?? "pick");
-  const [defaultTab, setDefaultTabState] = useState(() => getDefaultTab() ?? FALLBACK_TAB);
-  // Strength shows its "make default" box only once another tab has been made the default, and then keeps it
-  // for the visit, so ticking it doesn't make the box (and keyboard focus) disappear.
-  const [showStrengthDefault, setShowStrengthDefault] = useState(() => getDefaultTab() !== null);
-  // Set once the person picks a tab here, so the saved choice arriving from the Sheet doesn't move them.
-  const pickedTab = useRef(false);
-  const pickTab = useCallback((id: string) => {
-    pickedTab.current = true;
-    setTab(id);
-  }, []);
+  const pickTab = useCallback((id: string) => setTab(id), []);
   const [favorites, setFavorites] = useState<FavoriteWorkout[]>([]);
   // Recent logs, newest first: they give "last time" and the quick history for each exercise.
   const [recent, setRecent] = useState<WorkoutLog[] | null>(null);
@@ -127,22 +109,6 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   const [favNotice, setFavNotice] = useState<FavNotice | null>(null);
   const [favFocus, setFavFocus] = useState<string | null>(null);
   const pendingRemovals = useRef(new Map<string, Promise<void>>());
-
-  // The choice saved in the Sheet (it may have been made on another device). This device's copy opened the page;
-  // if the Sheet says otherwise, follow it unless the address named a tab or the person already picked one.
-  useEffect(() => {
-    let live = true;
-    syncDefaultTab().then((saved) => {
-      if (!live || saved === undefined) return;
-      const next = saved ?? FALLBACK_TAB;
-      setDefaultTabState(next);
-      if (next !== FALLBACK_TAB) setShowStrengthDefault(true);
-      if (!pickedTab.current && !tabFromUrl()) setTab(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
 
   // Favorites and recent logs show this device's last copy at once, then the Sheet's lists. A list
   // changed here in the meantime keeps its change (the Sheet's read may have begun before it).
@@ -322,44 +288,6 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     }
   }
 
-  async function chooseDefault(id: string, on: boolean) {
-    const next = on ? id : FALLBACK_TAB;
-    const previous = defaultTab;
-    pickedTab.current = true;
-    setError(null);
-    setDefaultTabState(next);
-    if (next !== FALLBACK_TAB) setShowStrengthDefault(true);
-    const done = `Workout now opens on ${tabName(next)}`;
-    setStatus(`${done}. Saving…`);
-    const saved = await setDefaultTab(next);
-    if (saved.sheet) {
-      setStatus(`${done} on all your devices.`);
-    } else if (saved.device) {
-      setStatus(`${done} on this device. Couldn't save it to your Sheet, so other devices won't follow yet.`);
-    } else {
-      setDefaultTabState(previous);
-      setStatus("");
-      setError(`Couldn't save your default tab. ${saved.error ?? ""}`.trim());
-    }
-  }
-
-  /** "Make this my default tab", at the top of each tab's content. Hidden on Strength until another tab is the default. */
-  const withDefaultToggle = (id: string, content: ReactNode) => (
-    <>
-      {(id !== FALLBACK_TAB || showStrengthDefault) && (
-        <label className="default-tab">
-          <input
-            type="checkbox"
-            checked={defaultTab === id}
-            onChange={(e) => chooseDefault(id, e.target.checked)}
-          />
-          Make {tabName(id)} my default tab
-        </label>
-      )}
-      {content}
-    </>
-  );
-
   async function log(date: string, name: string, mode: "quick" | "manual", items: WorkoutItem[], minutes: number | null) {
     const entry = await workoutApi.log({ date, name, mode, items, minutes, categoryId });
     setRecent((ls) => [entry, ...(ls ?? [])]);
@@ -464,8 +392,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
           {
             id: "strength",
             label: "Strength",
-            content: withDefaultToggle(
-              "strength",
+            content: (
               <>
                 <div className="type-switch strength-view" role="group" aria-label="How to train">
                   <button
@@ -510,14 +437,13 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                     }}
                   />
                 )}
-              </>,
+              </>
             ),
           },
           {
             id: "cardio",
             label: "Cardio",
-            content: withDefaultToggle(
-              "cardio",
+            content: (
               <CustomMode
                 kind="cardio"
                 items={cardioDraft}
@@ -530,14 +456,13 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                   const f = await workoutApi.saveCustom(cardioName, cardioDraft);
                   setFavorites((fs) => [...fs, f]);
                 }}
-              />,
+              />
             ),
           },
           {
             id: "favorites",
             label: `Favorites (${favorites.length})`,
-            content: withDefaultToggle(
-              "favorites",
+            content: (
               <Favorites
                 favorites={favorites}
                 onStart={openSetup}
@@ -567,13 +492,13 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 onDismiss={() => setFavNotice(null)}
                 focusId={favFocus}
                 onFocused={() => setFavFocus(null)}
-              />,
+              />
             ),
           },
           {
             id: "stats",
             label: "Stats",
-            content: withDefaultToggle("stats", <StatsTab categoryId={categoryId} />),
+            content: <StatsTab categoryId={categoryId} />,
           },
         ]}
       />

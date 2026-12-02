@@ -1158,13 +1158,6 @@ p.ex-history.hint { margin: 0 0 8px; }
   .legend-line { background: Highlight; }
 }
 
-/* Workout tabs: "Make Manual my default tab" at the top of each tab's content. */
-.default-tab {
-  display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -6px 0 4px;
-  color: var(--muted); font-size: 0.92rem; font-weight: 700; cursor: pointer;
-}
-.default-tab input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
-
 /* Quiet arrow on each other checklist row: opens that item's trend. */
 .open-arrow.is-quiet { background: transparent; color: var(--accent); width: 36px; height: 40px; font-size: 1.5rem; }
 .open-arrow.is-quiet:hover { background: var(--accent-soft); color: var(--accent-deep); }

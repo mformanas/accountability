@@ -13,7 +13,7 @@ import { ItemNumbers } from "./ItemNumbers";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
 
 type Props = {
-  /** Strength searches every move but cardio (HIIT and yoga included); Cardio lists the cardio moves. */
+  /** Strength searches every move but cardio (HIIT and yoga included); Cardio searches the cardio moves. */
   kind: "strength" | "cardio";
   /** In the order they were added (and are logged); shown newest first. */
   items: WorkoutItem[];
@@ -35,6 +35,16 @@ const GROUPS = [
 ];
 const inGroup = (e: Exercise, g: string) => e.group === g || !!e.styles?.includes(g);
 const USED_KITS = KITS.filter((k) => STRENGTH_EXERCISES.some((e) => kitOf(e) === k));
+
+// Cardio's filters: the kind of activity, and indoors or outdoors.
+const activityOf = (e: Exercise) =>
+  e.sport === "run" ? "Run" : e.sport === "ride" ? "Ride" : e.sport === "swim" ? "Swim" : e.id === "walk" ? "Walk" : e.id.startsWith("rowing") ? "Row" : "Jump";
+const ACTIVITIES = ["Walk", "Run", "Ride", "Swim", "Row", "Jump"].filter((a) => CARDIO_EXERCISES.some((e) => activityOf(e) === a));
+const OUTDOOR = new Set(["walk", "run", "cycle", "swim-open-water"]);
+const INDOOR = new Set(["run-indoor", "cycle-indoor", "swim-pool", "rowing-machine"]);
+/** Indoors or outdoors; jumping jacks and jump rope go either way. */
+const fitsPlace = (e: Exercise, place: string) =>
+  place === "Outdoor" ? !INDOOR.has(e.id) : place === "Indoor" ? !OUTDOOR.has(e.id) : true;
 // Muscles that some exercise works as a main muscle, in the body-map order.
 const MAIN_MUSCLES = (Object.keys(MUSCLES) as MuscleId[]).filter((m) =>
   EXERCISES.some((e) => musclesFor(e.id)?.main.includes(m)),
@@ -153,17 +163,17 @@ export function CustomMode({ kind, items, setItems, name, setName, onLog, onSave
     setFocusIndex(null);
   }, [focusIndex]);
 
-  // Cardio is a short list, so it always shows; Strength shows results once something is typed or picked.
+  // Results show once something is typed or picked. On Cardio, `group` is the activity and `kit` the place.
   const searching = !!(query.trim() || group || kit || muscle);
-  const listing = cardio || searching;
   const matches = useMemo(
     () =>
-      listing
+      searching
         ? pool.filter(
             (e) =>
-              // A muscle picked under a body area finds every move that works it, whatever area it is listed in.
-              (muscle || !group || inGroup(e, group)) &&
-              (!kit || kitOf(e) === kit) &&
+              (cardio
+                ? (!group || activityOf(e) === group) && (!kit || fitsPlace(e, kit))
+                : // A muscle picked under a body area finds every move that works it, whatever area it is listed in.
+                  (muscle || !group || inGroup(e, group)) && (!kit || kitOf(e) === kit)) &&
               (!muscle ||
                 (isChestPart(muscle)
                   ? chestPartsOf(e.id).includes(muscle)
@@ -171,7 +181,7 @@ export function CustomMode({ kind, items, setItems, name, setName, onLog, onSave
               matchesQuery(e, query),
           )
         : [],
-    [listing, pool, query, group, kit, muscle],
+    [searching, cardio, pool, query, group, kit, muscle],
   );
 
   function clearSearch() {
@@ -245,9 +255,17 @@ export function CustomMode({ kind, items, setItems, name, setName, onLog, onSave
     );
   }
 
-  // Cardio's list is short, so it has no filters.
   const filters: SearchFilter[] = cardio
-    ? []
+    ? [
+        { key: "group", label: "Activity", options: ACTIVITIES.map((a) => ({ value: a, label: a })), value: group, onChange: setGroup },
+        {
+          key: "kit",
+          label: "Where",
+          options: ["Outdoor", "Indoor"].map((p) => ({ value: p, label: p })),
+          value: kit,
+          onChange: setKit,
+        },
+      ]
     : [
         {
           key: "group",
@@ -271,19 +289,19 @@ export function CustomMode({ kind, items, setItems, name, setName, onLog, onSave
         onQuery={setQuery}
         closeSignal={closeFilters}
         placeholder={cardio ? "Search, like run or bike" : undefined}
-        hint={cardio ? "Narrows the cardio list below by name or equipment." : undefined}
+        hint={cardio ? "Matches name or equipment. Use the Filters button for activity and indoor or outdoor." : undefined}
         filters={filters}
       />
 
       <p className="visually-hidden" role="status">
         {searching ? `${matches.length} ${matches.length === 1 ? "exercise" : "exercises"} found` : ""}
       </p>
-      {listing && (
+      {searching && (
         <div className="cx-results">
           {matches.length === 0 ? (
             <p className="hint cx-empty">No exercise matches. Try fewer words or clear a filter.</p>
           ) : (
-            <ul aria-label={cardio && !searching ? "Cardio activities" : "Matching exercises"}>
+            <ul aria-label="Matching exercises">
               {matches.map((e) => {
                 const added = items.some((i) => i.exerciseId === e.id);
                 const chips = muscleChips(e.id);
@@ -320,8 +338,12 @@ export function CustomMode({ kind, items, setItems, name, setName, onLog, onSave
         </div>
       )}
 
-      {items.length === 0 && !listing && !message && (
-        <p className="hint cx-start">Search for an exercise, or tap Filters for a body area, HIIT or Yoga, and tap one to start logging.</p>
+      {items.length === 0 && !searching && !message && (
+        <p className="hint cx-start">
+          {cardio
+            ? "Search for a cardio activity, or tap Filters for run, ride, swim and more, and tap one to start logging."
+            : "Search for an exercise, or tap Filters for a body area, HIIT or Yoga, and tap one to start logging."}
+        </p>
       )}
 
       {items.length > 0 && (
