@@ -231,7 +231,7 @@ const BY_EXERCISE: Record<string, SpecificWork> = {
   // Chest
   pushup,
   "modified-pushup": pushup,
-  "wide-pushup": w(["pec-mid", "pec-lower"], ["pec-upper", "delt-front", "triceps-lateral", "serratus", "rectus-abdominis"]),
+  "wide-pushup": w(["pec-mid"], ["pec-lower", "pec-upper", "delt-front", "triceps-lateral", "serratus", "rectus-abdominis"]),
   "diamond-pushup": w([...TRI_ALL, "pec-mid"], ["delt-front", "pec-upper", "rectus-abdominis"]),
   "incline-pushup": w(["pec-lower", "pec-mid"], [...TRI, "delt-front", "rectus-abdominis"]),
   "decline-pushup": w(["pec-upper", "delt-front"], ["pec-mid", ...TRI, "serratus"]),
@@ -252,7 +252,7 @@ const BY_EXERCISE: Record<string, SpecificWork> = {
   "dumbbell-fly": fly,
   "cable-fly-mid": fly,
   "pec-deck": fly,
-  "cable-fly": w(["pec-mid", "pec-lower"], ["pec-upper", "delt-front"]),
+  "cable-fly": w(["pec-lower", "pec-mid"], ["pec-upper", "delt-front"]),
   "incline-dumbbell-fly": inclineFly,
   "cable-fly-low-to-high": inclineFly,
   "dumbbell-pullover": w(["pec-mid", "lats"], ["pec-lower", "teres-major", "triceps-long", "serratus"]),

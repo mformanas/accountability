@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { parseMinutes } from "@/lib/duration";
-import { MuscleId, MUSCLES, musclesFor } from "@/lib/muscles";
+import { MuscleId, MUSCLES, musclesFor, SPECIFIC, SpecificId, specificFor } from "@/lib/muscles";
 import { lastTimes, prefill } from "@/lib/progression";
 import { EXERCISES, Exercise, getExercise, KITS, kitOf, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { ExerciseDemo, useHasDemo } from "./ExerciseDemo";
@@ -54,12 +54,32 @@ const AREA_OF: Record<MuscleId, string> = {
   hamstrings: "Legs",
   calves: "Legs",
 };
-const musclesIn = (area: string) => MAIN_MUSCLES.filter((m) => AREA_OF[m] === area);
+// Chest is picked by part: upper, mid or lower, each from the moves that mainly work that part of the pecs.
+const CHEST_PARTS: SpecificId[] = ["pec-upper", "pec-mid", "pec-lower"];
+const chestPartsOf = (exerciseId: string) => CHEST_PARTS.filter((p) => specificFor(exerciseId)?.main.includes(p));
+const isChestPart = (m: string): m is SpecificId => (CHEST_PARTS as string[]).includes(m);
+/** "Upper chest", "Mid and lower chest", or "" for a move that doesn't mainly work the chest. */
+const chestLabel = (exerciseId: string) => {
+  const parts = chestPartsOf(exerciseId).map((p) => SPECIFIC[p].name.split(" ")[0]);
+  if (parts.length === 0) return "";
+  if (parts.length === 3) return "Whole chest";
+  return `${parts.join(" and ")} chest`;
+};
+const musclesIn = (area: string) =>
+  MAIN_MUSCLES.filter((m) => AREA_OF[m] === area).flatMap((m) =>
+    m === "chest"
+      ? CHEST_PARTS.filter((p) => EXERCISES.some((e) => chestPartsOf(e.id).includes(p))).map((p) => ({
+          value: p as string,
+          label: SPECIFIC[p].name,
+        }))
+      : [{ value: m as string, label: MUSCLES[m].name }],
+  );
 // Text that search matches: name, equipment, body area and the muscles worked.
 const searchText = new Map(
   EXERCISES.map((e) => {
     const w = musclesFor(e.id);
     const muscles = w ? [...w.main, ...w.also].map((m) => MUSCLES[m].name) : [];
+    muscles.push(...chestPartsOf(e.id).map((p) => SPECIFIC[p].name));
     return [e.id, `${e.name} ${e.equipment} ${kitOf(e)} ${e.group} ${muscles.join(" ")}`.toLowerCase().replace(/-/g, " ")];
   }),
 );
@@ -122,7 +142,10 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
               // A muscle picked under a body area finds every move that works it, whatever area it is listed in.
               (muscle || !group || e.group === group) &&
               (!kit || kitOf(e) === kit) &&
-              (!muscle || !!musclesFor(e.id)?.main.includes(muscle as MuscleId)) &&
+              (!muscle ||
+                (isChestPart(muscle)
+                  ? chestPartsOf(e.id).includes(muscle)
+                  : !!musclesFor(e.id)?.main.includes(muscle as MuscleId))) &&
               matchesQuery(e, query),
           )
         : [],
@@ -218,7 +241,7 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
             sub: {
               key: "muscle",
               label: "Muscle",
-              optionsFor: (g) => musclesIn(g).map((m) => ({ value: m, label: MUSCLES[m].name })),
+              optionsFor: musclesIn,
               value: muscle,
               onChange: setMuscle,
             },
@@ -238,17 +261,19 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
             <ul aria-label="Matching exercises">
               {matches.map((e) => {
                 const added = items.some((i) => i.exerciseId === e.id);
+                const chest = chestLabel(e.id);
                 return (
                   <li key={e.id}>
                     <button
                       type="button"
                       className="cx-result"
-                      aria-label={`${e.name}, ${e.equipment}${added ? ", already added" : ""}`}
+                      aria-label={`${e.name}, ${e.equipment}${chest ? `, ${chest.toLowerCase()}` : ""}${added ? ", already added" : ""}`}
                       onClick={() => pick(e)}
                     >
                       <span className="cx-result-name">
                         {e.name}
                         <span className="hint"> · {e.equipment}</span>
+                        {chest && <span className="cx-result-tag">{chest}</span>}
                       </span>
                       <span className="cx-result-add" aria-hidden="true">
                         {added ? "✓" : "+"}

@@ -1256,6 +1256,11 @@ p.ex-history.hint { margin: 0 0 8px; }
 .cx-result:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .cx-result-name { font-weight: 700; }
 .cx-result-name .hint { font-weight: 400; }
+/* Which part of the chest a chest move mainly works, on its own line under the name. */
+.cx-result-tag {
+  display: block; width: fit-content; margin-top: 3px; padding: 1px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: 0.78rem; font-weight: 700;
+}
 .cx-result-add {
   flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--accent); font-weight: 900; font-size: 1.15rem;
