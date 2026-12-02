@@ -101,6 +101,9 @@ async function callScript(body: Record<string, unknown>) {
 
 let call: Caller = callScript;
 
+/** One raw call to the Sheet's script (read, append, upsert), for the Strava import, which works on rows. */
+export const scriptCall = (body: Record<string, unknown>) => call(body);
+
 /** Test hook: swap in a fake script. */
 export function __setScriptForTests(fake: Caller | null) {
   call = fake ?? callScript;

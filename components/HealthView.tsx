@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -187,6 +188,10 @@ export function HealthView() {
           </p>
         </details>
       </section>
+
+      <p className="hint strava-link">
+        Workouts come from Strava instead: <Link href="/strava/">see Strava workouts</Link>.
+      </p>
     </div>
   );
 }
