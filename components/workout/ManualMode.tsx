@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { MuscleId, MUSCLES, musclesFor } from "@/lib/muscles";
 import { EXERCISES, Exercise, getExercise, Kit, KITS, kitOf, WorkoutItem, WorkoutLog } from "@/lib/workouts";
-import { ExerciseDemo } from "./ExerciseDemo";
+import { ExerciseDemo, useHasDemo } from "./ExerciseDemo";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { ExerciseSearch } from "./ExerciseSearch";
 import { ItemNumbers } from "./ItemNumbers";
@@ -93,6 +93,8 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
   // One demo open at a time, so a phone only ever draws one figure.
   // "pick:<exercise id>" opens it under the exercise list; "item:<index>" opens it inside that exercise in Your workout.
   const [demo, setDemo] = useState<string | null>(null);
+  // Exercises with no animation and no video (like running or swimming) get no Demo button.
+  const hasDemo = useHasDemo();
   const demoHeading = useRef<HTMLHeadingElement>(null);
   const demoOpener = useRef<HTMLButtonElement | null>(null);
   const pickDemo = demo?.startsWith("pick:") ? getExercise(demo.slice(5)) : undefined;
@@ -226,15 +228,17 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
                       {e.name} <span className="hint">· {e.equipment}</span>
                     </span>
                     <span className="row-actions">
-                      <button
-                        type="button"
-                        className="text-button"
-                        aria-expanded={demo === `pick:${e.id}`}
-                        aria-controls="pick-demo"
-                        onClick={(ev) => toggleDemo(`pick:${e.id}`, ev.currentTarget)}
-                      >
-                        Demo<span className="visually-hidden"> {e.name}</span>
-                      </button>
+                      {hasDemo(e.id) && (
+                        <button
+                          type="button"
+                          className="text-button"
+                          aria-expanded={demo === `pick:${e.id}`}
+                          aria-controls="pick-demo"
+                          onClick={(ev) => toggleDemo(`pick:${e.id}`, ev.currentTarget)}
+                        >
+                          Demo<span className="visually-hidden"> {e.name}</span>
+                        </button>
+                      )}
                       <button type="button" className="text-button" onClick={() => setItems([...items, defaults(e.id)])}>
                         Add<span className="visually-hidden"> {e.name}</span>
                       </button>
@@ -277,15 +281,17 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
                     <legend>{ex?.name}</legend>
                     <ExerciseHistory exerciseId={it.exerciseId} logs={logs} />
                     <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
-                    <button
-                      type="button"
-                      className="text-button"
-                      aria-expanded={demo === `item:${i}`}
-                      aria-controls={`${id}-demo`}
-                      onClick={(ev) => toggleDemo(`item:${i}`, ev.currentTarget)}
-                    >
-                      Demo<span className="visually-hidden"> {ex?.name}</span>
-                    </button>
+                    {hasDemo(it.exerciseId) && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        aria-expanded={demo === `item:${i}`}
+                        aria-controls={`${id}-demo`}
+                        onClick={(ev) => toggleDemo(`item:${i}`, ev.currentTarget)}
+                      >
+                        Demo<span className="visually-hidden"> {ex?.name}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="danger-button"
