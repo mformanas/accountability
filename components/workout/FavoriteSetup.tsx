@@ -115,7 +115,7 @@ export function FavoriteSetup({ name, items: favItems, hasOwnNumbers, last, onSt
                             setStatus(`${exName} set to ${stepText}.`);
                             // This button goes away once used, so land on the number that changed.
                             const box = step.weight !== prev?.item.weight ? "wt" : step.seconds ? "sec" : "reps";
-                            requestAnimationFrame(() => document.getElementById(`setup-${i}-${box}`)?.focus());
+                            requestAnimationFrame(() => document.getElementById(`setup-${i}-s0-${box}`)?.focus());
                           }}
                         >
                           Use<span className="visually-hidden"> {stepText} for {exName}</span>

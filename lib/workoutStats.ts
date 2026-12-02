@@ -6,6 +6,7 @@ import {
   elevationUnit,
   getExercise,
   QUICK_WORKOUTS,
+  setsOf,
   Sport,
   UNITS,
   unitOf,
@@ -63,7 +64,8 @@ export function daysPerWeek(days: Set<string>, today: string, count: number) {
   });
 }
 
-const setsOf = (i: WorkoutItem) => i.sets ?? 1;
+/** How many sets an exercise counts for: its sets, or one when it was logged without any (cardio). */
+const setCount = (i: WorkoutItem) => setsOf(i).length || (i.sets ?? 1);
 
 /** Sets per muscle group. An exercise logged without a set count counts as one set. */
 export function setsByGroup(logs: WorkoutLog[]) {
@@ -71,7 +73,7 @@ export function setsByGroup(logs: WorkoutLog[]) {
   for (const l of logs)
     for (const i of l.items) {
       const group = getExercise(i.exerciseId)?.group ?? "Other";
-      totals.set(group, (totals.get(group) ?? 0) + setsOf(i));
+      totals.set(group, (totals.get(group) ?? 0) + setCount(i));
     }
   return [...totals].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
 }
@@ -147,7 +149,7 @@ export type Session = {
   /** What was logged that day, e.g. "3 × 12", "45 lb", "Two 15 lb dumbbells". */
   detail: string;
   topWeight: number;
-  /** sets × reps × weight, only when all three were logged. */
+  /** Reps × weight added up over every set that has both. */
   volume: number;
   reps: number;
   seconds: number;
@@ -189,12 +191,16 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
           distance: 0,
           elevation: 0,
         };
-      const sets = setsOf(i);
-      if (i.weight) s.topWeight = Math.max(s.topWeight, i.weight);
-      if (i.weight && i.reps) s.volume += sets * i.reps * i.weight;
-      if (i.reps) s.reps += sets * i.reps;
-      if (i.seconds) s.seconds += sets * i.seconds;
-      if (i.minutes) s.minutes += sets * i.minutes;
+      // Set by set, so a heavier last set or fewer reps on the way down count as done.
+      const list = setsOf(i);
+      for (const set of list) {
+        if (set.weight) s.topWeight = Math.max(s.topWeight, set.weight);
+        if (set.weight && set.reps) s.volume += set.reps * set.weight;
+        if (set.reps) s.reps += set.reps;
+        if (set.seconds) s.seconds += set.seconds;
+      }
+      if (!list.length && i.weight) s.topWeight = Math.max(s.topWeight, i.weight);
+      if (i.minutes) s.minutes += setCount(i) * i.minutes;
       const from = unitOf(i);
       if (unit && from && i.distance) s.distance += convert(i.distance, from, unit);
       if (unit && from && i.elevation) s.elevation += convertElevation(i.elevation, from, unit);

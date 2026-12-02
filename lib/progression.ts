@@ -1,5 +1,5 @@
 // Progressive overload helpers: what you did last time for an exercise, and a small next step.
-import { getExercise, WorkoutItem, WorkoutLog } from "./workouts";
+import { getExercise, SetEntry, setsOf, withSets, WorkoutItem, WorkoutLog } from "./workouts";
 
 /** Reps to reach before adding weight (double progression: add reps, then weight). */
 export const TOP_REPS = 12;
@@ -26,6 +26,8 @@ export function numbersOf(i: WorkoutItem): Partial<WorkoutItem> {
   const n: Partial<WorkoutItem> = {};
   for (const k of NUMBER_KEYS) if (i[k] !== undefined) n[k] = i[k];
   if (i.unit !== undefined) n.unit = i.unit;
+  // Always present, so laying an older log (no set list) over a favorite clears the favorite's own sets.
+  n.setList = i.setList?.map((s) => ({ ...s }));
   return n;
 }
 
@@ -42,21 +44,42 @@ export function prefill(items: WorkoutItem[], last: Map<string, LastTime>): Work
 
 /**
  * One small step up from last time, or null when there's nothing sensible to suggest.
- * Reps go up by one until TOP_REPS; then the weight goes up 5 lb and reps drop to 8.
- * Timed moves add 5 seconds. Cardio gets no suggestion.
+ * Sets at the same weight move together (double progression): each set below TOP_REPS gets one more rep,
+ * and once every set at that weight reaches TOP_REPS they all go up 5 lb and back to 8 reps.
+ * Sets at different weights (a pyramid) each follow that rule on their own.
+ * Timed moves add 5 seconds a set. Cardio gets no suggestion.
  */
 export function nextStep(last: WorkoutItem): WorkoutItem | null {
   const measure = getExercise(last.exerciseId)?.measure;
   if (measure === "cardio") return null;
-  if (measure === "time") return last.seconds ? { ...last, seconds: last.seconds + SECONDS_STEP } : null;
-  if (!last.reps) return null;
-  if (last.weight && last.reps >= TOP_REPS) return { ...last, weight: last.weight + WEIGHT_STEP, reps: RESET_REPS };
-  return { ...last, reps: last.reps + 1 };
+  const timed = measure === "time";
+  const list = setsOf(last);
+  if (!list.some((s) => (timed ? s.seconds : s.reps))) return null;
+  if (timed) return withSets(last, list.map((s) => (s.seconds ? { ...s, seconds: s.seconds + SECONDS_STEP } : s)));
+  const topped = new Map<number, boolean>();
+  for (const s of list) {
+    const w = s.weight ?? 0;
+    topped.set(w, (topped.get(w) ?? true) && (s.reps ?? 0) >= TOP_REPS);
+  }
+  const next = list.map((s): SetEntry => {
+    if (!s.reps) return s;
+    if (s.weight && topped.get(s.weight)) return { ...s, weight: s.weight + WEIGHT_STEP, reps: RESET_REPS };
+    return s.reps < TOP_REPS ? { ...s, reps: s.reps + 1 } : s;
+  });
+  // Bodyweight sets already at the top still get a rep, so there's always a step to take.
+  const moved = next.some((s, i) => s !== list[i]);
+  return withSets(last, moved ? next : list.map((s) => (s.reps ? { ...s, reps: s.reps + 1 } : s)));
 }
 
-/** True when the session numbers already match the suggestion. */
+/** True when the session numbers already match the suggestion, set by set. */
 export function sameNumbers(a: WorkoutItem, b: WorkoutItem) {
-  return NUMBER_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+  const sa = setsOf(a);
+  const sb = setsOf(b);
+  if (sa.length !== sb.length) return false;
+  const same = (x: SetEntry, y: SetEntry) =>
+    (x.reps ?? 0) === (y.reps ?? 0) && (x.seconds ?? 0) === (y.seconds ?? 0) && (x.weight ?? 0) === (y.weight ?? 0);
+  if (!sa.every((s, i) => same(s, sb[i]))) return false;
+  return (["minutes", "distance", "elevation"] as const).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 }
 
 /** "Nov 28" from YYYY-MM-DD, without time zone shifts. */

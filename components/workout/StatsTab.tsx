@@ -356,7 +356,7 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
             <th scope="col">What you did</th>
             {showVolume && (
               <th scope="col">
-                Volume <span className="hint-inline">(sets × reps × lb)</span>
+                Volume <span className="hint-inline">(reps × lb, all sets)</span>
               </th>
             )}
           </tr>

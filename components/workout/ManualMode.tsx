@@ -128,8 +128,6 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
     run(() => onLog(date), "Workout logged and ticked off for that day.");
   }
 
-  const num = (v: string) => (v === "" ? undefined : Number(v));
-
   return (
     <div className="manual">
       <section aria-labelledby="pick-heading">
@@ -250,19 +248,7 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
                 <li key={i}>
                   <fieldset>
                     <legend>{ex?.name}</legend>
-                    {ex?.measure === "cardio" ? (
-                      <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
-                    ) : (
-                      <>
-                        <Field id={`${id}-sets`} label="Sets" value={it.sets} onChange={(v) => update(i, { sets: num(v) })} />
-                        {ex?.measure === "time" ? (
-                          <Field id={`${id}-sec`} label="Seconds" value={it.seconds} onChange={(v) => update(i, { seconds: num(v) })} />
-                        ) : (
-                          <Field id={`${id}-reps`} label="Reps" value={it.reps} onChange={(v) => update(i, { reps: num(v) })} />
-                        )}
-                        <Field id={`${id}-wt`} label="Weight (lb)" value={it.weight} onChange={(v) => update(i, { weight: num(v) })} />
-                      </>
-                    )}
+                    <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
                     <button
                       type="button"
                       className="text-button"
@@ -338,11 +324,3 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
   );
 }
 
-function Field({ id, label, value, onChange }: { id: string; label: string; value?: number; onChange: (v: string) => void }) {
-  return (
-    <span className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type="number" inputMode="decimal" min={0} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
-    </span>
-  );
-}

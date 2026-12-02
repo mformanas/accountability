@@ -1,20 +1,24 @@
 "use client";
 
+import { useRef } from "react";
 import {
   DistanceUnit,
   elevationUnit,
   getExercise,
   hasElevation,
+  SetEntry,
+  setsOf,
   UNIT_NAME,
   UNITS,
   unitOf,
+  withSets,
   WorkoutItem,
 } from "@/lib/workouts";
 
 const num = (v: string) => (v === "" ? undefined : Number(v));
 
 /**
- * Labelled number boxes for one exercise: sets and reps (or seconds) and weight, or for cardio the minutes,
+ * Labelled number boxes for one exercise: a row per set with its reps (or seconds) and weight, or for cardio the minutes,
  * plus distance (with its unit) for running, riding and swimming, and elevation gain for running and riding.
  * Each label names the exercise for screen readers, so the boxes make sense on their own.
  */
@@ -76,23 +80,125 @@ export function ItemNumbers({
       </div>
     );
   }
+  return <SetRows idPrefix={idPrefix} item={item} name={name} timed={ex?.measure === "time"} onChange={onChange} />;
+}
+
+/**
+ * One row per set, each with its own reps (or seconds) and weight. "Add set" copies the last set, so a
+ * new set is one tap when nothing changed, and a quick edit when reps or weight did.
+ */
+function SetRows({
+  idPrefix,
+  item,
+  name,
+  timed,
+  onChange,
+}: {
+  idPrefix: string;
+  item: WorkoutItem;
+  name: string;
+  timed: boolean;
+  onChange: (patch: Partial<WorkoutItem>) => void;
+}) {
+  const list = setsOf(item);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const amountKey = timed ? "seconds" : "reps";
+  const save = (next: SetEntry[]) => {
+    const { exerciseId: _, ...patch } = withSets(item, next);
+    onChange(patch);
+  };
+  const focusBox = (k: number) =>
+    requestAnimationFrame(() => document.getElementById(`${idPrefix}-s${k}-${timed ? "sec" : "reps"}`)?.focus());
+
+  const setValue = (k: number, key: keyof SetEntry, v: string) =>
+    save(list.map((s, j) => (j === k ? { ...s, [key]: num(v) } : s)));
+  const add = () => {
+    const prev = list[list.length - 1];
+    save([...list, prev ? { ...prev } : timed ? { seconds: 30 } : { reps: 10 }]);
+    focusBox(list.length);
+  };
+  const remove = (k: number) => {
+    save(list.filter((_, j) => j !== k));
+    if (list.length - 1 > 0) focusBox(Math.min(k, list.length - 2));
+    else requestAnimationFrame(() => addButton.current?.focus());
+  };
+
   return (
-    <div className="item-numbers">
-      <NumberBox id={`${idPrefix}-sets`} label="Sets" name={name} value={item.sets} onChange={(v) => onChange({ sets: num(v) })} />
-      {ex?.measure === "time" ? (
-        <NumberBox id={`${idPrefix}-sec`} label="Seconds" name={name} value={item.seconds} onChange={(v) => onChange({ seconds: num(v) })} />
-      ) : (
-        <NumberBox id={`${idPrefix}-reps`} label="Reps" name={name} value={item.reps} onChange={(v) => onChange({ reps: num(v) })} />
+    <div className="set-rows">
+      {list.length > 0 && (
+        <div className="set-row set-head" aria-hidden="true">
+          <span>Set</span>
+          <span>{timed ? "Sec" : "Reps"}</span>
+          <span>lb</span>
+        </div>
       )}
-      <NumberBox
-        id={`${idPrefix}-wt`}
-        label="Weight (lb)"
-        name={name}
-        value={item.weight}
-        step="0.5"
-        onChange={(v) => onChange({ weight: num(v) })}
-      />
+      <ol className="set-list" aria-label={`Sets for ${name}`}>
+        {list.map((s, k) => (
+          <li key={k} className="set-row">
+            <span className="set-num" aria-hidden="true">
+              {k + 1}
+            </span>
+            <SetBox
+              id={`${idPrefix}-s${k}-${timed ? "sec" : "reps"}`}
+              label={`Set ${k + 1} ${timed ? "seconds" : "reps"} for ${name}`}
+              value={s[amountKey]}
+              onChange={(v) => setValue(k, amountKey, v)}
+            />
+            <SetBox
+              id={`${idPrefix}-s${k}-wt`}
+              label={`Set ${k + 1} weight in pounds for ${name}`}
+              value={s.weight}
+              step="0.5"
+              onChange={(v) => setValue(k, "weight", v)}
+            />
+            {list.length > 1 ? (
+              <button type="button" className="icon-button set-remove" onClick={() => remove(k)}>
+                <span aria-hidden="true">✕</span>
+                <span className="visually-hidden">
+                  Remove set {k + 1} of {name}
+                </span>
+              </button>
+            ) : (
+              <span />
+            )}
+          </li>
+        ))}
+      </ol>
+      <button ref={addButton} type="button" className="text-button add-set" onClick={add}>
+        <span aria-hidden="true">+ </span>Add set<span className="visually-hidden"> to {name}</span>
+      </button>
     </div>
+  );
+}
+
+function SetBox({
+  id,
+  label,
+  value,
+  step = "1",
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value?: number;
+  step?: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <span className="set-box">
+      <label htmlFor={id} className="visually-hidden">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step={step}
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </span>
   );
 }
 

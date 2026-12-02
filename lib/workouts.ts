@@ -19,9 +19,25 @@ export type Exercise = {
   videoUrl: string | null;
 };
 
-/** One exercise inside a workout. Which numbers apply depends on the exercise's measure. */
+/** One set of a strength or timed move. Each set keeps its own reps (or seconds) and weight. */
+export type SetEntry = {
+  reps?: number;
+  seconds?: number;
+  /** Pounds. */
+  weight?: number;
+};
+
+/**
+ * One exercise inside a workout. Which numbers apply depends on the exercise's measure.
+ *
+ * Strength and timed moves keep each set in `setList`. `sets`, `reps`, `seconds` and `weight` are then a
+ * summary (the set count and the top set), so older readers still make sense. Older logs have no `setList`:
+ * `sets` × the same reps and weight. Read sets with setsOf(), which handles both.
+ */
 export type WorkoutItem = {
   exerciseId: string;
+  /** Each set as done, for strength and timed moves. */
+  setList?: SetEntry[];
   sets?: number;
   reps?: number;
   seconds?: number;
@@ -126,8 +142,84 @@ export const getQuickWorkout = (id: string) => QUICK_WORKOUTS.find((w) => w.id =
 /** The Workout detail page is used for any category named "Workout". */
 export const isWorkoutCategory = (name: string) => name.trim().toLowerCase() === "workout";
 
-/** Short text like "3 × 12", "2 × 30 sec", "20 min, 15 lb" or "30 min, 3.1 mi, 150 ft elevation gain". */
+/** Strength and timed moves are logged set by set; cardio isn't. */
+export const usesSets = (exerciseId: string) => getExercise(exerciseId)?.measure !== "cardio";
+
+const SET_KEYS = ["reps", "seconds", "weight"] as const;
+
+/**
+ * Every set of an exercise. A log from before sets were kept one by one comes back as `sets` copies of
+ * its reps (or seconds) and weight; one with numbers but no set count is one set. Cardio has none.
+ */
+export function setsOf(item: WorkoutItem): SetEntry[] {
+  if (!usesSets(item.exerciseId)) return [];
+  if (item.setList?.length) return item.setList;
+  const one: SetEntry = {};
+  for (const k of SET_KEYS) if (item[k]) one[k] = item[k];
+  const n = item.sets ?? (Object.keys(one).length ? 1 : 0);
+  return Array.from({ length: n }, () => ({ ...one }));
+}
+
+/** The heaviest set, and among equal weights the one with the most reps (or seconds). */
+export function topSet(list: SetEntry[]): SetEntry | undefined {
+  let best: SetEntry | undefined;
+  for (const s of list) {
+    if (!best) best = s;
+    else if ((s.weight ?? 0) !== (best.weight ?? 0)) {
+      if ((s.weight ?? 0) > (best.weight ?? 0)) best = s;
+    } else if ((s.reps ?? s.seconds ?? 0) > (best.reps ?? best.seconds ?? 0)) best = s;
+  }
+  return best;
+}
+
+/**
+ * The item with these sets, plus the summary numbers older readers use: the set count and the top set.
+ * Timed moves keep seconds, the rest keep reps.
+ */
+export function withSets(item: WorkoutItem, list: SetEntry[]): WorkoutItem {
+  const timed = getExercise(item.exerciseId)?.measure === "time";
+  const clean = list.map((s) => {
+    const out: SetEntry = {};
+    if (timed ? s.seconds : s.reps) out[timed ? "seconds" : "reps"] = timed ? s.seconds : s.reps;
+    if (s.weight) out.weight = s.weight;
+    return out;
+  });
+  const top = topSet(clean);
+  return {
+    ...item,
+    setList: clean.length ? clean : undefined,
+    sets: clean.length || undefined,
+    reps: timed ? undefined : top?.reps,
+    seconds: timed ? top?.seconds : undefined,
+    weight: top?.weight,
+  };
+}
+
+const sameSet = (a: SetEntry, b: SetEntry) => SET_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+
+/** "25 lb × 10" for one set, "10" without a weight, "30 sec" for timed moves. */
+function describeSet(s: SetEntry) {
+  const amount = s.seconds ? `${s.seconds} sec` : s.reps ? `${s.reps}` : "";
+  if (s.weight) return amount ? `${s.weight} lb × ${amount}` : `${s.weight} lb`;
+  return amount || "–";
+}
+
+/**
+ * Short text like "3 × 12", "2 × 30 sec", "20 min, 15 lb" or "30 min, 3.1 mi, 150 ft elevation gain".
+ * Sets that differ read one by one: "25 lb × 10, 30 lb × 8", or "12, 10, 8 reps, 25 lb" when only reps change.
+ */
 export function describeItem(item: WorkoutItem): string {
+  const list = setsOf(item);
+  if (list.length > 1 && !list.every((s) => sameSet(s, list[0]))) {
+    const weights = new Set(list.map((s) => s.weight ?? 0));
+    if (weights.size === 1) {
+      const w = list[0].weight;
+      const timed = list.some((s) => s.seconds);
+      const amounts = list.map((s) => (timed ? s.seconds : s.reps) ?? "–").join(", ");
+      return [`${amounts} ${timed ? "sec" : "reps"}`, w ? `${w} lb` : ""].filter(Boolean).join(", ");
+    }
+    return list.map(describeSet).join(", ");
+  }
   const parts: string[] = [];
   const sets = item.sets ? `${item.sets} × ` : "";
   if (item.reps) parts.push(`${sets}${item.reps}`);
@@ -178,6 +270,28 @@ export function parseItems(input: unknown): WorkoutItem[] | null {
       if (!hasElevation(sport)) delete item.elevation;
       if (item.distance || item.elevation)
         item.unit = UNITS[sport].includes(r.unit as DistanceUnit) ? (r.unit as DistanceUnit) : UNITS[sport][0];
+    }
+    // Each set's own numbers. Old-style items (sets × reps) become a set list too, so every new log has one.
+    if (usesSets(item.exerciseId)) {
+      let list: SetEntry[] | null = null;
+      if (Array.isArray(r.setList)) {
+        if (r.setList.length > NUM_LIMITS.sets) return null;
+        list = [];
+        for (const rawSet of r.setList) {
+          if (!rawSet || typeof rawSet !== "object") return null;
+          const set: SetEntry = {};
+          for (const k of SET_KEYS) {
+            const v = (rawSet as Record<string, unknown>)[k];
+            if (v === undefined || v === null || v === "") continue;
+            const n = Number(v);
+            if (!Number.isFinite(n) || n < 0 || n > NUM_LIMITS[k]) return null;
+            if (n > 0) set[k] = Math.round(n * 10) / 10;
+          }
+          list.push(set);
+        }
+      }
+      Object.assign(item, withSets(item, list && list.length ? list : setsOf(item)));
+      for (const k of ["setList", "sets", "reps", "seconds", "weight"] as const) if (item[k] === undefined) delete item[k];
     }
     if (typeof r.note === "string" && r.note.trim()) item.note = r.note.trim().slice(0, 80);
     if (typeof r.load === "string" && r.load.trim()) item.load = r.load.trim().slice(0, 60);
