@@ -120,6 +120,42 @@ const matchesQuery = (e: Exercise, query: string) => {
     .every((word) => text.includes(word));
 };
 
+/**
+ * Keeps the bottom search bar just above the phone's keyboard when it's open (the keyboard covers the bottom of
+ * the page without moving fixed parts), and tells the page how tall the bar is so nothing hides behind it.
+ */
+function useDockedBar() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const dock = ref.current;
+    if (!dock) return;
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const place = () => {
+      const covered = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      dock.style.setProperty("--kb", `${Math.round(covered)}px`);
+      dock.style.setProperty("--vvh", `${Math.round(vv ? vv.height : window.innerHeight)}px`);
+    };
+    const box = dock.querySelector<HTMLElement>(".search-row");
+    const measure = () => root.style.setProperty("--dock-h", `${Math.ceil((box ?? dock).getBoundingClientRect().height + 24)}px`);
+    place();
+    measure();
+    vv?.addEventListener("resize", place);
+    vv?.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (box) ro?.observe(box);
+    return () => {
+      vv?.removeEventListener("resize", place);
+      vv?.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+      ro?.disconnect();
+      root.style.removeProperty("--dock-h");
+    };
+  }, []);
+  return ref;
+}
+
 const defaults = (exerciseId: string): WorkoutItem => {
   const m = getExercise(exerciseId)?.measure;
   if (m === "cardio") return { exerciseId, minutes: 20 };
@@ -295,69 +331,77 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
       : { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
   ];
 
+  const dockRef = useDockedBar();
+
   // Newest on top; each keeps its place in `items` for saving.
   const shown = items.map((it, i) => ({ it, i })).reverse();
 
   return (
     <div className="custom">
-      <ExerciseSearch
-        id="ex-search"
-        query={query}
-        onQuery={setQuery}
-        closeSignal={closeFilters}
-        placeholder="Search, like squat or run"
-        hint="Matches name, equipment or muscle. Use the Filters button for focus (a body area, HIIT, Yoga or Cardio), equipment, muscle, and for cardio the activity and indoor or outdoor."
-        filters={filters}
-      />
+      {/* The search sits at the bottom of the screen, within thumb reach. Results and filters open upward from
+          it (drawn above it; they come after it for keyboards and screen readers). */}
+      <div className="ex-dock" ref={dockRef}>
+        <div className="ex-dock-inner">
+          <ExerciseSearch
+            id="ex-search"
+            query={query}
+            onQuery={setQuery}
+            closeSignal={closeFilters}
+            placeholder="Search, like squat or run"
+            hint="Matches name, equipment or muscle. Use the Filters button for focus (a body area, HIIT, Yoga or Cardio), equipment, muscle, and for cardio the activity and indoor or outdoor."
+            filters={filters}
+          />
+          {searching && (
+            <div className="cx-results">
+              {matches.length === 0 ? (
+                <p className="hint cx-empty">No exercise matches. Try fewer words or clear a filter.</p>
+              ) : (
+                <ul aria-label="Matching exercises">
+                  {matches.map((e) => {
+                    const added = items.some((i) => i.exerciseId === e.id);
+                    const chips = muscleChips(e.id);
+                    return (
+                      <li key={e.id}>
+                        <button
+                          type="button"
+                          className="cx-result"
+                          aria-label={`${e.name}, ${e.equipment}${chips.length ? `, ${chips.join(", ").toLowerCase()}` : ""}${added ? ", already added" : ""}`}
+                          onClick={() => pick(e)}
+                        >
+                          <span className="cx-result-name">
+                            {e.name}
+                            <span className="hint"> · {e.equipment}</span>
+                            {chips.length > 0 && (
+                              <span className="cx-result-tags">
+                                {chips.map((c) => (
+                                  <span key={c} className="cx-result-tag">
+                                    {c}
+                                  </span>
+                                ))}
+                              </span>
+                            )}
+                          </span>
+                          <span className="cx-result-add" aria-hidden="true">
+                            {added ? "✓" : "+"}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
 
       <p className="visually-hidden" role="status">
         {searching ? `${matches.length} ${matches.length === 1 ? "exercise" : "exercises"} found` : ""}
       </p>
-      {searching && (
-        <div className="cx-results">
-          {matches.length === 0 ? (
-            <p className="hint cx-empty">No exercise matches. Try fewer words or clear a filter.</p>
-          ) : (
-            <ul aria-label="Matching exercises">
-              {matches.map((e) => {
-                const added = items.some((i) => i.exerciseId === e.id);
-                const chips = muscleChips(e.id);
-                return (
-                  <li key={e.id}>
-                    <button
-                      type="button"
-                      className="cx-result"
-                      aria-label={`${e.name}, ${e.equipment}${chips.length ? `, ${chips.join(", ").toLowerCase()}` : ""}${added ? ", already added" : ""}`}
-                      onClick={() => pick(e)}
-                    >
-                      <span className="cx-result-name">
-                        {e.name}
-                        <span className="hint"> · {e.equipment}</span>
-                        {chips.length > 0 && (
-                          <span className="cx-result-tags">
-                            {chips.map((c) => (
-                              <span key={c} className="cx-result-tag">
-                                {c}
-                              </span>
-                            ))}
-                          </span>
-                        )}
-                      </span>
-                      <span className="cx-result-add" aria-hidden="true">
-                        {added ? "✓" : "+"}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
-
       {items.length === 0 && !searching && !message && (
         <p className="hint cx-start">
-          Search for an exercise, or tap Filters for a body area, HIIT, Yoga or Cardio, and tap one to start logging.
+          Use the search at the bottom to find an exercise, or tap Filters for a body area, HIIT, Yoga or Cardio, and
+          tap one to start logging.
         </p>
       )}
 

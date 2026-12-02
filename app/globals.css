@@ -1268,6 +1268,36 @@ p.ex-history.hint { margin: 0 0 8px; }
   background: var(--accent-soft); color: var(--accent); font-weight: 900; font-size: 1.15rem;
 }
 .cx-empty, .cx-start { margin: 8px 4px 12px; }
+
+/* Workout > Exercises: the search bar stays at the bottom of the screen (phone and laptop), above the phone's
+   keyboard when it's open (--kb, set by CustomMode). Results and the Filters panel open upward above it. */
+.ex-dock {
+  position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 30;
+  padding: 18px 0 calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bg) 0, var(--bg) calc(100% - 18px), transparent);
+  pointer-events: none;
+}
+.ex-dock-inner {
+  max-width: 1100px; margin: 0 auto; padding: 0 16px; box-sizing: border-box;
+  display: flex; flex-direction: column-reverse; gap: 8px;
+  max-height: calc(var(--vvh, 100dvh) - 88px);
+  pointer-events: auto;
+}
+.ex-dock .search-box {
+  flex: none; margin: 0; display: flex; flex-direction: column-reverse; min-height: 0;
+  max-height: calc(var(--vvh, 100dvh) - 88px);
+  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.12);
+}
+.ex-dock .search-box:focus-within { box-shadow: 0 0 0 4px var(--accent-soft), 0 -4px 18px rgb(0 0 0 / 0.12); }
+.ex-dock .search-chips { padding: 10px 10px 0; }
+.ex-dock .search-panel { border-top: 0; border-bottom: 2px solid var(--border); overflow-y: auto; min-height: 0; flex: 0 1 auto; }
+.ex-dock .cx-results {
+  flex: 0 1 auto; min-height: 0; margin: 0; max-height: min(420px, 55vh);
+  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.12);
+}
+/* Room at the end of the page so the last card and Log workout aren't hidden behind the bar. */
+.custom { padding-bottom: var(--dock-h, 84px); }
+.cx-card, .custom form > :last-child { scroll-margin-bottom: calc(var(--dock-h, 84px) + 12px); }
 .cx-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; }
 .cx-card { border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px 14px; }
 .cx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
