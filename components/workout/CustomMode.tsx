@@ -60,7 +60,10 @@ const chestPartsOf = (exerciseId: string) => CHEST_PARTS.filter((p) => specificF
 const isChestPart = (m: string): m is SpecificId => (CHEST_PARTS as string[]).includes(m);
 /** "Upper chest", "Mid and lower chest", or "" for a move that doesn't mainly work the chest. */
 const chestLabel = (exerciseId: string) => {
-  const parts = chestPartsOf(exerciseId).map((p) => SPECIFIC[p].name.split(" ")[0]);
+  const parts = chestPartsOf(exerciseId).map((p, i) => {
+    const word = SPECIFIC[p].name.split(" ")[0];
+    return i === 0 ? word : word.toLowerCase();
+  });
   if (parts.length === 0) return "";
   if (parts.length === 3) return "Whole chest";
   return `${parts.join(" and ")} chest`;
