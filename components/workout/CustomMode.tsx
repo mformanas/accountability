@@ -113,6 +113,8 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
   const [group, setGroup] = useState("");
   const [kit, setKit] = useState("");
   const [muscle, setMuscle] = useState("");
+  // Bumped when an exercise is picked, to close the Filters panel.
+  const [closeFilters, setCloseFilters] = useState(0);
   const [date, setDate] = useState(todayISO);
   const [timeText, setTimeText] = useState("");
   const [timeError, setTimeError] = useState<string | null>(null);
@@ -164,6 +166,7 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
 
   function pick(e: Exercise) {
     clearSearch();
+    setCloseFilters((n) => n + 1);
     setMessage(null);
     const at = items.findIndex((i) => i.exerciseId === e.id);
     if (at >= 0) {
@@ -234,6 +237,7 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
         id="ex-search"
         query={query}
         onQuery={setQuery}
+        closeSignal={closeFilters}
         filters={[
           {
             key: "group",

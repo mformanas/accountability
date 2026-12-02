@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyboardEvent, useRef, useState } from "react";
+import { KeyboardEvent, useEffect, useRef, useState } from "react";
 
 export type FilterOption = { value: string; label: string };
 export type SearchFilter = {
@@ -26,6 +26,8 @@ type Props = {
   query: string;
   onQuery: (query: string) => void;
   filters: SearchFilter[];
+  /** Bump this number to close the Filters panel, like after an exercise is picked. */
+  closeSignal?: number;
 };
 
 const SearchIcon = () => (
@@ -47,8 +49,12 @@ const SlidersIcon = () => (
  * One search box with its filters inside it: type to search, tap Filters to pick a body area, equipment or
  * muscle, and the picks sit in the box as chips that a tap removes.
  */
-export function ExerciseSearch({ id, query, onQuery, filters }: Props) {
+export function ExerciseSearch({ id, query, onQuery, filters, closeSignal = 0 }: Props) {
   const [open, setOpen] = useState(false);
+  // Closes without moving focus, so the caller can send focus where it wants (like the added exercise).
+  useEffect(() => {
+    if (closeSignal) setOpen(false);
+  }, [closeSignal]);
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const panelId = `${id}-filters`;
