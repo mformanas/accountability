@@ -315,7 +315,8 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
                           aria-controls={`${id}-demo`}
                           onClick={() => setDemo((d) => (d === i ? null : i))}
                         >
-                          Demo<span className="visually-hidden"> {ex?.name}</span>
+                          {demo === i ? "Close demo" : "Demo"}
+                          <span className="visually-hidden"> {ex?.name}</span>
                         </button>
                       )}
                       <button type="button" className="danger-button" onClick={() => remove(i)}>
