@@ -339,8 +339,9 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
 
   return (
     <div className="custom">
-      {/* The search sits at the bottom of the screen, within thumb reach. Results and filters open upward from
-          it (drawn above it; they come after it for keyboards and screen readers). */}
+      {/* On a phone the search sits at the bottom of the screen, within thumb reach, and results and filters open
+          upward (drawn above it; they come after it for keyboards and screen readers). On a laptop it sits at the
+          top of the tab and they open downward (see .ex-dock in globals.css). */}
       <div className="ex-dock" ref={dockRef}>
         <div className="ex-dock-inner">
           <ExerciseSearch
