@@ -1,5 +1,5 @@
 // Starting numbers for drop sets and pyramids, so picking one fills in sensible sets to edit.
-import { SetEntry, workingSets } from "./workouts";
+import { SetEntry, SetStyle, workingSets } from "./workouts";
 
 /** Weight steps are in 5 lb, the smallest jump most dumbbells and plates allow. */
 const STEP = 5;
@@ -7,6 +7,8 @@ const STEP = 5;
 const REP_STEP = 2;
 /** A pyramid built from one set has this many sets. */
 const PYRAMID_SETS = 3;
+/** Straight sets and drop sets start with this many working sets. */
+export const STRAIGHT_SETS = 3;
 
 export type PyramidShape = "up" | "down" | "updown";
 export const PYRAMID_SHAPES: { id: PyramidShape; label: string }[] = [
@@ -98,4 +100,30 @@ export function shapeOf(list: SetEntry[]): PyramidShape {
   if (peak === 0 && w[w.length - 1] < w[0]) return "down";
   if (peak > 0 && peak < w.length - 1) return "updown";
   return "up";
+}
+
+/** The set a fresh list is built from: the first working set, without its effort. */
+export function baseSet(list: SetEntry[], timed: boolean): SetEntry {
+  const first = workingSets(list)[0];
+  if (!first) return timed ? { seconds: 30 } : { reps: 10 };
+  const { effort: _e, drop: _d, ...base } = first;
+  return base;
+}
+
+/**
+ * A set type's starting rows, built from one set: Straight is 3 sets, a drop set is 3 sets with 2 drops
+ * after the last, and a pyramid is 5 sets up and down (3 for up or down).
+ */
+export function startingSets(style: SetStyle | "straight", shape: PyramidShape, base: SetEntry, timed: boolean): SetEntry[] {
+  const straight = Array.from({ length: STRAIGHT_SETS }, () => ({ ...base }));
+  if (style === "drop") return makeDropSet(straight, timed);
+  if (style === "pyramid") return makePyramid([base], shape, timed);
+  return straight;
+}
+
+/** True when two set lists hold the same numbers, set by set. */
+export function sameSets(a: SetEntry[], b: SetEntry[]): boolean {
+  if (a.length !== b.length) return false;
+  const key = (s: SetEntry) => [s.reps ?? 0, s.seconds ?? 0, s.weight ?? 0, s.effort ?? 0, s.drop ? 1 : 0].join(",");
+  return a.every((s, i) => key(s) === key(b[i]));
 }

@@ -1,7 +1,19 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { DEFAULT_PYRAMID, dropAfter, makeDropSet, makePyramid, PYRAMID_SHAPES, PyramidShape, removeDrops, shapeOf } from "@/lib/setStyles";
+import {
+  baseSet,
+  DEFAULT_PYRAMID,
+  dropAfter,
+  makeDropSet,
+  makePyramid,
+  PYRAMID_SHAPES,
+  PyramidShape,
+  removeDrops,
+  sameSets,
+  shapeOf,
+  startingSets,
+} from "@/lib/setStyles";
 import {
   cardioFields,
   DistanceUnit,
@@ -169,6 +181,10 @@ const STYLE_CHOICES: { id: SetStyle | "straight"; label: string }[] = [
  * Set type: Straight, Drop set or Pyramid. Picking one fills in starting numbers to edit: a drop set adds
  * two drops (about 20% lighter each) after the last set, and a pyramid steps 5 lb and 2 reps a set, up,
  * down, or up and down. Drops show indented under their set and count toward volume.
+ *
+ * Until a number is typed (the rows are still the starting ones, or a set type's own starting rows), picking a
+ * set type swaps in that type's starting rows, so the number of sets always matches the type: 3 straight
+ * sets, 3 sets with 2 drops, or a 5-set pyramid. Once anything is typed, picking a type works from those numbers.
  */
 function SetRows({
   idPrefix,
@@ -187,6 +203,8 @@ function SetRows({
   const style: SetStyle | "straight" = item.style ?? "straight";
   const [shape, setShape] = useState<PyramidShape>(() => (style === "pyramid" ? shapeOf(list) : DEFAULT_PYRAMID));
   const [said, setSaid] = useState("");
+  // The rows as they first showed (fresh defaults, or last time's numbers), to tell whether anything was typed since.
+  const start = useRef(list);
   const addButton = useRef<HTMLButtonElement>(null);
   const amountKey = timed ? "seconds" : "reps";
   const amountId = timed ? "sec" : "reps";
@@ -222,8 +240,26 @@ function SetRows({
     if (next.length > 0) focusBox(Math.min(k, next.length - 1));
     else requestAnimationFrame(() => addButton.current?.focus());
   };
+  const base = baseSet(list, timed);
+  const untouched =
+    sameSets(list, start.current) || sameSets(list, startingSets(style, style === "pyramid" ? shape : DEFAULT_PYRAMID, base, timed));
   const pickStyle = (next: SetStyle | "straight") => {
     if (next === style) return;
+    if (untouched) {
+      const filled = startingSets(next, DEFAULT_PYRAMID, base, timed);
+      if (next === "pyramid") setShape(DEFAULT_PYRAMID);
+      save(filled, next);
+      const working = workingSets(filled).length;
+      setSaid(
+        next === "straight"
+          ? `Straight sets for ${name}: ${working} sets.`
+          : next === "drop"
+            ? `Drop set for ${name}: ${working} sets, with two drops after the last, about 20% lighter each. Edit any number.`
+            : `Pyramid up and down for ${name}: ${filled.length} sets filled in. Edit any number.`,
+      );
+      if (next === "drop") focusBox(filled.findIndex((s) => s.drop), "wt");
+      return;
+    }
     if (next === "straight") {
       save(removeDrops(list), "straight");
       setSaid(`Straight sets for ${name}.`);
@@ -242,7 +278,7 @@ function SetRows({
   };
   const pickShape = (next: PyramidShape) => {
     setShape(next);
-    const filled = makePyramid(list, next, timed);
+    const filled = makePyramid(untouched ? [base] : list, next, timed);
     save(filled, "pyramid");
     setSaid(`Pyramid ${PYRAMID_SHAPES.find((p) => p.id === next)?.label.toLowerCase()} for ${name}: ${filled.length} sets filled in.`);
   };
