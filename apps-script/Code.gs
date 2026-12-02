@@ -87,15 +87,36 @@ function todayIn_(tz) {
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
+  var locked = false;
   try {
     var req = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    // Reads don't wait behind other calls, so screens load faster. Writes still go one at a time.
+    if (req.action === "read") {
+      var fast = readNoLock_(req.tab);
+      if (fast) return json_(fast);
+    }
     lock.waitLock(20000);
+    locked = true;
     return json_(handle_(req));
   } catch (err) {
     return json_({ ok: false, error: String((err && err.message) || err) });
   } finally {
-    lock.releaseLock();
+    if (locked) lock.releaseLock();
   }
+}
+
+/**
+ * Reads a tab without taking the lock, when it already exists with the right header.
+ * Returns null otherwise, so the locked path can create the tab or fix its header first.
+ */
+function readNoLock_(tab) {
+  if (!SCHEMA.hasOwnProperty(tab)) throw new Error("Unknown tab: " + tab);
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab);
+  if (!sheet || sheet.getLastRow() < 1) return null;
+  var header = SCHEMA[tab];
+  var current = sheet.getRange(1, 1, 1, header.length).getDisplayValues()[0];
+  if (current.join("\u0001") !== header.join("\u0001")) return null;
+  return { ok: true, rows: readRows_(sheet, header.length) };
 }
 
 function handle_(req) {
