@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { dropAfter, makeDropSet, makePyramid, PYRAMID_SHAPES, PyramidShape, removeDrops, shapeOf } from "@/lib/setStyles";
+import { DEFAULT_PYRAMID, dropAfter, makeDropSet, makePyramid, PYRAMID_SHAPES, PyramidShape, removeDrops, shapeOf } from "@/lib/setStyles";
 import {
   cardioFields,
   DistanceUnit,
@@ -185,7 +185,7 @@ function SetRows({
 }) {
   const list = setsOf(item);
   const style: SetStyle | "straight" = item.style ?? "straight";
-  const [shape, setShape] = useState<PyramidShape>(() => shapeOf(list));
+  const [shape, setShape] = useState<PyramidShape>(() => (style === "pyramid" ? shapeOf(list) : DEFAULT_PYRAMID));
   const [said, setSaid] = useState("");
   const addButton = useRef<HTMLButtonElement>(null);
   const amountKey = timed ? "seconds" : "reps";
@@ -233,9 +233,11 @@ function SetRows({
       setSaid(`Drop set for ${name}: two drops added after the last set, about 20% lighter each. Edit any number.`);
       focusBox(filled.findIndex((s) => s.drop), "wt");
     } else {
-      const filled = makePyramid(list, shape, timed);
+      // Up and down is the starting shape every time Pyramid is picked.
+      setShape(DEFAULT_PYRAMID);
+      const filled = makePyramid(list, DEFAULT_PYRAMID, timed);
       save(filled, "pyramid");
-      setSaid(`Pyramid for ${name}: ${filled.length} sets filled in. Edit any number.`);
+      setSaid(`Pyramid up and down for ${name}: ${filled.length} sets filled in. Edit any number.`);
     }
   };
   const pickShape = (next: PyramidShape) => {

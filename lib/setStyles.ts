@@ -10,10 +10,13 @@ const PYRAMID_SETS = 3;
 
 export type PyramidShape = "up" | "down" | "updown";
 export const PYRAMID_SHAPES: { id: PyramidShape; label: string }[] = [
+  { id: "updown", label: "Up and down" },
   { id: "up", label: "Up" },
   { id: "down", label: "Down" },
-  { id: "updown", label: "Up and down" },
 ];
+
+/** The pyramid picked when Pyramid is first chosen, or when a list doesn't show a shape. */
+export const DEFAULT_PYRAMID: PyramidShape = "updown";
 
 /** About 20% lighter, in whole 5 lb steps and at least one step. None left when that reaches 0. */
 export function dropWeight(weight?: number): number | undefined {
@@ -86,8 +89,11 @@ export function makePyramid(list: SetEntry[], shape: PyramidShape, timed: boolea
 
 /** Which pyramid a set list looks like, so the right shape shows as picked. */
 export function shapeOf(list: SetEntry[]): PyramidShape {
-  const w = workingSets(list).map((s) => s.weight ?? 0);
-  if (w.length < 2) return "up";
+  const working = workingSets(list);
+  // Heavier is harder; with one weight throughout (or none), fewer reps or seconds is harder.
+  const weights = working.map((s) => s.weight ?? 0);
+  const w = new Set(weights).size > 1 ? weights : working.map((s) => -((s.reps ?? s.seconds) ?? 0));
+  if (w.length < 2 || new Set(w).size < 2) return DEFAULT_PYRAMID;
   const peak = w.indexOf(Math.max(...w));
   if (peak === 0 && w[w.length - 1] < w[0]) return "down";
   if (peak > 0 && peak < w.length - 1) return "updown";
