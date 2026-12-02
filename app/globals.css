@@ -1257,8 +1257,9 @@ p.ex-history.hint { margin: 0 0 8px; }
 .cx-result-name { font-weight: 700; }
 .cx-result-name .hint { font-weight: 400; }
 /* Which part of the chest a chest move mainly works, on its own line under the name. */
+.cx-result-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .cx-result-tag {
-  display: block; width: fit-content; margin-top: 3px; padding: 1px 8px; border-radius: 999px;
+  display: block; width: fit-content; padding: 1px 8px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent); font-size: 0.78rem; font-weight: 700;
 }
 .cx-result-add {

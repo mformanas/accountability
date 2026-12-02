@@ -68,6 +68,9 @@ const chestLabel = (exerciseId: string) => {
   if (parts.length === 3) return "Whole chest";
   return `${parts.join(" and ")} chest`;
 };
+/** One chip per main muscle, with chest named by part ("Upper chest"). */
+const muscleChips = (exerciseId: string) =>
+  (musclesFor(exerciseId)?.main ?? []).map((m) => (m === "chest" ? chestLabel(exerciseId) || MUSCLES.chest.name : MUSCLES[m].name));
 const musclesIn = (area: string) =>
   MAIN_MUSCLES.filter((m) => AREA_OF[m] === area).flatMap((m) =>
     m === "chest"
@@ -268,19 +271,27 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
             <ul aria-label="Matching exercises">
               {matches.map((e) => {
                 const added = items.some((i) => i.exerciseId === e.id);
-                const chest = chestLabel(e.id);
+                const chips = muscleChips(e.id);
                 return (
                   <li key={e.id}>
                     <button
                       type="button"
                       className="cx-result"
-                      aria-label={`${e.name}, ${e.equipment}${chest ? `, ${chest.toLowerCase()}` : ""}${added ? ", already added" : ""}`}
+                      aria-label={`${e.name}, ${e.equipment}${chips.length ? `, ${chips.join(", ").toLowerCase()}` : ""}${added ? ", already added" : ""}`}
                       onClick={() => pick(e)}
                     >
                       <span className="cx-result-name">
                         {e.name}
                         <span className="hint"> · {e.equipment}</span>
-                        {chest && <span className="cx-result-tag">{chest}</span>}
+                        {chips.length > 0 && (
+                          <span className="cx-result-tags">
+                            {chips.map((c) => (
+                              <span key={c} className="cx-result-tag">
+                                {c}
+                              </span>
+                            ))}
+                          </span>
+                        )}
                       </span>
                       <span className="cx-result-add" aria-hidden="true">
                         {added ? "✓" : "+"}
