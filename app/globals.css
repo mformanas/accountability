@@ -483,21 +483,6 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 .search-option[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .search-panel-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .search-panel-actions button { min-height: 44px; }
-/* position: relative keeps the hidden button labels inside the scrolling list; without it they sat at their
-   unscrolled spots far below and stretched the page with empty space. */
-.exercise-list { position: relative; list-style: none; padding: 0; margin: 0 0 16px; max-height: 320px; overflow-y: auto; border: 2px solid var(--border); border-radius: var(--radius); }
-.exercise-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
-.exercise-list ul { list-style: none; padding: 0; margin: 0; }
-.exercise-list .kit-group:last-child li:last-child { border-bottom: 0; }
-/* Equipment headings stay in view while their group scrolls past. */
-.kit-heading {
-  position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 12px;
-  font-size: 0.95rem; background: var(--accent-soft); color: var(--text);
-  border-bottom: 1px solid var(--border);
-}
-.builder { padding-left: 20px; }
-.builder fieldset { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; border: 2px solid var(--border); border-radius: var(--radius); margin: 0 0 8px; padding: 8px 12px 12px; }
-.builder legend { font-weight: 700; padding: 0 4px; }
 .field { display: flex; flex-direction: column; }
 .field input { width: 90px; }
 /* Workout stats tab */
@@ -886,10 +871,6 @@ input[type="password"] {
 
 /* Manual: the same 3D demo, opened from an exercise in the list or in Your workout */
 .row-actions { display: flex; flex-shrink: 0; gap: 4px; }
-.manual-demo { margin: -4px 0 16px; padding: 8px 12px 4px; border: 2px solid var(--border); border-radius: var(--radius); }
-.manual-demo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.manual-demo-top h4 { margin: 0; font-size: 1.1rem; }
-.manual-demo .exercise-visuals { margin-bottom: 8px; }
 .item-demo { flex-basis: 100%; }
 .item-demo:empty { display: none; }
 .item-demo .exercise-visuals { margin: 0; }
@@ -1262,3 +1243,55 @@ p.ex-history.hint { margin: 0 0 8px; }
 .player .total-time label { margin: 0; }
 .player .total-time input { width: 6rem; }
 .player .total-time .hint, .player .total-time .error { flex-basis: 100%; margin: 0; }
+
+/* Workout > Custom: search, tap an exercise, log it. Newest exercise on top. */
+.cx-results { position: relative; margin: 0 0 12px; max-height: 300px; overflow-y: auto; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.cx-results ul { list-style: none; margin: 0; padding: 0; }
+.cx-results li + li { border-top: 1px solid var(--border); }
+.cx-result {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px;
+  padding: 8px 14px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.cx-result:hover { background: var(--accent-soft); }
+.cx-result:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.cx-result-name { font-weight: 700; }
+.cx-result-name .hint { font-weight: 400; }
+.cx-result-add {
+  flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font-weight: 900; font-size: 1.15rem;
+}
+.cx-empty, .cx-start { margin: 8px 4px 12px; }
+.cx-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; }
+.cx-card { border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px 14px; }
+.cx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cx-head h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.cx-head h3:focus { outline: none; }
+.cx-head h3:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.cx-card .item-demo { margin-top: 8px; }
+.cx-finish { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--border); }
+.trend { margin: 6px 0 10px; }
+.trend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.trend-last { margin: 0; display: flex; flex-direction: column; gap: 1px; font-size: 0.95rem; min-width: 0; }
+.trend-when { color: var(--muted); font-size: 0.82rem; font-weight: 700; }
+.trend-toggle {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;
+  border-radius: 999px; border: 2px solid var(--border); background: var(--bg); color: var(--accent); font-weight: 800; cursor: pointer;
+}
+.trend-toggle:hover { background: var(--accent-soft); }
+.trend-toggle[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.trend-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mini-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; }
+.mini-bars span { display: block; width: 4px; background: var(--accent); border-radius: 2px; }
+.trend-panel { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--bg); }
+.trend-panel[hidden] { display: none; }
+.trend-title { margin: 0 0 8px; font-weight: 800; font-size: 0.9rem; }
+.trend-chart { display: grid; gap: 4px; align-items: end; }
+.trend-col { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.trend-value { font-weight: 800; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.trend-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 70px; border-bottom: 2px solid var(--border); }
+.trend-bar { display: block; width: 100%; max-width: 28px; background: var(--accent); border-radius: 6px 6px 2px 2px; }
+.trend-label { color: var(--muted); font-size: 0.66rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.trend-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.88rem; }
+.trend-list li { display: grid; grid-template-columns: 4.2em 1fr; gap: 8px; font-variant-numeric: tabular-nums; }
+.trend-list-date { color: var(--muted); font-weight: 700; }
+.trend-note { margin: 6px 0 0; font-size: 0.85rem; }

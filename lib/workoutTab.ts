@@ -6,7 +6,7 @@ import { getStore } from "./store";
 /** Workout page tabs a person can choose to open on. Quick workout opens when nothing is chosen. */
 export const WORKOUT_TABS = [
   { id: "quick", name: "Quick workout" },
-  { id: "manual", name: "Manual" },
+  { id: "manual", name: "Custom" },
   { id: "favorites", name: "Favorites" },
   { id: "stats", name: "Stats" },
 ] as const;
@@ -102,10 +102,12 @@ export async function setDefaultTab(id: string | null): Promise<{ device: boolea
   }
 }
 
-/** A tab named in the address (?tab=manual) wins over the saved choice. */
+/** A tab named in the address (?tab=custom) wins over the saved choice. */
 export function tabFromUrl(): string | null {
   try {
-    const v = new URLSearchParams(window.location.search).get("tab");
+    const raw = new URLSearchParams(window.location.search).get("tab");
+    // Custom keeps the id "manual" it had when it was called Manual, so saved choices still work.
+    const v = raw === "custom" ? "manual" : raw;
     return isTab(v) ? v : null;
   } catch {
     return null;

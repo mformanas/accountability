@@ -1,0 +1,368 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { todayISO } from "@/lib/dates";
+import { parseMinutes } from "@/lib/duration";
+import { MuscleId, MUSCLES, musclesFor } from "@/lib/muscles";
+import { lastTimes, prefill } from "@/lib/progression";
+import { EXERCISES, Exercise, getExercise, KITS, kitOf, WorkoutItem, WorkoutLog } from "@/lib/workouts";
+import { ExerciseDemo, useHasDemo } from "./ExerciseDemo";
+import { ExerciseSearch } from "./ExerciseSearch";
+import { ExerciseTrend } from "./ExerciseTrend";
+import { ItemNumbers } from "./ItemNumbers";
+import { TIME_ERROR, TotalTime } from "./TotalTime";
+
+type Props = {
+  /** In the order they were added (and are logged); shown newest first. */
+  items: WorkoutItem[];
+  setItems: (items: WorkoutItem[]) => void;
+  name: string;
+  setName: (name: string) => void;
+  /** Logs the workout on that date with its total time in minutes, or null for none. */
+  onLog: (date: string, minutes: number | null) => Promise<void>;
+  onSaveFavorite: () => Promise<void>;
+  /** Recent logs, newest first, for last time and history; null while loading. */
+  logs: WorkoutLog[] | null;
+};
+
+const GROUPS = [...new Set(EXERCISES.map((e) => e.group))];
+const USED_KITS = KITS.filter((k) => EXERCISES.some((e) => kitOf(e) === k));
+// Muscles that some exercise works as a main muscle, in the body-map order.
+const MAIN_MUSCLES = (Object.keys(MUSCLES) as MuscleId[]).filter((m) =>
+  EXERCISES.some((e) => musclesFor(e.id)?.main.includes(m)),
+);
+// Where each muscle sits on the body, so muscles can be picked under their body area.
+const AREA_OF: Record<MuscleId, string> = {
+  chest: "Chest",
+  "front-delts": "Shoulders",
+  "side-delts": "Shoulders",
+  "rear-delts": "Shoulders",
+  biceps: "Arms",
+  triceps: "Arms",
+  forearms: "Arms",
+  traps: "Back",
+  "upper-back": "Back",
+  lats: "Back",
+  "lower-back": "Back",
+  abs: "Core",
+  obliques: "Core",
+  "hip-flexors": "Core",
+  glutes: "Legs",
+  "glute-med": "Legs",
+  quads: "Legs",
+  adductors: "Legs",
+  hamstrings: "Legs",
+  calves: "Legs",
+};
+const musclesIn = (area: string) => MAIN_MUSCLES.filter((m) => AREA_OF[m] === area);
+// Text that search matches: name, equipment, body area and the muscles worked.
+const searchText = new Map(
+  EXERCISES.map((e) => {
+    const w = musclesFor(e.id);
+    const muscles = w ? [...w.main, ...w.also].map((m) => MUSCLES[m].name) : [];
+    return [e.id, `${e.name} ${e.equipment} ${kitOf(e)} ${e.group} ${muscles.join(" ")}`.toLowerCase().replace(/-/g, " ")];
+  }),
+);
+// Every word typed has to match, so "incline dumbbell" finds just the incline dumbbell moves.
+const matchesQuery = (e: Exercise, query: string) => {
+  const text = searchText.get(e.id) ?? "";
+  return query
+    .toLowerCase()
+    .replace(/-/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(word));
+};
+
+const defaults = (exerciseId: string): WorkoutItem => {
+  const m = getExercise(exerciseId)?.measure;
+  if (m === "cardio") return { exerciseId, minutes: 20 };
+  if (m === "time") return { exerciseId, sets: 3, seconds: 30 };
+  return { exerciseId, sets: 3, reps: 10 };
+};
+
+/**
+ * Custom: search for an exercise, tap it, and log it right there. The newest exercise sits on top, with last
+ * time's numbers and a quick history graph. Log workout saves them all, in the order they were added.
+ */
+export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavorite, logs }: Props) {
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState("");
+  const [kit, setKit] = useState("");
+  const [muscle, setMuscle] = useState("");
+  const [date, setDate] = useState(todayISO);
+  const [timeText, setTimeText] = useState("");
+  const [timeError, setTimeError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  // One demo open at a time (by the item's place in the list), so a phone only draws one figure.
+  const [demo, setDemo] = useState<number | null>(null);
+  const hasDemo = useHasDemo();
+  // The exercise to move focus to after it's added or picked again.
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const last = useMemo(() => (logs ? lastTimes(logs) : null), [logs]);
+
+  useEffect(() => {
+    if (focusIndex === null) return;
+    const el = document.getElementById(`cx-${focusIndex}-name`);
+    if (el) {
+      el.focus({ preventScroll: true });
+      const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      el.closest(".cx-card")?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+    }
+    setFocusIndex(null);
+  }, [focusIndex]);
+
+  const searching = !!(query.trim() || group || kit || muscle);
+  const matches = useMemo(
+    () =>
+      searching
+        ? EXERCISES.filter(
+            (e) =>
+              // A muscle picked under a body area finds every move that works it, whatever area it is listed in.
+              (muscle || !group || e.group === group) &&
+              (!kit || kitOf(e) === kit) &&
+              (!muscle || !!musclesFor(e.id)?.main.includes(muscle as MuscleId)) &&
+              matchesQuery(e, query),
+          )
+        : [],
+    [searching, query, group, kit, muscle],
+  );
+
+  function clearSearch() {
+    setQuery("");
+    setGroup("");
+    setKit("");
+    setMuscle("");
+  }
+
+  function pick(e: Exercise) {
+    clearSearch();
+    setMessage(null);
+    const at = items.findIndex((i) => i.exerciseId === e.id);
+    if (at >= 0) {
+      // Already in today's list: go to it rather than adding it twice.
+      setFocusIndex(at);
+      return;
+    }
+    // Starts from last time's numbers when there are some.
+    const [item] = last ? prefill([defaults(e.id)], last) : [defaults(e.id)];
+    setItems([...items, item]);
+    setFocusIndex(items.length);
+  }
+
+  const update = (i: number, patch: Partial<WorkoutItem>) =>
+    setItems(items.map((it, j) => (j === i ? { ...it, ...patch } : it)));
+
+  function remove(i: number) {
+    setDemo(null);
+    setItems(items.filter((_, j) => j !== i));
+    document.getElementById("ex-search")?.focus();
+  }
+
+  async function run(action: () => Promise<void>, ok: string) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await action();
+      setMessage({ kind: "ok", text: ok });
+    } catch (e) {
+      setMessage({ kind: "error", text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Cardio already has its own minutes: a workout of only cardio takes their sum as its total time unless one is typed.
+  const allCardio = items.length > 0 && items.every((i) => getExercise(i.exerciseId)?.measure === "cardio");
+  const cardioMinutes = Math.round(items.reduce((n, i) => n + (i.minutes ?? 0) * (i.sets ?? 1), 0));
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const typed = parseMinutes(timeText);
+    if (Number.isNaN(typed)) {
+      setTimeError(TIME_ERROR);
+      document.getElementById("wk-time")?.focus();
+      return;
+    }
+    setTimeError(null);
+    const minutes = typed ?? (allCardio && cardioMinutes > 0 ? cardioMinutes : null);
+    const count = items.length;
+    run(
+      async () => {
+        await onLog(date, minutes);
+        setItems([]);
+        setTimeText("");
+        setDemo(null);
+      },
+      `Logged ${count} ${count === 1 ? "exercise" : "exercises"} and ticked off Workout for that day. You'll find it in Stats.`,
+    );
+  }
+
+  // Newest on top; each keeps its place in `items` for saving.
+  const shown = items.map((it, i) => ({ it, i })).reverse();
+
+  return (
+    <div className="custom">
+      <ExerciseSearch
+        id="ex-search"
+        query={query}
+        onQuery={setQuery}
+        filters={[
+          {
+            key: "group",
+            label: "Body area",
+            options: GROUPS.map((g) => ({ value: g, label: g })),
+            value: group,
+            onChange: setGroup,
+            sub: {
+              key: "muscle",
+              label: "Muscle",
+              optionsFor: (g) => musclesIn(g).map((m) => ({ value: m, label: MUSCLES[m].name })),
+              value: muscle,
+              onChange: setMuscle,
+            },
+          },
+          { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
+        ]}
+      />
+
+      <p className="visually-hidden" role="status">
+        {searching ? `${matches.length} ${matches.length === 1 ? "exercise" : "exercises"} found` : ""}
+      </p>
+      {searching && (
+        <div className="cx-results">
+          {matches.length === 0 ? (
+            <p className="hint cx-empty">No exercise matches. Try fewer words or clear a filter.</p>
+          ) : (
+            <ul aria-label="Matching exercises">
+              {matches.map((e) => {
+                const added = items.some((i) => i.exerciseId === e.id);
+                return (
+                  <li key={e.id}>
+                    <button type="button" className="cx-result" onClick={() => pick(e)}>
+                      <span className="cx-result-name">
+                        {e.name}
+                        <span className="hint"> · {e.equipment}</span>
+                      </span>
+                      <span className="cx-result-add" aria-hidden="true">
+                        {added ? "✓" : "+"}
+                      </span>
+                      <span className="visually-hidden">{added ? ", already added, go to it" : ", add and log"}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {items.length === 0 && !searching && !message && (
+        <p className="hint cx-start">Search for an exercise and tap it to start logging.</p>
+      )}
+
+      {items.length > 0 && (
+        <form onSubmit={submit} aria-label="This workout">
+          <ul className="cx-list">
+            {shown.map(({ it, i }) => {
+              const ex = getExercise(it.exerciseId);
+              const id = `cx-${i}`;
+              return (
+                <li key={`${it.exerciseId}-${i}`} className="cx-card">
+                  <div className="cx-head">
+                    <h3 id={`${id}-name`} tabIndex={-1}>
+                      {ex?.name ?? it.exerciseId}
+                    </h3>
+                    <span className="row-actions">
+                      {hasDemo(it.exerciseId) && (
+                        <button
+                          type="button"
+                          className="text-button"
+                          aria-expanded={demo === i}
+                          aria-controls={`${id}-demo`}
+                          onClick={() => setDemo((d) => (d === i ? null : i))}
+                        >
+                          Demo<span className="visually-hidden"> {ex?.name}</span>
+                        </button>
+                      )}
+                      <button type="button" className="danger-button" onClick={() => remove(i)}>
+                        Remove<span className="visually-hidden"> {ex?.name}</span>
+                      </button>
+                    </span>
+                  </div>
+                  <div id={`${id}-demo`} className="item-demo">
+                    {demo === i && <ExerciseDemo exerciseId={it.exerciseId} />}
+                  </div>
+                  <ExerciseTrend exerciseId={it.exerciseId} logs={logs} />
+                  <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="cx-finish">
+            <div className="filters">
+              <div>
+                <label htmlFor="wk-date">Date</label>
+                <input id="wk-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+              </div>
+              <TotalTime
+                id="wk-time"
+                value={timeText}
+                onChange={(t) => {
+                  setTimeError(null);
+                  setTimeText(t);
+                }}
+                placeholder={allCardio && cardioMinutes > 0 ? String(cardioMinutes) : "e.g. 45"}
+                hint={
+                  allCardio && cardioMinutes > 0 && !timeText.trim()
+                    ? `Optional. Left blank, it uses your cardio time (${cardioMinutes} min).`
+                    : "Optional. Minutes, like 45, or 1:15."
+                }
+                error={timeError}
+              />
+              <div>
+                <label htmlFor="wk-name">Name (for a favorite)</label>
+                <input id="wk-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="e.g. Leg day" />
+              </div>
+            </div>
+            <div className="row">
+              <button type="submit" className="primary-button" disabled={busy}>
+                Log workout
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                disabled={busy}
+                onClick={() => run(onSaveFavorite, `Saved ${name.trim() || "workout"} to your favorites.`)}
+              >
+                <span aria-hidden="true">☆ </span>Save as favorite
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                disabled={busy}
+                onClick={() => {
+                  setDemo(null);
+                  setItems([]);
+                  setTimeText("");
+                  setTimeError(null);
+                  setMessage(null);
+                }}
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {message && (
+        <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "error" : "success"}>
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}

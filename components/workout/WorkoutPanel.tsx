@@ -15,8 +15,7 @@ import {
   WorkoutLog,
 } from "@/lib/workouts";
 import { FavoriteSetup } from "./FavoriteSetup";
-import { LogList } from "./LogList";
-import { ManualMode } from "./ManualMode";
+import { CustomMode } from "./CustomMode";
 import { Player } from "./Player";
 import { QuickMode } from "./QuickMode";
 import { StatsTab } from "./StatsTab";
@@ -96,7 +95,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     setTab(id);
   }, []);
   const [favorites, setFavorites] = useState<FavoriteWorkout[]>([]);
-  // Recent logs, newest first: today's show at the bottom, and all of them give "last time" for each exercise.
+  // Recent logs, newest first: they give "last time" and the quick history for each exercise.
   const [recent, setRecent] = useState<WorkoutLog[] | null>(null);
   const [setupFav, setSetupFav] = useState<FavoriteWorkout | null>(null);
   const setupRef = useRef<FavoriteWorkout | null>(null);
@@ -134,14 +133,9 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     workoutApi.logs(100).then(setRecent, (e: Error) => setError(e.message));
   }, []);
 
-  // Newest first, so today's logs sit at the top; keep only those dated today on this device.
-  const logs = useMemo(() => {
-    const today = todayISO();
-    return recent && recent.filter((l) => l.date === today);
-  }, [recent]);
   const last = useMemo(() => (recent ? lastTimes(recent) : null), [recent]);
 
-  // A log removed (or brought back) here or on the Stats tab: Today's workout and "last time" follow.
+  // A log removed (or brought back) on the Stats tab: "last time" and the history follow.
   useLogChanges(useCallback((c: LogChange) => setRecent((ls) => (ls ? applyLogChange(ls, c) : ls)), []));
 
   // The phone's back gesture (or the browser's Back) leaves the player for this page's home, not the calendar.
@@ -431,10 +425,10 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
           },
           {
             id: "manual",
-            label: "Manual",
+            label: "Custom",
             content: withDefaultToggle(
               "manual",
-              <ManualMode
+              <CustomMode
                 items={draft}
                 setItems={setDraft}
                 name={draftName}
@@ -460,7 +454,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                   setDraft(itemsOf(f).map((i) => ({ ...i })));
                   setDraftName(f.source === "custom" ? f.name : `${f.name} (my version)`);
                   pickTab("manual");
-                  setStatus(`Loaded ${f.name} into Manual. Change anything, then log it.`);
+                  setStatus(`Loaded ${f.name} into Custom. Change anything, then log it.`);
                 }}
                 onRemove={removeFavorite}
                 notice={favNotice}
@@ -479,20 +473,6 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         ]}
       />
 
-      <section aria-labelledby="today-heading" className="card">
-        <h2 id="today-heading">Today&apos;s workout</h2>
-        {logs === null ? (
-          <p>Loading…</p>
-        ) : (
-          <>
-            {logs.length === 0 && (
-              <p>Nothing logged yet today. Finish a quick workout or log one in Manual and it shows up here.</p>
-            )}
-            {/* Stays mounted when the list empties, so the Undo notice for the last removal stays too. */}
-            <LogList logs={logs} categoryId={categoryId} idPrefix="today-log" />
-          </>
-        )}
-      </section>
     </>
   );
 }
@@ -539,7 +519,7 @@ function Favorites({
     <>
       {favorites.length === 0 ? (
         <p ref={emptyNote} tabIndex={-1}>
-          No favorites yet. Star a quick workout, or build one in Manual and save it.
+          No favorites yet. Star a quick workout, or build one in Custom and save it.
         </p>
       ) : (
         <ul className="routine-list">
