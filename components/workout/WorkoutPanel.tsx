@@ -6,7 +6,15 @@ import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { lastTimes } from "@/lib/progression";
 import { workoutApi } from "@/lib/workoutApi";
 import { loadWithCache, writeCached } from "@/lib/localCache";
-import { initialWorkoutTab, strengthViewFromUrl } from "@/lib/workoutTab";
+import {
+  cachedTabOrder,
+  initialWorkoutTab,
+  loadTabOrder,
+  sameOrder,
+  saveTabOrder,
+  strengthViewFromUrl,
+  tabFromUrl,
+} from "@/lib/workoutTab";
 import {
   FavoriteWorkout,
   getExercise,
@@ -84,11 +92,34 @@ const hasOwnItems = (f: FavoriteWorkout) => f.source === "custom" || f.items.len
 const itemsOf = (f: FavoriteWorkout) => (hasOwnItems(f) ? f.items : getQuickWorkout(f.quickId ?? "")?.items ?? []);
 
 export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onLogged?: () => void }) {
-  // Opens on the tab named in the address, else Strength.
+  // Opens on the tab named in the address, else the first tab in the person's order.
   const [tab, setTab] = useState(initialWorkoutTab);
   // Strength holds two ways to train: pick exercises yourself, or follow a guided home workout.
   const [strengthView, setStrengthView] = useState<"pick" | "home">(() => strengthViewFromUrl() ?? "pick");
-  const pickTab = useCallback((id: string) => setTab(id), []);
+  const tabPicked = useRef(false);
+  const pickTab = useCallback((id: string) => {
+    tabPicked.current = true;
+    setTab(id);
+  }, []);
+  // The person's tab order: this device's copy at once, then the one saved in the Sheet.
+  const [tabOrder, setTabOrder] = useState<string[]>(cachedTabOrder);
+  const orderMoved = useRef(false);
+  useEffect(
+    () =>
+      loadTabOrder((order) => {
+        // A drag made while the Sheet was being read wins over what the read brought back.
+        if (orderMoved.current) return;
+        setTabOrder((prev) => (sameOrder(prev, order) ? prev : order));
+        // Open on the saved first tab, unless the address named a tab or one was already picked.
+        if (!tabPicked.current && !tabFromUrl()) setTab(order[0]);
+      }),
+    [],
+  );
+  const reorderTabs = useCallback((order: string[]) => {
+    orderMoved.current = true;
+    setTabOrder(order);
+    saveTabOrder(order).catch(() => setError("Couldn't save the new tab order to your Sheet. It's kept on this device."));
+  }, []);
   const [favorites, setFavorites] = useState<FavoriteWorkout[]>([]);
   // Recent logs, newest first: they give "last time" and the quick history for each exercise.
   const [recent, setRecent] = useState<WorkoutLog[] | null>(null);
@@ -388,6 +419,8 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         label="Workout modes"
         active={tab}
         onChange={pickTab}
+        order={tabOrder}
+        onReorder={reorderTabs}
         tabs={[
           {
             id: "strength",
