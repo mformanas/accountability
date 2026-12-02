@@ -1278,7 +1278,7 @@ p.ex-history.hint { margin: 0 0 8px; }
   pointer-events: none;
 }
 .ex-dock-inner {
-  max-width: 1100px; margin: 0 auto; padding: 0 16px; box-sizing: border-box;
+  max-width: 932px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; /* lines up with the page column */
   display: flex; flex-direction: column-reverse; gap: 8px;
   max-height: calc(var(--vvh, 100dvh) - 88px);
   pointer-events: auto;

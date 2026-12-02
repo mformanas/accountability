@@ -109,15 +109,16 @@ const searchText = new Map(
     return [e.id, `${e.name} ${e.equipment} ${kitOf(e)} ${e.group} ${styles} ${muscles.join(" ")}`.toLowerCase().replace(/-/g, " ")];
   }),
 );
-// Every word typed has to match, so "incline dumbbell" finds just the incline dumbbell moves.
+// Every word typed has to start a word of the exercise's text, so "incline dumbbell" finds just the incline
+// dumbbell moves, and "run" finds running but not crunches.
 const matchesQuery = (e: Exercise, query: string) => {
-  const text = searchText.get(e.id) ?? "";
+  const text = ` ${(searchText.get(e.id) ?? "").replace(/[^a-z0-9]+/g, " ")}`;
   return query
     .toLowerCase()
-    .replace(/-/g, " ")
-    .split(/\s+/)
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
     .filter(Boolean)
-    .every((word) => text.includes(word));
+    .every((word) => text.includes(` ${word}`));
 };
 
 /**
