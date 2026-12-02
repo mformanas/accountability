@@ -5,6 +5,7 @@ import { todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { lastTimes } from "@/lib/progression";
 import { workoutApi } from "@/lib/workoutApi";
+import { loadWithCache, writeCached } from "@/lib/localCache";
 import { FALLBACK_TAB, getDefaultTab, initialWorkoutTab, setDefaultTab, syncDefaultTab, tabFromUrl, tabName } from "@/lib/workoutTab";
 import {
   FavoriteWorkout,
@@ -128,10 +129,44 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     };
   }, []);
 
+  // Favorites and recent logs show this device's last copy at once, then the Sheet's lists. A list
+  // changed here in the meantime keeps its change (the Sheet's read may have begun before it).
+  const loadedFavs = useRef<FavoriteWorkout[] | null>(null);
+  const loadedRecent = useRef<WorkoutLog[] | null>(null);
   useEffect(() => {
-    workoutApi.favorites().then((fs) => setFavorites(fs.map(withCurrentName)), (e: Error) => setError(e.message));
-    workoutApi.logs(100).then(setRecent, (e: Error) => setError(e.message));
+    const stopFavs = loadWithCache(
+      "favorites",
+      workoutApi.favorites,
+      (fs) => {
+        const list = fs.map(withCurrentName);
+        const before = loadedFavs.current;
+        loadedFavs.current = list;
+        setFavorites((prev) => (before === null || prev === before ? list : prev));
+      },
+      (e, hadCopy) => !hadCopy && setError(e.message),
+    );
+    const stopRecent = loadWithCache(
+      "recentLogs",
+      () => workoutApi.logs(100),
+      (ls) => {
+        const before = loadedRecent.current;
+        loadedRecent.current = ls;
+        setRecent((prev) => (before === null || prev === before ? ls : prev));
+      },
+      (e, hadCopy) => !hadCopy && setError(e.message),
+    );
+    return () => {
+      stopFavs();
+      stopRecent();
+    };
   }, []);
+  // Keep this device's copies in step with changes made here.
+  useEffect(() => {
+    if (loadedFavs.current) writeCached("favorites", favorites);
+  }, [favorites]);
+  useEffect(() => {
+    if (loadedRecent.current && recent) writeCached("recentLogs", recent);
+  }, [recent]);
 
   const last = useMemo(() => (recent ? lastTimes(recent) : null), [recent]);
 

@@ -10,6 +10,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
+        {/* The Sheet's script answers from these two hosts; opening the connections early saves a round trip. */}
+        <link rel="preconnect" href="https://script.google.com" crossOrigin="" />
+        <link rel="preconnect" href="https://script.googleusercontent.com" crossOrigin="" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

@@ -41,10 +41,17 @@ export async function enterName(raw: string): Promise<CurrentUser> {
   return { id, name };
 }
 
-/** Switch person: forget who's using this browser. */
+/** Start of every key that holds a copy of someone's data on this device (see lib/localCache.ts). */
+export const CACHE_PREFIX = "accountability:cache:";
+
+/** Switch person: forget who's using this browser, and the copies of their data kept here. */
 export function forgetUser() {
   try {
     localStorage.removeItem(WHO_KEY);
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(CACHE_PREFIX)) localStorage.removeItem(k);
+    }
   } catch {
     // Nothing stored.
   }

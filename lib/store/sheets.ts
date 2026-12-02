@@ -101,20 +101,63 @@ async function callScript(body: Record<string, unknown>) {
 
 let call: Caller = callScript;
 
-/** One raw call to the Sheet's script (read, append, upsert), for the Strava import, which works on rows. */
-export const scriptCall = (body: Record<string, unknown>) => call(body);
+/*
+ * Reads of a tab are shared. The script handles one call at a time (it locks the Sheet for each), so
+ * a page that asked for the same tab three times waited for three calls in a row. Now calls for a tab
+ * made close together share one read, and that read is reused for READ_REUSE_MS. Any write to a tab
+ * drops its copy, before and after the write, so the next read is fresh.
+ */
+const READ_REUSE_MS = 30_000;
+const tabReads = new Map<string, { at: number; rows: Promise<unknown[][]> }>();
+
+function forgetTab(tab: unknown) {
+  if (typeof tab === "string") tabReads.delete(tab);
+}
+
+/** Every call goes through here, so writes always drop the copy of the tab they change. */
+async function send(body: Record<string, unknown>) {
+  if (body.action === "read") return call(body);
+  forgetTab(body.tab);
+  try {
+    return await call(body);
+  } finally {
+    forgetTab(body.tab);
+  }
+}
+
+function readRows(tab: Tab): Promise<unknown[][]> {
+  const hit = tabReads.get(tab);
+  if (hit && Date.now() - hit.at < READ_REUSE_MS) return hit.rows;
+  const entry = {
+    at: Date.now(),
+    rows: call({ action: "read", tab }).then(({ rows }) => (rows as unknown[][]) ?? []),
+  };
+  tabReads.set(tab, entry);
+  // A failed read isn't kept, so the next one tries again.
+  entry.rows.catch(() => {
+    if (tabReads.get(tab) === entry) tabReads.delete(tab);
+  });
+  return entry.rows;
+}
+
+/**
+ * One raw call to the Sheet's script (read, append, upsert), for the Strava import, which works on rows.
+ * Its reads are always fresh, so it never adds a workout twice.
+ */
+export const scriptCall = (body: Record<string, unknown>) => send(body);
 
 /** Test hook: swap in a fake script. */
 export function __setScriptForTests(fake: Caller | null) {
   call = fake ?? callScript;
+  tabReads.clear();
 }
 
 type Row = { rowNumber: number; cells: string[] };
 
 async function readTab(tab: Tab): Promise<Row[]> {
-  const { rows } = await call({ action: "read", tab });
+  const rows = await readRows(tab);
   const width = SCHEMA[tab].length;
-  return ((rows as unknown[][]) ?? []).map((cells, i) => ({
+  return rows.map((cells, i) => ({
     rowNumber: i + 2,
     // Pad short or blank rows so every column is a string.
     cells: Array.from({ length: width }, (_, j) => String(cells?.[j] ?? "")),
@@ -122,7 +165,7 @@ async function readTab(tab: Tab): Promise<Row[]> {
 }
 
 async function appendRows(tab: Tab, rows: Cell[][]) {
-  await call({ action: "append", tab, rows: rows.map((r) => r.map(String)) });
+  await send({ action: "append", tab, rows: rows.map((r) => r.map(String)) });
 }
 
 /**
@@ -137,7 +180,7 @@ async function saveOwnRow(tab: "categories" | "favorite_workouts" | "workout_log
 
 /** Replaces the row whose key columns match, or adds it, in one locked step on the script's side. */
 async function upsertRow(tab: Tab, keyColumns: number[], row: Cell[]) {
-  await call({ action: "upsert", tab, keyColumns, values: row.map(String) });
+  await send({ action: "upsert", tab, keyColumns, values: row.map(String) });
 }
 
 const bool = (v: string) => v.toUpperCase() === "TRUE";

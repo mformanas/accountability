@@ -7,6 +7,7 @@ import { BackToCalendar } from "@/components/BackToCalendar";
 import { HabitTrend } from "@/components/HabitTrend";
 import { WorkoutPanel } from "@/components/workout/WorkoutPanel";
 import { api } from "@/lib/api";
+import { readCached } from "@/lib/localCache";
 import { isStepsCategory, type Category } from "@/lib/store/types";
 import { isWorkoutCategory } from "@/lib/workouts";
 import { categoryEmoji } from "@/lib/fun";
@@ -19,7 +20,17 @@ export function CategoryDetail() {
 
   useEffect(() => {
     if (!id) return setCategory(null);
-    api.category(id).then(setCategory, (e: Error) => setError(e.message));
+    // This device's copy of the list opens the page at once; the Sheet's answer follows.
+    const copy = readCached<Category[]>("categories")?.find((c) => c.id === id);
+    if (copy) setCategory(copy);
+    let live = true;
+    api.category(id).then(
+      (c) => live && setCategory(c),
+      (e: Error) => live && !copy && setError(e.message),
+    );
+    return () => {
+      live = false;
+    };
   }, [id]);
 
   useEffect(() => {

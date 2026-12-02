@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, DayPulse, initial, personHue } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
 import { api } from "@/lib/api";
-import type { Category, Finisher, User } from "@/lib/store/types";
+import type { Category, CheckIn, Finisher, User } from "@/lib/store/types";
+import { loadWithCache, writeCached } from "@/lib/localCache";
 import { Month, monthGrid, monthOf, todayISO } from "@/lib/dates";
 import { greeting } from "@/lib/fun";
 import { useCurrentUser } from "@/lib/session";
@@ -32,10 +33,18 @@ export function Tracker() {
   const { entries: weights } = useWeights();
   const weightDays = useMemo(() => new Set(weights?.map((w) => w.date)), [weights]);
 
-  useEffect(() => {
-    api.categories().then(setCategories, (e: Error) => setError(e.message));
-    api.watching().then(setFollowing, () => setFollowing([]));
-  }, []);
+  // Each list shows this device's last copy at once, then the Sheet's fresh one.
+  useEffect(
+    () =>
+      loadWithCache("categories", api.categories, (cs) => setCategories(cs), (e, hadCopy) => !hadCopy && setError(e.message)),
+    [],
+  );
+  useEffect(() => loadWithCache("watching", api.watching, (us) => setFollowing(us), (_, hadCopy) => !hadCopy && setFollowing([])), []);
+
+  // Boxes ticked or unticked on this page. A load that began before a tick mustn't undo it.
+  const touched = useRef(new Set<string>());
+  // The month whose check-ins came fresh from the Sheet, so its copy on this device can be kept up to date.
+  const [freshRange, setFreshRange] = useState<{ from: string; to: string } | null>(null);
 
   // Load check-ins for every day shown in the visible month grid.
   useEffect(() => {
@@ -43,13 +52,19 @@ export function Tracker() {
     const from = days[0];
     const to = days[days.length - 1];
     const outside = (k: string) => k.slice(0, 10) < from || k.slice(0, 10) > to;
-    let cancelled = false;
-    api.checkIns(from, to).then(
-      (rows) => {
-        if (cancelled) return;
+    setFreshRange(null);
+    return loadWithCache(
+      `checkins:${from}:${to}`,
+      () => api.checkIns(from, to),
+      (rows, fresh) => {
         setDone((prev) => {
           const next = new Set([...prev].filter(outside));
           rows.filter((r) => r.done).forEach((r) => next.add(key(r.date, r.categoryId)));
+          touched.current.forEach((k) => {
+            if (outside(k)) return;
+            if (prev.has(k)) next.add(k);
+            else next.delete(k);
+          });
           return next;
         });
         setValues((prev) => {
@@ -57,33 +72,45 @@ export function Tracker() {
           rows.forEach((r) => typeof r.value === "number" && next.set(key(r.date, r.categoryId), r.value));
           return next;
         });
+        if (fresh) setFreshRange({ from, to });
       },
-      (e: Error) => !cancelled && setError(e.message),
+      (e) => setError(e.message),
     );
-    return () => {
-      cancelled = true;
-    };
   }, [month]);
+
+  // Keep this device's copy of the month in step with ticks made here.
+  useEffect(() => {
+    if (!freshRange) return;
+    const { from, to } = freshRange;
+    const inRange = (k: string) => k.slice(0, 10) >= from && k.slice(0, 10) <= to;
+    const rows: CheckIn[] = [];
+    done.forEach((k) => {
+      if (!inRange(k)) return;
+      const v = values.get(k);
+      rows.push({ date: k.slice(0, 10), categoryId: k.slice(11), done: true, updatedAt: "", ...(v === undefined ? {} : { value: v }) });
+    });
+    values.forEach((v, k) => {
+      if (inRange(k) && !done.has(k)) rows.push({ date: k.slice(0, 10), categoryId: k.slice(11), done: false, value: v, updatedAt: "" });
+    });
+    writeCached(`checkins:${from}:${to}`, rows);
+  }, [done, values, freshRange]);
 
   // Other people's finished days for the visible month: names only. Loaded on its own so the
   // person's own ticks never wait for it, and a failure just leaves the marks off.
   useEffect(() => {
     const days = monthGrid(month).flat();
-    let cancelled = false;
-    api.othersFinished(days[0], days[days.length - 1]).then(
+    return loadWithCache(
+      `others:${days[0]}:${days[days.length - 1]}`,
+      () => api.othersFinished(days[0], days[days.length - 1]),
       (list) => {
-        if (cancelled) return;
         const byDate = new Map<string, Finisher[]>();
-        list
+        [...list]
           .sort((a, b) => a.name.localeCompare(b.name))
           .forEach((f) => byDate.set(f.date, [...(byDate.get(f.date) ?? []), f]));
         setOthers(byDate);
       },
       () => {},
     );
-    return () => {
-      cancelled = true;
-    };
   }, [month]);
 
   const othersOn = useCallback((date: string) => others.get(date) ?? [], [others]);
@@ -140,6 +167,7 @@ export function Tracker() {
   async function toggle(date: string, categoryId: string, value: boolean) {
     const k = key(date, categoryId);
     setError(null);
+    touched.current.add(k);
     setDoneKey(k, value);
     pulseDay(date, categoryId, value);
     markPending(k, true);

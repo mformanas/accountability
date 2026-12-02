@@ -1,13 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { writeCached } from "@/lib/localCache";
 import { categoryEmoji } from "@/lib/fun";
 import { isWeightItem, type Category } from "@/lib/store/types";
 
-export function CategoryManager({ initial }: { initial: Category[] }) {
+/** `initial` may be this device's copy; `latest` is the Sheet's list once it arrives. */
+export function CategoryManager({ initial, latest }: { initial: Category[]; latest?: Category[] | null }) {
   const [categories, setCategories] = useState(initial);
+  // Once something is changed here, the list on screen is the truth (a load that began earlier mustn't undo it).
+  const edited = useRef(false);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!latest) return;
+    if (!edited.current) setCategories(latest);
+    setSettled(true);
+  }, [latest]);
+  // Keep this device's copy in step with the list, once it's the Sheet's list or has been changed here.
+  useEffect(() => {
+    if (settled || edited.current) writeCached("categories", categories);
+  }, [categories, settled]);
   const [name, setName] = useState("");
   const [counts, setCounts] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -22,6 +36,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
     setBusy(true);
     try {
       const c = await api.addCategory(name, counts);
+      edited.current = true;
       setCategories((cs) => [...cs.filter((x) => x.id !== c.id), c].sort((a, b) => a.sortOrder - b.sortOrder));
       setName("");
       setCounts(false);
@@ -37,6 +52,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
   async function setType(c: Category, counts: boolean) {
     if (c.counts === counts) return;
     // Show the change at once, and put it back if saving fails.
+    edited.current = true;
     setCategories((cs) => cs.map((x) => (x.id === c.id ? { ...x, counts } : x)));
     try {
       await api.setCategoryCounts(c.id, counts);
@@ -56,6 +72,7 @@ export function CategoryManager({ initial }: { initial: Category[] }) {
     }
     try {
       await api.removeCategory(c.id);
+      edited.current = true;
       setCategories((cs) => cs.filter((x) => x.id !== c.id));
       setStatus(`Deleted ${c.name}.`);
       listHeading.current?.focus();
