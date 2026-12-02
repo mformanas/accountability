@@ -352,6 +352,8 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
               onClick={() => {
                 if (demo?.startsWith("item:")) setDemo(null);
                 setItems([]);
+                setTimeText("");
+                setTimeError(null);
               }}
             >
               Clear
