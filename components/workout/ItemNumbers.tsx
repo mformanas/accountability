@@ -184,10 +184,10 @@ function SetRows({
         <span className="set-style-label" id={`${idPrefix}-style`}>
           Set type
         </span>
+        <span id={`${idPrefix}-style-for`} hidden>
+          for {name}
+        </span>
         <div className="type-switch" role="group" aria-labelledby={`${idPrefix}-style ${idPrefix}-style-for`}>
-          <span id={`${idPrefix}-style-for`} className="visually-hidden">
-            for {name}
-          </span>
           {STYLE_CHOICES.map((c) => (
             <button
               key={c.id}
