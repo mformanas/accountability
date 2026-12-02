@@ -30,6 +30,30 @@ const kitId = (k: Kit) => `kit-${k.toLowerCase().replace(/[^a-z]+/g, "-")}`;
 const MAIN_MUSCLES = (Object.keys(MUSCLES) as MuscleId[]).filter((m) =>
   EXERCISES.some((e) => musclesFor(e.id)?.main.includes(m)),
 );
+// Where each muscle sits on the body, so muscles can be picked under their body area.
+const AREA_OF: Record<MuscleId, string> = {
+  chest: "Chest",
+  "front-delts": "Shoulders",
+  "side-delts": "Shoulders",
+  "rear-delts": "Shoulders",
+  biceps: "Arms",
+  triceps: "Arms",
+  forearms: "Arms",
+  traps: "Back",
+  "upper-back": "Back",
+  lats: "Back",
+  "lower-back": "Back",
+  abs: "Core",
+  obliques: "Core",
+  "hip-flexors": "Core",
+  glutes: "Legs",
+  "glute-med": "Legs",
+  quads: "Legs",
+  adductors: "Legs",
+  hamstrings: "Legs",
+  calves: "Legs",
+};
+const musclesIn = (area: string) => MAIN_MUSCLES.filter((m) => AREA_OF[m] === area);
 // Text that search matches: name, equipment, body area and the muscles worked.
 const searchText = new Map(
   EXERCISES.map((e) => {
@@ -95,7 +119,8 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
     () =>
       EXERCISES.filter(
         (e) =>
-          (!group || e.group === group) &&
+          // A muscle picked under a body area finds every move that works it, whatever area it is listed in.
+          (muscle || !group || e.group === group) &&
           (!kit || kitOf(e) === kit) &&
           (!muscle || !!musclesFor(e.id)?.main.includes(muscle as MuscleId)) &&
           matchesQuery(e, query),
@@ -161,15 +186,21 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
           query={query}
           onQuery={setQuery}
           filters={[
-            { key: "group", label: "Body area", options: GROUPS.map((g) => ({ value: g, label: g })), value: group, onChange: setGroup },
-            { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
             {
-              key: "muscle",
-              label: "Main muscle",
-              options: MAIN_MUSCLES.map((m) => ({ value: m, label: MUSCLES[m].name })),
-              value: muscle,
-              onChange: setMuscle,
+              key: "group",
+              label: "Body area",
+              options: GROUPS.map((g) => ({ value: g, label: g })),
+              value: group,
+              onChange: setGroup,
+              sub: {
+                key: "muscle",
+                label: "Muscle",
+                optionsFor: (g) => musclesIn(g).map((m) => ({ value: m, label: MUSCLES[m].name })),
+                value: muscle,
+                onChange: setMuscle,
+              },
             },
+            { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
           ]}
         />
         <div className="row filter-count">

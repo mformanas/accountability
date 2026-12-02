@@ -11,6 +11,14 @@ export type SearchFilter = {
   options: FilterOption[];
   value: string;
   onChange: (value: string) => void;
+  /** Narrower choices shown under the picked option, like the muscles of a body area. */
+  sub?: {
+    key: string;
+    label: string;
+    optionsFor: (parent: string) => FilterOption[];
+    value: string;
+    onChange: (value: string) => void;
+  };
 };
 
 type Props = {
@@ -44,9 +52,24 @@ export function ExerciseSearch({ id, query, onQuery, filters }: Props) {
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const panelId = `${id}-filters`;
-  const active = filters.flatMap((f) => {
+  type Chip = { key: string; label: string; text: string; clear: () => void };
+  const active: Chip[] = filters.flatMap((f) => {
     const o = f.options.find((x) => x.value === f.value);
-    return o ? [{ filter: f, option: o }] : [];
+    if (!o) return [];
+    const chips: Chip[] = [
+      {
+        key: f.key,
+        label: f.label,
+        text: o.label,
+        clear: () => {
+          f.onChange("");
+          f.sub?.onChange("");
+        },
+      },
+    ];
+    const s = f.sub && f.sub.optionsFor(f.value).find((x) => x.value === f.sub!.value);
+    if (f.sub && s) chips.push({ key: f.sub.key, label: f.sub.label, text: s.label, clear: () => f.sub!.onChange("") });
+    return chips;
   });
   const any = active.length > 0 || !!query;
 
@@ -56,7 +79,10 @@ export function ExerciseSearch({ id, query, onQuery, filters }: Props) {
   };
   const clearAll = () => {
     onQuery("");
-    filters.forEach((f) => f.onChange(""));
+    filters.forEach((f) => {
+      f.onChange("");
+      f.sub?.onChange("");
+    });
     input.current?.focus();
   };
   const onPanelKey = (e: KeyboardEvent) => {
@@ -108,18 +134,18 @@ export function ExerciseSearch({ id, query, onQuery, filters }: Props) {
 
       {active.length > 0 && (
         <ul className="search-chips" aria-label="Filters on">
-          {active.map(({ filter, option }) => (
-            <li key={filter.key}>
+          {active.map((c) => (
+            <li key={c.key}>
               <button
                 type="button"
                 className="search-chip"
                 onClick={() => {
-                  filter.onChange("");
+                  c.clear();
                   input.current?.focus();
                 }}
               >
-                <span className="visually-hidden">Remove {filter.label}: </span>
-                {option.label}
+                <span className="visually-hidden">Remove {c.label}: </span>
+                {c.text}
                 <span aria-hidden="true" className="search-chip-x">
                   ×
                 </span>
@@ -130,27 +156,65 @@ export function ExerciseSearch({ id, query, onQuery, filters }: Props) {
       )}
 
       <div id={panelId} className="search-panel" hidden={!open} onKeyDown={onPanelKey}>
-        {filters.map((f) => (
-          <fieldset key={f.key} className="search-group">
-            <legend>{f.label}</legend>
-            <div className="search-options">
-              {f.options.map((o) => {
-                const on = f.value === o.value;
-                return (
-                  <button
-                    key={o.value}
-                    type="button"
-                    className="search-option"
-                    aria-pressed={on}
-                    onClick={() => f.onChange(on ? "" : o.value)}
-                  >
-                    {o.label}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-        ))}
+        {filters.map((f) => {
+          const subOptions = f.sub && f.value ? f.sub.optionsFor(f.value) : [];
+          const picked = f.options.find((o) => o.value === f.value);
+          return (
+            <fieldset key={f.key} className="search-group">
+              <legend>{f.label}</legend>
+              <div className="search-options">
+                {f.options.map((o) => {
+                  const on = f.value === o.value;
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      className="search-option"
+                      aria-pressed={on}
+                      onClick={() => {
+                        f.onChange(on ? "" : o.value);
+                        f.sub?.onChange("");
+                      }}
+                    >
+                      {o.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {f.sub && picked && subOptions.length > 0 && (
+                <fieldset className="search-sub">
+                  <legend>
+                    {f.sub.label} in {picked.label}
+                  </legend>
+                  <div className="search-options">
+                    <button
+                      type="button"
+                      className="search-option"
+                      aria-pressed={!f.sub.value}
+                      onClick={() => f.sub!.onChange("")}
+                    >
+                      All {picked.label.toLowerCase()}
+                    </button>
+                    {subOptions.map((o) => {
+                      const on = f.sub!.value === o.value;
+                      return (
+                        <button
+                          key={o.value}
+                          type="button"
+                          className="search-option"
+                          aria-pressed={on}
+                          onClick={() => f.sub!.onChange(on ? "" : o.value)}
+                        >
+                          {o.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+            </fieldset>
+          );
+        })}
         <div className="search-panel-actions">
           {any && (
             <button type="button" className="text-button" onClick={clearAll}>

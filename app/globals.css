@@ -472,12 +472,20 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 .search-group { border: 0; margin: 8px 0 0; padding: 0; min-width: 0; }
 .search-group legend { font-weight: 800; font-size: 0.9rem; padding: 0; margin-bottom: 6px; }
 .search-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.search-sub {
+  border: 0; border-left: 3px solid var(--accent); margin: 10px 0 0 6px; padding: 2px 0 2px 12px; min-width: 0;
+}
+.search-sub legend { float: left; width: 100%; font-weight: 700; font-size: 0.85rem; color: var(--muted); padding: 0; margin-bottom: 6px; }
+.search-sub .search-options { clear: both; }
+.search-sub .search-option { min-height: 34px; font-size: 0.9rem; }
 .search-option { border: 2px solid var(--border); background: var(--surface); color: var(--text); }
 .search-option:hover { background: var(--accent-soft); }
 .search-option[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .search-panel-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .search-panel-actions button { min-height: 44px; }
-.exercise-list { list-style: none; padding: 0; margin: 0 0 16px; max-height: 320px; overflow-y: auto; border: 2px solid var(--border); border-radius: var(--radius); }
+/* position: relative keeps the hidden button labels inside the scrolling list; without it they sat at their
+   unscrolled spots far below and stretched the page with empty space. */
+.exercise-list { position: relative; list-style: none; padding: 0; margin: 0 0 16px; max-height: 320px; overflow-y: auto; border: 2px solid var(--border); border-radius: var(--radius); }
 .exercise-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .exercise-list ul { list-style: none; padding: 0; margin: 0; }
 .exercise-list .kit-group:last-child li:last-child { border-bottom: 0; }
