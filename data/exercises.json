@@ -806,6 +806,32 @@
       ]
     },
     {
+      "id": "elliptical",
+      "name": "Elliptical",
+      "group": "Cardio",
+      "equipment": "Elliptical machine",
+      "measure": "cardio",
+      "videoUrl": null,
+      "instructions": [
+        "Step on, hold the moving handles and start pedaling at an easy pace for a few minutes.",
+        "Stand tall and push through your whole foot; push and pull the handles to bring in your arms.",
+        "Log the time from the screen, plus heart rate and calories if it shows them."
+      ]
+    },
+    {
+      "id": "stair-climber",
+      "name": "Stair master",
+      "group": "Cardio",
+      "equipment": "StairMaster or stair climber machine",
+      "measure": "cardio",
+      "videoUrl": null,
+      "instructions": [
+        "Start at a slow step rate for a few minutes to warm up.",
+        "Stand tall, step with your whole foot and rest your hands lightly on the rails rather than leaning on them.",
+        "Log the time from the screen, plus heart rate and calories if it shows them."
+      ]
+    },
+    {
       "id": "jumping-jacks",
       "name": "Jumping jacks",
       "group": "Cardio",

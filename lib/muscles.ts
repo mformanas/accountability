@@ -349,6 +349,8 @@ const BY_EXERCISE: Record<string, SpecificWork> = {
   "swim-pool": swim,
   "swim-open-water": swim,
   "rowing-machine": w([...VASTI, "glute-max", "lats", ...MID_BACK], [...HAMS, ...ELBOW_FLEX, "delt-rear", "erectors", "rectus-abdominis"]),
+  elliptical: w([...VASTI, "glute-max"], [...HAMS, ...CALF, "delt-front", "lats"]),
+  "stair-climber": w(["glute-max", ...VASTI], [...HAMS, ...CALF, "glute-med"]),
   "jumping-jacks": w([...CALF, "delt-side"], ["glute-med", "adductors", ...VASTI, "traps-upper"]),
   "jump-rope": w(CALF, [...VASTI, "forearm-flexors", "delt-front", "tibialis-anterior"]),
   // HIIT

@@ -44,6 +44,8 @@ const RIDE = ["Ride", "MountainBikeRide", "GravelRide", "EBikeRide", "EMountainB
 const WALK = ["Walk", "Hike"];
 const SWIM = ["Swim"];
 const ROW = ["Rowing", "VirtualRow"];
+const ELLIPTICAL = ["Elliptical"];
+const STAIRS = ["StairStepper"];
 
 /** The app's exercise for a Strava activity, or null when the app has none. */
 export function exerciseFor(a: StravaActivity): string | null {
@@ -54,6 +56,8 @@ export function exerciseFor(a: StravaActivity): string | null {
   if (WALK.includes(t)) return "walk";
   if (SWIM.includes(t)) return Array.isArray(a.start_latlng) && a.start_latlng.length === 2 ? "swim-open-water" : "swim-pool";
   if (ROW.includes(t)) return "rowing-machine";
+  if (ELLIPTICAL.includes(t)) return "elliptical";
+  if (STAIRS.includes(t)) return "stair-climber";
   return null;
 }
 
@@ -61,6 +65,7 @@ export function exerciseFor(a: StravaActivity): string | null {
 const FAMILY: Record<string, string> = {
   run: "run", "run-indoor": "run", cycle: "ride", "cycle-indoor": "ride",
   "swim-pool": "swim", "swim-open-water": "swim", walk: "walk", "rowing-machine": "row",
+  elliptical: "elliptical", "stair-climber": "stairs",
 };
 
 const num = (v: unknown) => {

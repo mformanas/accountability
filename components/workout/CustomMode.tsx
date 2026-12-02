@@ -38,11 +38,12 @@ const inGroup = (e: Exercise, g: string) => e.group === g || !!e.styles?.include
 const USED_KITS = KITS.filter((k) => STRENGTH_EXERCISES.some((e) => kitOf(e) === k));
 
 // Under Focus: Cardio, the kind of activity, and indoors or outdoors.
+const ACTIVITY_OF: Record<string, string> = { walk: "Walk", "rowing-machine": "Row", elliptical: "Elliptical", "stair-climber": "Stairs" };
 const activityOf = (e: Exercise) =>
-  e.sport === "run" ? "Run" : e.sport === "ride" ? "Ride" : e.sport === "swim" ? "Swim" : e.id === "walk" ? "Walk" : e.id.startsWith("rowing") ? "Row" : "Jump";
-const ACTIVITIES = ["Walk", "Run", "Ride", "Swim", "Row", "Jump"].filter((a) => CARDIO_EXERCISES.some((e) => activityOf(e) === a));
+  e.sport === "run" ? "Run" : e.sport === "ride" ? "Ride" : e.sport === "swim" ? "Swim" : ACTIVITY_OF[e.id] ?? "Jump";
+const ACTIVITIES = ["Walk", "Run", "Ride", "Swim", "Row", "Elliptical", "Stairs", "Jump"].filter((a) => CARDIO_EXERCISES.some((e) => activityOf(e) === a));
 const OUTDOOR = new Set(["walk", "run", "cycle", "swim-open-water"]);
-const INDOOR = new Set(["run-indoor", "cycle-indoor", "swim-pool", "rowing-machine"]);
+const INDOOR = new Set(["run-indoor", "cycle-indoor", "swim-pool", "rowing-machine", "elliptical", "stair-climber"]);
 /** Indoors or outdoors; jumping jacks and jump rope go either way. */
 const fitsPlace = (e: Exercise, place: string) =>
   place === "Outdoor" ? !INDOOR.has(e.id) : place === "Indoor" ? !OUTDOOR.has(e.id) : true;
