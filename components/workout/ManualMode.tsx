@@ -6,6 +6,7 @@ import { MuscleId, MUSCLES, musclesFor } from "@/lib/muscles";
 import { EXERCISES, Exercise, getExercise, Kit, KITS, kitOf, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { ExerciseDemo } from "./ExerciseDemo";
 import { ExerciseHistory } from "./ExerciseHistory";
+import { ExerciseSearch } from "./ExerciseSearch";
 import { ItemNumbers } from "./ItemNumbers";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
 import { parseMinutes } from "@/lib/duration";
@@ -155,57 +156,29 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
     <div className="manual">
       <section aria-labelledby="pick-heading">
         <h3 id="pick-heading">Choose exercises</h3>
-        <div className="filters">
-          <div>
-            <label htmlFor="ex-search">Search</label>
-            <input
-              id="ex-search"
-              type="search"
-              value={query}
-              aria-describedby="ex-search-hint"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <span id="ex-search-hint" className="hint">
-              Name, equipment or muscle, like &ldquo;incline dumbbell&rdquo;
-            </span>
-          </div>
-          <div>
-            <label htmlFor="ex-group">Body area</label>
-            <select id="ex-group" value={group} onChange={(e) => setGroup(e.target.value)}>
-              <option value="">All</option>
-              {GROUPS.map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="ex-kit">Equipment</label>
-            <select id="ex-kit" value={kit} onChange={(e) => setKit(e.target.value)}>
-              <option value="">All</option>
-              {USED_KITS.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="ex-muscle">Main muscle</label>
-            <select id="ex-muscle" value={muscle} onChange={(e) => setMuscle(e.target.value)}>
-              <option value="">All</option>
-              {MAIN_MUSCLES.map((m) => (
-                <option key={m} value={m}>
-                  {MUSCLES[m].name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <ExerciseSearch
+          id="ex-search"
+          query={query}
+          onQuery={setQuery}
+          filters={[
+            { key: "group", label: "Body area", options: GROUPS.map((g) => ({ value: g, label: g })), value: group, onChange: setGroup },
+            { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
+            {
+              key: "muscle",
+              label: "Main muscle",
+              options: MAIN_MUSCLES.map((m) => ({ value: m, label: MUSCLES[m].name })),
+              value: muscle,
+              onChange: setMuscle,
+            },
+          ]}
+        />
         <div className="row filter-count">
           <p className="hint" role="status">
             {matches.length} {matches.length === 1 ? "exercise" : "exercises"}
           </p>
           {filtered && (
             <button type="button" className="text-button" onClick={clearFilters}>
-              Clear filters
+              Clear all
             </button>
           )}
         </div>

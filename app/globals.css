@@ -434,6 +434,49 @@ select, input[type="search"], input[type="date"], input[type="number"] {
   font: inherit; color: var(--text); background: var(--bg);
   border: 2px solid var(--border); border-radius: 14px; padding: 8px 10px;
 }
+/* Workout search: one box, with the filters living inside it. */
+.search-box {
+  background: var(--bg); border: 2px solid var(--border); border-radius: 22px;
+  margin-bottom: 8px; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.search-row { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; }
+.search-icon { flex: none; color: var(--muted); }
+.search-box input[type="search"] {
+  flex: 1; min-width: 0; border: 0; background: transparent; padding: 10px 4px;
+  font-size: 1rem; border-radius: 10px;
+}
+.search-box input[type="search"]:focus { outline: none; }
+.search-box input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
+.search-filter-toggle {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 12px; border-radius: 999px;
+  border: 2px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800;
+}
+.search-filter-toggle:hover { background: var(--accent-soft); }
+.search-filter-toggle[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.search-filter-count {
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-text); font-size: 0.8rem; line-height: 22px; text-align: center;
+}
+.search-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0 10px 10px; }
+.search-chip, .search-option {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px;
+  border-radius: 999px; font-weight: 700; font-size: 0.95rem;
+}
+.search-chip { border: 2px solid var(--accent); background: var(--accent-soft); color: var(--text); }
+.search-chip-x { font-size: 1.15rem; line-height: 1; color: var(--muted); }
+.search-chip:hover .search-chip-x { color: var(--text); }
+.search-panel { border-top: 2px solid var(--border); padding: 4px 12px 12px; }
+.search-panel[hidden] { display: none; }
+.search-group { border: 0; margin: 8px 0 0; padding: 0; min-width: 0; }
+.search-group legend { font-weight: 800; font-size: 0.9rem; padding: 0; margin-bottom: 6px; }
+.search-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.search-option { border: 2px solid var(--border); background: var(--surface); color: var(--text); }
+.search-option:hover { background: var(--accent-soft); }
+.search-option[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.search-panel-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.search-panel-actions button { min-height: 44px; }
 .exercise-list { list-style: none; padding: 0; margin: 0 0 16px; max-height: 320px; overflow-y: auto; border: 2px solid var(--border); border-radius: var(--radius); }
 .exercise-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .exercise-list ul { list-style: none; padding: 0; margin: 0; }
