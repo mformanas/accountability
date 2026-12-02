@@ -107,8 +107,8 @@ export function StravaView() {
               aria-describedby="strava-json-hint"
             />
             <p id="strava-json-hint" className="hint">
-              A list of activities with Strava&apos;s field names (id, name, sport_type, start_date_local, moving_time,
-              distance, average_heartrate and so on).
+              A list of activities as Strava&apos;s connector gives them, each with its performance numbers under
+              &quot;performance&quot;.
             </p>
             <button type="submit" className="primary-button" disabled={busy || !text.trim()}>
               {busy ? "Adding…" : "Add to my workouts"}

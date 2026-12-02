@@ -4,10 +4,13 @@
 // says "sync Strava"), then pastes them on the Strava page (/strava/), which calls importStrava().
 // The page runs in the browser, so it reaches the Sheet's script the same way the rest of the app does.
 //
-// Activities use Strava's own field names: id, name, sport_type (or type), start_date_local,
-// moving_time and elapsed_time (seconds), distance (metres), total_elevation_gain (metres),
-// average_heartrate, max_heartrate, average_watts, max_watts, weighted_average_watts,
-// average_cadence, calories (or kilojoules), trainer, start_latlng. Missing fields stay blank.
+// Activities come as Strava's connector gives them: list_activities (id, name, sport_type, start_local,
+// is_trainer, and a summary with distance, moving_time, elapsed_time, elevation_gain, total_calories),
+// with get_activity_performance's numbers added under "performance" (average_heartrate, max_heartrate,
+// average_watts, has_device_watts, average_cadence, calories). Strava's API names (start_date_local,
+// trainer, total_elevation_gain, max_watts, weighted_average_watts, kilojoules) work too. SI units:
+// metres and seconds. The connector's running and walking cadence is already steps a minute.
+// Missing fields stay blank.
 //
 // Per activity:
 //   - Its log id is "strava-<activity id>". If that id is in the Sheet already (even removed in the app),
@@ -21,6 +24,20 @@
 import type { WorkoutItem } from "./workouts";
 
 export type StravaActivity = Record<string, unknown>;
+
+/** One flat record from either shape: the connector's (summary and performance nested) or the API's. */
+export function flatten(a: StravaActivity): StravaActivity {
+  const nested = (k: string) => (a[k] && typeof a[k] === "object" && !Array.isArray(a[k]) ? (a[k] as StravaActivity) : {});
+  const f: StravaActivity = { ...a, ...nested("summary"), ...nested("performance") };
+  f.start_date_local ??= f.start_local;
+  f.trainer ??= f.is_trainer;
+  f.total_elevation_gain ??= f.elevation_gain;
+  f.calories ??= f.total_calories;
+  f.average_cadence ??= f.avg_cadence;
+  // Strava estimates power on rides without a power meter; only a measured figure is kept.
+  if (f.has_device_watts === false) delete f.average_watts;
+  return f;
+}
 
 const RUN = ["Run", "TrailRun", "VirtualRun"];
 const RIDE = ["Ride", "MountainBikeRide", "GravelRide", "EBikeRide", "EMountainBikeRide", "VirtualRide", "Velomobile", "Handcycle"];
@@ -82,9 +99,7 @@ export function itemFor(a: StravaActivity, exerciseId: string): WorkoutItem {
   }
   const cad = num(a.average_cadence);
   if (cad) {
-    // Strava gives running and walking cadence per foot, so 85 means 170 steps a minute.
-    if (fam === "run" || fam === "walk") item.cadence = round(cad < 130 ? cad * 2 : cad);
-    else if (fam === "ride") item.cadence = round(cad);
+    if (fam === "run" || fam === "walk" || fam === "ride") item.cadence = round(cad);
     else if (fam === "row") item.strokeRate = round(cad);
   }
   // A ride's kilojoules (work done) is close to the kcal burned, at about 25% efficiency.
@@ -159,7 +174,8 @@ export function planStravaImport(opts: {
   );
   const claimed = new Set<string>();
 
-  for (const a of activities) {
+  for (const raw of activities) {
+    const a = flatten(raw);
     const date = dayOf(a);
     const label = `${String(a.name ?? "Activity")} (${date || "no date"})`;
     if (!a.id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
