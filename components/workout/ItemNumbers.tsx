@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { dropAfter, makeDropSet, makePyramid, PYRAMID_SHAPES, PyramidShape, removeDrops, shapeOf } from "@/lib/setStyles";
 import {
   DistanceUnit,
   elevationUnit,
@@ -8,12 +9,14 @@ import {
   hasElevation,
   MAX_EFFORT,
   SetEntry,
+  SetStyle,
   setsOf,
   UNIT_NAME,
   UNITS,
   unitOf,
   withSets,
   WorkoutItem,
+  workingSets,
 } from "@/lib/workouts";
 
 const num = (v: string) => (v === "" ? undefined : Number(v));
@@ -84,9 +87,19 @@ export function ItemNumbers({
   return <SetRows idPrefix={idPrefix} item={item} name={name} timed={ex?.measure === "time"} onChange={onChange} />;
 }
 
+const STYLE_CHOICES: { id: SetStyle | "straight"; label: string }[] = [
+  { id: "straight", label: "Straight" },
+  { id: "drop", label: "Drop set" },
+  { id: "pyramid", label: "Pyramid" },
+];
+
 /**
  * One row per set, each with its own reps (or seconds) and weight. "Add set" copies the last set, so a
  * new set is one tap when nothing changed, and a quick edit when reps or weight did.
+ *
+ * Set type: Straight, Drop set or Pyramid. Picking one fills in starting numbers to edit: a drop set adds
+ * two drops (about 20% lighter each) after the last set, and a pyramid steps 5 lb and 2 reps a set, up,
+ * down, or up and down. Drops show indented under their set and count toward volume.
  */
 function SetRows({
   idPrefix,
@@ -102,32 +115,115 @@ function SetRows({
   onChange: (patch: Partial<WorkoutItem>) => void;
 }) {
   const list = setsOf(item);
+  const style: SetStyle | "straight" = item.style ?? "straight";
+  const [shape, setShape] = useState<PyramidShape>(() => shapeOf(list));
+  const [said, setSaid] = useState("");
   const addButton = useRef<HTMLButtonElement>(null);
   const amountKey = timed ? "seconds" : "reps";
-  const save = (next: SetEntry[]) => {
+  const amountId = timed ? "sec" : "reps";
+  const save = (next: SetEntry[], nextStyle?: SetStyle | "straight") => {
     const { exerciseId: _, ...patch } = withSets(item, next);
+    if (nextStyle !== undefined) patch.style = nextStyle === "straight" ? undefined : nextStyle;
     onChange(patch);
   };
-  const focusBox = (k: number) =>
-    requestAnimationFrame(() => document.getElementById(`${idPrefix}-s${k}-${timed ? "sec" : "reps"}`)?.focus());
+  const focusBox = (k: number, box: "amount" | "wt" = "amount") =>
+    requestAnimationFrame(() => document.getElementById(`${idPrefix}-s${k}-${box === "wt" ? "wt" : amountId}`)?.focus());
 
   const setValue = (k: number, key: keyof SetEntry, v: string) =>
     save(list.map((s, j) => (j === k ? { ...s, [key]: num(v) } : s)));
   const add = () => {
-    const prev = list[list.length - 1];
+    const prev = workingSets(list).at(-1);
     // Effort starts blank on a new set: it rarely matches the last one, and it's optional.
-    const copy = prev ? { ...prev, effort: undefined } : timed ? { seconds: 30 } : { reps: 10 };
-    save([...list, copy]);
+    const fresh: SetEntry = prev ? { ...prev, effort: undefined } : timed ? { seconds: 30 } : { reps: 10 };
+    delete fresh.drop;
+    save([...list, fresh]);
     focusBox(list.length);
   };
+  const addDrop = () => {
+    const prev = list.at(-1);
+    save([...list, prev ? dropAfter(prev) : { ...(timed ? { seconds: 30 } : { reps: 10 }) }]);
+    focusBox(list.length, "wt");
+  };
   const remove = (k: number) => {
-    save(list.filter((_, j) => j !== k));
-    if (list.length - 1 > 0) focusBox(Math.min(k, list.length - 2));
+    // A set takes its drops with it; a drop goes on its own.
+    let end = k + 1;
+    if (!list[k].drop) while (end < list.length && list[end].drop) end++;
+    const next = list.filter((_, j) => j < k || j >= end);
+    save(next);
+    if (next.length > 0) focusBox(Math.min(k, next.length - 1));
     else requestAnimationFrame(() => addButton.current?.focus());
   };
+  const pickStyle = (next: SetStyle | "straight") => {
+    if (next === style) return;
+    if (next === "straight") {
+      save(removeDrops(list), "straight");
+      setSaid(`Straight sets for ${name}.`);
+    } else if (next === "drop") {
+      const filled = makeDropSet(removeDrops(list), timed);
+      save(filled, "drop");
+      setSaid(`Drop set for ${name}: two drops added after the last set, about 20% lighter each. Edit any number.`);
+      focusBox(filled.findIndex((s) => s.drop), "wt");
+    } else {
+      const filled = makePyramid(list, shape, timed);
+      save(filled, "pyramid");
+      setSaid(`Pyramid for ${name}: ${filled.length} sets filled in. Edit any number.`);
+    }
+  };
+  const pickShape = (next: PyramidShape) => {
+    setShape(next);
+    const filled = makePyramid(list, next, timed);
+    save(filled, "pyramid");
+    setSaid(`Pyramid ${PYRAMID_SHAPES.find((p) => p.id === next)?.label.toLowerCase()} for ${name}: ${filled.length} sets filled in.`);
+  };
 
+  let setNo = 0;
+  let dropNo = 0;
   return (
     <div className="set-rows">
+      <div className="set-style">
+        <span className="set-style-label" id={`${idPrefix}-style`}>
+          Set type
+        </span>
+        <div className="type-switch" role="group" aria-labelledby={`${idPrefix}-style ${idPrefix}-style-for`}>
+          <span id={`${idPrefix}-style-for`} className="visually-hidden">
+            for {name}
+          </span>
+          {STYLE_CHOICES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={style === c.id ? "on" : ""}
+              aria-pressed={style === c.id}
+              onClick={() => pickStyle(c.id)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {style === "pyramid" && (
+        <div className="set-style">
+          <span className="set-style-label" id={`${idPrefix}-shape`}>
+            Weight goes
+          </span>
+          <div className="type-switch" role="group" aria-labelledby={`${idPrefix}-shape ${idPrefix}-style-for`}>
+            {PYRAMID_SHAPES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={shape === p.id ? "on" : ""}
+                aria-pressed={shape === p.id}
+                onClick={() => pickShape(p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="visually-hidden" role="status">
+        {said}
+      </p>
       {list.length > 0 && (
         <div className="set-row set-head" aria-hidden="true">
           <span>Set</span>
@@ -137,46 +233,62 @@ function SetRows({
         </div>
       )}
       <ol className="set-list" aria-label={`Sets for ${name}`}>
-        {list.map((s, k) => (
-          <li key={k} className="set-row">
-            <span className="set-num" aria-hidden="true">
-              {k + 1}
-            </span>
-            <SetBox
-              id={`${idPrefix}-s${k}-${timed ? "sec" : "reps"}`}
-              label={`Set ${k + 1} ${timed ? "seconds" : "reps"} for ${name}`}
-              value={s[amountKey]}
-              onChange={(v) => setValue(k, amountKey, v)}
-            />
-            <SetBox
-              id={`${idPrefix}-s${k}-wt`}
-              label={`Set ${k + 1} weight in pounds for ${name}`}
-              value={s.weight}
-              step="0.5"
-              onChange={(v) => setValue(k, "weight", v)}
-            />
-            <EffortBox
-              id={`${idPrefix}-s${k}-rpe`}
-              label={`Set ${k + 1} effort for ${name}, RPE 1 to 10, optional`}
-              value={s.effort}
-              onChange={(v) => setValue(k, "effort", v)}
-            />
-            {list.length > 1 ? (
-              <button type="button" className="icon-button set-remove" onClick={() => remove(k)}>
-                <span aria-hidden="true">✕</span>
-                <span className="visually-hidden">
-                  Remove set {k + 1} of {name}
-                </span>
-              </button>
-            ) : (
-              <span />
-            )}
-          </li>
-        ))}
+        {list.map((s, k) => {
+          const drop = !!s.drop;
+          if (drop) dropNo++;
+          else {
+            setNo++;
+            dropNo = 0;
+          }
+          const what = drop ? `Set ${setNo} drop ${dropNo}` : `Set ${setNo}`;
+          return (
+            <li key={k} className={drop ? "set-row set-drop" : "set-row"}>
+              <span className="set-num" aria-hidden="true">
+                {drop ? "↳" : setNo}
+              </span>
+              <SetBox
+                id={`${idPrefix}-s${k}-${amountId}`}
+                label={`${what} ${timed ? "seconds" : "reps"} for ${name}`}
+                value={s[amountKey]}
+                onChange={(v) => setValue(k, amountKey, v)}
+              />
+              <SetBox
+                id={`${idPrefix}-s${k}-wt`}
+                label={`${what} weight in pounds for ${name}`}
+                value={s.weight}
+                step="0.5"
+                onChange={(v) => setValue(k, "weight", v)}
+              />
+              <EffortBox
+                id={`${idPrefix}-s${k}-rpe`}
+                label={`${what} effort for ${name}, RPE 1 to 10, optional`}
+                value={s.effort}
+                onChange={(v) => setValue(k, "effort", v)}
+              />
+              {list.length > 1 ? (
+                <button type="button" className="icon-button set-remove" onClick={() => remove(k)}>
+                  <span aria-hidden="true">✕</span>
+                  <span className="visually-hidden">
+                    Remove {what.toLowerCase()} of {name}
+                  </span>
+                </button>
+              ) : (
+                <span />
+              )}
+            </li>
+          );
+        })}
       </ol>
-      <button ref={addButton} type="button" className="text-button add-set" onClick={add}>
-        <span aria-hidden="true">+ </span>Add set<span className="visually-hidden"> to {name}</span>
-      </button>
+      <div className="set-actions">
+        <button ref={addButton} type="button" className="text-button add-set" onClick={add}>
+          <span aria-hidden="true">+ </span>Add set<span className="visually-hidden"> to {name}</span>
+        </button>
+        {style === "drop" && list.length > 0 && (
+          <button type="button" className="text-button add-set" onClick={addDrop}>
+            <span aria-hidden="true">+ </span>Add drop<span className="visually-hidden"> after the last set of {name}</span>
+          </button>
+        )}
+      </div>
       {list.length > 0 && <p className="hint set-hint">RPE (optional): 10 = nothing left, 8 = 2 more reps left.</p>}
     </div>
   );

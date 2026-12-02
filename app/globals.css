@@ -1181,3 +1181,10 @@ p.ex-history.hint { margin: 0 0 8px; }
 .set-remove { font-size: 1rem; color: var(--muted); }
 .add-set { margin-top: 6px; min-height: 44px; }
 .player-numbers .set-row { grid-template-columns: 1.6rem 62px 70px 56px 44px; }
+/* Set type (straight, drop set, pyramid) and drops under their set */
+.set-style { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.set-style-label { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.set-style .type-switch button { min-height: 44px; }
+.set-drop .set-num { color: var(--accent); font-size: 1.1rem; }
+.set-drop .set-box input { border-style: dashed; }
+.set-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }

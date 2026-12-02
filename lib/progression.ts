@@ -29,6 +29,8 @@ export function numbersOf(i: WorkoutItem): Partial<WorkoutItem> {
   // Always present, so laying an older log (no set list) over a favorite clears the favorite's own sets.
   // Effort is how one session felt, so it isn't carried into the next one.
   n.setList = i.setList?.map(({ effort: _, ...s }) => ({ ...s }));
+  // Same for drop set or pyramid, so a straight-set log clears a favorite's old style.
+  n.style = i.style;
   return n;
 }
 
@@ -48,6 +50,7 @@ export function prefill(items: WorkoutItem[], last: Map<string, LastTime>): Work
  * Sets at the same weight move together (double progression): each set below TOP_REPS gets one more rep,
  * and once every set at that weight reaches TOP_REPS they all go up 5 lb and back to 8 reps.
  * Sets at different weights (a pyramid) each follow that rule on their own.
+ * Drops stay as they were (they're taken to failure) and don't count toward topping out a weight.
  * Timed moves add 5 seconds a set. Cardio gets no suggestion.
  */
 export function nextStep(last: WorkoutItem): WorkoutItem | null {
@@ -57,20 +60,22 @@ export function nextStep(last: WorkoutItem): WorkoutItem | null {
   // The suggestion is numbers only; effort is logged fresh each time.
   const list = setsOf(last).map(({ effort: _, ...s }) => s);
   if (!list.some((s) => (timed ? s.seconds : s.reps))) return null;
-  if (timed) return withSets(last, list.map((s) => (s.seconds ? { ...s, seconds: s.seconds + SECONDS_STEP } : s)));
+  if (timed)
+    return withSets(last, list.map((s) => (s.seconds && !s.drop ? { ...s, seconds: s.seconds + SECONDS_STEP } : s)));
   const topped = new Map<number, boolean>();
   for (const s of list) {
+    if (s.drop) continue;
     const w = s.weight ?? 0;
     topped.set(w, (topped.get(w) ?? true) && (s.reps ?? 0) >= TOP_REPS);
   }
   const next = list.map((s): SetEntry => {
-    if (!s.reps) return s;
+    if (!s.reps || s.drop) return s;
     if (s.weight && topped.get(s.weight)) return { ...s, weight: s.weight + WEIGHT_STEP, reps: RESET_REPS };
     return s.reps < TOP_REPS ? { ...s, reps: s.reps + 1 } : s;
   });
   // Bodyweight sets already at the top still get a rep, so there's always a step to take.
   const moved = next.some((s, i) => s !== list[i]);
-  return withSets(last, moved ? next : list.map((s) => (s.reps ? { ...s, reps: s.reps + 1 } : s)));
+  return withSets(last, moved ? next : list.map((s) => (s.reps && !s.drop ? { ...s, reps: s.reps + 1 } : s)));
 }
 
 /** True when the session numbers already match the suggestion, set by set. */
@@ -79,7 +84,10 @@ export function sameNumbers(a: WorkoutItem, b: WorkoutItem) {
   const sb = setsOf(b);
   if (sa.length !== sb.length) return false;
   const same = (x: SetEntry, y: SetEntry) =>
-    (x.reps ?? 0) === (y.reps ?? 0) && (x.seconds ?? 0) === (y.seconds ?? 0) && (x.weight ?? 0) === (y.weight ?? 0);
+    (x.reps ?? 0) === (y.reps ?? 0) &&
+    (x.seconds ?? 0) === (y.seconds ?? 0) &&
+    (x.weight ?? 0) === (y.weight ?? 0) &&
+    !x.drop === !y.drop;
   if (!sa.every((s, i) => same(s, sb[i]))) return false;
   return (["minutes", "distance", "elevation"] as const).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 }

@@ -27,7 +27,13 @@ export type SetEntry = {
   weight?: number;
   /** How hard the set felt, RPE 1 to 10 (10 = nothing left). Optional. */
   effort?: number;
+  /** A drop: done straight after the entry before it, lighter and without rest (part of a drop set). */
+  drop?: boolean;
 };
+
+/** How an exercise's sets were done. No style means straight sets. */
+export type SetStyle = "drop" | "pyramid";
+export const SET_STYLES: SetStyle[] = ["drop", "pyramid"];
 
 /**
  * One exercise inside a workout. Which numbers apply depends on the exercise's measure.
@@ -38,8 +44,10 @@ export type SetEntry = {
  */
 export type WorkoutItem = {
   exerciseId: string;
-  /** Each set as done, for strength and timed moves. */
+  /** Each set as done, for strength and timed moves. Drops sit right after the set they came from. */
   setList?: SetEntry[];
+  /** Drop set or pyramid, when the person picked one. */
+  style?: SetStyle;
   sets?: number;
   reps?: number;
   seconds?: number;
@@ -182,25 +190,42 @@ export function topSet(list: SetEntry[]): SetEntry | undefined {
  */
 export function withSets(item: WorkoutItem, list: SetEntry[]): WorkoutItem {
   const timed = getExercise(item.exerciseId)?.measure === "time";
-  const clean = list.map((s) => {
+  const clean = list.map((s, k) => {
     const out: SetEntry = {};
     if (timed ? s.seconds : s.reps) out[timed ? "seconds" : "reps"] = timed ? s.seconds : s.reps;
     if (s.weight) out.weight = s.weight;
     if (s.effort) out.effort = s.effort;
+    // The first entry can't be a drop: there's nothing before it to drop from.
+    if (s.drop && k > 0) out.drop = true;
     return out;
   });
   const top = topSet(clean);
+  const working = workingSets(clean).length;
   return {
     ...item,
     setList: clean.length ? clean : undefined,
-    sets: clean.length || undefined,
+    sets: working || undefined,
     reps: timed ? undefined : top?.reps,
     seconds: timed ? top?.seconds : undefined,
     weight: top?.weight,
   };
 }
 
-const sameSet = (a: SetEntry, b: SetEntry) => SET_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+/** Sets that aren't drops: what "sets" means when counting (a set and its drops count as one). */
+export const workingSets = (list: SetEntry[]) => list.filter((s) => !s.drop);
+
+/** Each working set with the drops that follow it: [[set, drop, drop], [set], ...]. */
+export function setChains(list: SetEntry[]): SetEntry[][] {
+  const out: SetEntry[][] = [];
+  for (const s of list) {
+    if (s.drop && out.length) out[out.length - 1].push(s);
+    else out.push([s]);
+  }
+  return out;
+}
+
+const sameSet = (a: SetEntry, b: SetEntry) =>
+  SET_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0)) && !a.drop === !b.drop;
 const sameEffort = (list: SetEntry[]) => list.every((s) => (s.effort ?? 0) === (list[0]?.effort ?? 0));
 
 /** "25 lb × 10" for one set, "10" without a weight, "30 sec" for timed moves, then " @ RPE 8" when effort was logged. */
@@ -216,6 +241,14 @@ function describeSet(s: SetEntry) {
  */
 export function describeItem(item: WorkoutItem): string {
   const list = setsOf(item);
+  // A drop set reads as chains, "25 lb × 10 → 20 lb × 8 → 15 lb × 8"; a pyramid lists each set.
+  if (list.some((s) => s.drop) || (item.style === "pyramid" && list.length > 1)) {
+    const text = setChains(list)
+      .map((chain) => chain.map(describeSet).join(" → "))
+      .join(", ");
+    const label = list.some((s) => s.drop) ? (item.style === "pyramid" ? "Pyramid with drops" : "Drop set") : "Pyramid";
+    return `${label}: ${text}`;
+  }
   const mixedEffort = !sameEffort(list);
   if (list.length > 1 && (mixedEffort || !list.every((s) => sameSet(s, list[0])))) {
     if (mixedEffort) return list.map(describeSet).join(", ");
@@ -301,11 +334,13 @@ export function parseItems(input: unknown): WorkoutItem[] | null {
           // Effort is optional: blank or out of range is simply left off rather than refusing the log.
           const e = Number((rawSet as Record<string, unknown>).effort);
           if (Number.isFinite(e) && e >= 1 && e <= MAX_EFFORT) set.effort = Math.round(e);
+          if ((rawSet as Record<string, unknown>).drop === true) set.drop = true;
           list.push(set);
         }
       }
       Object.assign(item, withSets(item, list && list.length ? list : setsOf(item)));
       for (const k of ["setList", "sets", "reps", "seconds", "weight"] as const) if (item[k] === undefined) delete item[k];
+      if (SET_STYLES.includes(r.style as SetStyle)) item.style = r.style as SetStyle;
     }
     if (typeof r.note === "string" && r.note.trim()) item.note = r.note.trim().slice(0, 80);
     if (typeof r.load === "string" && r.load.trim()) item.load = r.load.trim().slice(0, 60);

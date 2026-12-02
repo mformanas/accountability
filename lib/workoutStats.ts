@@ -7,6 +7,7 @@ import {
   getExercise,
   QUICK_WORKOUTS,
   setsOf,
+  workingSets,
   Sport,
   UNITS,
   unitOf,
@@ -64,8 +65,8 @@ export function daysPerWeek(days: Set<string>, today: string, count: number) {
   });
 }
 
-/** How many sets an exercise counts for: its sets, or one when it was logged without any (cardio). */
-const setCount = (i: WorkoutItem) => setsOf(i).length || (i.sets ?? 1);
+/** How many sets an exercise counts for: its sets (a set and its drops count once), or one when it was logged without any (cardio). */
+const setCount = (i: WorkoutItem) => workingSets(setsOf(i)).length || (i.sets ?? 1);
 
 /** Sets per muscle group. An exercise logged without a set count counts as one set. */
 export function setsByGroup(logs: WorkoutLog[]) {
