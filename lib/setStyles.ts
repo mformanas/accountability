@@ -60,9 +60,12 @@ export const removeDrops = (list: SetEntry[]) => workingSets(list);
  */
 export function makePyramid(list: SetEntry[], shape: PyramidShape, timed: boolean): SetEntry[] {
   const working = workingSets(list);
+  // Sets with a weight typed lead: a blank weight on another set shouldn't wipe the weights.
+  const weighted = working.filter((s) => s.weight);
+  const from = weighted.length > 0 ? weighted : working;
   // Up starts from the lightest set, down from the heaviest, so switching shapes keeps the same range.
   const pick = (better: (a: number, b: number) => boolean) =>
-    working.reduce<SetEntry | undefined>((best, s) => (!best || better(s.weight ?? 0, best.weight ?? 0) ? s : best), undefined);
+    from.reduce<SetEntry | undefined>((best, s) => (!best || better(s.weight ?? 0, best.weight ?? 0) ? s : best), undefined);
   const base = (shape === "down" ? pick((a, b) => a > b) : pick((a, b) => a < b)) ?? {};
   const amount = (timed ? base.seconds : base.reps) ?? (timed ? 30 : 10);
   const amountStep = timed ? 5 : REP_STEP;
