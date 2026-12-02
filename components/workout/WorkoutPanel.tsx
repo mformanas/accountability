@@ -6,11 +6,21 @@ import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { lastTimes } from "@/lib/progression";
 import { workoutApi } from "@/lib/workoutApi";
 import { loadWithCache, writeCached } from "@/lib/localCache";
-import { FALLBACK_TAB, getDefaultTab, initialWorkoutTab, setDefaultTab, syncDefaultTab, tabFromUrl, tabName } from "@/lib/workoutTab";
+import {
+  FALLBACK_TAB,
+  getDefaultTab,
+  initialWorkoutTab,
+  setDefaultTab,
+  strengthViewFromUrl,
+  syncDefaultTab,
+  tabFromUrl,
+  tabName,
+} from "@/lib/workoutTab";
 import {
   FavoriteWorkout,
   getExercise,
   getQuickWorkout,
+  isCardio,
   QuickWorkout,
   WorkoutItem,
   WorkoutLog,
@@ -83,12 +93,14 @@ const hasOwnItems = (f: FavoriteWorkout) => f.source === "custom" || f.items.len
 const itemsOf = (f: FavoriteWorkout) => (hasOwnItems(f) ? f.items : getQuickWorkout(f.quickId ?? "")?.items ?? []);
 
 export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onLogged?: () => void }) {
-  // Opens on the tab named in the address, else the one this person made their default, else Quick workout.
+  // Opens on the tab named in the address, else the one this person made their default, else Strength.
   const [tab, setTab] = useState(initialWorkoutTab);
+  // Strength holds two ways to train: pick exercises yourself, or follow a guided home workout.
+  const [strengthView, setStrengthView] = useState<"pick" | "home">(() => strengthViewFromUrl() ?? "pick");
   const [defaultTab, setDefaultTabState] = useState(() => getDefaultTab() ?? FALLBACK_TAB);
-  // Quick workout shows its "make default" box only once another tab has been made the default, and then keeps it
+  // Strength shows its "make default" box only once another tab has been made the default, and then keeps it
   // for the visit, so ticking it doesn't make the box (and keyboard focus) disappear.
-  const [showQuickDefault, setShowQuickDefault] = useState(() => getDefaultTab() !== null);
+  const [showStrengthDefault, setShowStrengthDefault] = useState(() => getDefaultTab() !== null);
   // Set once the person picks a tab here, so the saved choice arriving from the Sheet doesn't move them.
   const pickedTab = useRef(false);
   const pickTab = useCallback((id: string) => {
@@ -105,8 +117,11 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   // A started workout can sit paused on the home view; `playing` says whether its player is showing.
   const [playing, setPlaying] = useState(false);
   const resumeButton = useRef<HTMLButtonElement>(null);
+  // What's being built on Strength and on Cardio, kept apart so switching tabs loses neither.
   const [draft, setDraft] = useState<WorkoutItem[]>([]);
   const [draftName, setDraftName] = useState("");
+  const [cardioDraft, setCardioDraft] = useState<WorkoutItem[]>([]);
+  const [cardioName, setCardioName] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [favNotice, setFavNotice] = useState<FavNotice | null>(null);
@@ -121,7 +136,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
       if (!live || saved === undefined) return;
       const next = saved ?? FALLBACK_TAB;
       setDefaultTabState(next);
-      if (next !== FALLBACK_TAB) setShowQuickDefault(true);
+      if (next !== FALLBACK_TAB) setShowStrengthDefault(true);
       if (!pickedTab.current && !tabFromUrl()) setTab(next);
     });
     return () => {
@@ -313,7 +328,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     pickedTab.current = true;
     setError(null);
     setDefaultTabState(next);
-    if (next !== FALLBACK_TAB) setShowQuickDefault(true);
+    if (next !== FALLBACK_TAB) setShowStrengthDefault(true);
     const done = `Workout now opens on ${tabName(next)}`;
     setStatus(`${done}. Saving…`);
     const saved = await setDefaultTab(next);
@@ -328,10 +343,10 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     }
   }
 
-  /** "Make this my default tab", at the top of each tab's content. Hidden on Quick workout until another tab is the default. */
+  /** "Make this my default tab", at the top of each tab's content. Hidden on Strength until another tab is the default. */
   const withDefaultToggle = (id: string, content: ReactNode) => (
     <>
-      {(id !== FALLBACK_TAB || showQuickDefault) && (
+      {(id !== FALLBACK_TAB || showStrengthDefault) && (
         <label className="default-tab">
           <input
             type="checkbox"
@@ -447,31 +462,72 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         onChange={pickTab}
         tabs={[
           {
-            id: "quick",
-            label: "Quick workout",
+            id: "strength",
+            label: "Strength",
             content: withDefaultToggle(
-              "quick",
-              <QuickMode
-                isFavorite={(id) => Boolean(quickFavorite(id))}
-                onToggleFavorite={toggleQuickFavorite}
-                onStart={(w) => start({ name: w.name, items: w.items, restSeconds: w.restSeconds, warmup: w.warmup })}
-              />,
+              "strength",
+              <>
+                <div className="type-switch strength-view" role="group" aria-label="How to train">
+                  <button
+                    type="button"
+                    aria-pressed={strengthView === "pick"}
+                    className={strengthView === "pick" ? "on" : undefined}
+                    onClick={() => setStrengthView("pick")}
+                  >
+                    <span aria-hidden="true">🏋️ </span>Pick exercises
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={strengthView === "home"}
+                    className={strengthView === "home" ? "on" : undefined}
+                    onClick={() => setStrengthView("home")}
+                  >
+                    <span aria-hidden="true">🏠 </span>Home workout
+                  </button>
+                </div>
+                {strengthView === "home" ? (
+                  <>
+                    <h2 className="visually-hidden">Home workout</h2>
+                    <p className="hint">Guided routines for dumbbells, bands or just you. Tap Start and follow along.</p>
+                    <QuickMode
+                      isFavorite={(id) => Boolean(quickFavorite(id))}
+                      onToggleFavorite={toggleQuickFavorite}
+                      onStart={(w) => start({ name: w.name, items: w.items, restSeconds: w.restSeconds, warmup: w.warmup })}
+                    />
+                  </>
+                ) : (
+                  <CustomMode
+                    kind="strength"
+                    items={draft}
+                    setItems={setDraft}
+                    name={draftName}
+                    setName={setDraftName}
+                    logs={recent}
+                    onLog={(date, minutes) => log(date, draftName.trim() || "Workout", "manual", draft, minutes)}
+                    onSaveFavorite={async () => {
+                      const f = await workoutApi.saveCustom(draftName, draft);
+                      setFavorites((fs) => [...fs, f]);
+                    }}
+                  />
+                )}
+              </>,
             ),
           },
           {
-            id: "manual",
-            label: "Custom",
+            id: "cardio",
+            label: "Cardio",
             content: withDefaultToggle(
-              "manual",
+              "cardio",
               <CustomMode
-                items={draft}
-                setItems={setDraft}
-                name={draftName}
-                setName={setDraftName}
+                kind="cardio"
+                items={cardioDraft}
+                setItems={setCardioDraft}
+                name={cardioName}
+                setName={setCardioName}
                 logs={recent}
-                onLog={(date, minutes) => log(date, draftName.trim() || "Workout", "manual", draft, minutes)}
+                onLog={(date, minutes) => log(date, cardioName.trim() || "Cardio", "manual", cardioDraft, minutes)}
                 onSaveFavorite={async () => {
-                  const f = await workoutApi.saveCustom(draftName, draft);
+                  const f = await workoutApi.saveCustom(cardioName, cardioDraft);
                   setFavorites((fs) => [...fs, f]);
                 }}
               />,
@@ -486,10 +542,24 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 favorites={favorites}
                 onStart={openSetup}
                 onEdit={(f) => {
-                  setDraft(itemsOf(f).map((i) => ({ ...i })));
-                  setDraftName(f.source === "custom" ? f.name : `${f.name} (my version)`);
-                  pickTab("manual");
-                  setStatus(`Loaded ${f.name} into Custom. Change anything, then log it.`);
+                  const items = itemsOf(f).map((i) => ({ ...i }));
+                  const name = f.source === "custom" ? f.name : `${f.name} (my version)`;
+                  // All cardio opens on Cardio; anything with a strength move opens on Strength's picker.
+                  const toCardio = items.length > 0 && items.every((i) => {
+                    const e = getExercise(i.exerciseId);
+                    return !!e && isCardio(e);
+                  });
+                  if (toCardio) {
+                    setCardioDraft(items);
+                    setCardioName(name);
+                    pickTab("cardio");
+                  } else {
+                    setDraft(items);
+                    setDraftName(name);
+                    setStrengthView("pick");
+                    pickTab("strength");
+                  }
+                  setStatus(`Loaded ${f.name} into ${toCardio ? "Cardio" : "Strength"}. Change anything, then log it.`);
                 }}
                 onRemove={removeFavorite}
                 notice={favNotice}
@@ -554,7 +624,7 @@ function Favorites({
     <>
       {favorites.length === 0 ? (
         <p ref={emptyNote} tabIndex={-1}>
-          No favorites yet. Star a quick workout, or build one in Custom and save it.
+          No favorites yet. Star a home workout in Strength, or pick exercises in Strength or Cardio and save them.
         </p>
       ) : (
         <ul className="routine-list">

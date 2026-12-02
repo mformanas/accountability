@@ -1,5 +1,5 @@
 {
-  "_about": "Exercise library for the Workout page. Edit freely: add exercises, swap videoUrl for any link you prefer, or set it to null. measure is 'reps', 'time' (seconds) or 'cardio' (minutes). Cardio with a sport ('run', 'ride' or 'swim') also logs distance; run and ride log elevation gain too. Video links are Mayo Clinic how-to videos.",
+  "_about": "Exercise library for the Workout page. Edit freely: add exercises, swap videoUrl for any link you prefer, or set it to null. measure is 'reps', 'time' (seconds) or 'cardio' (minutes). Cardio with a sport ('run', 'ride' or 'swim') also logs distance; run and ride log elevation gain too. Video links are Mayo Clinic how-to videos. Cardio-group moves show under the Cardio tab; everything else (including HIIT and Yoga) under Strength. styles lists extra groups a move also shows under, like HIIT.",
   "exercises": [
     {
       "id": "squat",
@@ -230,6 +230,9 @@
         "Start in a high plank with your hands under your shoulders.",
         "Drive one knee toward your chest, then switch legs quickly.",
         "Keep your hips low and keep going for the time."
+      ],
+      "styles": [
+        "HIIT"
       ]
     },
     {
@@ -868,6 +871,9 @@
         "Hinge at the hips, grab it with both hands and hike it back between your legs.",
         "Drive your hips forward hard so the bell swings up to chest height. Your arms just guide it.",
         "Let it swing back down between your legs and go straight into the next rep."
+      ],
+      "styles": [
+        "HIIT"
       ]
     },
     {
@@ -1412,6 +1418,9 @@
         "Stand with your feet about shoulder width apart.",
         "Squat down, then jump up as high as you can.",
         "Land softly with bent knees and go straight into the next squat."
+      ],
+      "styles": [
+        "HIIT"
       ]
     },
     {
@@ -2205,6 +2214,244 @@
         "Pull your chest up to the bar.",
         "Lower yourself slowly. Bend your knees to make it easier."
       ]
+    },
+    {
+      "id": "burpee",
+      "name": "Burpee",
+      "group": "HIIT",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "instructions": [
+        "Stand tall, then squat and put your hands on the floor.",
+        "Jump or step your feet back to a plank.",
+        "Jump or step your feet back in by your hands.",
+        "Stand up and jump, reaching your arms overhead. Land softly and repeat."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "high-knees",
+      "name": "High knees",
+      "group": "HIIT",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "instructions": [
+        "Stand tall with your arms bent.",
+        "Run in place, driving each knee up to hip height.",
+        "Stay on the balls of your feet and pump your arms.",
+        "Keep your chest up and your core tight."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "skater-jump",
+      "name": "Skater jump",
+      "group": "HIIT",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "instructions": [
+        "Stand on your right leg with a soft knee.",
+        "Leap sideways to the left and land on your left leg.",
+        "Swing your right leg behind you and touch the floor lightly if you need balance.",
+        "Leap back to the right and keep going side to side."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "plank-jack",
+      "name": "Plank jack",
+      "group": "HIIT",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "instructions": [
+        "Start in a high plank with hands under your shoulders.",
+        "Jump your feet out wide, then back together.",
+        "Keep your hips level and your back flat.",
+        "Move at a pace where your hips stay still."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "tuck-jump",
+      "name": "Tuck jump",
+      "group": "HIIT",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "instructions": [
+        "Stand with feet hip-width apart.",
+        "Bend your knees slightly and jump straight up.",
+        "Pull your knees toward your chest at the top.",
+        "Land softly on the balls of your feet and go straight into the next jump."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "jumping-lunge",
+      "name": "Jumping lunge",
+      "group": "HIIT",
+      "equipment": "Bodyweight",
+      "measure": "time",
+      "instructions": [
+        "Start in a lunge with one foot forward.",
+        "Jump up and switch legs in the air.",
+        "Land softly in a lunge with the other foot forward.",
+        "Keep your chest up and your front knee over your ankle."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "downward-dog",
+      "name": "Downward dog",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Start on hands and knees, hands a little ahead of your shoulders.",
+        "Tuck your toes and lift your hips up and back into an upside-down V.",
+        "Press the floor away and lengthen your back. Knees can stay bent.",
+        "Let your heels sink toward the floor and breathe slowly."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "cobra-pose",
+      "name": "Cobra",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Lie face down with your hands under your shoulders.",
+        "Press the tops of your feet into the mat.",
+        "Lift your chest using your back, keeping your elbows bent and close.",
+        "Keep your neck long and breathe slowly, then lower."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "cat-cow",
+      "name": "Cat-cow",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Start on hands and knees, wrists under shoulders, knees under hips.",
+        "Breathe in: drop your belly and lift your chest and tailbone (cow).",
+        "Breathe out: round your back and tuck your chin and tailbone (cat).",
+        "Move slowly with your breath."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "child-pose",
+      "name": "Child's pose",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Kneel and sit back on your heels, knees apart.",
+        "Fold forward and rest your forehead on the mat.",
+        "Reach your arms forward or rest them by your sides.",
+        "Relax your shoulders and breathe into your back."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "warrior-one",
+      "name": "Warrior I",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Step one foot back about a leg's length and turn the back foot out a little.",
+        "Bend your front knee over your ankle.",
+        "Square your hips to the front and reach your arms overhead.",
+        "Hold, breathing slowly, then switch sides."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "warrior-two",
+      "name": "Warrior II",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Stand with feet wide, front foot pointing forward, back foot turned in.",
+        "Bend your front knee over your ankle.",
+        "Reach your arms out at shoulder height and look over your front hand.",
+        "Hold, then switch sides."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "tree-pose",
+      "name": "Tree pose",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Stand on one leg with a soft knee.",
+        "Place the other foot on your inner calf or thigh, not on the knee.",
+        "Bring your hands together at your chest or overhead.",
+        "Fix your eyes on one spot, hold, then switch sides."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "chair-pose",
+      "name": "Chair pose",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Stand with feet together or hip-width apart.",
+        "Bend your knees and sit your hips back as if into a chair.",
+        "Reach your arms overhead and keep your chest lifted.",
+        "Keep your weight in your heels and hold."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "boat-pose",
+      "name": "Boat pose",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Sit with knees bent and feet on the floor.",
+        "Lean back a little with a straight back.",
+        "Lift your feet so your shins are level with the floor.",
+        "Reach your arms forward. Straighten your legs if you can, and hold."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "bridge-pose",
+      "name": "Bridge pose",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "Lie on your back with knees bent and feet flat, hip-width apart.",
+        "Press into your feet and lift your hips.",
+        "Roll your shoulders under and clasp your hands below you if you like.",
+        "Hold, breathing slowly, then roll down one vertebra at a time."
+      ],
+      "videoUrl": null
+    },
+    {
+      "id": "pigeon-pose",
+      "name": "Pigeon pose",
+      "group": "Yoga",
+      "equipment": "Bodyweight, mat",
+      "measure": "time",
+      "instructions": [
+        "From hands and knees, bring one knee forward behind your wrist.",
+        "Slide the other leg straight back.",
+        "Square your hips and lower them toward the mat. A pillow under the hip helps.",
+        "Fold forward if you like, hold, then switch sides."
+      ],
+      "videoUrl": null
     }
   ]
 }

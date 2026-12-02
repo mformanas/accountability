@@ -28,6 +28,9 @@ type Props = {
   filters: SearchFilter[];
   /** Bump this number to close the Filters panel, like after an exercise is picked. */
   closeSignal?: number;
+  placeholder?: string;
+  /** Read out by screen readers with the box. */
+  hint?: string;
 };
 
 const SearchIcon = () => (
@@ -49,7 +52,16 @@ const SlidersIcon = () => (
  * One search box with its filters inside it: type to search, tap Filters to pick a body area, equipment or
  * muscle, and the picks sit in the box as chips that a tap removes.
  */
-export function ExerciseSearch({ id, query, onQuery, filters, closeSignal = 0 }: Props) {
+export function ExerciseSearch({
+  id,
+  query,
+  onQuery,
+  filters,
+  closeSignal = 0,
+  placeholder = "Search, like incline dumbbell",
+  hint = "Matches name, equipment or muscle. Use the Filters button for focus, equipment and main muscle.",
+}: Props) {
+  const hasFilters = filters.length > 0;
   const [open, setOpen] = useState(false);
   // Closes without moving focus, so the caller can send focus where it wants (like the added exercise).
   useEffect(() => {
@@ -110,32 +122,34 @@ export function ExerciseSearch({ id, query, onQuery, filters, closeSignal = 0 }:
           id={id}
           type="search"
           value={query}
-          placeholder="Search, like incline dumbbell"
+          placeholder={placeholder}
           aria-describedby={`${id}-hint`}
           autoComplete="off"
           enterKeyHint="search"
           onChange={(e) => onQuery(e.target.value)}
         />
         <span id={`${id}-hint`} className="visually-hidden">
-          Matches name, equipment or muscle. Use the Filters button for body area, equipment and main muscle.
+          {hint}
         </span>
-        <button
-          ref={toggle}
-          type="button"
-          className="search-filter-toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <SlidersIcon />
-          <span className="search-filter-label">Filters</span>
-          {active.length > 0 && (
-            <span className="search-filter-count">
-              {active.length}
-              <span className="visually-hidden"> on</span>
-            </span>
-          )}
-        </button>
+        {hasFilters && (
+          <button
+            ref={toggle}
+            type="button"
+            className="search-filter-toggle"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <SlidersIcon />
+            <span className="search-filter-label">Filters</span>
+            {active.length > 0 && (
+              <span className="search-filter-count">
+                {active.length}
+                <span className="visually-hidden"> on</span>
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {active.length > 0 && (
@@ -161,77 +175,79 @@ export function ExerciseSearch({ id, query, onQuery, filters, closeSignal = 0 }:
         </ul>
       )}
 
-      <div id={panelId} className="search-panel" hidden={!open} onKeyDown={onPanelKey}>
-        {filters.map((f) => {
-          const subOptions = f.sub && f.value ? f.sub.optionsFor(f.value) : [];
-          const picked = f.options.find((o) => o.value === f.value);
-          return (
-            <fieldset key={f.key} className="search-group">
-              <legend>{f.label}</legend>
-              <div className="search-options">
-                {f.options.map((o) => {
-                  const on = f.value === o.value;
-                  return (
-                    <button
-                      key={o.value}
-                      type="button"
-                      className="search-option"
-                      aria-pressed={on}
-                      onClick={() => {
-                        f.onChange(on ? "" : o.value);
-                        f.sub?.onChange("");
-                      }}
-                    >
-                      {o.label}
-                    </button>
-                  );
-                })}
-              </div>
-              {f.sub && picked && subOptions.length > 0 && (
-                <fieldset className="search-sub">
-                  <legend>
-                    {f.sub.label} in {picked.label}
-                  </legend>
-                  <div className="search-options">
-                    <button
-                      type="button"
-                      className="search-option"
-                      aria-pressed={!f.sub.value}
-                      onClick={() => f.sub!.onChange("")}
-                    >
-                      All {picked.label.toLowerCase()}
-                    </button>
-                    {subOptions.map((o) => {
-                      const on = f.sub!.value === o.value;
-                      return (
-                        <button
-                          key={o.value}
-                          type="button"
-                          className="search-option"
-                          aria-pressed={on}
-                          onClick={() => f.sub!.onChange(on ? "" : o.value)}
-                        >
-                          {o.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              )}
-            </fieldset>
-          );
-        })}
-        <div className="search-panel-actions">
-          {any && (
-            <button type="button" className="text-button" onClick={clearAll}>
-              Clear all
+      {hasFilters && (
+        <div id={panelId} className="search-panel" hidden={!open} onKeyDown={onPanelKey}>
+          {filters.map((f) => {
+            const subOptions = f.sub && f.value ? f.sub.optionsFor(f.value) : [];
+            const picked = f.options.find((o) => o.value === f.value);
+            return (
+              <fieldset key={f.key} className="search-group">
+                <legend>{f.label}</legend>
+                <div className="search-options">
+                  {f.options.map((o) => {
+                    const on = f.value === o.value;
+                    return (
+                      <button
+                        key={o.value}
+                        type="button"
+                        className="search-option"
+                        aria-pressed={on}
+                        onClick={() => {
+                          f.onChange(on ? "" : o.value);
+                          f.sub?.onChange("");
+                        }}
+                      >
+                        {o.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {f.sub && picked && subOptions.length > 0 && (
+                  <fieldset className="search-sub">
+                    <legend>
+                      {f.sub.label} in {picked.label}
+                    </legend>
+                    <div className="search-options">
+                      <button
+                        type="button"
+                        className="search-option"
+                        aria-pressed={!f.sub.value}
+                        onClick={() => f.sub!.onChange("")}
+                      >
+                        All {picked.label.toLowerCase()}
+                      </button>
+                      {subOptions.map((o) => {
+                        const on = f.sub!.value === o.value;
+                        return (
+                          <button
+                            key={o.value}
+                            type="button"
+                            className="search-option"
+                            aria-pressed={on}
+                            onClick={() => f.sub!.onChange(on ? "" : o.value)}
+                          >
+                            {o.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                )}
+              </fieldset>
+            );
+          })}
+          <div className="search-panel-actions">
+            {any && (
+              <button type="button" className="text-button" onClick={clearAll}>
+                Clear all
+              </button>
+            )}
+            <button type="button" className="primary-button" onClick={close}>
+              Done
             </button>
-          )}
-          <button type="button" className="primary-button" onClick={close}>
-            Done
-          </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

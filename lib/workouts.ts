@@ -15,6 +15,8 @@ export type Exercise = {
   equipment: string;
   measure: Measure;
   sport?: Sport;
+  /** Other groups this move also shows under, like "HIIT" for mountain climbers. */
+  styles?: string[];
   instructions: string[];
   videoUrl: string | null;
 };
@@ -148,6 +150,11 @@ export function kitOf(e: Exercise): Kit {
   return "Other";
 }
 export const getExercise = (id: string) => byId.get(id);
+
+/** Cardio moves show on the Cardio tab; everything else (weights, bodyweight, HIIT, yoga) on Strength. */
+export const isCardio = (e: Exercise) => e.group === "Cardio";
+export const STRENGTH_EXERCISES = EXERCISES.filter((e) => !isCardio(e));
+export const CARDIO_EXERCISES = EXERCISES.filter(isCardio);
 
 /** Units a sport's distance can be logged in; the first is the default (US units). */
 export const UNITS: Record<Sport, DistanceUnit[]> = { run: ["mi", "km"], ride: ["mi", "km"], swim: ["yd", "m"] };

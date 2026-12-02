@@ -351,6 +351,25 @@ const BY_EXERCISE: Record<string, SpecificWork> = {
   "rowing-machine": w([...VASTI, "glute-max", "lats", ...MID_BACK], [...HAMS, ...ELBOW_FLEX, "delt-rear", "erectors", "rectus-abdominis"]),
   "jumping-jacks": w([...CALF, "delt-side"], ["glute-med", "adductors", ...VASTI, "traps-upper"]),
   "jump-rope": w(CALF, [...VASTI, "forearm-flexors", "delt-front", "tibialis-anterior"]),
+  // HIIT
+  burpee: w([...QUADS, "glute-max", "pec-mid"], [...TRI, "delt-front", "rectus-abdominis", ...CALF]),
+  "high-knees": w(["iliopsoas", "rectus-femoris"], [...CALF, "rectus-abdominis", "glute-max"]),
+  "skater-jump": w(["glute-max", "glute-med", ...VASTI], ["adductors", ...CALF]),
+  "plank-jack": w(["rectus-abdominis"], ["obliques", "glute-med", "adductors", "delt-front", "serratus"]),
+  "tuck-jump": w([...QUADS, "glute-max"], [...CALF, "iliopsoas", "rectus-abdominis"]),
+  "jumping-lunge": w([...VASTI, "glute-max"], ["rectus-femoris", "glute-med", ...CALF]),
+  // Yoga
+  "downward-dog": w([...HAMS, "delt-front"], [...CALF, "lats", "triceps-long", "erectors"]),
+  "cobra-pose": w(["erectors"], ["glute-max", "triceps-lateral", "traps-lower"]),
+  "cat-cow": w(["erectors", "rectus-abdominis"], ["obliques"]),
+  "child-pose": w(["erectors", "lats"], ["glute-max"]),
+  "warrior-one": w([...VASTI, "glute-max"], ["delt-front", "iliopsoas", "rectus-abdominis"]),
+  "warrior-two": w([...VASTI, "glute-med"], ["adductors", "delt-side"]),
+  "tree-pose": w(["glute-med"], [...CALF, "tibialis-anterior", "rectus-abdominis"]),
+  "chair-pose": w([...QUADS, "glute-max"], ["delt-front", "erectors"]),
+  "boat-pose": w(["rectus-abdominis", "iliopsoas"], ["obliques", "rectus-femoris"]),
+  "bridge-pose": bridge,
+  "pigeon-pose": w(["glute-max", "glute-med"], ["iliopsoas"]),
 };
 
 /** The specific muscles an exercise works. */

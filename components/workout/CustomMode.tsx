@@ -5,14 +5,16 @@ import { todayISO } from "@/lib/dates";
 import { parseMinutes } from "@/lib/duration";
 import { MuscleId, MUSCLES, musclesFor, SPECIFIC, SpecificId, specificFor } from "@/lib/muscles";
 import { lastTimes, prefill } from "@/lib/progression";
-import { EXERCISES, Exercise, getExercise, KITS, kitOf, WorkoutItem, WorkoutLog } from "@/lib/workouts";
+import { CARDIO_EXERCISES, EXERCISES, Exercise, getExercise, KITS, kitOf, STRENGTH_EXERCISES, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { ExerciseDemo, useHasDemo } from "./ExerciseDemo";
-import { ExerciseSearch } from "./ExerciseSearch";
+import { ExerciseSearch, SearchFilter } from "./ExerciseSearch";
 import { ExerciseTrend } from "./ExerciseTrend";
 import { ItemNumbers } from "./ItemNumbers";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
 
 type Props = {
+  /** Strength searches every move but cardio (HIIT and yoga included); Cardio lists the cardio moves. */
+  kind: "strength" | "cardio";
   /** In the order they were added (and are logged); shown newest first. */
   items: WorkoutItem[];
   setItems: (items: WorkoutItem[]) => void;
@@ -25,8 +27,14 @@ type Props = {
   logs: WorkoutLog[] | null;
 };
 
-const GROUPS = [...new Set(EXERCISES.map((e) => e.group))];
-const USED_KITS = KITS.filter((k) => EXERCISES.some((e) => kitOf(e) === k));
+// Strength's focus choices: body areas first, then the styles (HIIT, Yoga).
+const STYLE_GROUPS = ["HIIT", "Yoga"];
+const GROUPS = [
+  ...[...new Set(STRENGTH_EXERCISES.map((e) => e.group))].filter((g) => !STYLE_GROUPS.includes(g)),
+  ...STYLE_GROUPS.filter((g) => STRENGTH_EXERCISES.some((e) => e.group === g)),
+];
+const inGroup = (e: Exercise, g: string) => e.group === g || !!e.styles?.includes(g);
+const USED_KITS = KITS.filter((k) => STRENGTH_EXERCISES.some((e) => kitOf(e) === k));
 // Muscles that some exercise works as a main muscle, in the body-map order.
 const MAIN_MUSCLES = (Object.keys(MUSCLES) as MuscleId[]).filter((m) =>
   EXERCISES.some((e) => musclesFor(e.id)?.main.includes(m)),
@@ -86,7 +94,8 @@ const searchText = new Map(
     const w = musclesFor(e.id);
     const muscles = w ? [...w.main, ...w.also].map((m) => MUSCLES[m].name) : [];
     muscles.push(...chestPartsOf(e.id).map((p) => SPECIFIC[p].name));
-    return [e.id, `${e.name} ${e.equipment} ${kitOf(e)} ${e.group} ${muscles.join(" ")}`.toLowerCase().replace(/-/g, " ")];
+    const styles = e.styles?.join(" ") ?? "";
+    return [e.id, `${e.name} ${e.equipment} ${kitOf(e)} ${e.group} ${styles} ${muscles.join(" ")}`.toLowerCase().replace(/-/g, " ")];
   }),
 );
 // Every word typed has to match, so "incline dumbbell" finds just the incline dumbbell moves.
@@ -108,10 +117,13 @@ const defaults = (exerciseId: string): WorkoutItem => {
 };
 
 /**
- * Custom: search for an exercise, tap it, and log it right there. The newest exercise sits on top, with last
- * time's numbers and a quick history graph. Log workout saves them all, in the order they were added.
+ * Pick exercises and log them right there: search (Strength) or tap from the list (Cardio). The newest exercise
+ * sits on top, with last time's numbers and a quick history graph. Log workout saves them all, in the order
+ * they were added.
  */
-export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavorite, logs }: Props) {
+export function CustomMode({ kind, items, setItems, name, setName, onLog, onSaveFavorite, logs }: Props) {
+  const cardio = kind === "cardio";
+  const pool = cardio ? CARDIO_EXERCISES : STRENGTH_EXERCISES;
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
   const [kit, setKit] = useState("");
@@ -141,14 +153,16 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
     setFocusIndex(null);
   }, [focusIndex]);
 
+  // Cardio is a short list, so it always shows; Strength shows results once something is typed or picked.
   const searching = !!(query.trim() || group || kit || muscle);
+  const listing = cardio || searching;
   const matches = useMemo(
     () =>
-      searching
-        ? EXERCISES.filter(
+      listing
+        ? pool.filter(
             (e) =>
               // A muscle picked under a body area finds every move that works it, whatever area it is listed in.
-              (muscle || !group || e.group === group) &&
+              (muscle || !group || inGroup(e, group)) &&
               (!kit || kitOf(e) === kit) &&
               (!muscle ||
                 (isChestPart(muscle)
@@ -157,7 +171,7 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
               matchesQuery(e, query),
           )
         : [],
-    [searching, query, group, kit, muscle],
+    [listing, pool, query, group, kit, muscle],
   );
 
   function clearSearch() {
@@ -231,6 +245,21 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
     );
   }
 
+  // Cardio's list is short, so it has no filters.
+  const filters: SearchFilter[] = cardio
+    ? []
+    : [
+        {
+          key: "group",
+          label: "Focus",
+          options: GROUPS.map((g) => ({ value: g, label: g })),
+          value: group,
+          onChange: setGroup,
+          sub: { key: "muscle", label: "Muscle", optionsFor: musclesIn, value: muscle, onChange: setMuscle },
+        },
+        { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
+      ];
+
   // Newest on top; each keeps its place in `items` for saving.
   const shown = items.map((it, i) => ({ it, i })).reverse();
 
@@ -241,34 +270,20 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
         query={query}
         onQuery={setQuery}
         closeSignal={closeFilters}
-        filters={[
-          {
-            key: "group",
-            label: "Body area",
-            options: GROUPS.map((g) => ({ value: g, label: g })),
-            value: group,
-            onChange: setGroup,
-            sub: {
-              key: "muscle",
-              label: "Muscle",
-              optionsFor: musclesIn,
-              value: muscle,
-              onChange: setMuscle,
-            },
-          },
-          { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
-        ]}
+        placeholder={cardio ? "Search, like run or bike" : undefined}
+        hint={cardio ? "Narrows the cardio list below by name or equipment." : undefined}
+        filters={filters}
       />
 
       <p className="visually-hidden" role="status">
         {searching ? `${matches.length} ${matches.length === 1 ? "exercise" : "exercises"} found` : ""}
       </p>
-      {searching && (
+      {listing && (
         <div className="cx-results">
           {matches.length === 0 ? (
             <p className="hint cx-empty">No exercise matches. Try fewer words or clear a filter.</p>
           ) : (
-            <ul aria-label="Matching exercises">
+            <ul aria-label={cardio && !searching ? "Cardio activities" : "Matching exercises"}>
               {matches.map((e) => {
                 const added = items.some((i) => i.exerciseId === e.id);
                 const chips = muscleChips(e.id);
@@ -305,8 +320,8 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
         </div>
       )}
 
-      {items.length === 0 && !searching && !message && (
-        <p className="hint cx-start">Search for an exercise and tap it to start logging.</p>
+      {items.length === 0 && !listing && !message && (
+        <p className="hint cx-start">Search for an exercise, or tap Filters for a body area, HIIT or Yoga, and tap one to start logging.</p>
       )}
 
       {items.length > 0 && (

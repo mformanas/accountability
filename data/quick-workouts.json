@@ -1,5 +1,5 @@
 {
-  "_about": "Guided routines for quick workout mode, built for a pair of 15 lb and a pair of 25 lb dumbbells plus resistance bands. Each item points to an exercise id in exercises.json; load says which weight or band to use. Use reps for 'reps' exercises and seconds for 'time' ones.",
+  "_about": "Guided home workouts (Workout > Strength > Home workout), built for a pair of 15 lb and a pair of 25 lb dumbbells plus resistance bands. Each item points to an exercise id in exercises.json; load says which weight or band to use. Use reps for 'reps' exercises and seconds for 'time' ones.",
   "workouts": [
     {
       "id": "leg-day",
@@ -263,6 +263,142 @@
           "sets": 2,
           "seconds": 40,
           "load": "Two 25 lb dumbbells"
+        }
+      ]
+    },
+    {
+      "id": "hiit-day",
+      "name": "HIIT",
+      "summary": "Short bursts that get your heart up, with quick rests.",
+      "minutes": 20,
+      "restSeconds": 20,
+      "warmup": [
+        "March in place for 1 minute",
+        "20 jumping jacks, easy pace",
+        "10 bodyweight squats",
+        "10 arm circles each way"
+      ],
+      "items": [
+        {
+          "exerciseId": "high-knees",
+          "sets": 3,
+          "seconds": 30,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "burpee",
+          "sets": 3,
+          "seconds": 30,
+          "note": "Step back instead of jumping to go easier",
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "skater-jump",
+          "sets": 3,
+          "seconds": 30,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "mountain-climbers",
+          "sets": 3,
+          "seconds": 30,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "jump-squat",
+          "sets": 3,
+          "reps": 10,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "plank-jack",
+          "sets": 3,
+          "seconds": 30,
+          "load": "Bodyweight"
+        }
+      ]
+    },
+    {
+      "id": "yoga-flow",
+      "name": "Yoga",
+      "summary": "A calm flow for strength, balance and stretch.",
+      "minutes": 20,
+      "restSeconds": 10,
+      "warmup": [
+        "Sit tall and take 5 slow breaths",
+        "5 neck rolls each way",
+        "5 shoulder rolls back"
+      ],
+      "items": [
+        {
+          "exerciseId": "cat-cow",
+          "sets": 1,
+          "seconds": 60,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "downward-dog",
+          "sets": 2,
+          "seconds": 45,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "warrior-one",
+          "sets": 2,
+          "seconds": 40,
+          "note": "One set each side",
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "warrior-two",
+          "sets": 2,
+          "seconds": 40,
+          "note": "One set each side",
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "chair-pose",
+          "sets": 2,
+          "seconds": 30,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "tree-pose",
+          "sets": 2,
+          "seconds": 30,
+          "note": "One set each side",
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "boat-pose",
+          "sets": 2,
+          "seconds": 30,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "bridge-pose",
+          "sets": 2,
+          "seconds": 40,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "cobra-pose",
+          "sets": 2,
+          "seconds": 30,
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "pigeon-pose",
+          "sets": 2,
+          "seconds": 45,
+          "note": "One set each side",
+          "load": "Bodyweight"
+        },
+        {
+          "exerciseId": "child-pose",
+          "sets": 1,
+          "seconds": 60,
+          "load": "Bodyweight"
         }
       ]
     }

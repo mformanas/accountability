@@ -62,7 +62,7 @@ function FlexedArm() {
   );
 }
 
-const EMOJI: Record<string, string> = { "leg-day": "🦵" };
+const EMOJI: Record<string, string> = { "leg-day": "🦵", "hiit-day": "🔥", "yoga-flow": "🧘" };
 
 export function RoutineIcon({ id }: { id: string }) {
   if (id === "push-day") return <PushUp />;

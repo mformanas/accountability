@@ -102,7 +102,7 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
       <div className="card stats-empty">
         <h2>No workouts yet</h2>
         <p>
-          Finish a quick workout or log one in Custom, and your progress shows up here: workouts each week, your
+          Finish a home workout or log one in Strength or Cardio, and your progress shows up here: workouts each week, your
           streak, which muscles you trained and how each exercise is going.
         </p>
       </div>
@@ -425,7 +425,7 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
         <p className="hint">{name} was logged without numbers, so there&apos;s no trend to show yet.</p>
       )}
       {metric !== "weight" && !isCardio && (
-        <p className="hint">Log a weight for it in Custom to see top weight and volume here.</p>
+        <p className="hint">Log a weight for it in Strength to see top weight and volume here.</p>
       )}
 
       <table className="stat-table">

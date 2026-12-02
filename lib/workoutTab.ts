@@ -3,15 +3,21 @@
 import { getCurrentUser } from "./session";
 import { getStore } from "./store";
 
-/** Workout page tabs a person can choose to open on. Quick workout opens when nothing is chosen. */
+/** Workout page tabs a person can choose to open on. Strength opens when nothing is chosen. */
 export const WORKOUT_TABS = [
-  { id: "quick", name: "Quick workout" },
-  { id: "manual", name: "Custom" },
+  { id: "strength", name: "Strength" },
+  { id: "cardio", name: "Cardio" },
   { id: "favorites", name: "Favorites" },
   { id: "stats", name: "Stats" },
 ] as const;
-export const FALLBACK_TAB = "quick";
+export const FALLBACK_TAB = "strength";
 
+/**
+ * Tabs that were folded into Strength: Quick workout (now Strength > Home workout) and Custom (saved as "manual",
+ * now Strength's own exercise picker). A choice saved under an old name opens Strength.
+ */
+const OLD_TABS: Record<string, string> = { quick: "strength", manual: "strength", custom: "strength" };
+const normalize = (v: unknown) => (typeof v === "string" ? OLD_TABS[v] ?? v : v);
 const isTab = (v: unknown): v is string => typeof v === "string" && WORKOUT_TABS.some((t) => t.id === v);
 export const tabName = (id: string) => WORKOUT_TABS.find((t) => t.id === id)?.name ?? id;
 
@@ -26,10 +32,10 @@ const key = () => `accountability:workoutTab:${getCurrentUser()?.id ?? "anyone"}
 /** The tab this person chose to open on (this device's copy), or null if they never chose one. */
 export function getDefaultTab(): string | null {
   try {
-    const v = localStorage.getItem(key());
+    const v = normalize(localStorage.getItem(key()));
     return isTab(v) && v !== FALLBACK_TAB ? v : null;
   } catch {
-    return null; // Storage blocked: fall back to Quick workout.
+    return null; // Storage blocked: fall back to Strength.
   }
 }
 
@@ -51,7 +57,7 @@ let lastSync: { user: string; at: number; result: Promise<string | null | undefi
 
 /**
  * Reads this person's choice from the Sheet and keeps a copy on this device. Returns the tab to open
- * on (null for Quick workout, chosen or by default), or undefined if the Sheet couldn't be read.
+ * on (null for Strength, chosen or by default), or undefined if the Sheet couldn't be read.
  * A choice made on this device before the Sheet kept it is saved to the Sheet the first time.
  * Calls within a minute of each other share one read.
  */
@@ -62,7 +68,7 @@ export function syncDefaultTab(): Promise<string | null | undefined> {
   const startedAt = edits;
   const result = (async () => {
     try {
-      const saved = await getStore().getSetting(user, SETTING);
+      const saved = normalize(await getStore().getSetting(user, SETTING));
       if (edits !== startedAt) return undefined; // Changed here meanwhile; that save wins.
       if (isTab(saved)) {
         keepOnDevice(saved);
@@ -81,7 +87,7 @@ export function syncDefaultTab(): Promise<string | null | undefined> {
 }
 
 /**
- * Saves the choice: null (or Quick workout) goes back to the usual default. Kept on this device at once,
+ * Saves the choice: null (or Strength) goes back to the usual default. Kept on this device at once,
  * then in the Sheet. Says which of the two worked, with the Sheet's error if it didn't.
  */
 export async function setDefaultTab(id: string | null): Promise<{ device: boolean; sheet: boolean; error?: string }> {
@@ -92,7 +98,7 @@ export async function setDefaultTab(id: string | null): Promise<{ device: boolea
   const user = getCurrentUser()?.id;
   if (!user) return { device, sheet: false, error: "Nobody is signed in." };
   try {
-    // Quick workout is saved too, so "chose Quick" isn't mistaken for "never chose" on another device.
+    // Strength is saved too, so "chose Strength" isn't mistaken for "never chose" on another device.
     const save = writes.then(() => getStore().setSetting(user, SETTING, next));
     writes = save.catch(() => undefined);
     await save;
@@ -102,17 +108,28 @@ export async function setDefaultTab(id: string | null): Promise<{ device: boolea
   }
 }
 
-/** A tab named in the address (?tab=custom) wins over the saved choice. */
+/** A tab named in the address (?tab=cardio) wins over the saved choice. Old names (?tab=quick, custom) open Strength. */
 export function tabFromUrl(): string | null {
   try {
-    const raw = new URLSearchParams(window.location.search).get("tab");
-    // Custom keeps the id "manual" it had when it was called Manual, so saved choices still work.
-    const v = raw === "custom" ? "manual" : raw;
+    const v = normalize(new URLSearchParams(window.location.search).get("tab"));
     return isTab(v) ? v : null;
   } catch {
     return null;
   }
 }
 
-/** Which tab the Workout page opens on: the address first, then this person's choice, then Quick workout. */
+/**
+ * Which part of Strength opens: Home workout when the address says ?tab=quick (or ?view=home), else the exercise
+ * picker.
+ */
+export function strengthViewFromUrl(): "home" | null {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    return q.get("tab") === "quick" || q.get("view") === "home" ? "home" : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Which tab the Workout page opens on: the address first, then this person's choice, then Strength. */
 export const initialWorkoutTab = () => tabFromUrl() ?? getDefaultTab() ?? FALLBACK_TAB;
