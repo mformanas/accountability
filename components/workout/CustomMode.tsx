@@ -240,7 +240,12 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
                 const added = items.some((i) => i.exerciseId === e.id);
                 return (
                   <li key={e.id}>
-                    <button type="button" className="cx-result" onClick={() => pick(e)}>
+                    <button
+                      type="button"
+                      className="cx-result"
+                      aria-label={`${e.name}, ${e.equipment}${added ? ", already added" : ""}`}
+                      onClick={() => pick(e)}
+                    >
                       <span className="cx-result-name">
                         {e.name}
                         <span className="hint"> · {e.equipment}</span>
@@ -248,7 +253,6 @@ export function CustomMode({ items, setItems, name, setName, onLog, onSaveFavori
                       <span className="cx-result-add" aria-hidden="true">
                         {added ? "✓" : "+"}
                       </span>
-                      <span className="visually-hidden">{added ? ", already added, go to it" : ", add and log"}</span>
                     </button>
                   </li>
                 );
