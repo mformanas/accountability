@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LastTime, nextStep, numbersOf, prefill, sameNumbers, shortDate } from "@/lib/progression";
-import { describeItem, getExercise, WorkoutItem } from "@/lib/workouts";
+import { LastTime, nextStep, numbersOf, prefill, sameNumbers } from "@/lib/progression";
+import { describeItem, getExercise, WorkoutItem, WorkoutLog } from "@/lib/workouts";
+import { ExerciseHistory } from "./ExerciseHistory";
 import { ItemNumbers } from "./ItemNumbers";
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
   hasOwnNumbers: boolean;
   /** Newest logged entry of each exercise; null while still loading. */
   last: Map<string, LastTime> | null;
+  /** Recent logs, newest first, for each exercise's past sessions; null while loading. */
+  logs: WorkoutLog[] | null;
   onStart: (items: WorkoutItem[]) => void;
   onSave: (items: WorkoutItem[]) => Promise<void>;
   onBack: () => void;
@@ -22,7 +25,7 @@ type Props = {
  * "Today's numbers" before a favorite starts. Each exercise shows what you did last time and a small step
  * up you can take with one tap. You can change any number for today, and save them as the favorite's own.
  */
-export function FavoriteSetup({ name, items: favItems, hasOwnNumbers, last, onStart, onSave, onBack }: Props) {
+export function FavoriteSetup({ name, items: favItems, hasOwnNumbers, last, logs, onStart, onSave, onBack }: Props) {
   // A favorite with its own saved numbers starts from them (they follow your last session from it);
   // a starred routine with none starts from the last time you logged each exercise.
   const startFrom = (l: Map<string, LastTime> | null) => (hasOwnNumbers || !l ? favItems.map((i) => ({ ...i })) : prefill(favItems, l));
@@ -87,15 +90,7 @@ export function FavoriteSetup({ name, items: favItems, hasOwnNumbers, last, onSt
             <li key={i}>
               <fieldset>
                 <legend>{exName}</legend>
-                <p className="last-time">
-                  {prev ? (
-                    <>
-                      Last time ({shortDate(prev.date)}): <strong>{describeItem(prev.item) || "no numbers"}</strong>
-                    </>
-                  ) : last ? (
-                    "No log yet for this one."
-                  ) : null}
-                </p>
+                <ExerciseHistory exerciseId={it.exerciseId} logs={logs} />
                 {step && stepText && (
                   <p className="nudge">
                     {atStep ? (

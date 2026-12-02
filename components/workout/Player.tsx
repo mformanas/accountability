@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { describeItem, getExercise, WorkoutItem } from "@/lib/workouts";
+import { describeItem, getExercise, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { ExerciseDemo } from "./ExerciseDemo";
+import { ExerciseHistory } from "./ExerciseHistory";
 import { ItemNumbers } from "./ItemNumbers";
 import { Timer } from "./Timer";
 
@@ -20,10 +21,12 @@ type Props = {
   onStepChange?: (step: number) => void;
   /** Change this exercise's numbers mid-workout, so the log says what you really did. */
   onChangeItem?: (index: number, patch: Partial<WorkoutItem>) => void;
+  /** Recent logs, newest first, for this exercise's past sessions; null while loading. */
+  logs?: WorkoutLog[] | null;
 };
 
 /** Guided, step-by-step run through a workout. Step -1 is the warm-up, when there is one. */
-export function Player({ name, items, restSeconds, warmup, onFinish, onBack, initialStep, onStepChange, onChangeItem }: Props) {
+export function Player({ name, items, restSeconds, warmup, onFinish, onBack, initialStep, onStepChange, onChangeItem, logs }: Props) {
   const hasWarmup = !!warmup?.length;
   const first = hasWarmup ? -1 : 0;
   const [step, setStep] = useState(initialStep ?? first);
@@ -116,6 +119,7 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
                 </button>
               )}
             </div>
+            {logs !== undefined && <ExerciseHistory exerciseId={item.exerciseId} logs={logs} />}
             <div id="player-numbers" className="player-numbers">
               {editing && onChangeItem && (
                 <ItemNumbers idPrefix={`player-${step}`} item={item} onChange={(p) => onChangeItem(step, p)} />

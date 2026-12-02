@@ -3,8 +3,9 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { MuscleId, MUSCLES, musclesFor } from "@/lib/muscles";
-import { EXERCISES, Exercise, getExercise, Kit, KITS, kitOf, WorkoutItem } from "@/lib/workouts";
+import { EXERCISES, Exercise, getExercise, Kit, KITS, kitOf, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { ExerciseDemo } from "./ExerciseDemo";
+import { ExerciseHistory } from "./ExerciseHistory";
 import { ItemNumbers } from "./ItemNumbers";
 
 type Props = {
@@ -14,6 +15,8 @@ type Props = {
   setName: (name: string) => void;
   onLog: (date: string) => Promise<void>;
   onSaveFavorite: () => Promise<void>;
+  /** Recent logs, newest first, for each exercise's past sessions; null while loading. */
+  logs: WorkoutLog[] | null;
 };
 
 const GROUPS = [...new Set(EXERCISES.map((e) => e.group))];
@@ -49,7 +52,7 @@ const defaults = (exerciseId: string): WorkoutItem => {
   return { exerciseId, sets: 3, reps: 10 };
 };
 
-export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavorite }: Props) {
+export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavorite, logs }: Props) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
   const [kit, setKit] = useState("");
@@ -248,6 +251,7 @@ export function ManualMode({ items, setItems, name, setName, onLog, onSaveFavori
                 <li key={i}>
                   <fieldset>
                     <legend>{ex?.name}</legend>
+                    <ExerciseHistory exerciseId={it.exerciseId} logs={logs} />
                     <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
                     <button
                       type="button"

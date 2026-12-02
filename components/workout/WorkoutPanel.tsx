@@ -329,6 +329,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         warmup={running.warmup}
         initialStep={running.step}
         onStepChange={rememberStep}
+        logs={recent}
         onChangeItem={(i, patch) =>
           setRunning((r) => (r ? { ...r, items: r.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) } : r))
         }
@@ -365,6 +366,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         items={itemsOf(f)}
         hasOwnNumbers={hasOwnItems(f)}
         last={last}
+        logs={recent}
         onBack={leaveSetup}
         onStart={(items) => startFromSetup(f, items)}
         onSave={(items) => saveFavoriteItems(f.id, items)}
@@ -434,6 +436,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 setItems={setDraft}
                 name={draftName}
                 setName={setDraftName}
+                logs={recent}
                 onLog={(date) => log(date, draftName.trim() || "Workout", "manual", draft)}
                 onSaveFavorite={async () => {
                   const f = await workoutApi.saveCustom(draftName, draft);
