@@ -1,6 +1,7 @@
 // A copy of the person's last-loaded data, kept on this device, so a screen can show it at once
 // while the Sheet is asked for the fresh data (the Sheet's script takes a second or more per call).
 // Only the person's own results are kept, under their user id, and "Switch person" clears them.
+import { isDemo } from "./demo";
 import { CACHE_PREFIX, getCurrentUser } from "./session";
 
 const VERSION = "v1";
@@ -10,6 +11,8 @@ const storageKey = (userId: string, name: string) => `${CACHE_PREFIX}${VERSION}:
 
 /** This person's last copy of `name`, or undefined if there is none. */
 export function readCached<T>(name: string): T | undefined {
+  // The demo keeps no copies, so it can never show or replace the real person's.
+  if (isDemo()) return undefined;
   const userId = getCurrentUser()?.id;
   if (!userId) return undefined;
   try {
@@ -24,6 +27,7 @@ export function readCached<T>(name: string): T | undefined {
 
 /** Keeps a copy of `data` for this person. Quietly does nothing if storage is blocked or full. */
 export function writeCached(name: string, data: unknown) {
+  if (isDemo()) return;
   const userId = getCurrentUser()?.id;
   if (!userId) return;
   try {

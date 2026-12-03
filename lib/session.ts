@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cleanDisplayName, nameProblem, nameToId } from "./auth";
+import { DEMO_USER, isDemo, leaveDemo } from "./demo";
 import { withBase } from "./paths";
 import { getStore } from "./store";
 
@@ -12,6 +13,8 @@ const WHO_KEY = "accountability:who";
 
 /** The person using this browser, or null if nobody has typed a name yet. */
 export function getCurrentUser(): CurrentUser | null {
+  // The demo shows its made-up person; whoever uses this browser stays remembered for after it.
+  if (isDemo()) return { ...DEMO_USER };
   try {
     const v = JSON.parse(localStorage.getItem(WHO_KEY) ?? "null");
     if (v && typeof v.typed === "string") {
@@ -46,6 +49,11 @@ export const CACHE_PREFIX = "accountability:cache:";
 
 /** Switch person: forget who's using this browser, and the copies of their data kept here. */
 export function forgetUser() {
+  // In the demo, "Switch person" just ends the demo: the real person and their copies stay.
+  if (isDemo()) {
+    leaveDemo();
+    return;
+  }
   try {
     localStorage.removeItem(WHO_KEY);
     for (let i = localStorage.length - 1; i >= 0; i--) {

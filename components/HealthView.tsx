@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
+import { isDemo } from "@/lib/demo";
 import { withBase } from "@/lib/paths";
 import { useCurrentUser } from "@/lib/session";
 import { SHORTCUT_NAME, STEPS_GOAL, type HealthSteps } from "@/lib/steps";
@@ -58,7 +59,8 @@ export function HealthView() {
   const week = rows?.filter((r) => r.date > addDays(today, -7)).reverse() ?? [];
   // The Shortcut pastes Health's step count onto the end of this link (see apps-script/Code.gs doGet).
   const syncLink =
-    user && process.env.NEXT_PUBLIC_APPS_SCRIPT_URL && tz
+    // No Shortcut link in the demo: it would send real step counts to the Sheet under the demo's name.
+    user && process.env.NEXT_PUBLIC_APPS_SCRIPT_URL && tz && !isDemo()
       ? `${process.env.NEXT_PUBLIC_APPS_SCRIPT_URL}?action=steps&user=${encodeURIComponent(user.id)}&tz=${encodeURIComponent(tz)}&count=`
       : "";
   const runUrl =
