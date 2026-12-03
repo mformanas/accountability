@@ -1344,7 +1344,7 @@ p.ex-history.hint { margin: 0 0 8px; }
 .cx-card .item-demo { margin-top: 8px; }
 .cx-finish { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--border); }
 .cx-finish > .hint:first-child { margin: 0 0 10px; }
-.cx-log-one { margin-top: 12px; }
+.cx-log-one { margin-top: 12px; justify-content: flex-end; }
 /* Logged today, under the Exercises list: each workout, its exercises editable one by one, and Finish for one in progress. */
 .today-logged { margin-top: 24px; }
 .today-title { margin: 0 0 10px; font-size: 1.15rem; }
