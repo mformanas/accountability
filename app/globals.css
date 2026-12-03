@@ -863,7 +863,7 @@ input[type="password"] {
 .figure-controls .text-button { min-height: 44px; min-width: 76px; }
 .figure-hint { flex-basis: 100%; text-align: center; margin: 2px 0 0; }
 .heat-key { flex-basis: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted, inherit); }
-.heat-bar { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, hsl(215 70% 60%), hsl(254 74% 58%), hsl(293 77% 56%), hsl(332 81% 53%), hsl(12 84% 51%)); }
+.heat-bar { width: 110px; flex: 0 1 110px; min-width: 40px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, hsl(215 70% 60%), hsl(254 74% 58%), hsl(293 77% 56%), hsl(332 81% 53%), hsl(12 84% 51%)); }
 .figure-credit { margin: 6px 0 0; text-align: center; font-size: 0.7rem; line-height: 1.3; color: var(--muted, inherit); }
 
 /* Names of the main muscles, pinned to the muscle on the 3D figure. Moved every frame by ExerciseFigure. */
@@ -1230,7 +1230,7 @@ p.ex-history.hint { margin: 0 0 8px; }
 .open-arrow.health-link { font-size: 1.05rem; }
 /* One row per set: set number, reps (or seconds), weight, remove. Compact enough for a 320px phone. */
 .set-rows { flex-basis: 100%; }
-.set-row { display: grid; grid-template-columns: 2rem 70px 80px 60px 44px; gap: 6px; align-items: center; }
+.set-row { display: grid; grid-template-columns: 2rem minmax(0, 70px) minmax(0, 80px) minmax(0, 60px) 44px; gap: 6px; align-items: center; }
 .set-head { color: var(--muted); font-size: 0.8rem; font-weight: 700; padding-bottom: 2px; }
 .set-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .set-num { font-weight: 800; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1238,7 +1238,7 @@ p.ex-history.hint { margin: 0 0 8px; }
 .set-hint { margin: 4px 0 0; font-size: 0.8rem; }
 .set-remove { font-size: 1rem; color: var(--muted); }
 .add-set { margin-top: 6px; min-height: 44px; }
-.player-numbers .set-row { grid-template-columns: 1.6rem 62px 70px 56px 44px; }
+.player-numbers .set-row { grid-template-columns: 1.6rem minmax(0, 62px) minmax(0, 70px) minmax(0, 56px) 44px; }
 /* Set type (straight, drop set, pyramid) and drops under their set */
 .set-style { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
 .set-style-label { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
@@ -1342,6 +1342,21 @@ p.ex-history.hint { margin: 0 0 8px; }
 .cx-head h3:focus { outline: none; }
 .cx-head h3:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 .cx-card .item-demo { margin-top: 8px; }
+/* Phones: an exercise card sits inside the open workout card, so the cards trim their padding and the set
+   boxes and set-type switch shrink to fit the screen instead of pushing the card past its right edge. */
+.cx-list > li, .today-log { min-width: 0; }
+.set-style .type-switch { max-width: 100%; box-sizing: border-box; }
+.cx-card .exercise-visuals { grid-template-columns: minmax(0, 1fr); }
+/* A long name with Close demo and the bin: the buttons drop under the name rather than off the card. */
+.cx-head { flex-wrap: wrap; }
+.cx-head h3 { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.cx-head .row-actions { margin-left: auto; }
+@media (max-width: 767.98px) {
+  .today-log { padding: 12px 10px; }
+  .today-log .cx-card { padding: 10px 10px 12px; }
+  .today-log .set-row { gap: 4px; }
+  .set-style .type-switch button { padding: 6px 10px; }
+}
 .cx-finish { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--border); }
 .cx-finish > .hint:first-child { margin: 0 0 10px; }
 .cx-log-one { margin-top: 12px; justify-content: flex-end; }
