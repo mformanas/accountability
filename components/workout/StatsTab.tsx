@@ -813,7 +813,7 @@ function CardioProgress({ logs, today, first }: ChartProps) {
         <>
           <dl className="stats stats-mini">
             <div>
-              <dt>Distance, {range.tile}</dt>
+              <dt>Distance</dt>
               <dd>{distanceText(sport, totalDistance)}</dd>
             </div>
             <div>
