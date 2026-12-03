@@ -144,12 +144,16 @@ export function TodayLogged({
     ) : null;
 
   const today = todayISO();
+  // While a workout is going, show only it: the day's finished workouts and the exercises logged on their own
+  // come back once it's finished (or cancelled).
+  const focused = anyOpen;
+  const shownLogs = focused ? logs.filter((l) => l.open) : logs;
 
   return (
-    <section className="today-logged" aria-labelledby="today-logged-title">
-      <div className="today-top">
+    <section className={`today-logged${focused ? " is-focused" : ""}`} aria-labelledby="today-logged-title">
+      <div className={focused ? "visually-hidden" : "today-top"}>
         <h3 id="today-logged-title" className="today-title">
-          Logged today
+          {focused ? "Workout in progress" : "Logged today"}
         </h3>
         {(startButton || alone) && (
           <div className="today-actions">
@@ -158,7 +162,7 @@ export function TodayLogged({
           </div>
         )}
       </div>
-      {logs.map((l) => {
+      {shownLogs.map((l) => {
         const id = `tl-${l.id}`;
         const fav = favorites.some((f) => f.name.toLowerCase() === l.name.toLowerCase());
         const named = l.name !== "Workout";
