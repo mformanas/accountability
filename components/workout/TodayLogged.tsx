@@ -224,12 +224,6 @@ export function TodayLogged({
             </div>
             )}
 
-            {l.items.length === 0 && l.open && (
-              <p className="hint today-open-empty">
-                Nothing in it yet. {showInside ? "Search for an exercise below" : "Find an exercise with the search"} and tap Log
-                exercise to add it.
-              </p>
-            )}
             <ul className="today-items" aria-label={l.loose ? "Exercises logged on their own" : `Exercises in ${l.open ? "the workout in progress" : l.name}`}>
               {l.items.map((it, i) => {
                 const key = `${l.id}:${i}`;

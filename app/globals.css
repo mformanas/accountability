@@ -1369,7 +1369,6 @@ p.ex-history.hint { margin: 0 0 8px; }
 .today-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .today-top .today-title { margin: 0; }
 .today-log.is-loose { border-style: dashed; }
-.today-open-empty { margin: 4px 0 0; }
 .today-empty .today-start { margin-top: 14px; }
 .cx-start { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .cx-start .hint { flex: 1 1 220px; margin: 0; }
