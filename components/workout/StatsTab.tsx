@@ -119,14 +119,17 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
   );
 }
 
-type RangeId = "3m" | "6m" | "1y" | "all";
+type RangeId = "1w" | "3m" | "6m" | "1y" | "all";
 const RANGE_OPTIONS: { id: RangeId; label: string }[] = [
   { id: "3m", label: "3 months" },
   { id: "6m", label: "6 months" },
   { id: "1y", label: "1 year" },
   { id: "all", label: "All" },
 ];
+/** Cardio progress also offers the last 7 days, charted by day. */
+const WEEK_OPTION: { id: RangeId; label: string } = { id: "1w", label: "1 week" };
 const FIXED: Record<Exclude<RangeId, "all">, { weeks: number; months: number; text: string }> = {
+  "1w": { weeks: 1, months: 1, text: "the last 7 days" },
   "3m": { weeks: 13, months: 3, text: "the last 3 months" },
   "6m": { weeks: 26, months: 6, text: "the last 6 months" },
   "1y": { weeks: 52, months: 12, text: "the last year" },
@@ -147,6 +150,8 @@ type RangeInfo = {
   tile: string;
   /** Per month rather than per week (a year or more). */
   monthly: boolean;
+  /** Per day: the last 7 days. */
+  daily: boolean;
 };
 
 function rangeInfo(id: RangeId, today: string, first: string): RangeInfo {
@@ -157,11 +162,12 @@ function rangeInfo(id: RangeId, today: string, first: string): RangeInfo {
       id,
       weeks: r.weeks,
       months: r.months,
-      start: addDays(thisWeek, -(r.weeks - 1) * 7),
+      start: id === "1w" ? addDays(today, -6) : addDays(thisWeek, -(r.weeks - 1) * 7),
       within: `in ${r.text}`,
       atStart: `at the start of ${r.text}`,
       tile: r.text.replace("the ", ""),
       monthly: id === "1y",
+      daily: id === "1w",
     };
   }
   const from = first && first < today ? first : today;
@@ -179,12 +185,14 @@ function rangeInfo(id: RangeId, today: string, first: string): RangeInfo {
     atStart: `when you started in ${when}`,
     tile: "all time",
     monthly: weeks > 30,
+    daily: false,
   };
 }
 
 /** A chart's own range: 3 months, 6 months, 1 year or All. */
-function useRange(today: string, first: string, initial: RangeId = "3m") {
+function useRange(today: string, first: string, initial: RangeId = "3m", withWeek = false) {
   const [id, setId] = useState<RangeId>(initial);
+  const options = withWeek ? [WEEK_OPTION, ...RANGE_OPTIONS] : RANGE_OPTIONS;
   const labelId = useId();
   const range = rangeInfo(id, today, first);
   const control = (
@@ -193,7 +201,7 @@ function useRange(today: string, first: string, initial: RangeId = "3m") {
         Show
       </span>
       <div className="type-switch" role="group" aria-labelledby={labelId}>
-        {RANGE_OPTIONS.map((o) => (
+        {options.map((o) => (
           <button key={o.id} type="button" className={o.id === id ? "on" : ""} aria-pressed={o.id === id} onClick={() => setId(o.id)}>
             {o.label}
           </button>
@@ -206,7 +214,7 @@ function useRange(today: string, first: string, initial: RangeId = "3m") {
     <div className="filter-pick">
       <label htmlFor={labelId}>Show</label>
       <select id={labelId} value={id} onChange={(e) => setId(e.target.value as RangeId)}>
-        {RANGE_OPTIONS.map((o) => (
+        {options.map((o) => (
           <option key={o.id} value={o.id}>
             {o.label}
           </option>
@@ -663,7 +671,7 @@ function HeartRateZonesCard({ logs, today, first }: ChartProps) {
 
 function CardioProgress({ logs, today, first }: ChartProps) {
   const sports = useMemo(() => sportsLogged(logs), [logs]);
-  const { range, picker: rangePicker } = useRange(today, first);
+  const { range, picker: rangePicker } = useRange(today, first, "3m", true);
   const rangeStart = range.start;
   const [picked, setPicked] = useState<Sport | null>(null);
   const [bandId, setBandId] = useState<string>("all");
@@ -693,16 +701,39 @@ function CardioProgress({ logs, today, first }: ChartProps) {
   const avgPace = averagePace(sport, acts);
   const speed = sport === "ride";
 
-  // Distance per week, or per month for a year.
+  // Distance per day for a week, per week, or per month for a year.
   const monthly = range.monthly;
-  const periods = monthly ? lastMonths(today, range.months) : lastWeeks(today, range.weeks);
+  const daily = range.daily;
+  const periods = daily
+    ? Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(today, i - 6);
+        return { start: d, end: d };
+      })
+    : monthly
+      ? lastMonths(today, range.months)
+      : lastWeeks(today, range.weeks);
   const distances = perPeriod(acts, periods, (a) => a.distance);
   const busiest = distances.indexOf(Math.max(...distances));
-  const periodWord = monthly ? "month" : "week";
+  const periodWord = daily ? "day" : monthly ? "month" : "week";
   const periodLabel = (p: { start: string }, i: number) =>
-    monthly ? fromISO(p.start).toLocaleDateString(undefined, { month: "short" }) : weekLabel(p, i, periods.length);
+    daily
+      ? i === periods.length - 1
+        ? "Today"
+        : fromISO(p.start).toLocaleDateString(undefined, { weekday: "short" })
+      : monthly
+        ? fromISO(p.start).toLocaleDateString(undefined, { month: "short" })
+        : weekLabel(p, i, periods.length);
   const periodFull = (p: { start: string }, i: number) =>
-    monthly ? fromISO(p.start).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : weekFull(p, i, periods.length);
+    daily
+      ? longDate(p.start)
+      : monthly
+        ? fromISO(p.start).toLocaleDateString(undefined, { month: "long", year: "numeric" })
+        : weekFull(p, i, periods.length);
+  const busiestWhen = daily
+    ? `on ${longDate(periods[busiest].start)}`
+    : monthly
+      ? `in ${periodFull(periods[busiest], busiest)}`
+      : `the week of ${longDate(periods[busiest].start)}`;
 
   // Pace: each outing as a dot, with the average of the last few drawn through them.
   const paceAvg = rollingAverage(
@@ -714,9 +745,12 @@ function CardioProgress({ logs, today, first }: ChartProps) {
     const firstAvg = paceAvg[Math.min(ROLLING, paced.length) - 1]!;
     const lastAvg = paceAvg[paceAvg.length - 1]!;
     const c = paceChange(sport, lastAvg, firstAvg);
+    // With no more outings than the average spans, there is nothing earlier to compare against.
     paceSummary =
-      `Your last ${Math.min(ROLLING, paced.length)} ${names.plural} averaged ${paceText(sport, lastAvg)}, ` +
-      `against ${paceText(sport, firstAvg)} ${range.atStart}: ${c.better == null ? "no change" : c.text}.` +
+      (paced.length <= ROLLING
+        ? `Your ${paced.length} ${names.plural} ${range.within} averaged ${paceText(sport, averagePace(sport, paced))}.`
+        : `Your last ${ROLLING} ${names.plural} averaged ${paceText(sport, lastAvg)}, ` +
+          `against ${paceText(sport, firstAvg)} ${range.atStart}: ${c.better == null ? "no change" : c.text}.`) +
       (records.fastest ? ` ${speed ? "Fastest" : "Best pace"}: ${paceText(sport, records.fastest.pace)} on ${longDate(records.fastest.date)}.` : "");
   } else if (paced.length === 1) paceSummary = `One ${names.noun} with a time and distance so far: ${paceText(sport, paced[0].pace)}. Log more to see a trend.`;
 
@@ -812,7 +846,7 @@ function CardioProgress({ logs, today, first }: ChartProps) {
               title={`Distance per ${periodWord}`}
               summary={
                 `${distanceText(sport, totalDistance)} ${range.within}, about ${distanceText(sport, totalDistance / periods.length)} a ${periodWord}. ` +
-                `Most: ${distanceText(sport, distances[busiest])}, ${monthly ? "in" : "the week of"} ${monthly ? periodFull(periods[busiest], busiest) : longDate(periods[busiest].start)}.`
+                `Most: ${distanceText(sport, distances[busiest])}, ${busiestWhen}.`
               }
               kind="columns"
               points={periods.map((p, i) => ({
@@ -829,12 +863,12 @@ function CardioProgress({ logs, today, first }: ChartProps) {
                       title: `${distanceText(sport, a.distance)}, ${dayDate(a.date)}`,
                       meta: [a.minutes ? durationText(a.minutes) : "", a.pace ? paceText(sport, a.pace) : "", a.hr ? `${a.hr} bpm` : ""].filter(Boolean).join(" · "),
                     })),
-                  empty: `No ${names.plural} this ${periodWord}.`,
+                  empty: daily ? `No ${names.plural} that day.` : `No ${names.plural} this ${periodWord}.`,
                 },
               }))}
               format={(v) => distanceText(sport, v)}
               axisFormat={(v) => (sport === "swim" ? v.toLocaleString() : String(v))}
-              columnLabel={monthly ? "Month" : "Week"}
+              columnLabel={daily ? "Day" : monthly ? "Month" : "Week"}
               valueLabel={`Distance (${sport === "swim" ? "yd" : "mi"})`}
             />
           )}
@@ -872,8 +906,10 @@ function CardioProgress({ logs, today, first }: ChartProps) {
               plain
               title={`Distance per ${names.noun}`}
               summary={
-                `Your last ${Math.min(ROLLING, withDist.length)} ${names.plural} averaged ${distanceText(sport, distAvg[distAvg.length - 1]!)}, ` +
-                `against ${distanceText(sport, distAvg[Math.min(ROLLING, withDist.length) - 1]!)} ${range.atStart}. ` +
+                (withDist.length <= ROLLING
+                  ? `Your ${plural(withDist.length, names.noun, names.plural)} ${range.within} averaged ${distanceText(sport, distAvg[distAvg.length - 1]!)}. `
+                  : `Your last ${ROLLING} ${names.plural} averaged ${distanceText(sport, distAvg[distAvg.length - 1]!)}, ` +
+                    `against ${distanceText(sport, distAvg[ROLLING - 1]!)} ${range.atStart}. `) +
                 (longestInRange ? `Longest: ${distanceText(sport, longestInRange.distance)} on ${longDate(longestInRange.date)}.` : "")
               }
               kind="dots"
@@ -903,8 +939,10 @@ function CardioProgress({ logs, today, first }: ChartProps) {
               summary={
                 withHr.length < 2
                   ? `One ${names.noun} with heart rate so far: ${withHr[0].hr} bpm on average. Log more to see a trend.`
-                  : `Your last ${Math.min(ROLLING, withHr.length)} ${names.plural} averaged ${Math.round(hrAvg[hrAvg.length - 1]!)} bpm, ` +
-                    `against ${Math.round(hrAvg[Math.min(ROLLING, withHr.length) - 1]!)} bpm ${range.atStart}. ` +
+                  : (withHr.length <= ROLLING
+                      ? `Your ${withHr.length} ${names.plural} ${range.within} averaged ${Math.round(hrAvg[hrAvg.length - 1]!)} bpm. `
+                      : `Your last ${ROLLING} ${names.plural} averaged ${Math.round(hrAvg[hrAvg.length - 1]!)} bpm, ` +
+                        `against ${Math.round(hrAvg[ROLLING - 1]!)} bpm ${range.atStart}. `) +
                     (hrTop ? `Highest average: ${hrTop.hr} bpm on ${longDate(hrTop.date)}.` : "")
               }
               kind="dots"
