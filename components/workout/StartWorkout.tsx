@@ -15,6 +15,7 @@ export function StartWorkout({
   disabled,
   onStart,
   className,
+  floating,
 }: {
   idPrefix: string;
   label?: string;
@@ -22,6 +23,8 @@ export function StartWorkout({
   /** Starts the workout with this name (blank for none). */
   onStart: (name: string) => Promise<void>;
   className?: string;
+  /** On a phone, float at the bottom center of the screen (the name field then docks at the bottom too). */
+  floating?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -32,6 +35,8 @@ export function StartWorkout({
   const wasOpen = useRef(false);
   const [popping, setPopping] = useState(false);
   const popTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const cls = `${className ? ` ${className}` : ""}${floating ? " is-floating" : ""}`;
   useEffect(() => () => {
     if (popTimer.current) clearTimeout(popTimer.current);
   }, []);
@@ -41,6 +46,24 @@ export function StartWorkout({
     else if (wasOpen.current) button.current?.focus();
     wasOpen.current = open;
   }, [open]);
+
+  // Docked at the bottom of a phone, the name field stays just above the keyboard (fixed parts don't move with it).
+  useEffect(() => {
+    const el = form.current;
+    if (!open || !floating || !el) return;
+    const vv = window.visualViewport;
+    const place = () => {
+      const covered = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      el.style.setProperty("--kb", `${Math.round(covered)}px`);
+    };
+    place();
+    vv?.addEventListener("resize", place);
+    vv?.addEventListener("scroll", place);
+    return () => {
+      vv?.removeEventListener("resize", place);
+      vv?.removeEventListener("scroll", place);
+    };
+  }, [open, floating]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -74,7 +97,7 @@ export function StartWorkout({
       <button
         ref={button}
         type="button"
-        className={`plus-start${popping ? " is-popping" : ""}${className ? ` ${className}` : ""}`}
+        className={`plus-start${popping ? " is-popping" : ""}${cls}`}
         disabled={disabled}
         onClick={press}
       >
@@ -91,7 +114,7 @@ export function StartWorkout({
     );
 
   return (
-    <form className={`start-workout${className ? ` ${className}` : ""}`} onSubmit={submit} aria-label="Start a workout">
+    <form ref={form} className={`start-workout${cls}`} onSubmit={submit} aria-label="Start a workout">
       <label htmlFor={`${idPrefix}-name`}>Workout name</label>
       <div className="start-workout-row">
         <input

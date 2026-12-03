@@ -104,6 +104,7 @@ export function TodayLogged({
     <StartWorkout
       idPrefix="today-start"
       className="today-start"
+      floating
       label={logs.some((l) => !l.loose) ? "Start another workout" : "Start workout"}
       disabled={!!busy}
       onStart={start}

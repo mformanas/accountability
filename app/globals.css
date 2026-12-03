@@ -1503,9 +1503,43 @@ p.ex-history.hint { margin: 0 0 8px; }
   100% { opacity: 0; transform: translate(calc(var(--sx) * 1.5), calc(var(--sy) * 1.5)) scale(0.3); }
 }
 .plus-start:disabled .plus-start-orb { box-shadow: none; }
+/* Phones: the Start workout plus in Logged today floats at the bottom center of the screen, label kept for
+   screen readers only; its name field docks at the bottom, above the keyboard. The footer plus in the exercise
+   list is hidden there, since the floating one is always in reach. Laptop and desktop keep it in the page. */
+@media (max-width: 767px) {
+  .plus-start.is-floating {
+    position: fixed; left: 50%; z-index: 40; transform: translateX(-50%);
+    bottom: calc(var(--dock-h, 0px) + 16px + env(safe-area-inset-bottom));
+    padding: 0; margin: 0; border-radius: 50%;
+  }
+  .plus-start.is-floating .plus-start-orb {
+    width: 60px; height: 60px;
+    box-shadow: 0 4px 0 var(--accent-deep), 0 8px 22px rgb(0 0 0 / 0.22);
+  }
+  .plus-start.is-floating:active:not(:disabled) .plus-start-orb { box-shadow: 0 1px 0 var(--accent-deep), 0 4px 12px rgb(0 0 0 / 0.2); }
+  .plus-start.is-floating .plus-start-plus { width: 26px; height: 26px; }
+  .plus-start.is-floating .plus-start-label {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .start-workout.is-floating {
+    position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 40; margin: 0; max-width: none;
+    box-sizing: border-box; text-align: left;
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 2px solid var(--border);
+    box-shadow: 0 -6px 22px rgb(0 0 0 / 0.16);
+    animation: start-sheet-up 0.22s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+  }
+  main:has(.is-floating) { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  .cx-start .plus-start { display: none; }
+}
+@keyframes start-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
 @media (prefers-reduced-motion: reduce) {
   .plus-start-orb, .plus-start-plus, .plus-start-label { transition: none; }
-  .plus-start .plus-start-orb, .plus-start .plus-start-spark { animation: none !important; }
+  .plus-start .plus-start-orb, .plus-start .plus-start-spark, .start-workout.is-floating { animation: none !important; }
   .plus-start:hover .plus-start-plus, .plus-start:hover .plus-start-label { transform: none; }
 }
 
