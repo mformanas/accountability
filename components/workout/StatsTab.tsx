@@ -35,6 +35,7 @@ import {
   timeTotals,
   workoutCounts,
   zoneTotals,
+  weekStart,
   workoutMinutes,
 } from "@/lib/workoutStats";
 import type { Sport } from "@/lib/workouts";
@@ -115,16 +116,92 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
   );
 }
 
-type Range = "3m" | "6m" | "1y";
-const RANGES: { id: Range; label: string; long: string; weeks: number; months: number }[] = [
-  { id: "3m", label: "3 months", long: "the last 3 months", weeks: 13, months: 3 },
-  { id: "6m", label: "6 months", long: "the last 6 months", weeks: 26, months: 6 },
-  { id: "1y", label: "1 year", long: "the last year", weeks: 52, months: 12 },
+type RangeId = "3m" | "6m" | "1y" | "all";
+const RANGE_OPTIONS: { id: RangeId; label: string }[] = [
+  { id: "3m", label: "3 months" },
+  { id: "6m", label: "6 months" },
+  { id: "1y", label: "1 year" },
+  { id: "all", label: "All" },
 ];
+const FIXED: Record<Exclude<RangeId, "all">, { weeks: number; months: number; text: string }> = {
+  "3m": { weeks: 13, months: 3, text: "the last 3 months" },
+  "6m": { weeks: 26, months: 6, text: "the last 6 months" },
+  "1y": { weeks: 52, months: 12, text: "the last year" },
+};
+
+/** What a chart's range covers: whole weeks ending this week, and the words for it. */
+type RangeInfo = {
+  id: RangeId;
+  weeks: number;
+  months: number;
+  /** First day shown (a Sunday). */
+  start: string;
+  /** "in the last 3 months", "since January 2026". */
+  within: string;
+  /** "at the start of the last 3 months", "when you started in January 2026". */
+  atStart: string;
+  /** For a tile label: "last 3 months", "all time". */
+  tile: string;
+  /** Per month rather than per week (a year or more). */
+  monthly: boolean;
+};
+
+function rangeInfo(id: RangeId, today: string, first: string): RangeInfo {
+  const thisWeek = weekStart(today);
+  if (id !== "all") {
+    const r = FIXED[id];
+    return {
+      id,
+      weeks: r.weeks,
+      months: r.months,
+      start: addDays(thisWeek, -(r.weeks - 1) * 7),
+      within: `in ${r.text}`,
+      atStart: `at the start of ${r.text}`,
+      tile: r.text.replace("the ", ""),
+      monthly: id === "1y",
+    };
+  }
+  const from = first && first < today ? first : today;
+  const weeks = Math.max(4, Math.round((fromISO(thisWeek).getTime() - fromISO(weekStart(from)).getTime()) / (7 * 86400000)) + 1);
+  const f = fromISO(from);
+  const t = fromISO(today);
+  const months = Math.max(2, (t.getFullYear() - f.getFullYear()) * 12 + t.getMonth() - f.getMonth() + 1);
+  const when = f.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  return {
+    id,
+    weeks,
+    months,
+    start: addDays(thisWeek, -(weeks - 1) * 7),
+    within: `since ${when}`,
+    atStart: `when you started in ${when}`,
+    tile: "all time",
+    monthly: weeks > 30,
+  };
+}
+
+/** A chart's own range: 3 months, 6 months, 1 year or All. */
+function useRange(today: string, first: string, initial: RangeId = "3m") {
+  const [id, setId] = useState<RangeId>(initial);
+  const labelId = useId();
+  const range = rangeInfo(id, today, first);
+  const control = (
+    <div className="set-style chart-range">
+      <span className="set-style-label" id={labelId}>
+        Show
+      </span>
+      <div className="type-switch" role="group" aria-labelledby={labelId}>
+        {RANGE_OPTIONS.map((o) => (
+          <button key={o.id} type="button" className={o.id === id ? "on" : ""} aria-pressed={o.id === id} onClick={() => setId(o.id)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  return { range, control };
+}
 
 function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string>; today: string }) {
-  const [rangeId, setRangeId] = useState<Range>("3m");
-  const rangeLabelId = useId();
   if (days.size === 0) {
     return (
       <div className="card stats-empty">
@@ -137,16 +214,13 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
     );
   }
 
-  const range = RANGES.find((r) => r.id === rangeId)!;
   const { current, best } = streaks(days, today);
-  const weeks = daysPerWeek(days, today, range.weeks);
-  const thisWeek = weeks[weeks.length - 1].days;
+  const thisWeek = daysPerWeek(days, today, 1)[0].days;
   const time = timeTotals(logs);
-  const timeWeeks = minutesPerWeek(logs, today, range.weeks);
-  const timeThisWeek = timeWeeks[timeWeeks.length - 1].minutes;
+  const timeThisWeek = minutesPerWeek(logs, today, 1)[0].minutes;
   const heart = cardioHeartRate(logs, today);
-  const rangeStart = weeks[0].start;
-  const inRange = logs.filter((l) => l.date >= rangeStart);
+  // The earliest day with anything logged or ticked: where "All" starts.
+  const first = [...days, ...logs.map((l) => l.date)].reduce((a, b) => (b < a ? b : a), today);
 
   return (
     <div className="workout-stats">
@@ -193,25 +267,13 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
           ` Time counts only workouts with a total time (${plural(time.timed, "workout")} of ${logs.length}).`}
       </p>
 
-      <div className="set-style stats-range">
-        <span className="set-style-label" id={rangeLabelId}>
-          Charts show
-        </span>
-        <div className="type-switch" role="group" aria-labelledby={rangeLabelId}>
-          {RANGES.map((r) => (
-            <button key={r.id} type="button" className={r.id === rangeId ? "on" : ""} aria-pressed={r.id === rangeId} onClick={() => setRangeId(r.id)}>
-              {r.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <WeeklyChart weeks={weeks} rangeLong={range.long} logs={logs} />
-      <Consistency logs={logs} days={days} weeks={weeks.map((w) => w.start)} today={today} rangeLong={range.long} />
-      {timeWeeks.some((w) => w.minutes > 0) && <WeeklyTimeChart weeks={timeWeeks} rangeLong={range.long} logs={logs} />}
-      <CardioProgress logs={logs} today={today} rangeStart={rangeStart} range={range} />
-      {inRange.length > 0 && <Breakdowns logs={inRange} rangeLong={range.long} />}
-      {logs.length > 0 && <ExerciseProgress logs={logs} />}
+      <WeeklyChart days={days} today={today} first={first} logs={logs} />
+      <Consistency logs={logs} days={days} today={today} first={first} />
+      {time.timed > 0 && <WeeklyTimeChart logs={logs} today={today} first={first} />}
+      <CardioProgress logs={logs} today={today} first={first} />
+      <SetsByGroup logs={logs} today={today} first={first} />
+      <YourWorkouts logs={logs} today={today} first={first} />
+      {logs.length > 0 && <ExerciseProgress logs={logs} today={today} first={first} />}
     </div>
   );
 }
@@ -284,7 +346,11 @@ function dayDetail(logs: WorkoutLog[], date: string, ticked: boolean) {
   };
 }
 
-function WeeklyChart({ weeks, rangeLong, logs }: { weeks: { start: string; days: number }[]; rangeLong: string; logs: WorkoutLog[] }) {
+type ChartProps = { logs: WorkoutLog[]; today: string; first: string };
+
+function WeeklyChart({ days, today, first, logs }: ChartProps & { days: Set<string> }) {
+  const { range, control } = useRange(today, first);
+  const weeks = daysPerWeek(days, today, range.weeks);
   const total = weeks.reduce((n, w) => n + w.days, 0);
   const bestWeek = weeks.reduce((a, b) => (b.days > a.days ? b : a));
   const values = weeks.map((w) => w.days);
@@ -300,12 +366,13 @@ function WeeklyChart({ weeks, rangeLong, logs }: { weeks: { start: string; days:
         : `Trending down: ${round1(secondHalf)} a week lately, from ${round1(firstHalf)} earlier.`;
   const summary =
     total === 0
-      ? `No workout days in ${rangeLong}.`
-      : `${plural(total, "workout day")} in ${rangeLong}, about ${round1(total / weeks.length)} a week. ${direction} ` +
+      ? `No workout days ${range.within}.`
+      : `${plural(total, "workout day")} ${range.within}, about ${round1(total / weeks.length)} a week. ${direction} ` +
         `Best week: ${plural(bestWeek.days, "day")}, the week of ${longDate(bestWeek.start)}.`;
   return (
     <TrendChart
       title="Workout days per week"
+      controls={control}
       summary={summary}
       kind="columns"
       points={weeks.map((w, i) => ({
@@ -330,7 +397,9 @@ function WeeklyChart({ weeks, rangeLong, logs }: { weeks: { start: string; days:
   );
 }
 
-function WeeklyTimeChart({ weeks, rangeLong, logs }: { weeks: { start: string; minutes: number; timed: number }[]; rangeLong: string; logs: WorkoutLog[] }) {
+function WeeklyTimeChart({ logs, today, first }: ChartProps) {
+  const { range, control } = useRange(today, first);
+  const weeks = minutesPerWeek(logs, today, range.weeks);
   const total = weeks.reduce((n, w) => n + w.minutes, 0);
   const bestWeek = weeks.reduce((a, b) => (b.minutes > a.minutes ? b : a));
   // Charted in hours so the axis reads in round hours.
@@ -339,12 +408,13 @@ function WeeklyTimeChart({ weeks, rangeLong, logs }: { weeks: { start: string; m
     4,
   );
   const summary =
-    `${hoursAndMinutes(total)} of workouts in ${rangeLong}, about ${hoursAndMinutes(Math.round(total / weeks.length))} a week. ` +
+    `${hoursAndMinutes(total)} of workouts ${range.within}, about ${hoursAndMinutes(Math.round(total / weeks.length))} a week. ` +
     `This week so far: ${hoursAndMinutes(weeks[weeks.length - 1].minutes)}. ` +
     `Most: ${hoursAndMinutes(bestWeek.minutes)}, the week of ${longDate(bestWeek.start)}.`;
   return (
     <TrendChart
       title="Workout time per week"
+      controls={control}
       summary={summary}
       kind="area"
       points={weeks.map((w, i) => ({
@@ -368,8 +438,10 @@ function WeeklyTimeChart({ weeks, rangeLong, logs }: { weeks: { start: string; m
 
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 
-function Consistency({ logs, days, weeks, today, rangeLong }: { logs: WorkoutLog[]; days: Set<string>; weeks: string[]; today: string; rangeLong: string }) {
+function Consistency({ logs, days, today, first }: ChartProps & { days: Set<string> }) {
   const minutes = useMemo(() => minutesByDay(logs), [logs]);
+  const { range, control } = useRange(today, first);
+  const weeks = Array.from({ length: range.weeks }, (_, i) => addDays(range.start, i * 7));
   const start = weeks[0];
   let total = 0;
   let worked = 0;
@@ -385,8 +457,8 @@ function Consistency({ logs, days, weeks, today, rangeLong }: { logs: WorkoutLog
   const quiet = byDow.indexOf(Math.min(...byDow));
   const summary =
     worked === 0
-      ? `No workout days in ${rangeLong}.`
-      : `You worked out on ${worked} of ${total} days in ${rangeLong} (${Math.round((worked / total) * 100)}%). ` +
+      ? `No workout days ${range.within}.`
+      : `You worked out on ${worked} of ${total} days ${range.within} (${Math.round((worked / total) * 100)}%). ` +
         `Most often on ${WEEKDAYS[top]}; least on ${WEEKDAYS[quiet]}. Darker squares are longer workouts.`;
   const level = (d: string) => {
     if (!days.has(d)) return 0;
@@ -394,7 +466,14 @@ function Consistency({ logs, days, weeks, today, rangeLong }: { logs: WorkoutLog
     return m >= 70 ? 4 : m >= 45 ? 3 : m >= 25 ? 2 : 1;
   };
   return (
-    <ConsistencyCalendar weeks={weeks} level={level} today={today} summary={summary} detail={(d) => dayDetail(logs, d, days.has(d))} />
+    <ConsistencyCalendar
+      weeks={weeks}
+      level={level}
+      today={today}
+      summary={summary}
+      controls={control}
+      detail={(d) => dayDetail(logs, d, days.has(d))}
+    />
   );
 }
 
@@ -448,12 +527,12 @@ function HeartRateZones({
   acts,
   sport,
   names,
-  rangeLong,
+  within,
 }: {
   acts: CardioActivity[];
   sport: Sport;
   names: { noun: string; plural: string };
-  rangeLong: string;
+  within: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const headingId = useId();
@@ -502,7 +581,7 @@ function HeartRateZones({
     <section className="stat-chart" aria-labelledby={headingId}>
       <h3 id={headingId}>Time in heart rate zones</h3>
       <p className="stat-summary">
-        {`${zoneTime(sum)} in zones over ${rangeLong}: ${easy}% easy (zones 1 and 2) and ${hard}% hard (zones 4 and 5). ` +
+        {`${zoneTime(sum)} in zones ${within}: ${easy}% easy (zones 1 and 2) and ${hard}% hard (zones 4 and 5). ` +
           `Most of it was in zone ${top + 1}, ${HR_ZONES[top]}.`}
       </p>
       <ol className="zone-bars">
@@ -531,18 +610,10 @@ function HeartRateZones({
   );
 }
 
-function CardioProgress({
-  logs,
-  today,
-  rangeStart,
-  range,
-}: {
-  logs: WorkoutLog[];
-  today: string;
-  rangeStart: string;
-  range: { long: string; weeks: number; months: number; id: string };
-}) {
+function CardioProgress({ logs, today, first }: ChartProps) {
   const sports = useMemo(() => sportsLogged(logs), [logs]);
+  const { range, control: rangeControl } = useRange(today, first);
+  const rangeStart = range.start;
   const [picked, setPicked] = useState<Sport | null>(null);
   const [bandId, setBandId] = useState<string>("all");
   const switchId = useId();
@@ -572,7 +643,7 @@ function CardioProgress({
   const speed = sport === "ride";
 
   // Distance per week, or per month for a year.
-  const monthly = range.id === "1y";
+  const monthly = range.monthly;
   const periods = monthly ? lastMonths(today, range.months) : lastWeeks(today, range.weeks);
   const distances = perPeriod(acts, periods, (a) => a.distance);
   const busiest = distances.indexOf(Math.max(...distances));
@@ -594,7 +665,7 @@ function CardioProgress({
     const c = paceChange(sport, lastAvg, firstAvg);
     paceSummary =
       `Your last ${Math.min(ROLLING, paced.length)} ${names.plural} averaged ${paceText(sport, lastAvg)}, ` +
-      `against ${paceText(sport, firstAvg)} at the start of ${range.long}: ${c.better == null ? "no change" : c.text}.` +
+      `against ${paceText(sport, firstAvg)} ${range.atStart}: ${c.better == null ? "no change" : c.text}.` +
       (records.fastest ? ` ${speed ? "Fastest" : "Best pace"}: ${paceText(sport, records.fastest.pace)} on ${longDate(records.fastest.date)}.` : "");
   } else if (paced.length === 1) paceSummary = `One ${names.noun} with a time and distance so far: ${paceText(sport, paced[0].pace)}. Log more to see a trend.`;
 
@@ -654,14 +725,15 @@ function CardioProgress({
           {band.label} counts runs of {band.range}.
         </p>
       )}
+      {rangeControl}
 
       {acts.length === 0 ? (
-        <p className="hint">No {names.plural} in {range.long}. Pick a longer stretch above to see older ones.</p>
+        <p className="hint">No {names.plural} {range.within}. Pick a longer stretch above to see older ones.</p>
       ) : (
         <>
           <dl className="stats stats-mini">
             <div>
-              <dt>Distance, {range.long.replace("the last ", "last ")}</dt>
+              <dt>Distance, {range.tile}</dt>
               <dd>{distanceText(sport, totalDistance)}</dd>
             </div>
             <div>
@@ -693,7 +765,7 @@ function CardioProgress({
               plain
               title={`Distance per ${periodWord}`}
               summary={
-                `${distanceText(sport, totalDistance)} in ${range.long}, about ${distanceText(sport, totalDistance / periods.length)} a ${periodWord}. ` +
+                `${distanceText(sport, totalDistance)} ${range.within}, about ${distanceText(sport, totalDistance / periods.length)} a ${periodWord}. ` +
                 `Most: ${distanceText(sport, distances[busiest])}, ${monthly ? "in" : "the week of"} ${monthly ? periodFull(periods[busiest], busiest) : longDate(periods[busiest].start)}.`
               }
               kind="columns"
@@ -755,7 +827,7 @@ function CardioProgress({
               title={`Distance per ${names.noun}`}
               summary={
                 `Your last ${Math.min(ROLLING, withDist.length)} ${names.plural} averaged ${distanceText(sport, distAvg[distAvg.length - 1]!)}, ` +
-                `against ${distanceText(sport, distAvg[Math.min(ROLLING, withDist.length) - 1]!)} at the start of ${range.long}. ` +
+                `against ${distanceText(sport, distAvg[Math.min(ROLLING, withDist.length) - 1]!)} ${range.atStart}. ` +
                 (longestInRange ? `Longest: ${distanceText(sport, longestInRange.distance)} on ${longDate(longestInRange.date)}.` : "")
               }
               kind="dots"
@@ -786,7 +858,7 @@ function CardioProgress({
                 withHr.length < 2
                   ? `One ${names.noun} with heart rate so far: ${withHr[0].hr} bpm on average. Log more to see a trend.`
                   : `Your last ${Math.min(ROLLING, withHr.length)} ${names.plural} averaged ${Math.round(hrAvg[hrAvg.length - 1]!)} bpm, ` +
-                    `against ${Math.round(hrAvg[Math.min(ROLLING, withHr.length) - 1]!)} bpm at the start of ${range.long}. ` +
+                    `against ${Math.round(hrAvg[Math.min(ROLLING, withHr.length) - 1]!)} bpm ${range.atStart}. ` +
                     (hrTop ? `Highest average: ${hrTop.hr} bpm on ${longDate(hrTop.date)}.` : "")
               }
               kind="dots"
@@ -814,7 +886,7 @@ function CardioProgress({
               }
             />
           )}
-          <HeartRateZones acts={acts} sport={sport} names={names} rangeLong={range.long} />
+          <HeartRateZones acts={acts} sport={sport} names={names} within={range.within} />
         </>
       )}
 
@@ -852,32 +924,50 @@ function CardioProgress({
   );
 }
 
-function Breakdowns({ logs, rangeLong }: { logs: WorkoutLog[]; rangeLong: string }) {
-  const groups = setsByGroup(logs);
-  const workouts = workoutCounts(logs).slice(0, 6);
+function SetsByGroup({ logs, today, first }: ChartProps) {
+  const { range, control } = useRange(today, first);
+  const groups = setsByGroup(logs.filter((l) => l.date >= range.start));
   const totalSets = groups.reduce((n, g) => n + g.value, 0);
   return (
-    <>
-      <section className="card stat-card" aria-labelledby="stat-groups">
-        <h2 id="stat-groups">Sets by muscle group</h2>
-        <p className="hint">
-          In {rangeLong}: {plural(totalSets, "set")}; most went to {groups[0].label.toLowerCase()}. An exercise logged
-          without a set count counts as one set.
-        </p>
-        <RowBars caption="Sets by muscle group" nameHeader="Muscle group" valueHeader="Sets" rows={groups} />
-      </section>
+    <section className="card stat-card" aria-labelledby="stat-groups">
+      <h2 id="stat-groups">Sets by muscle group</h2>
+      {control}
+      {groups.length ? (
+        <>
+          <p className="hint">
+            {range.within[0].toUpperCase() + range.within.slice(1)}: {plural(totalSets, "set")}; most went to{" "}
+            {groups[0].label.toLowerCase()}. An exercise logged without a set count counts as one set.
+          </p>
+          <RowBars caption="Sets by muscle group" nameHeader="Muscle group" valueHeader="Sets" rows={groups} />
+        </>
+      ) : (
+        <p className="hint">No exercises logged {range.within}.</p>
+      )}
+    </section>
+  );
+}
 
-      <section className="card stat-card" aria-labelledby="stat-workouts">
-        <h2 id="stat-workouts">Your workouts</h2>
-        <p className="hint">In {rangeLong}, by how often you did each one.</p>
-        <RowBars
-          caption="Times each workout was done"
-          nameHeader="Workout"
-          valueHeader="Times"
-          rows={workouts.map((w) => ({ label: w.label, value: w.value, tag: w.guided ? "Guided" : "Custom" }))}
-        />
-      </section>
-    </>
+function YourWorkouts({ logs, today, first }: ChartProps) {
+  const { range, control } = useRange(today, first);
+  const workouts = workoutCounts(logs.filter((l) => l.date >= range.start)).slice(0, 6);
+  return (
+    <section className="card stat-card" aria-labelledby="stat-workouts">
+      <h2 id="stat-workouts">Your workouts</h2>
+      {control}
+      {workouts.length ? (
+        <>
+          <p className="hint">{range.within[0].toUpperCase() + range.within.slice(1)}, by how often you did each one.</p>
+          <RowBars
+            caption="Times each workout was done"
+            nameHeader="Workout"
+            valueHeader="Times"
+            rows={workouts.map((w) => ({ label: w.label, value: w.value, tag: w.guided ? "Guided" : "Custom" }))}
+          />
+        </>
+      ) : (
+        <p className="hint">No workouts logged {range.within}.</p>
+      )}
+    </section>
   );
 }
 
@@ -895,7 +985,8 @@ const METRIC_SHORT: Record<Metric, string> = {
 };
 
 
-function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
+function ExerciseProgress({ logs, today, first }: ChartProps) {
+  const { range, control: rangeControl } = useRange(today, first, "all");
   const exercises = useMemo(() => loggedExercises(logs), [logs]);
   const [picked, setPicked] = useState(exercises[0]?.id ?? "");
   const pickerId = useId();
@@ -917,7 +1008,8 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
 
   if (!id) return null;
   const name = exercises.find((e) => e.id === id)!.name;
-  const { sessions, metric: defaultMetric, metrics, unit: distUnit } = exerciseHistory(logs, id);
+  const { sessions: allSessions, metric: defaultMetric, metrics, unit: distUnit } = exerciseHistory(logs, id);
+  const sessions = allSessions.filter((s) => s.date >= range.start);
   const metric = chosen && metrics.includes(chosen) ? chosen : defaultMetric;
   const isCardio = getExercise(id)?.measure === "cardio";
   const metricLabel = metric === "distance" && distUnit ? `${METRIC_LABEL.distance} (${distUnit})` : metric && METRIC_LABEL[metric];
@@ -941,7 +1033,7 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
                   ? " kcal"
                   : " min";
   let summary = "";
-  if (metric) {
+  if (metric && charted.length) {
     const unit = unitOf(metric);
     const value = (s: (typeof sessions)[number]) => round2(metricValue(s, metric));
     const withValue = sessions.filter((s) => metricValue(s, metric) > 0);
@@ -978,7 +1070,8 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
           </div>
         </div>
       )}
-      {metric ? (
+      {rangeControl}
+      {metric && charted.length ? (
         <TrendChart
           title={`${name}: ${metricLabel!.toLowerCase()} over time`}
           summary={summary}
@@ -1009,6 +1102,10 @@ function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
           averageLabel={charted.length >= 8 ? "4-day average" : undefined}
           note={charted.length < sessions.length ? "Days logged without this number are only in the table below." : undefined}
         />
+      ) : metric && allSessions.some((x) => metricValue(x, metric) > 0) ? (
+        <p className="hint">
+          No {name.toLowerCase()} {range.within}. Pick a longer stretch to see older days.
+        </p>
       ) : (
         <p className="hint">{name} was logged without numbers, so there&apos;s no trend to show yet.</p>
       )}

@@ -1725,8 +1725,8 @@ p.ex-history.hint { margin: 0 0 8px; }
 }
 
 /* Stats: SVG trend charts, consistency calendar, 30-day trends, cardio records. */
-.stats-range { margin: 16px 0 12px; }
-.stats-range .type-switch { flex-wrap: wrap; }
+.chart-range { margin: 4px 0 8px; }
+.chart-range .type-switch { flex-wrap: wrap; }
 .trend-chart { position: relative; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .trend-chart svg { display: block; overflow: visible; }
 .tc-chart-grid { stroke: var(--border); stroke-width: 1; }

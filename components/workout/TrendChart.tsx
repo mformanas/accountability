@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { fromISO } from "@/lib/dates";
 import { type ChartDetail, DetailPanel } from "./DetailPanel";
 
@@ -60,6 +60,7 @@ export function TrendChart({
   valueLabel,
   note,
   plain,
+  controls,
   legendNote,
   wholeNumbers,
 }: {
@@ -84,6 +85,8 @@ export function TrendChart({
   valueLabel: string;
   note?: string;
   plain?: boolean;
+  /** Shown under the title, e.g. the chart's own range switch. */
+  controls?: ReactNode;
   legendNote?: string;
   /** Axis steps in whole numbers (heart rate). */
   wholeNumbers?: boolean;
@@ -224,6 +227,7 @@ export function TrendChart({
   return (
     <section className={plain ? "stat-chart" : "card stat-card stat-chart"} aria-labelledby={headingId}>
       {plain ? <h3 id={headingId}>{title}</h3> : <h2 id={headingId}>{title}</h2>}
+      {controls}
       <p className="stat-summary">{summary}</p>
       {showLegend && (
         <p className="tc-chart-legend" aria-hidden="true">
@@ -356,6 +360,7 @@ export function ConsistencyCalendar({
   today,
   summary,
   detail,
+  controls,
 }: {
   /** Sunday of each week, oldest first. */
   weeks: string[];
@@ -365,6 +370,7 @@ export function ConsistencyCalendar({
   summary: string;
   /** What a tapped day opens. */
   detail?: (date: string) => ChartDetail;
+  controls?: ReactNode;
 }) {
   const [openDay, setOpenDay] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -390,6 +396,7 @@ export function ConsistencyCalendar({
   return (
     <section className="card stat-card" aria-labelledby="stat-calendar">
       <h2 id="stat-calendar">Consistency</h2>
+      {controls}
       <p className="stat-summary">{summary}</p>
       <div
         className={`cal-scroll${detail ? " is-tappable" : ""}`}
