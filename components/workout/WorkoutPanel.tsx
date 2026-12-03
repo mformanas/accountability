@@ -566,6 +566,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                     onRemoveItem={removeLoggedItem}
                     onFinish={finishWorkout}
                     onFavorite={saveAsFavorite}
+                    loaded={recent !== null}
                   />
                 }
               />

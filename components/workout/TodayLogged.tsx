@@ -19,6 +19,8 @@ type Props = {
   /** Saves the workout as finished. Returns the message to show. */
   onFinish: (log: WorkoutLog, input: FinishInput) => Promise<string>;
   onFavorite: (log: WorkoutLog) => Promise<void>;
+  /** Whether the logs have loaded, so the empty state doesn't flash before they arrive. */
+  loaded: boolean;
 };
 
 /** When the workout began: its start time, or when it was first saved. */
@@ -34,7 +36,7 @@ const exName = (i: WorkoutItem) => getExercise(i.exerciseId)?.name ?? i.exercise
  * on its own. A workout still going (exercises logged one at a time) shows its running time and a Finish form that
  * names it, sets its total time and can save it as a favorite.
  */
-export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFinish, onFavorite }: Props) {
+export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFinish, onFavorite, loaded }: Props) {
   // Redraw every 30 seconds so a workout in progress shows its time so far.
   const [, setTick] = useState(0);
   const anyOpen = logs.some((l) => l.open);
@@ -48,7 +50,7 @@ export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFin
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string; undo?: () => Promise<void> } | null>(null);
 
-  if (logs.length === 0) return null;
+  if (logs.length === 0) return loaded ? <TodayEmpty /> : null;
 
   async function act(key: string, fn: () => Promise<void>) {
     setBusy(key);
@@ -314,5 +316,42 @@ function FinishForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Shown under the list when nothing is logged today: a picture and a nudge to start by logging exercises. */
+function TodayEmpty() {
+  return (
+    <section className="today-logged today-empty" aria-labelledby="today-empty-title">
+      <EmptyArt />
+      <h3 id="today-empty-title" className="today-title">
+        No workout logged today
+      </h3>
+      <p className="hint today-empty-text">
+        Start your workout by logging exercises: find one with the search, then tap <strong>Log exercise</strong> on
+        its card. Your workout starts with the first one.
+      </p>
+    </section>
+  );
+}
+
+/** A dumbbell with a few sparkles, drawn in the app's colors so it suits light and dark mode. */
+function EmptyArt() {
+  return (
+    <svg className="today-empty-art" viewBox="0 0 160 120" width="160" height="120" aria-hidden="true" focusable="false">
+      <ellipse className="ea-shadow" cx="80" cy="104" rx="52" ry="7" />
+      <circle className="ea-blob" cx="80" cy="58" r="44" />
+      <g transform="rotate(-18 80 60)">
+        <rect className="ea-bar" x="34" y="56" width="92" height="8" rx="4" />
+        <rect className="ea-plate" x="30" y="38" width="14" height="44" rx="6" />
+        <rect className="ea-plate" x="116" y="38" width="14" height="44" rx="6" />
+        <rect className="ea-plate-soft" x="20" y="45" width="11" height="30" rx="5" />
+        <rect className="ea-plate-soft" x="129" y="45" width="11" height="30" rx="5" />
+      </g>
+      <path className="ea-spark" d="M131 14 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" />
+      <path className="ea-spark-pink" d="M28 18 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
+      <circle className="ea-spark-pink" cx="140" cy="86" r="3.5" />
+      <circle className="ea-spark" cx="20" cy="88" r="2.5" />
+    </svg>
   );
 }
