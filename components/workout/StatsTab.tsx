@@ -198,7 +198,20 @@ function useRange(today: string, first: string, initial: RangeId = "3m") {
       </div>
     </div>
   );
-  return { range, control };
+  // The same choice as a dropdown, for a card that lines its filters up in one row.
+  const picker = (
+    <div className="filter-pick">
+      <label htmlFor={labelId}>Show</label>
+      <select id={labelId} value={id} onChange={(e) => setId(e.target.value as RangeId)}>
+        {RANGE_OPTIONS.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+  return { range, control, picker };
 }
 
 function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string>; today: string }) {
@@ -612,7 +625,7 @@ function HeartRateZones({
 
 function CardioProgress({ logs, today, first }: ChartProps) {
   const sports = useMemo(() => sportsLogged(logs), [logs]);
-  const { range, control: rangeControl } = useRange(today, first);
+  const { range, picker: rangePicker } = useRange(today, first);
   const rangeStart = range.start;
   const [picked, setPicked] = useState<Sport | null>(null);
   const [bandId, setBandId] = useState<string>("all");
@@ -688,44 +701,39 @@ function CardioProgress({ logs, today, first }: ChartProps) {
   return (
     <section className="card stat-card cardio-progress" aria-labelledby="stat-cardio">
       <h2 id="stat-cardio">Cardio progress</h2>
-      {sports.length > 1 && (
-        <div className="set-style chart-metric">
-          <span className="set-style-label" id={switchId}>
-            Sport
-          </span>
-          <div className="type-switch" role="group" aria-labelledby={switchId}>
-            {sports.map((s) => (
-              <button key={s} type="button" className={s === sport ? "on" : ""} aria-pressed={s === sport} onClick={() => setPicked(s)}>
-                {SPORT_NAME[s].verb}
-              </button>
-            ))}
+      <div className="filter-row">
+        {sports.length > 1 && (
+          <div className="filter-pick">
+            <label htmlFor={switchId}>Sport</label>
+            <select id={switchId} value={sport} onChange={(e) => setPicked(e.target.value as Sport)}>
+              {sports.map((s) => (
+                <option key={s} value={s}>
+                  {SPORT_NAME[s].verb}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      )}
-
-      {sport === "run" && bands.length > 1 && (
-        <div className="set-style chart-metric">
-          <span className="set-style-label" id={bandSwitchId}>
-            Distance
-          </span>
-          <div className="type-switch run-bands" role="group" aria-labelledby={bandSwitchId}>
-            <button type="button" className={!band ? "on" : ""} aria-pressed={!band} onClick={() => setBandId("all")}>
-              All runs
-            </button>
-            {bands.map((b) => (
-              <button key={b.id} type="button" className={band?.id === b.id ? "on" : ""} aria-pressed={band?.id === b.id} onClick={() => setBandId(b.id)}>
-                {b.label}
-              </button>
-            ))}
+        )}
+        {sport === "run" && bands.length > 1 && (
+          <div className="filter-pick">
+            <label htmlFor={bandSwitchId}>Distance</label>
+            <select id={bandSwitchId} value={band ? band.id : "all"} onChange={(e) => setBandId(e.target.value)}>
+              <option value="all">All runs</option>
+              {bands.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.short}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      )}
+        )}
+        {rangePicker}
+      </div>
       {band && (
         <p className="hint">
           {band.label} counts runs of {band.range}.
         </p>
       )}
-      {rangeControl}
 
       {acts.length === 0 ? (
         <p className="hint">No {names.plural} {range.within}. Pick a longer stretch above to see older ones.</p>

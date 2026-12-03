@@ -476,12 +476,13 @@ export function minutesByDay(logs: WorkoutLog[]) {
  * Run categories by distance, named for the race distance nearest them. Every run falls in exactly one, so
  * the counts add up: under 3 mi, 3 to 5 mi (5K), 5 to 9 mi (10K), 9 to 20 mi (half marathon), 20 mi and up.
  */
+/** short is the name in the Distance dropdown, where room is tight. */
 export const RUN_BANDS = [
-  { id: "short", label: "Under 5K", noun: "short run", plural: "short runs", range: "under 3 mi", min: 0, max: 3 },
-  { id: "5k", label: "5K", noun: "5K run", plural: "5K runs", range: "3 to 5 mi", min: 3, max: 5 },
-  { id: "10k", label: "10K", noun: "10K run", plural: "10K runs", range: "5 to 9 mi", min: 5, max: 9 },
-  { id: "half", label: "Half marathon", noun: "half-marathon run", plural: "half-marathon runs", range: "9 to 20 mi", min: 9, max: 20 },
-  { id: "full", label: "Marathon", noun: "marathon run", plural: "marathon runs", range: "20 mi and up", min: 20, max: Infinity },
+  { id: "short", label: "Under 5K", short: "Short", noun: "short run", plural: "short runs", range: "under 3 mi", min: 0, max: 3 },
+  { id: "5k", label: "5K", short: "5K", noun: "5K run", plural: "5K runs", range: "3 to 5 mi", min: 3, max: 5 },
+  { id: "10k", label: "10K", short: "10K", noun: "10K run", plural: "10K runs", range: "5 to 9 mi", min: 5, max: 9 },
+  { id: "half", label: "Half marathon", short: "Half", noun: "half-marathon run", plural: "half-marathon runs", range: "9 to 20 mi", min: 9, max: 20 },
+  { id: "full", label: "Marathon", short: "Marathon", noun: "marathon run", plural: "marathon runs", range: "20 mi and up", min: 20, max: Infinity },
 ] as const;
 export type RunBand = (typeof RUN_BANDS)[number];
 
