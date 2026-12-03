@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { fromISO } from "@/lib/dates";
+import { type ChartDetail, DetailPanel } from "./DetailPanel";
 
 export type ChartPoint = {
   key: string;
@@ -12,6 +13,8 @@ export type ChartPoint = {
   /** YYYY-MM-DD; places dots along a real time axis. */
   date?: string;
   value: number | null;
+  /** More to show when the point is tapped. The value (and average) always show; these come after. */
+  detail?: Omit<ChartDetail, "title"> & { title?: string };
 };
 
 export type ChartKind = "columns" | "line" | "area" | "dots";
@@ -20,11 +23,12 @@ const HEIGHT = 190;
 const PAD = { top: 12, right: 10, bottom: 24, left: 40 };
 
 /** A few round numbers that cover the range. */
-function niceTicks(min: number, max: number, count = 4) {
+function niceTicks(min: number, max: number, count = 4, whole = false) {
   if (max === min) max = min + 1;
   const raw = (max - min) / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+  const steps = (whole && mag <= 1 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((m) => Math.max(whole ? 1 : 0, m * mag));
+  const step = steps.find((s) => s >= raw) ?? raw;
   const lo = Math.floor(min / step) * step;
   const hi = Math.ceil(max / step) * step;
   const ticks: number[] = [];
@@ -57,6 +61,7 @@ export function TrendChart({
   note,
   plain,
   legendNote,
+  wholeNumbers,
 }: {
   title: string;
   summary: string;
@@ -80,11 +85,14 @@ export function TrendChart({
   note?: string;
   plain?: boolean;
   legendNote?: string;
+  /** Axis steps in whole numbers (heart rate). */
+  wholeNumbers?: boolean;
 }) {
   const headingId = useId();
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [hover, setHover] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
 
   useEffect(() => {
     const el = wrap.current;
@@ -106,7 +114,7 @@ export function TrendChart({
     lo = Math.max(0, lo - padY);
     hi += padY;
   }
-  const ticks = niceTicks(lo, hi);
+  const ticks = niceTicks(lo, hi, 4, wholeNumbers);
   const yMin = ticks[0];
   const yMax = ticks[ticks.length - 1];
 
@@ -178,21 +186,26 @@ export function TrendChart({
     return `${path(series)}L${x(idx[idx.length - 1]).toFixed(1)},${baseY}L${x(idx[0]).toFixed(1)},${baseY}Z`;
   })();
 
-  const pick = (clientX: number) => {
+  /** The point nearest a pointer's x. With `dataOnly`, only points that have a value (not average-only spots). */
+  const nearest = (clientX: number, dataOnly = false) => {
     const el = wrap.current;
-    if (!el || !n) return;
+    if (!el || !n) return null;
     const px = clientX - el.getBoundingClientRect().left;
-    let best = 0;
+    let best: number | null = null;
     let dist = Infinity;
     for (let i = 0; i < n; i++) {
-      if (points[i].value == null && average?.[i] == null) continue;
+      if (points[i].value == null && (dataOnly || average?.[i] == null)) continue;
       const d = Math.abs(x(i) - px);
       if (d < dist) {
         dist = d;
         best = i;
       }
     }
-    setHover(best);
+    return best;
+  };
+  const pick = (clientX: number) => {
+    const i = nearest(clientX);
+    if (i != null) setHover(i);
   };
 
   const tip = hover != null ? points[hover] : null;
@@ -200,6 +213,13 @@ export function TrendChart({
   const colW = Math.max(2, Math.min(36, band - 3));
   const r = n > 60 ? 3 : 4;
   const showLegend = !!average && !!averageLabel && !!seriesLabel;
+
+  const detailFor = (i: number): ChartDetail => {
+    const p = points[i];
+    const rows = [{ label: valueLabel, value: p.value != null ? format(p.value) : "None" }];
+    if (average && averageLabel && average[i] != null) rows.push({ label: averageLabel, value: format(average[i]!) });
+    return { ...p.detail, title: p.detail?.title ?? p.fullLabel, rows: [...rows, ...(p.detail?.rows ?? [])] };
+  };
 
   return (
     <section className={plain ? "stat-chart" : "card stat-card stat-chart"} aria-labelledby={headingId}>
@@ -224,6 +244,13 @@ export function TrendChart({
         onPointerMove={(e) => pick(e.clientX)}
         onPointerDown={(e) => pick(e.clientX)}
         onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+        onClick={(e) => {
+          const i = nearest(e.clientX, true);
+          if (i != null) {
+            setHover(i);
+            setOpen(i);
+          }
+        }}
       >
         <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="presentation">
           {ticks.map((t) => (
@@ -283,6 +310,7 @@ export function TrendChart({
                 {averageLabel}: {format(average[hover!]!)}
               </span>
             )}
+            <span className="tc-chart-tip-more">Tap for details</span>
           </div>
         )}
       </div>
@@ -301,7 +329,11 @@ export function TrendChart({
           <tbody>
             {[...points.keys()].reverse().map((i) => (
               <tr key={points[i].key}>
-                <th scope="row">{points[i].fullLabel}</th>
+                <th scope="row">
+                  <button type="button" className="link-button" onClick={() => setOpen(i)}>
+                    {points[i].fullLabel}
+                  </button>
+                </th>
                 <td>{points[i].value != null ? format(points[i].value!) : "–"}</td>
                 {average && averageLabel && <td>{average[i] != null ? format(average[i]!) : "–"}</td>}
               </tr>
@@ -309,6 +341,7 @@ export function TrendChart({
           </tbody>
         </table>
       </details>
+      <DetailPanel detail={open != null && points[open] ? detailFor(open) : null} onClose={() => setOpen(null)} />
     </section>
   );
 }
@@ -322,6 +355,7 @@ export function ConsistencyCalendar({
   level,
   today,
   summary,
+  detail,
 }: {
   /** Sunday of each week, oldest first. */
   weeks: string[];
@@ -329,7 +363,10 @@ export function ConsistencyCalendar({
   level: (date: string) => number;
   today: string;
   summary: string;
+  /** What a tapped day opens. */
+  detail?: (date: string) => ChartDetail;
 }) {
+  const [openDay, setOpenDay] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   // Squares fill the card's width (up to 22px); a long stretch on a phone scrolls sideways, ending at today.
   const [cell, setCell] = useState(13);
@@ -354,7 +391,15 @@ export function ConsistencyCalendar({
     <section className="card stat-card" aria-labelledby="stat-calendar">
       <h2 id="stat-calendar">Consistency</h2>
       <p className="stat-summary">{summary}</p>
-      <div className="cal-scroll" ref={scroller} aria-hidden="true">
+      <div
+        className={`cal-scroll${detail ? " is-tappable" : ""}`}
+        ref={scroller}
+        aria-hidden="true"
+        onClick={(e) => {
+          const day = (e.target as HTMLElement).dataset?.day;
+          if (detail && day) setOpenDay(day);
+        }}
+      >
         <div className="cal-grid" style={{ gridTemplateColumns: `repeat(${weeks.length}, var(--cell))`, ["--cell" as string]: `${cell}px` }}>
           {weeks.map((start, w) => {
             const d0 = fromISO(start);
@@ -366,7 +411,14 @@ export function ConsistencyCalendar({
                   const d = new Date(d0);
                   d.setDate(d.getDate() + k);
                   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-                  return <span key={k} className={`cal-cell l${iso > today ? "x" : level(iso)}`} />;
+                  const future = iso > today;
+                  return (
+                    <span
+                      key={k}
+                      className={`cal-cell l${future ? "x" : level(iso)}${openDay === iso ? " is-on" : ""}`}
+                      data-day={future ? undefined : iso}
+                    />
+                  );
                 })}
               </div>
             );
@@ -377,6 +429,7 @@ export function ConsistencyCalendar({
         Less <span className="cal-cell l0" /> <span className="cal-cell l1" /> <span className="cal-cell l2" />{" "}
         <span className="cal-cell l3" /> <span className="cal-cell l4" /> More time
       </p>
+      {detail && <DetailPanel detail={openDay ? detail(openDay) : null} onClose={() => setOpenDay(null)} />}
     </section>
   );
 }

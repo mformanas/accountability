@@ -1794,3 +1794,39 @@ p.ex-history.hint { margin: 0 0 8px; }
   .tc-chart-line, .tc-chart-average { stroke: CanvasText; }
   .cal-cell.l1, .cal-cell.l2, .cal-cell.l3, .cal-cell.l4 { background: CanvasText; }
 }
+
+/* Stats: the details panel a tapped chart point opens. A side panel on wide screens, a bottom sheet on phones. */
+.trend-chart, .cal-scroll.is-tappable { cursor: pointer; }
+.cal-cell.is-on { outline: 2px solid var(--text); outline-offset: 1px; }
+.tc-chart-tip-more { font-size: 0.75rem; opacity: 0.8; }
+.detail-panel {
+  position: fixed; margin: 0; padding: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow); max-width: none; max-height: none;
+  inset: auto 0 0 0; width: 100%; max-height: 85vh; border-radius: var(--radius) var(--radius) 0 0; overflow: auto;
+}
+.detail-panel::backdrop { background: rgba(20, 14, 32, 0.45); }
+.detail-panel-body { padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.detail-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; position: sticky; top: 0; background: var(--surface); padding-top: 4px; }
+.detail-panel h2 { margin: 8px 0 0; font-size: 1.15rem; }
+.detail-panel h3 { margin: 4px 0 0; font-size: 1rem; }
+.detail-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; }
+.detail-rows div { background: var(--accent-soft); border-radius: 14px; padding: 10px 12px; }
+.detail-rows dt { color: var(--muted); font-size: 0.8rem; }
+.detail-rows dd { margin: 2px 0 0; font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
+.detail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.detail-list li { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.detail-list li span { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.detail-panel-done { align-self: stretch; min-height: 44px; }
+@media (min-width: 720px) {
+  .detail-panel { inset: 0 0 0 auto; width: 400px; height: 100%; max-height: 100%; border-radius: var(--radius) 0 0 var(--radius); }
+  .detail-panel-body { padding: 20px 22px 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .detail-panel[open] { animation: detail-up 0.2s ease-out; }
+  @media (min-width: 720px) { .detail-panel[open] { animation-name: detail-in; } }
+}
+@keyframes detail-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes detail-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (forced-colors: active) { .detail-panel { border: 1px solid CanvasText; } .cal-cell.is-on { outline-color: Highlight; } }
+.run-bands { flex-wrap: wrap; }
+.stat-table td.nowrap { white-space: nowrap; }

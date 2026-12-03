@@ -462,3 +462,55 @@ export function lastVsBefore<T extends { date: string }>(items: T[], today: stri
     before: items.filter((i) => i.date >= prevFrom && i.date < from),
   };
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// Muscle groups in Exercise progress, and run categories in Cardio progress.
+
+/** Muscle groups with logged exercises (cardio left out; it has its own section), most sets first. */
+export function groupsLogged(logs: WorkoutLog[]) {
+  const totals = new Map<string, { group: string; sets: number; days: Set<string> }>();
+  for (const l of logs)
+    for (const i of l.items) {
+      const group = getExercise(i.exerciseId)?.group;
+      if (!group || group === "Cardio") continue;
+      const row = totals.get(group) ?? { group, sets: 0, days: new Set<string>() };
+      row.sets += setCount(i);
+      row.days.add(l.date);
+      totals.set(group, row);
+    }
+  return [...totals.values()].map((r) => ({ group: r.group, sets: r.sets, days: r.days.size })).sort((a, b) => b.sets - a.sets);
+}
+
+/** Every exercise logged in one muscle group: its date, sets and volume (reps × lb over every set that has both). */
+export function groupEntries(logs: WorkoutLog[], group: string) {
+  const out: { date: string; exerciseId: string; sets: number; volume: number; topWeight: number }[] = [];
+  for (const l of logs)
+    for (const i of l.items) {
+      if (getExercise(i.exerciseId)?.group !== group) continue;
+      let volume = 0;
+      let topWeight = 0;
+      for (const s of setsOf(i)) {
+        if (s.weight && s.reps) volume += s.weight * s.reps;
+        if (s.weight) topWeight = Math.max(topWeight, s.weight);
+      }
+      if (!setsOf(i).length && i.weight) topWeight = i.weight;
+      out.push({ date: l.date, exerciseId: i.exerciseId, sets: setCount(i), volume, topWeight });
+    }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Run categories by distance, named for the race distance nearest them. Every run falls in exactly one, so
+ * the counts add up: under 3 mi, 3 to 5 mi (5K), 5 to 9 mi (10K), 9 to 20 mi (half marathon), 20 mi and up.
+ */
+export const RUN_BANDS = [
+  { id: "short", label: "Under 5K", noun: "short run", plural: "short runs", range: "under 3 mi", min: 0, max: 3 },
+  { id: "5k", label: "5K", noun: "5K run", plural: "5K runs", range: "3 to 5 mi", min: 3, max: 5 },
+  { id: "10k", label: "10K", noun: "10K run", plural: "10K runs", range: "5 to 9 mi", min: 5, max: 9 },
+  { id: "half", label: "Half marathon", noun: "half-marathon run", plural: "half-marathon runs", range: "9 to 20 mi", min: 9, max: 20 },
+  { id: "full", label: "Marathon", noun: "marathon run", plural: "marathon runs", range: "20 mi and up", min: 20, max: Infinity },
+] as const;
+export type RunBand = (typeof RUN_BANDS)[number];
+
+/** The category a run of this many miles falls in. */
+export const runBand = (miles: number) => RUN_BANDS.find((b) => miles >= b.min && miles < b.max) ?? RUN_BANDS[0];
