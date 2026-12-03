@@ -179,12 +179,6 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
             <dd>{hoursAndMinutes(timeThisWeek)}</dd>
           </div>
         )}
-        {time.timed > 0 && (
-          <div>
-            <dt>Average workout</dt>
-            <dd>{hoursAndMinutes(time.average)}</dd>
-          </div>
-        )}
         {heart && (
           <div>
             <dt>Cardio heart rate, 30 days</dt>
