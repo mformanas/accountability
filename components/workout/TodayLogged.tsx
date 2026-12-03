@@ -4,6 +4,7 @@ import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { formatMinutes, parseMinutes } from "@/lib/duration";
 import { defaultLogName, describeItem, FavoriteWorkout, getExercise, WorkoutItem, WorkoutLog } from "@/lib/workouts";
+import { IconAction } from "./IconAction";
 import { ItemNumbers } from "./ItemNumbers";
 import { StartWorkout } from "./StartWorkout";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
@@ -27,6 +28,8 @@ type Props = {
   onRemoveItem: (log: WorkoutLog, item: WorkoutItem) => Promise<() => Promise<void>>;
   /** Saves the workout as finished. Returns the message to show. */
   onFinish: (log: WorkoutLog, input: FinishInput) => Promise<string>;
+  /** Renames a workout in progress and sets (or clears) its total time. */
+  onEditOpen: (log: WorkoutLog, next: { name: string; minutes: number | null }) => Promise<void>;
   onFavorite: (log: WorkoutLog) => Promise<void>;
   /** Whether the logs have loaded, so the empty state doesn't flash before they arrive. */
   loaded: boolean;
@@ -43,8 +46,7 @@ const exName = (i: WorkoutItem) => getExercise(i.exerciseId)?.name ?? i.exercise
 /**
  * The Workouts tab's "Logged today": each workout logged today (there can be several), and the exercises logged
  * outside a workout, with every exercise editable and removable on its own. Start workout opens a new one; a
- * workout still going shows its running time and a Finish form that names it, sets its total time and can save it
- * as a favorite.
+ * workout still going shows its name and running time in its top line (the pencil changes them) and a Finish button.
  */
 export function TodayLogged({
   logs,
@@ -56,6 +58,7 @@ export function TodayLogged({
   onChangeItem,
   onRemoveItem,
   onFinish,
+  onEditOpen,
   onFavorite,
   loaded,
 }: Props) {
@@ -69,6 +72,8 @@ export function TodayLogged({
   }, [anyOpen]);
 
   const [editing, setEditing] = useState<{ logId: string; index: number; item: WorkoutItem } | null>(null);
+  /** The workout whose name and time are being changed in its card's top line. */
+  const [editingHead, setEditingHead] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string; undo?: () => Promise<void> } | null>(null);
 
@@ -153,16 +158,51 @@ export function TodayLogged({
         const showInside = l.open && inside;
         return (
           <div key={l.id} className={`today-log${l.open ? " is-open" : ""}${l.loose ? " is-loose" : ""}`}>
+            {l.open && editingHead === l.id ? (
+              <HeadForm
+                log={l}
+                busy={busy === `head:${l.id}`}
+                onCancel={() => {
+                  setEditingHead(null);
+                  setTimeout(() => document.getElementById(`${id}-head-edit`)?.focus(), 0);
+                }}
+                onSave={(next) =>
+                  act(`head:${l.id}`, async () => {
+                    await onEditOpen(l, next);
+                    setEditingHead(null);
+                    setMessage({ kind: "ok", text: "Saved the workout's name and time." });
+                    setTimeout(() => document.getElementById(`${id}-name`)?.focus(), 0);
+                  })
+                }
+              />
+            ) : (
             <div className="today-log-head">
-              <h4 id={`${id}-name`} tabIndex={-1}>
-                {title}
-                {l.date !== today && <span className="hint"> · {dayLabel(l.date)}</span>}
-              </h4>
+              <div className="today-log-title">
+                <h4 id={`${id}-name`} tabIndex={-1}>
+                  {title}
+                  {l.date !== today && <span className="hint"> · {dayLabel(l.date)}</span>}
+                </h4>
+                {l.open && (
+                  <IconAction
+                    id={`${id}-head-edit`}
+                    kind="edit"
+                    label={named ? `Rename ${l.name} or change its time` : "Name this workout or change its time"}
+                    disabled={!!busy}
+                    onClick={() => {
+                      setMessage(null);
+                      setEditingHead(l.id);
+                    }}
+                  />
+                )}
+              </div>
               <p className="hint today-log-meta">
                 {l.open ? (
                   <>
-                    {named && "In progress · "}Started {clock(startOf(l))} · {formatMinutes(minutesSince(startOf(l)))} so far ·{" "}
-                    {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"} logged
+                    <span className="today-clock">
+                      <span aria-hidden="true">⏱️ </span>
+                      {l.minutes ? formatMinutes(l.minutes) : `${formatMinutes(minutesSince(startOf(l)))} so far`}
+                    </span>{" "}
+                    · started {clock(startOf(l))} · {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"}
                   </>
                 ) : l.loose ? (
                   <>
@@ -182,6 +222,7 @@ export function TodayLogged({
                 )}
               </p>
             </div>
+            )}
 
             {l.items.length === 0 && l.open && (
               <p className="hint today-open-empty">
@@ -204,20 +245,19 @@ export function TodayLogged({
                       </div>
                       {!isEditing && (
                         <span className="row-actions">
-                          <button
-                            type="button"
-                            className="text-button"
+                          <IconAction
+                            kind="edit"
+                            label={`Edit ${exName(it)}`}
                             disabled={!!busy}
                             onClick={() => {
                               setMessage(null);
                               setEditing({ logId: l.id, index: i, item: { ...it } });
                             }}
-                          >
-                            Edit<span className="visually-hidden"> {exName(it)}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="danger-button"
+                          />
+                          <IconAction
+                            kind="remove"
+                            label={busy === key ? `Removing ${exName(it)}` : `Remove ${exName(it)}`}
+                            busy={busy === key}
                             disabled={!!busy}
                             onClick={() =>
                               act(key, async () => {
@@ -226,10 +266,7 @@ export function TodayLogged({
                                 document.getElementById(`${id}-name`)?.focus();
                               })
                             }
-                          >
-                            {busy === key ? "Removing…" : "Remove"}
-                            <span className="visually-hidden"> {exName(it)}</span>
-                          </button>
+                          />
                         </span>
                       )}
                     </div>
@@ -335,6 +372,10 @@ export function TodayLogged({
   );
 }
 
+/**
+ * Under a workout in progress: Finish, with the name and time from its top line (time so far, unless one was set
+ * there), and an option to save it as a favorite.
+ */
 function FinishForm({
   log,
   busy,
@@ -346,13 +387,50 @@ function FinishForm({
   disabled: boolean;
   onFinish: (input: FinishInput) => void;
 }) {
-  const [name, setName] = useState(log.name === "Workout" ? "" : log.name);
-  const [timeText, setTimeText] = useState("");
-  const [timeError, setTimeError] = useState<string | null>(null);
   const [favorite, setFavorite] = useState(false);
-  const id = `fin-${log.id}`;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const name = log.name === "Workout" ? defaultLogName(log.items) : log.name;
+    onFinish({ name, minutes: log.minutes ?? minutesSince(startOf(log)), favorite });
+  }
+
+  return (
+    <form className="today-finish" onSubmit={submit} aria-label="Finish this workout">
+      <label className="check-label">
+        <input type="checkbox" checked={favorite} onChange={(e) => setFavorite(e.target.checked)} />
+        <span aria-hidden="true">☆ </span>Also save it as a favorite
+      </label>
+      <div className="row">
+        <button type="submit" className="primary-button" disabled={disabled || log.items.length === 0}>
+          {busy ? "Finishing…" : "Finish workout"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** The top line of a workout in progress, opened by its pencil: its name and, if wanted, a set total time. */
+function HeadForm({
+  log,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  log: WorkoutLog;
+  busy: boolean;
+  onSave: (next: { name: string; minutes: number | null }) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(log.name === "Workout" ? "" : log.name);
+  const [timeText, setTimeText] = useState(log.minutes ? String(log.minutes) : "");
+  const [timeError, setTimeError] = useState<string | null>(null);
+  const id = `head-${log.id}`;
   const elapsed = minutesSince(startOf(log));
-  const fallbackName = defaultLogName(log.items);
+
+  useEffect(() => {
+    document.getElementById(`${id}-name`)?.focus();
+  }, [id]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -363,11 +441,18 @@ function FinishForm({
       return;
     }
     setTimeError(null);
-    onFinish({ name: name.trim() || fallbackName, minutes: typed ?? elapsed, favorite });
+    onSave({ name: name.trim() || "Workout", minutes: typed ?? null });
   }
 
   return (
-    <form className="today-finish" onSubmit={submit} aria-label="Finish this workout">
+    <form
+      className="today-head-form"
+      onSubmit={submit}
+      aria-label="Workout name and time"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onCancel();
+      }}
+    >
       <div className="filters">
         <div>
           <label htmlFor={`${id}-name`}>Name</label>
@@ -376,7 +461,7 @@ function FinishForm({
             value={name}
             maxLength={60}
             onChange={(e) => setName(e.target.value)}
-            placeholder={`e.g. Leg day (blank: ${fallbackName})`}
+            placeholder="e.g. Leg day"
           />
         </div>
         <TotalTime
@@ -387,17 +472,16 @@ function FinishForm({
             setTimeText(t);
           }}
           placeholder={String(elapsed)}
-          hint={`Left blank, it uses the time since you started (${formatMinutes(elapsed)}).`}
+          hint={`Left blank, it keeps counting from when you started (${formatMinutes(elapsed)} so far).`}
           error={timeError}
         />
       </div>
-      <label className="check-label">
-        <input type="checkbox" checked={favorite} onChange={(e) => setFavorite(e.target.checked)} />
-        <span aria-hidden="true">☆ </span>Also save it as a favorite
-      </label>
       <div className="row">
-        <button type="submit" className="primary-button" disabled={disabled || log.items.length === 0}>
-          {busy ? "Finishing…" : "Finish workout"}
+        <button type="submit" className="primary-button" disabled={busy}>
+          {busy ? "Saving…" : "Save"}
+        </button>
+        <button type="button" className="text-button" disabled={busy} onClick={onCancel}>
+          Cancel
         </button>
       </div>
     </form>

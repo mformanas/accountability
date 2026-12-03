@@ -9,6 +9,7 @@ import { CARDIO_EXERCISES, EXERCISES, Exercise, getExercise, isCardio, KITS, kit
 import { ExerciseDemo, useHasDemo } from "./ExerciseDemo";
 import { ExerciseSearch, SearchFilter } from "./ExerciseSearch";
 import { ExerciseTrend } from "./ExerciseTrend";
+import { IconAction } from "./IconAction";
 import { ItemNumbers } from "./ItemNumbers";
 import { StartWorkout } from "./StartWorkout";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
@@ -481,9 +482,7 @@ export function CustomMode({
                           <span className="visually-hidden"> {ex?.name}</span>
                         </button>
                       )}
-                      <button type="button" className="danger-button" onClick={() => remove(i)}>
-                        Remove<span className="visually-hidden"> {ex?.name}</span>
-                      </button>
+                      <IconAction kind="remove" label={`Remove ${ex?.name ?? it.exerciseId}`} onClick={() => remove(i)} />
                     </span>
                   </div>
                   <div id={`${id}-demo`} className="item-demo">

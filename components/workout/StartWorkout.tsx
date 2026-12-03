@@ -2,8 +2,11 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 
+const POP_MS = 320;
+const SPARKS = [1, 2, 3, 4, 5, 6];
+
 /**
- * The Start workout button. Pressed, it opens a name field (optional) with Start, so the workout can be named
+ * The Start workout button: a round plus that wiggles and sparkles on hover and pops when pressed. Pressed, it opens a name field (optional) with Start, so the workout can be named
  * before any exercise goes in.
  */
 export function StartWorkout({
@@ -27,6 +30,11 @@ export function StartWorkout({
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  const [popping, setPopping] = useState(false);
+  const popTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (popTimer.current) clearTimeout(popTimer.current);
+  }, []);
 
   useEffect(() => {
     if (open) input.current?.focus();
@@ -49,16 +57,36 @@ export function StartWorkout({
     }
   }
 
+  /** A quick pop (and a burst of sparkles) before the name field opens; straight away with reduced motion. */
+  function press() {
+    if (popping) return;
+    const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (still) return setOpen(true);
+    setPopping(true);
+    popTimer.current = setTimeout(() => {
+      setPopping(false);
+      setOpen(true);
+    }, POP_MS);
+  }
+
   if (!open)
     return (
       <button
         ref={button}
         type="button"
-        className={`primary-button${className ? ` ${className}` : ""}`}
+        className={`plus-start${popping ? " is-popping" : ""}${className ? ` ${className}` : ""}`}
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={press}
       >
-        {label}
+        <span className="plus-start-orb" aria-hidden="true">
+          <svg className="plus-start-plus" viewBox="0 0 24 24" width="22" height="22" focusable="false">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+          </svg>
+          {SPARKS.map((n) => (
+            <span key={n} className={`plus-start-spark s${n}`} />
+          ))}
+        </span>
+        <span className="plus-start-label">{label}</span>
       </button>
     );
 

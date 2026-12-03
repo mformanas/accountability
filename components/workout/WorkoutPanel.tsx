@@ -341,6 +341,15 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         });
     });
 
+  /** Renames the workout in progress and sets (or, with null, clears) its total time; it stays open. */
+  const editOpenWorkout = (log: WorkoutLog, next: { name: string; minutes: number | null }) =>
+    enqueue(async () => {
+      const cur = findLog(log.id);
+      if (!cur) throw new Error("That workout was removed in Stats.");
+      const saved = await workoutApi.saveWorkout(cur, { name: next.name, items: cur.items, minutes: next.minutes, open: true });
+      change({ type: "changed", log: saved });
+    });
+
   const finishWorkout = (log: WorkoutLog, input: FinishInput) =>
     enqueue(async () => {
       const cur = findLog(log.id);
@@ -625,6 +634,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                     onChangeItem={changeLoggedItem}
                     onRemoveItem={removeLoggedItem}
                     onFinish={finishWorkout}
+                    onEditOpen={editOpenWorkout}
                     onFavorite={saveAsFavorite}
                     loaded={recent !== null}
                   />

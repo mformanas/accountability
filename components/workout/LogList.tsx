@@ -6,6 +6,7 @@ import { emitLogChange } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
 import { cardioExtras, describeItem, getExercise, WorkoutLog } from "@/lib/workouts";
 import { formatMinutes, parseMinutes } from "@/lib/duration";
+import { IconAction } from "./IconAction";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
 
 /** "Mon, Dec 1", plus the year when it isn't this year. */
@@ -216,32 +217,39 @@ export function LogList({
                         {formatMinutes(l.minutes)}
                       </span>
                     ) : null}
-                    <button
-                      id={`${idPrefix}-time-${l.id}`}
-                      type="button"
-                      className="text-button log-time-button"
-                      onClick={() => setEditing({ id: l.id, text: l.minutes ? String(l.minutes) : "" })}
-                    >
-                      {l.minutes ? "Edit time" : "Add time"}
-                      <span className="visually-hidden">
-                        {" "}
-                        for {l.name}
-                        {showDate ? `, ${dayLabel(l.date)}` : ""}
-                        {loggedAt(l.createdAt)}
-                      </span>
-                    </button>
+                    {l.minutes ? (
+                      <IconAction
+                        id={`${idPrefix}-time-${l.id}`}
+                        kind="edit"
+                        className="log-time-icon"
+                        label={`Edit time for ${l.name}${showDate ? `, ${dayLabel(l.date)}` : ""}${loggedAt(l.createdAt)}`}
+                        onClick={() => setEditing({ id: l.id, text: String(l.minutes) })}
+                      />
+                    ) : (
+                      <button
+                        id={`${idPrefix}-time-${l.id}`}
+                        type="button"
+                        className="text-button log-time-button"
+                        onClick={() => setEditing({ id: l.id, text: "" })}
+                      >
+                        Add time
+                        <span className="visually-hidden">
+                          {" "}
+                          for {l.name}
+                          {showDate ? `, ${dayLabel(l.date)}` : ""}
+                          {loggedAt(l.createdAt)}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
-              <button type="button" className="danger-button log-remove" onClick={() => remove(l)}>
-                Remove
-                <span className="visually-hidden">
-                  {" "}
-                  {l.name}
-                  {showDate ? `, ${dayLabel(l.date)}` : ""}
-                  {loggedAt(l.createdAt)}
-                </span>
-              </button>
+              <IconAction
+                kind="remove"
+                className="log-remove"
+                label={`Remove ${l.name}${showDate ? `, ${dayLabel(l.date)}` : ""}${loggedAt(l.createdAt)}`}
+                onClick={() => remove(l)}
+              />
             </li>
           ))}
         </ul>
