@@ -439,6 +439,13 @@ export function CustomMode({
             hint="Matches name, equipment or muscle. Use the Filters button for focus (a body area, HIIT, Yoga or Cardio), equipment, muscle, and for cardio the activity and indoor or outdoor."
             filters={filters}
             resultCount={searching ? matches.length : undefined}
+            lead={
+              // Phone: Finish workout sits at the bottom left, in the search bar's row, within thumb reach. It submits
+              // the workout's own Finish form (so its favorite tick still counts) and only shows while that form does.
+              <button type="submit" form="finish-workout" className="primary-button dock-finish">
+                Finish
+              </button>
+            }
           />
           {searching && !tucked && (
             <div className="cx-results">

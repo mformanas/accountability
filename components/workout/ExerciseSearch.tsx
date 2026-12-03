@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyboardEvent, useEffect, useRef, useState } from "react";
+import { KeyboardEvent, useEffect, useRef, useState, ReactNode } from "react";
 
 export type FilterOption = { value: string; label: string };
 export type SearchFilter = {
@@ -35,6 +35,8 @@ type Props = {
   hint?: string;
   /** How many exercises match, for the Done button on a phone ("Show 12 exercises"), where results wait behind Filters. */
   resultCount?: number;
+  /** Something to show at the start of the search row, before the search icon (Finish on a phone in a workout). */
+  lead?: ReactNode;
 };
 
 const SearchIcon = () => (
@@ -65,6 +67,7 @@ export function ExerciseSearch({
   placeholder = "Search, like incline dumbbell",
   hint = "Matches name, equipment or muscle. Use the Filters button for focus, equipment and main muscle.",
   resultCount,
+  lead,
 }: Props) {
   const hasFilters = filters.length > 0;
   const [open, setOpen] = useState(false);
@@ -119,6 +122,7 @@ export function ExerciseSearch({
   return (
     <div className={`search-box${open ? " is-open" : ""}`}>
       <div className="search-row">
+        {lead}
         <SearchIcon />
         <label htmlFor={id} className="visually-hidden">
           Search exercises

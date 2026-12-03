@@ -1331,6 +1331,17 @@ p.ex-history.hint { margin: 0 0 8px; }
 @media (max-width: 767.98px) {
   .ex-dock .done-count { display: inline; }
 }
+/* Finish workout in the search bar's row, on phones only. It shows while the workout can be finished (its Finish
+   form is on the page), and the form's own button gives way to it; the favorite tick stays in the page. */
+.dock-finish { display: none; }
+@media (max-width: 767.98px) {
+  body:has(#finish-workout) .ex-dock .dock-finish {
+    display: inline-flex; flex: none; min-height: 40px; padding: 6px 14px; margin-left: -8px; font-size: 0.95rem;
+  }
+  body:has(#finish-workout .primary-button:disabled) .ex-dock .dock-finish { opacity: 0.55; pointer-events: none; }
+  body:has(#finish-workout) .ex-dock .search-row > svg:first-of-type { display: none; }
+  #finish-workout .row { display: none; }
+}
 /* Room at the end of the page so the last card and Log workout aren't hidden behind the bar. */
 .custom { padding-bottom: var(--dock-h, 84px); }
 .cx-card, .custom form > :last-child { scroll-margin-bottom: calc(var(--dock-h, 84px) + 12px); }

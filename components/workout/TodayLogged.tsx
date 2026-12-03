@@ -384,7 +384,7 @@ function FinishForm({
   }
 
   return (
-    <form className="today-finish" onSubmit={submit} aria-label="Finish this workout">
+    <form id="finish-workout" className="today-finish" onSubmit={submit} aria-label="Finish this workout">
       <label className="check-label">
         <input type="checkbox" checked={favorite} onChange={(e) => setFavorite(e.target.checked)} />
         <span aria-hidden="true">☆ </span>Also save it as a favorite
