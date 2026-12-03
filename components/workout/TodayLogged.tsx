@@ -150,7 +150,7 @@ export function TodayLogged({
         const fav = favorites.some((f) => f.name.toLowerCase() === l.name.toLowerCase());
         const named = l.name !== "Workout";
         const title = l.open ? (named ? l.name : "Workout in progress") : l.loose ? "Exercises on their own" : l.name;
-        const showInside = l.open && l.date === today && inside;
+        const showInside = l.open && inside;
         return (
           <div key={l.id} className={`today-log${l.open ? " is-open" : ""}${l.loose ? " is-loose" : ""}`}>
             <div className="today-log-head">

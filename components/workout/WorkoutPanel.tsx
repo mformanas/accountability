@@ -174,7 +174,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   // A log removed (or brought back) on the Stats tab: "last time" and the history follow.
   useLogChanges(useCallback((c: LogChange) => setRecent((ls) => (ls || c.type === "restored" ? applyLogChange(ls ?? [], c) : ls)), []));
 
-  // Exercises logged one at a time go into today's open workout. Writes run one after another, each reading the
+  // Exercises logged one at a time go into the open workout (even one started before midnight). Writes run one after another, each reading the
   // latest copy of the logs, so quick taps can't overwrite each other.
   const recentRef = useRef<WorkoutLog[] | null>(null);
   recentRef.current = recent;
@@ -195,7 +195,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   const startWorkout = (name = "") =>
     enqueue(async () => {
       const today = todayISO();
-      if (recentRef.current?.some((l) => l.open && l.date === today)) throw new Error("Finish the workout in progress first.");
+      if (recentRef.current?.some((l) => l.open)) throw new Error("Finish the workout in progress first.");
       const saved = await workoutApi.startWorkout({
         date: today,
         name: name.trim() || "Workout",
@@ -219,13 +219,13 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     });
 
   /**
-   * Logs these exercises into today's workout in progress, or, with none going, on their own (outside a workout)
+   * Logs these exercises into the workout in progress (kept on the day it started), or, with none going, on their own (outside a workout)
    * in the day's list of those.
    */
   const logExercises = (items: WorkoutItem[]) =>
     enqueue(async () => {
       const today = todayISO();
-      const open = recentRef.current?.find((l) => l.open && l.date === today);
+      const open = recentRef.current?.find((l) => l.open);
       const loose = recentRef.current?.find((l) => l.loose && l.date === today);
       const target = open ?? loose;
       let saved: WorkoutLog;
@@ -239,8 +239,8 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         change({ type: "changed", log: saved });
         // A started workout ticks the day with its first exercise.
         if (target.items.length === 0) {
-          await workoutApi.setTick(today, categoryId, true);
-          change({ type: "tick", date: today, done: true });
+          await workoutApi.setTick(target.date, categoryId, true);
+          change({ type: "tick", date: target.date, done: true });
           onLogged?.();
         }
       } else {
@@ -371,7 +371,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     const list = (recent ?? []).filter((l) => l.date === today || l.open);
     return [...list.filter((l) => l.open), ...list.filter((l) => !l.open && !l.loose), ...list.filter((l) => !l.open && l.loose)];
   }, [recent]);
-  const hasOpenWorkout = todayLogs.some((l) => l.open && l.date === todayISO());
+  const hasOpenWorkout = todayLogs.some((l) => l.open);
 
   // The phone's back gesture (or the browser's Back) leaves the player for this page's home, not the calendar.
   useEffect(() => {
