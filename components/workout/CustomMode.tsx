@@ -173,6 +173,19 @@ function useDockedBar(skip = false) {
   return ref;
 }
 
+/** Search results under equipment headings (Dumbbells, Cable machine, Bodyweight...). The group of the best match
+    comes first, and each group keeps the matches in their ranked order. */
+function groupByKit(list: Exercise[]) {
+  const groups = new Map<string, Exercise[]>();
+  for (const e of list) {
+    const k = kitOf(e);
+    const g = groups.get(k);
+    if (g) g.push(e);
+    else groups.set(k, [e]);
+  }
+  return [...groups].map(([kit, items]) => ({ kit, list: items }));
+}
+
 const defaults = (exerciseId: string): WorkoutItem => {
   const m = getExercise(exerciseId)?.measure;
   if (m === "cardio") return { exerciseId, minutes: 20 };
@@ -432,40 +445,50 @@ export function CustomMode({
               {matches.length === 0 ? (
                 <p className="hint cx-empty">No exercise matches. Try fewer words or clear a filter.</p>
               ) : (
-                <ul aria-label="Matching exercises">
-                  {matches.map((e) => {
-                    const added = items.some((i) => i.exerciseId === e.id);
-                    const chips = muscleChips(e.id);
-                    return (
-                      <li key={e.id}>
-                        <button
-                          type="button"
-                          className="cx-result"
-                          aria-label={`${e.name}, ${kitOf(e)}: ${e.equipment}${chips.length ? `, ${chips.join(", ").toLowerCase()}` : ""}${added ? ", already added" : ""}`}
-                          onClick={() => pick(e)}
-                        >
-                          <span className="cx-result-name">
-                            {e.name}
-                            {e.equipment.toLowerCase() !== kitOf(e).toLowerCase() && (
-                              <span className="hint cx-result-detail"> · {e.equipment}</span>
-                            )}
-                            <span className="cx-result-tags">
-                              <span className="cx-result-tag cx-result-kit">{kitOf(e)}</span>
-                              {chips.map((c) => (
-                                <span key={c} className="cx-result-tag">
-                                  {c}
+                <div className="cx-groups">
+                  {groupByKit(matches).map(({ kit: k, list }) => (
+                    <section key={k} className="cx-group" aria-label={`${k}, ${list.length} ${list.length === 1 ? "exercise" : "exercises"}`}>
+                      <h4 className="cx-group-head" aria-hidden="true">
+                        {k} <span className="cx-group-count">{list.length}</span>
+                      </h4>
+                      <ul>
+                        {list.map((e) => {
+                          const added = items.some((i) => i.exerciseId === e.id);
+                          const chips = muscleChips(e.id);
+                          return (
+                            <li key={e.id}>
+                              <button
+                                type="button"
+                                className="cx-result"
+                                aria-label={`${e.name}, ${e.equipment}${chips.length ? `, ${chips.join(", ").toLowerCase()}` : ""}${added ? ", already added" : ""}`}
+                                onClick={() => pick(e)}
+                              >
+                                <span className="cx-result-name">
+                                  {e.name}
+                                  {e.equipment.toLowerCase() !== k.toLowerCase() && (
+                                    <span className="hint cx-result-detail"> · {e.equipment}</span>
+                                  )}
+                                  {chips.length > 0 && (
+                                    <span className="cx-result-tags">
+                                      {chips.map((c) => (
+                                        <span key={c} className="cx-result-tag">
+                                          {c}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  )}
                                 </span>
-                              ))}
-                            </span>
-                          </span>
-                          <span className="cx-result-add" aria-hidden="true">
-                            {added ? "✓" : "+"}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                                <span className="cx-result-add" aria-hidden="true">
+                                  {added ? "✓" : "+"}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
               )}
             </div>
           )}

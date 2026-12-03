@@ -1269,9 +1269,14 @@ p.ex-history.hint { margin: 0 0 8px; }
   display: block; width: fit-content; padding: 1px 8px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent); font-size: 0.78rem; font-weight: 700;
 }
-/* The equipment group (Dumbbells, Cable machine, Bodyweight...) leads the tags, outlined so it reads apart from muscles. */
-.cx-result-tag.cx-result-kit { background: transparent; color: var(--text); border: 1.5px solid var(--border); padding: 0 7px; }
-/* On phones the full equipment text gives way to the group tag, so each result stays short. */
+/* Results sit under equipment headings; each heading stays at the top of the list while its group scrolls by. */
+.cx-group-head {
+  position: sticky; top: 0; z-index: 1; margin: 0; padding: 5px 14px;
+  background: var(--accent-soft); color: var(--accent); font-size: 0.8rem; font-weight: 800;
+  letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--border);
+}
+.cx-group-count { font-weight: 700; opacity: 0.7; margin-left: 4px; }
+.cx-group + .cx-group .cx-group-head { border-top: 1px solid var(--border); }
 @media (max-width: 767.98px) {
   .cx-result-detail { display: none; }
 }
