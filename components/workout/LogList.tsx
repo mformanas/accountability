@@ -164,6 +164,7 @@ export function LogList({
                 </strong>
                 {showDate && <span className="hint"> · {dayLabel(l.date)}</span>}
                 {l.open && <span className="log-open-badge"> In progress</span>}
+                {l.loose && <span className="log-open-badge is-loose"> Not in a workout</span>}
                 <div className="hint">
                   {l.items
                     .map((i) => `${getExercise(i.exerciseId)?.name ?? i.exerciseId} ${describeItem(i)}`.trim())

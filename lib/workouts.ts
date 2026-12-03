@@ -114,8 +114,13 @@ export type WorkoutLog = {
   open?: boolean;
   /** When the workout started (UTC ISO), for its total time. Only workouts logged one exercise at a time have one. */
   startedAt?: string;
+  /** Exercises logged on their own, outside any workout: one such log per day holds them all. */
+  loose?: boolean;
   createdAt: string;
 };
+
+/** The name of the day's log of exercises done outside a workout. */
+export const LOOSE_NAME = "Exercises";
 
 export const EXERCISES = exercisesData.exercises as Exercise[];
 export const QUICK_WORKOUTS = quickData.workouts as QuickWorkout[];

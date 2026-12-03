@@ -53,7 +53,8 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
     workoutApi
       .history()
       .catch(() => new Promise<void>((r) => setTimeout(r, 1500)).then(() => workoutApi.history()))
-      .then(setLogs, (e: Error) => setError(e.message));
+      // A workout started with nothing in it yet isn't counted or listed.
+      .then((ls) => setLogs(ls.filter((l) => l.items.length > 0)), (e: Error) => setError(e.message));
     // Ticks are extra: if they fail to load, the stats still show from the logs.
     api.checkIns(addDays(todayISO(), -730), todayISO()).then(
       (rows) => setTicked(rows.filter((r) => r.done && r.categoryId === categoryId).map((r) => r.date)),
@@ -67,7 +68,7 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
       if (c.type === "tick") {
         setTicked((ds) => (c.done ? (ds.includes(c.date) ? ds : [...ds, c.date]) : ds.filter((d) => d !== c.date)));
       } else {
-        setLogs((ls) => (ls ? applyLogChange(ls, c) : ls));
+        setLogs((ls) => (ls ? applyLogChange(ls, c).filter((l) => l.items.length > 0) : ls));
       }
     }, []),
   );
@@ -142,7 +143,7 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
         </div>
         <div>
           <dt>Workouts logged</dt>
-          <dd>{logs.length}</dd>
+          <dd>{logs.filter((l) => !l.loose).length}</dd>
         </div>
         {time.timed > 0 && (
           <div>

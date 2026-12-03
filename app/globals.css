@@ -1345,6 +1345,14 @@ p.ex-history.hint { margin: 0 0 8px; }
 .today-finish .check-label input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 .today-log-actions { margin-top: 8px; }
 .today-log-actions .hint { margin: 0; }
+.today-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.today-top .today-title { margin: 0; }
+.today-log.is-loose { border-style: dashed; }
+.today-open-empty { margin: 4px 0 0; }
+.today-empty .today-start { margin-top: 14px; }
+.cx-start { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.cx-start .hint { flex: 1 1 220px; margin: 0; }
+.cx-finish > .cx-all-hint { margin: 0 0 10px; }
 /* Logged today, when nothing is logged yet: a picture and a nudge to start. */
 .today-empty {
   text-align: center; padding: 20px 18px 22px; border: 2px dashed var(--border); border-radius: var(--radius);
@@ -1399,3 +1407,4 @@ p.ex-history.hint { margin: 0 0 8px; }
 .strava-import .primary-button { justify-self: start; }
 .strava-result ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .strava-link { margin-top: 4px; }
+.log-open-badge.is-loose { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }

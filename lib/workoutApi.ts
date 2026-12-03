@@ -2,7 +2,7 @@
 import { cleanMinutes } from "./duration";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
-import { cleanName, getQuickWorkout, parseItems } from "./workouts";
+import { cleanName, getQuickWorkout, LOOSE_NAME, parseItems } from "./workouts";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "./workouts";
 
 const MAX_FAVORITES = 100;
@@ -100,15 +100,16 @@ export const workoutApi = {
     ]);
     if (!removed) throw new Error("That workout was already removed.");
     if (!categoryId) return { unticked: false };
-    if (logs.some((l) => l.id !== log.id && l.date === log.date)) return { unticked: false };
+    // A workout started but with nothing in it yet doesn't keep the day ticked.
+    if (logs.some((l) => l.id !== log.id && l.date === log.date && l.items.length > 0)) return { unticked: false };
     if (!ticks.some((c) => c.categoryId === categoryId && c.done)) return { unticked: false };
     await store.setCheckIn(user.id, log.date, categoryId, false);
     return { unticked: true };
   },
 
   /**
-   * Starts a workout logged one exercise at a time: saves it open with its first exercises and ticks the workout
-   * category for that day. It's finished later with saveWorkout.
+   * Starts a workout: saves it open, with any first exercises, to be finished later with saveWorkout. The day's
+   * Workout tick goes on with its first exercise, not before, so a workout started and left empty ticks nothing.
    */
   async startWorkout(body: {
     date: string;
@@ -119,7 +120,7 @@ export const workoutApi = {
   }): Promise<WorkoutLog> {
     const user = requireUser();
     if (!isDate(body.date)) throw new Error("date must be YYYY-MM-DD.");
-    const items = parseItems(body.items);
+    const items = body.items.length === 0 ? [] : parseItems(body.items);
     if (!items) throw new Error("Check this exercise's numbers.");
     const name = cleanName(body.name, "Workout") || "Workout";
     const store = getStore();
@@ -131,8 +132,45 @@ export const workoutApi = {
       open: true,
       startedAt: body.startedAt,
     });
+    if (body.categoryId && items.length) await store.setCheckIn(user.id, body.date, body.categoryId, true);
+    return log;
+  },
+
+  /** Logs exercises outside any workout: starts the day's log of them and ticks the workout category for that day. */
+  async logLoose(body: { date: string; items: WorkoutItem[]; categoryId: string }): Promise<WorkoutLog> {
+    const user = requireUser();
+    if (!isDate(body.date)) throw new Error("date must be YYYY-MM-DD.");
+    const items = parseItems(body.items);
+    if (!items) throw new Error("Check this exercise's numbers.");
+    const store = getStore();
+    const log = await store.addWorkoutLog(user.id, { date: body.date, name: LOOSE_NAME, mode: "manual", items, loose: true });
     if (body.categoryId) await store.setCheckIn(user.id, body.date, body.categoryId, true);
     return log;
+  },
+
+  /** Ticks (or unticks) the workout category for a day. */
+  async setTick(date: string, categoryId: string, done: boolean): Promise<void> {
+    const user = requireUser();
+    if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
+    if (categoryId) await getStore().setCheckIn(user.id, date, categoryId, done);
+  },
+
+  /**
+   * After the last exercise comes out of a workout that stays open: if nothing else logged that day has exercises,
+   * the day's Workout tick comes off too. Says whether it did, so Undo can put it back.
+   */
+  async untickIfNothingLeft(log: WorkoutLog, categoryId: string): Promise<{ unticked: boolean }> {
+    if (!categoryId) return { unticked: false };
+    const user = requireUser();
+    const store = getStore();
+    const [logs, ticks] = await Promise.all([
+      store.listWorkoutLogs(user.id, 5000),
+      store.listCheckIns(user.id, log.date, log.date),
+    ]);
+    if (logs.some((l) => l.id !== log.id && l.date === log.date && l.items.length > 0)) return { unticked: false };
+    if (!ticks.some((c) => c.categoryId === categoryId && c.done)) return { unticked: false };
+    await store.setCheckIn(user.id, log.date, categoryId, false);
+    return { unticked: true };
   },
 
   /**
@@ -144,7 +182,8 @@ export const workoutApi = {
     next: { name: string; items: WorkoutItem[]; minutes?: number | null; open: boolean },
   ): Promise<WorkoutLog> {
     const user = requireUser();
-    const items = parseItems(next.items);
+    // A workout still open can be empty (started, or its last exercise taken out).
+    const items = next.open && next.items.length === 0 ? [] : parseItems(next.items);
     if (!items) throw new Error("Each exercise needs numbers between 0 and the usual limits.");
     const name = cleanName(next.name, "Workout");
     if (!name) throw new Error("Give the workout a name of up to 60 characters.");

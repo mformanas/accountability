@@ -21,9 +21,14 @@ type Props = {
   /** Logs the workout on that date with its total time in minutes, or null for none. */
   onLog: (date: string, minutes: number | null) => Promise<void>;
   onSaveFavorite: () => Promise<void>;
-  /** Logs these exercises into today's workout in progress (starting one if needed) and takes them off the list. */
-  onLogExercises: (items: WorkoutItem[]) => Promise<void>;
-  /** Whether today has a workout in progress (exercises logged one at a time, not finished yet). */
+  /**
+   * Logs these exercises into today's workout in progress, or on their own when none is going, and takes them off
+   * the list. Says whether they went into a workout.
+   */
+  onLogExercises: (items: WorkoutItem[]) => Promise<boolean>;
+  /** Starts a workout, so the exercises logged next go into it. */
+  onStartWorkout: () => Promise<void>;
+  /** Whether today has a workout in progress (started and not finished yet). */
   hasOpenWorkout: boolean;
   /** What's logged today, shown under the list. */
   today: ReactNode;
@@ -184,6 +189,7 @@ export function CustomMode({
   onLog,
   onSaveFavorite,
   onLogExercises,
+  onStartWorkout,
   hasOpenWorkout,
   today,
   logs,
@@ -299,17 +305,19 @@ export function CustomMode({
     }
   }
 
-  /** Logs one exercise (or every one on the list) into today's workout in progress. */
+  /** Logs one exercise (or every one on the list) into today's workout in progress, or on its own. */
   async function logNow(list: WorkoutItem[], key: string) {
     setLogging(key);
     setMessage(null);
     setDemo(null);
     try {
-      await onLogExercises(list);
+      const intoWorkout = await onLogExercises(list);
       const what = list.length === 1 ? getExercise(list[0].exerciseId)?.name ?? "Exercise" : `${list.length} exercises`;
       setMessage({
         kind: "ok",
-        text: `Logged ${what}. ${hasOpenWorkout ? "" : "Your workout has started. "}Finish it under Logged today when you're done.`,
+        text: intoWorkout
+          ? `Logged ${what} in your workout. Finish it under Logged today when you're done.`
+          : `Logged ${what} on its own, outside a workout.`,
       });
       document.getElementById("ex-search")?.focus({ preventScroll: true });
     } catch (e) {
@@ -517,7 +525,18 @@ export function CustomMode({
             </div>
           ) : (
           <div className="cx-finish">
-            <p className="hint">Log each exercise as you go, or log them all at once as one workout here.</p>
+            <div className="cx-start">
+              <p className="hint">No workout going, so Log exercise logs each one on its own. Start a workout to group them.</p>
+              <button
+                type="button"
+                className="primary-button"
+                disabled={busy || !!logging}
+                onClick={() => run(onStartWorkout, "Workout started. Log exercises and they go into it.")}
+              >
+                Start workout
+              </button>
+            </div>
+            <p className="hint cx-all-hint">Or log them all at once as one workout:</p>
             <div className="filters">
               <div>
                 <label htmlFor="wk-date">Date</label>

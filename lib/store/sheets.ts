@@ -191,20 +191,22 @@ const logRow = (userId: string, l: WorkoutLog, updatedAt: string): Cell[] => [
   l.id, userId, l.date, l.name, l.mode, logCell(l.items, l.minutes, l), l.createdAt, updatedAt,
 ];
 
-type LogMeta = { open?: boolean; startedAt?: string };
+type LogMeta = { open?: boolean; startedAt?: string; loose?: boolean };
 
 /**
  * A log's items_json cell: the plain list of items, or, when the log has a total time or is a workout logged
  * one exercise at a time, {"items":[...],"minutes":45,"open":true,"startedAt":"..."} (only the parts it has).
+ * Exercises logged outside a workout are {"items":[...],"loose":true}.
  */
 const logCell = (items: WorkoutItem[], minutes?: number, meta: LogMeta = {}) => {
   const m = cleanMinutes(minutes);
-  if (!m && !meta.open && !meta.startedAt) return JSON.stringify(items);
+  if (!m && !meta.open && !meta.startedAt && !meta.loose) return JSON.stringify(items);
   return JSON.stringify({
     items,
     ...(m ? { minutes: m } : {}),
     ...(meta.open ? { open: true } : {}),
     ...(meta.startedAt ? { startedAt: meta.startedAt } : {}),
+    ...(meta.loose ? { loose: true } : {}),
   });
 };
 
@@ -220,6 +222,7 @@ function readLogCell(s: string): { items: WorkoutItem[]; minutes?: number } & Lo
         ...(minutes ? { minutes } : {}),
         ...(v.open === true ? { open: true } : {}),
         ...(typeof v.startedAt === "string" && v.startedAt ? { startedAt: v.startedAt } : {}),
+        ...(v.loose === true ? { loose: true } : {}),
       };
     }
   } catch {}

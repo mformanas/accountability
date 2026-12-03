@@ -79,8 +79,6 @@ function noticeText(n: FavNotice) {
 }
 
 const defaultName = defaultLogName;
-/** Card added this long before the first exercise is logged: the workout counts from the first log instead. */
-const MAX_LEAD_MS = 2 * 60 * 60 * 1000;
 
 /** A starred guided routine uses the routine's numbers until you save your own. */
 const hasOwnItems = (f: FavoriteWorkout) => f.source === "custom" || f.items.length > 0;
@@ -192,38 +190,68 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     emitLogChange(c);
   };
   const findLog = (id: string) => recentRef.current?.find((l) => l.id === id);
-  // When the first exercise card went on the list, so the workout's time can count from there.
-  const draftStartedAt = useRef<number | null>(null);
-  useEffect(() => {
-    if (draft.length && draftStartedAt.current === null) draftStartedAt.current = Date.now();
-  }, [draft]);
 
-  /** Logs these exercises into today's workout in progress, starting one if there isn't one. */
+  /** Starts a new workout for today (one at a time: the one in progress has to be finished first). */
+  const startWorkout = () =>
+    enqueue(async () => {
+      const today = todayISO();
+      if (recentRef.current?.some((l) => l.open && l.date === today)) throw new Error("Finish the workout in progress first.");
+      const saved = await workoutApi.startWorkout({
+        date: today,
+        name: "Workout",
+        items: [],
+        startedAt: new Date().toISOString(),
+        categoryId,
+      });
+      change({ type: "restored", log: saved });
+      return saved;
+    });
+
+  /** Takes away a workout that was started but has nothing in it. */
+  const cancelWorkout = (log: WorkoutLog) =>
+    enqueue(async () => {
+      const cur = findLog(log.id);
+      if (!cur) return;
+      if (cur.items.length) throw new Error("This workout has exercises in it now. Finish it, or remove them first.");
+      const { unticked } = await workoutApi.removeLog(cur, categoryId);
+      change({ type: "removed", log: cur });
+      if (unticked) change({ type: "tick", date: cur.date, done: false });
+    });
+
+  /**
+   * Logs these exercises into today's workout in progress, or, with none going, on their own (outside a workout)
+   * in the day's list of those.
+   */
   const logExercises = (items: WorkoutItem[]) =>
     enqueue(async () => {
       const today = todayISO();
       const open = recentRef.current?.find((l) => l.open && l.date === today);
+      const loose = recentRef.current?.find((l) => l.loose && l.date === today);
+      const target = open ?? loose;
       let saved: WorkoutLog;
-      if (open) {
-        saved = await workoutApi.saveWorkout(open, {
-          name: open.name,
-          items: [...open.items, ...items],
-          minutes: open.minutes ?? null,
-          open: true,
+      if (target) {
+        saved = await workoutApi.saveWorkout(target, {
+          name: target.name,
+          items: [...target.items, ...items],
+          minutes: target.minutes ?? null,
+          open: !!target.open,
         });
         change({ type: "changed", log: saved });
+        // A started workout ticks the day with its first exercise.
+        if (target.items.length === 0) {
+          await workoutApi.setTick(today, categoryId, true);
+          change({ type: "tick", date: today, done: true });
+          onLogged?.();
+        }
       } else {
-        const now = Date.now();
-        const first = draftStartedAt.current;
-        const startedAt = new Date(first !== null && now - first < MAX_LEAD_MS ? first : now).toISOString();
-        saved = await workoutApi.startWorkout({ date: today, name: "Workout", items, startedAt, categoryId });
+        saved = await workoutApi.logLoose({ date: today, items, categoryId });
         change({ type: "restored", log: saved });
         change({ type: "tick", date: today, done: true });
         onLogged?.();
       }
       const ids = new Set(items.map((i) => i.exerciseId));
       setDraft((d) => d.filter((x) => !ids.has(x.exerciseId)));
-      return saved;
+      return { saved, intoWorkout: !!open };
     });
 
   /** Where this exercise sits in the latest copy of the log: the same entry, or one with the same numbers. */
@@ -249,13 +277,38 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
       change({ type: "changed", log: saved });
     });
 
-  /** Takes one exercise out of a logged workout; the last one out removes the workout. Returns an undo. */
+  /**
+   * Takes one exercise out of a logged workout; the last one out removes a finished workout (a workout in progress
+   * stays, empty). Returns an undo.
+   */
   const removeLoggedItem = (log: WorkoutLog, item: WorkoutItem) =>
     enqueue(async (): Promise<() => Promise<void>> => {
       const cur = findLog(log.id);
       if (!cur) throw new Error("That workout was removed in Stats.");
       const at = indexIn(cur, item);
       if (at < 0) throw new Error("That exercise was already removed.");
+      if (cur.items.length === 1 && cur.open) {
+        const saved = await workoutApi.saveWorkout(cur, { name: cur.name, items: [], minutes: cur.minutes ?? null, open: true });
+        change({ type: "changed", log: saved });
+        const { unticked } = await workoutApi.untickIfNothingLeft(cur, categoryId);
+        if (unticked) change({ type: "tick", date: cur.date, done: false });
+        return () =>
+          enqueue(async () => {
+            const now = findLog(log.id);
+            if (!now) throw new Error("That workout was removed in Stats, so the exercise can't go back.");
+            const back = await workoutApi.saveWorkout(now, {
+              name: now.name,
+              items: [item, ...now.items],
+              minutes: now.minutes ?? null,
+              open: !!now.open,
+            });
+            change({ type: "changed", log: back });
+            if (unticked) {
+              await workoutApi.setTick(now.date, categoryId, true);
+              change({ type: "tick", date: now.date, done: true });
+            }
+          });
+      }
       if (cur.items.length === 1) {
         const { unticked } = await workoutApi.removeLog(cur, categoryId);
         change({ type: "removed", log: cur });
@@ -294,7 +347,6 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
       if (!cur) throw new Error("That workout was removed in Stats.");
       const saved = await workoutApi.saveWorkout(cur, { name: input.name, items: cur.items, minutes: input.minutes, open: false });
       change({ type: "changed", log: saved });
-      if (draft.length === 0) draftStartedAt.current = null;
       const done = `${saved.name} is saved: ${saved.items.length} ${saved.items.length === 1 ? "exercise" : "exercises"}${
         saved.minutes ? `, ${saved.minutes} min` : ""
       }.`;
@@ -312,12 +364,14 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
     setFavorites((fs) => [...fs, f]);
   }
 
-  // Today's workouts (and any left open on an earlier day), the open one first.
+  // Today's workouts (and any left open on an earlier day): the open one first, then the finished ones, newest
+  // first, then the exercises logged outside a workout.
   const todayLogs = useMemo(() => {
     const today = todayISO();
     const list = (recent ?? []).filter((l) => l.date === today || l.open);
-    return [...list.filter((l) => l.open), ...list.filter((l) => !l.open)];
+    return [...list.filter((l) => l.open), ...list.filter((l) => !l.open && !l.loose), ...list.filter((l) => !l.open && l.loose)];
   }, [recent]);
+  const hasOpenWorkout = todayLogs.some((l) => l.open && l.date === todayISO());
 
   // The phone's back gesture (or the browser's Back) leaves the player for this page's home, not the calendar.
   useEffect(() => {
@@ -548,19 +602,24 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                 logs={recent}
                 onLog={async (date, minutes) => {
                   await log(date, draftName.trim() || defaultName(draft), "manual", draft, minutes);
-                  draftStartedAt.current = null;
                 }}
                 onSaveFavorite={async () => {
                   const f = await workoutApi.saveCustom(draftName, draft);
                   setFavorites((fs) => [...fs, f]);
                 }}
-                onLogExercises={async (items) => {
-                  await logExercises(items);
+                onLogExercises={async (items) => (await logExercises(items)).intoWorkout}
+                onStartWorkout={async () => {
+                  await startWorkout();
                 }}
-                hasOpenWorkout={todayLogs.some((l) => l.open && l.date === todayISO())}
+                hasOpenWorkout={hasOpenWorkout}
                 today={
                   <TodayLogged
                     logs={todayLogs}
+                    canStart={!hasOpenWorkout}
+                    onStart={async () => {
+                      await startWorkout();
+                    }}
+                    onCancel={cancelWorkout}
                     favorites={favorites}
                     onChangeItem={changeLoggedItem}
                     onRemoveItem={removeLoggedItem}

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { formatMinutes, parseMinutes } from "@/lib/duration";
 import { defaultLogName, describeItem, FavoriteWorkout, getExercise, WorkoutItem, WorkoutLog } from "@/lib/workouts";
@@ -12,6 +12,12 @@ export type FinishInput = { name: string; minutes: number; favorite: boolean };
 type Props = {
   /** Today's logged workouts and any workout still open, newest first. */
   logs: WorkoutLog[];
+  /** Whether a new workout can start now (none is in progress today). */
+  canStart: boolean;
+  /** Starts a workout, so the exercises logged next go into it. */
+  onStart: () => Promise<void>;
+  /** Takes away a workout that was started but has nothing in it. */
+  onCancel: (log: WorkoutLog) => Promise<void>;
   favorites: FavoriteWorkout[];
   onChangeItem: (log: WorkoutLog, item: WorkoutItem, next: WorkoutItem) => Promise<void>;
   /** Takes one exercise out. Returns a way to put it back. */
@@ -32,11 +38,23 @@ const dayLabel = (iso: string) =>
 const exName = (i: WorkoutItem) => getExercise(i.exerciseId)?.name ?? i.exerciseId;
 
 /**
- * The Exercises tab's "Logged today": each workout logged today, with every exercise in it editable and removable
- * on its own. A workout still going (exercises logged one at a time) shows its running time and a Finish form that
- * names it, sets its total time and can save it as a favorite.
+ * The Workouts tab's "Logged today": each workout logged today (there can be several), and the exercises logged
+ * outside a workout, with every exercise editable and removable on its own. Start workout opens a new one; a
+ * workout still going shows its running time and a Finish form that names it, sets its total time and can save it
+ * as a favorite.
  */
-export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFinish, onFavorite, loaded }: Props) {
+export function TodayLogged({
+  logs,
+  canStart,
+  onStart,
+  onCancel,
+  favorites,
+  onChangeItem,
+  onRemoveItem,
+  onFinish,
+  onFavorite,
+  loaded,
+}: Props) {
   // Redraw every 30 seconds so a workout in progress shows its time so far.
   const [, setTick] = useState(0);
   const anyOpen = logs.some((l) => l.open);
@@ -50,8 +68,6 @@ export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFin
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string; undo?: () => Promise<void> } | null>(null);
 
-  if (logs.length === 0) return loaded ? <TodayEmpty /> : null;
-
   async function act(key: string, fn: () => Promise<void>) {
     setBusy(key);
     setMessage(null);
@@ -64,21 +80,72 @@ export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFin
     }
   }
 
+  const start = () =>
+    act("start", async () => {
+      setEditing(null);
+      await onStart();
+      setMessage({ kind: "ok", text: "Workout started. Find an exercise with the search and tap Log exercise to add it." });
+      // Land on the new workout, so keyboard and screen reader users know where it went.
+      setTimeout(() => (document.querySelector(".today-log.is-open h4") as HTMLElement | null)?.focus(), 0);
+    });
+
+  const startButton = canStart && (
+    <button type="button" className="primary-button today-start" disabled={!!busy} onClick={start}>
+      {busy === "start" ? "Starting…" : logs.some((l) => !l.loose) ? "Start another workout" : "Start workout"}
+    </button>
+  );
+
+  const messageLine = (
+    <div className="today-message">
+      <p role={message?.kind === "error" ? "alert" : "status"} className={message?.kind === "error" ? "error" : "success"}>
+        {message?.text}
+      </p>
+      {message?.undo && (
+        <button
+          type="button"
+          className="text-button"
+          disabled={!!busy}
+          onClick={() => {
+            const undo = message.undo!;
+            act("undo", async () => {
+              await undo();
+              setMessage({ kind: "ok", text: "Put it back." });
+            });
+          }}
+        >
+          Undo
+        </button>
+      )}
+    </div>
+  );
+
+  if (logs.length === 0)
+    return loaded ? (
+      <TodayEmpty>
+        {startButton}
+        {messageLine}
+      </TodayEmpty>
+    ) : null;
+
   const today = todayISO();
 
   return (
     <section className="today-logged" aria-labelledby="today-logged-title">
-      <h3 id="today-logged-title" className="today-title">
-        Logged today
-      </h3>
+      <div className="today-top">
+        <h3 id="today-logged-title" className="today-title">
+          Logged today
+        </h3>
+        {startButton}
+      </div>
       {logs.map((l) => {
         const id = `tl-${l.id}`;
         const fav = favorites.some((f) => f.name.toLowerCase() === l.name.toLowerCase());
+        const title = l.open ? "Workout in progress" : l.loose ? "Exercises on their own" : l.name;
         return (
-          <div key={l.id} className={`today-log${l.open ? " is-open" : ""}`}>
+          <div key={l.id} className={`today-log${l.open ? " is-open" : ""}${l.loose ? " is-loose" : ""}`}>
             <div className="today-log-head">
               <h4 id={`${id}-name`} tabIndex={-1}>
-                {l.open ? "Workout in progress" : l.name}
+                {title}
                 {l.date !== today && <span className="hint"> · {dayLabel(l.date)}</span>}
               </h4>
               <p className="hint today-log-meta">
@@ -86,6 +153,10 @@ export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFin
                   <>
                     Started {clock(startOf(l))} · {formatMinutes(minutesSince(startOf(l)))} so far ·{" "}
                     {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"} logged
+                  </>
+                ) : l.loose ? (
+                  <>
+                    {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"} · not in a workout
                   </>
                 ) : (
                   <>
@@ -102,7 +173,12 @@ export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFin
               </p>
             </div>
 
-            <ul className="today-items" aria-label={`Exercises in ${l.open ? "the workout in progress" : l.name}`}>
+            {l.items.length === 0 && l.open && (
+              <p className="hint today-open-empty">
+                Nothing in it yet. Find an exercise with the search and tap Log exercise to add it.
+              </p>
+            )}
+            <ul className="today-items" aria-label={l.loose ? "Exercises logged on their own" : `Exercises in ${l.open ? "the workout in progress" : l.name}`}>
               {l.items.map((it, i) => {
                 const key = `${l.id}:${i}`;
                 const isEditing = editing?.logId === l.id && editing.index === i;
@@ -188,7 +264,23 @@ export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFin
               })}
             </ul>
 
-            {l.open ? (
+            {l.open && l.items.length === 0 ? (
+              <div className="row today-log-actions">
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={!!busy}
+                  onClick={() =>
+                    act(`cancel:${l.id}`, async () => {
+                      await onCancel(l);
+                      setMessage({ kind: "ok", text: "Cancelled that workout. Nothing was logged." });
+                    })
+                  }
+                >
+                  {busy === `cancel:${l.id}` ? "Cancelling…" : "Cancel workout"}
+                </button>
+              </div>
+            ) : l.loose ? null : l.open ? (
               <FinishForm log={l} busy={busy === `finish:${l.id}`} disabled={!!busy} onFinish={(input) =>
                 act(`finish:${l.id}`, async () => {
                   setEditing(null);
@@ -225,27 +317,7 @@ export function TodayLogged({ logs, favorites, onChangeItem, onRemoveItem, onFin
         );
       })}
 
-      <div className="today-message">
-        <p role={message?.kind === "error" ? "alert" : "status"} className={message?.kind === "error" ? "error" : "success"}>
-          {message?.text}
-        </p>
-        {message?.undo && (
-          <button
-            type="button"
-            className="text-button"
-            disabled={!!busy}
-            onClick={() => {
-              const undo = message.undo!;
-              act("undo", async () => {
-                await undo();
-                setMessage({ kind: "ok", text: "Put it back." });
-              });
-            }}
-          >
-            Undo
-          </button>
-        )}
-      </div>
+      {messageLine}
     </section>
   );
 }
@@ -319,15 +391,16 @@ function FinishForm({
   );
 }
 
-/** Shown under the list when nothing is logged today: a picture and a nudge to start by logging exercises. */
-function TodayEmpty() {
+/** Shown under the list when nothing is logged today: a picture, a nudge and the Start workout button. */
+function TodayEmpty({ children }: { children: ReactNode }) {
   return (
     <section className="today-logged today-empty" aria-labelledby="today-empty-title">
       <EmptyArt />
       <h3 id="today-empty-title" className="today-title">
         No workout logged today
       </h3>
-      <p className="hint today-empty-text">Log an exercise to start your workout.</p>
+      <p className="hint today-empty-text">Start a workout, then add exercises to it. Or log an exercise on its own.</p>
+      {children}
     </section>
   );
 }

@@ -308,7 +308,7 @@ export const memoryStore: Store = {
     if (!l) return false;
     l.name = log.name;
     l.items = log.items;
-    for (const k of ["minutes", "open", "startedAt"] as const) {
+    for (const k of ["minutes", "open", "startedAt", "loose"] as const) {
       if (log[k]) (l as Record<string, unknown>)[k] = log[k];
       else delete l[k];
     }
