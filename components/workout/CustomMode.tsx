@@ -10,6 +10,7 @@ import { ExerciseDemo, useHasDemo } from "./ExerciseDemo";
 import { ExerciseSearch, SearchFilter } from "./ExerciseSearch";
 import { ExerciseTrend } from "./ExerciseTrend";
 import { ItemNumbers } from "./ItemNumbers";
+import { StartWorkout } from "./StartWorkout";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
 
 type Props = {
@@ -26,12 +27,15 @@ type Props = {
    * the list. Says whether they went into a workout.
    */
   onLogExercises: (items: WorkoutItem[]) => Promise<boolean>;
-  /** Starts a workout, so the exercises logged next go into it. */
-  onStartWorkout: () => Promise<void>;
+  /** Starts a workout with this name (blank for none), so the exercises logged next go into it. */
+  onStartWorkout: (name: string) => Promise<void>;
   /** Whether today has a workout in progress (started and not finished yet). */
   hasOpenWorkout: boolean;
-  /** What's logged today, shown under the list. */
-  today: ReactNode;
+  /**
+   * What's logged today, shown under the list. With a workout in progress it gets the search and the exercise
+   * cards (`inside`) to show inside that workout; otherwise `inside` is null and they sit above it.
+   */
+  today: (inside: ReactNode) => ReactNode;
   /** Recent logs, newest first, for last time and history; null while loading. */
   logs: WorkoutLog[] | null;
 };
@@ -137,11 +141,12 @@ const matchesQuery = (e: Exercise, query: string) => {
  * Keeps the bottom search bar just above the phone's keyboard when it's open (the keyboard covers the bottom of
  * the page without moving fixed parts), and tells the page how tall the bar is so nothing hides behind it.
  */
-function useDockedBar() {
+function useDockedBar(inside = false) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const dock = ref.current;
-    if (!dock) return;
+    // Inside a workout the bar is part of the page, so nothing needs measuring.
+    if (!dock || inside) return;
     const root = document.documentElement;
     const vv = window.visualViewport;
     const place = () => {
@@ -165,7 +170,7 @@ function useDockedBar() {
       ro?.disconnect();
       root.style.removeProperty("--dock-h");
     };
-  }, []);
+  }, [inside]);
   return ref;
 }
 
@@ -380,24 +385,26 @@ export function CustomMode({
       : { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
   ];
 
-  const dockRef = useDockedBar();
+  // With a workout in progress, the search and cards sit inside it (in Logged today), not docked to the screen.
+  const inside = hasOpenWorkout;
+  const dockRef = useDockedBar(inside);
 
   // Newest on top; each keeps its place in `items` for saving.
   const shown = items.map((it, i) => ({ it, i })).reverse();
 
-  return (
-    <div className="custom">
+  const builder = (
+    <>
       {/* On a phone the search sits at the bottom of the screen, within thumb reach, and results and filters open
           upward (drawn above it; they come after it for keyboards and screen readers). On a laptop it sits at the
           top of the tab and they open downward (see .ex-dock in globals.css). */}
-      <div className="ex-dock" ref={dockRef}>
+      <div className={`ex-dock${inside ? " is-inside" : ""}`} ref={dockRef}>
         <div className="ex-dock-inner">
           <ExerciseSearch
             id="ex-search"
             query={query}
             onQuery={setQuery}
             closeSignal={closeFilters}
-            placeholder="Search, like squat or run"
+            placeholder={inside ? "Add an exercise, like squat or run" : "Search, like squat or run"}
             hint="Matches name, equipment or muscle. Use the Filters button for focus (a body area, HIIT, Yoga or Cardio), equipment, muscle, and for cardio the activity and indoor or outdoor."
             filters={filters}
           />
@@ -502,7 +509,7 @@ export function CustomMode({
 
           {hasOpenWorkout ? (
             <div className="cx-finish">
-              <p className="hint">These go into your workout in progress when you log them.</p>
+              <p className="hint">These go into this workout when you log them.</p>
               <div className="row">
                 {items.length > 1 && (
                   <button type="button" className="text-button" disabled={!!logging || busy} onClick={() => logNow(items, "all")}>
@@ -527,14 +534,7 @@ export function CustomMode({
           <div className="cx-finish">
             <div className="cx-start">
               <p className="hint">No workout going, so Log exercise logs each one on its own. Start a workout to group them.</p>
-              <button
-                type="button"
-                className="primary-button"
-                disabled={busy || !!logging}
-                onClick={() => run(onStartWorkout, "Workout started. Log exercises and they go into it.")}
-              >
-                Start workout
-              </button>
+              <StartWorkout idPrefix="cx-start" disabled={busy || !!logging} onStart={onStartWorkout} />
             </div>
             <p className="hint cx-all-hint">Or log them all at once as one workout:</p>
             <div className="filters">
@@ -600,7 +600,13 @@ export function CustomMode({
         </p>
       )}
 
-      {today}
+    </>
+  );
+
+  return (
+    <div className={`custom${inside ? " has-open" : ""}`}>
+      {!inside && builder}
+      {today(inside ? builder : null)}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { todayISO } from "@/lib/dates";
 import { formatMinutes, parseMinutes } from "@/lib/duration";
 import { defaultLogName, describeItem, FavoriteWorkout, getExercise, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { ItemNumbers } from "./ItemNumbers";
+import { StartWorkout } from "./StartWorkout";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
 
 export type FinishInput = { name: string; minutes: number; favorite: boolean };
@@ -14,8 +15,10 @@ type Props = {
   logs: WorkoutLog[];
   /** Whether a new workout can start now (none is in progress today). */
   canStart: boolean;
-  /** Starts a workout, so the exercises logged next go into it. */
-  onStart: () => Promise<void>;
+  /** Starts a workout with this name (blank for none), so the exercises logged next go into it. */
+  onStart: (name: string) => Promise<void>;
+  /** The search and exercise cards, shown inside today's workout in progress. */
+  inside?: ReactNode;
   /** Takes away a workout that was started but has nothing in it. */
   onCancel: (log: WorkoutLog) => Promise<void>;
   favorites: FavoriteWorkout[];
@@ -47,6 +50,7 @@ export function TodayLogged({
   logs,
   canStart,
   onStart,
+  inside,
   onCancel,
   favorites,
   onChangeItem,
@@ -80,19 +84,23 @@ export function TodayLogged({
     }
   }
 
-  const start = () =>
-    act("start", async () => {
-      setEditing(null);
-      await onStart();
-      setMessage({ kind: "ok", text: "Workout started. Find an exercise with the search and tap Log exercise to add it." });
-      // Land on the new workout, so keyboard and screen reader users know where it went.
-      setTimeout(() => (document.querySelector(".today-log.is-open h4") as HTMLElement | null)?.focus(), 0);
-    });
+  const start = async (name: string) => {
+    setEditing(null);
+    setMessage(null);
+    await onStart(name);
+    setMessage({ kind: "ok", text: "Workout started. Search for an exercise in it and tap Log exercise to add it." });
+    // Land on the search inside the new workout, ready for the first exercise.
+    setTimeout(() => document.getElementById("ex-search")?.focus(), 0);
+  };
 
   const startButton = canStart && (
-    <button type="button" className="primary-button today-start" disabled={!!busy} onClick={start}>
-      {busy === "start" ? "Starting…" : logs.some((l) => !l.loose) ? "Start another workout" : "Start workout"}
-    </button>
+    <StartWorkout
+      idPrefix="today-start"
+      className="today-start"
+      label={logs.some((l) => !l.loose) ? "Start another workout" : "Start workout"}
+      disabled={!!busy}
+      onStart={start}
+    />
   );
 
   const messageLine = (
@@ -140,7 +148,9 @@ export function TodayLogged({
       {logs.map((l) => {
         const id = `tl-${l.id}`;
         const fav = favorites.some((f) => f.name.toLowerCase() === l.name.toLowerCase());
-        const title = l.open ? "Workout in progress" : l.loose ? "Exercises on their own" : l.name;
+        const named = l.name !== "Workout";
+        const title = l.open ? (named ? l.name : "Workout in progress") : l.loose ? "Exercises on their own" : l.name;
+        const showInside = l.open && l.date === today && inside;
         return (
           <div key={l.id} className={`today-log${l.open ? " is-open" : ""}${l.loose ? " is-loose" : ""}`}>
             <div className="today-log-head">
@@ -151,7 +161,7 @@ export function TodayLogged({
               <p className="hint today-log-meta">
                 {l.open ? (
                   <>
-                    Started {clock(startOf(l))} · {formatMinutes(minutesSince(startOf(l)))} so far ·{" "}
+                    {named && "In progress · "}Started {clock(startOf(l))} · {formatMinutes(minutesSince(startOf(l)))} so far ·{" "}
                     {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"} logged
                   </>
                 ) : l.loose ? (
@@ -175,7 +185,8 @@ export function TodayLogged({
 
             {l.items.length === 0 && l.open && (
               <p className="hint today-open-empty">
-                Nothing in it yet. Find an exercise with the search and tap Log exercise to add it.
+                Nothing in it yet. {showInside ? "Search for an exercise below" : "Find an exercise with the search"} and tap Log
+                exercise to add it.
               </p>
             )}
             <ul className="today-items" aria-label={l.loose ? "Exercises logged on their own" : `Exercises in ${l.open ? "the workout in progress" : l.name}`}>
@@ -264,6 +275,8 @@ export function TodayLogged({
               })}
             </ul>
 
+            {showInside && <div className="today-builder">{inside}</div>}
+
             {l.open && l.items.length === 0 ? (
               <div className="row today-log-actions">
                 <button
@@ -333,7 +346,7 @@ function FinishForm({
   disabled: boolean;
   onFinish: (input: FinishInput) => void;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(log.name === "Workout" ? "" : log.name);
   const [timeText, setTimeText] = useState("");
   const [timeError, setTimeError] = useState<string | null>(null);
   const [favorite, setFavorite] = useState(false);

@@ -192,13 +192,13 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   const findLog = (id: string) => recentRef.current?.find((l) => l.id === id);
 
   /** Starts a new workout for today (one at a time: the one in progress has to be finished first). */
-  const startWorkout = () =>
+  const startWorkout = (name = "") =>
     enqueue(async () => {
       const today = todayISO();
       if (recentRef.current?.some((l) => l.open && l.date === today)) throw new Error("Finish the workout in progress first.");
       const saved = await workoutApi.startWorkout({
         date: today,
-        name: "Workout",
+        name: name.trim() || "Workout",
         items: [],
         startedAt: new Date().toISOString(),
         categoryId,
@@ -608,17 +608,18 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                   setFavorites((fs) => [...fs, f]);
                 }}
                 onLogExercises={async (items) => (await logExercises(items)).intoWorkout}
-                onStartWorkout={async () => {
-                  await startWorkout();
+                onStartWorkout={async (name) => {
+                  await startWorkout(name);
                 }}
                 hasOpenWorkout={hasOpenWorkout}
-                today={
+                today={(inside) => (
                   <TodayLogged
                     logs={todayLogs}
                     canStart={!hasOpenWorkout}
-                    onStart={async () => {
-                      await startWorkout();
+                    onStart={async (name) => {
+                      await startWorkout(name);
                     }}
+                    inside={inside}
                     onCancel={cancelWorkout}
                     favorites={favorites}
                     onChangeItem={changeLoggedItem}
@@ -627,7 +628,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                     onFavorite={saveAsFavorite}
                     loaded={recent !== null}
                   />
-                }
+                )}
               />
             ),
           },

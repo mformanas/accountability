@@ -1310,6 +1310,27 @@ p.ex-history.hint { margin: 0 0 8px; }
   .custom { padding-bottom: 0; }
   .cx-card, .custom form > :last-child { scroll-margin-bottom: 0; }
 }
+/* With a workout in progress the search sits inside it (Logged today), as part of the page at every width,
+   with results and Filters opening downward. */
+.ex-dock.is-inside { position: static; padding: 0 0 12px; background: none; pointer-events: auto; }
+.ex-dock.is-inside .ex-dock-inner { max-width: none; padding: 0; flex-direction: column; max-height: none; }
+.ex-dock.is-inside .search-box { flex-direction: column; max-height: none; box-shadow: none; }
+.ex-dock.is-inside .search-box:focus-within { box-shadow: 0 0 0 4px var(--accent-soft); }
+.ex-dock.is-inside .search-chips { padding: 0 10px 10px; }
+.ex-dock.is-inside .search-panel { border-bottom: 0; border-top: 2px solid var(--border); overflow: visible; }
+.ex-dock.is-inside .cx-results { box-shadow: none; max-height: 420px; }
+.custom.has-open { padding-bottom: 0; }
+.custom.has-open .cx-card, .custom.has-open form > :last-child { scroll-margin-bottom: 0; }
+.today-builder { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--border); }
+.today-builder .cx-list { margin-top: 0; }
+.start-workout { width: 100%; }
+.start-workout label { display: block; font-weight: 800; margin-bottom: 4px; }
+.start-workout-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.start-workout-row input { flex: 1 1 180px; min-width: 0; }
+.start-workout .error { margin: 6px 0 0; }
+.today-empty .start-workout { text-align: left; max-width: 420px; margin: 14px auto 0; }
+.cx-start .start-workout { flex: 1 1 100%; }
+
 .cx-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; }
 .cx-card { border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px 14px; }
 .cx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
