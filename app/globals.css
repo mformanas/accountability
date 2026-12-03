@@ -1316,17 +1316,15 @@ p.ex-history.hint { margin: 0 0 8px; }
   .custom { padding-bottom: 0; }
   .cx-card, .custom form > :last-child { scroll-margin-bottom: 0; }
 }
-/* With a workout in progress the search sits inside it (Logged today), as part of the page at every width,
-   with results and Filters opening downward. */
-.ex-dock.is-inside { position: static; padding: 0 0 12px; background: none; pointer-events: auto; }
-.ex-dock.is-inside .ex-dock-inner { max-width: none; padding: 0; flex-direction: column; max-height: none; }
-.ex-dock.is-inside .search-box { flex-direction: column; max-height: none; box-shadow: none; }
-.ex-dock.is-inside .search-box:focus-within { box-shadow: 0 0 0 4px var(--accent-soft); }
-.ex-dock.is-inside .search-chips { padding: 0 10px 10px; }
-.ex-dock.is-inside .search-panel { border-bottom: 0; border-top: 2px solid var(--border); overflow: visible; }
-.ex-dock.is-inside .cx-results { box-shadow: none; max-height: 420px; }
-.custom.has-open { padding-bottom: 0; }
-.custom.has-open .cx-card, .custom.has-open form > :last-child { scroll-margin-bottom: 0; }
+/* With a workout in progress the search sits inside it (Logged today), after its exercises: on a phone it stays
+   pinned to the bottom of the screen like above; on a laptop it's the last thing in the workout card, above Finish. */
+@media (min-width: 768px) {
+  .ex-dock.is-inside { padding: 4px 0 0; }
+}
+@media (max-width: 767.98px) {
+  /* The bar itself floats at the bottom, so a workout with no exercise cards open needs no divider for it. */
+  .today-builder:not(:has(.cx-list, .error)) { margin: 0; padding: 0; border: 0; }
+}
 .today-builder { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--border); }
 .today-builder .cx-list { margin-top: 0; }
 .start-workout { width: 100%; }

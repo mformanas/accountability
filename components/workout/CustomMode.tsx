@@ -148,7 +148,7 @@ function useDockedBar(skip = false) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const dock = ref.current;
-    // Inside a workout the bar is part of the page, and a hidden bar takes no room, so nothing needs measuring.
+    // A hidden bar takes no room, so nothing needs measuring.
     if (!dock || skip) return;
     const root = document.documentElement;
     const vv = window.visualViewport;
@@ -388,7 +388,8 @@ export function CustomMode({
       : { key: "kit", label: "Equipment", options: USED_KITS.map((k) => ({ value: k, label: k })), value: kit, onChange: setKit },
   ];
 
-  // With a workout in progress, the search and cards sit inside it (in Logged today), not docked to the screen.
+  // With a workout in progress, the search and cards sit inside it (in Logged today), with the search last: pinned
+  // to the bottom of the screen on a phone, at the bottom of the workout card on a laptop.
   const inside = hasOpenWorkout;
   // Outside a workout the search is hidden until "Log an exercise on its own" is pressed. Exercise cards put on the
   // list from elsewhere (a favorite, say) open it too; closing it only hides them, they come back when it reopens.
@@ -401,7 +402,7 @@ export function CustomMode({
     if (inside) setAlone(false);
   }, [inside]);
   const showOutside = !inside && alone;
-  const dockRef = useDockedBar(inside || !showOutside);
+  const dockRef = useDockedBar(!inside && !showOutside);
   // Opening it lands on the search.
   const [focusSearch, setFocusSearch] = useState(false);
   useEffect(() => {
@@ -443,11 +444,12 @@ export function CustomMode({
   // Newest on top; each keeps its place in `items` for saving.
   const shown = items.map((it, i) => ({ it, i })).reverse();
 
-  const builder = (
+  const dock = (
     <>
       {/* On a phone the search sits at the bottom of the screen, within thumb reach, and results and filters open
-          upward (drawn above it; they come after it for keyboards and screen readers). On a laptop it sits at the
-          top of the tab and they open downward (see .ex-dock in globals.css). */}
+          upward (drawn above it; they come after it for keyboards and screen readers). On a laptop it sits in the
+          page and they open downward: at the top of the tab, or inside a workout in progress at the bottom of its
+          card, under the exercises (see .ex-dock in globals.css). */}
       <div className={`ex-dock${inside ? " is-inside" : ""}`} ref={dockRef}>
         <div className="ex-dock-inner">
           <ExerciseSearch
@@ -507,6 +509,11 @@ export function CustomMode({
         {searching ? `${matches.length} ${matches.length === 1 ? "exercise" : "exercises"} found` : ""}
       </p>
 
+    </>
+  );
+
+  const cards = (
+    <>
       {items.length > 0 && (
         <form onSubmit={submit} aria-label="This workout">
           <ul className="cx-list">
@@ -616,6 +623,23 @@ export function CustomMode({
         </form>
       )}
 
+    </>
+  );
+
+  // Inside a workout the search comes after the exercises, so it sits at the bottom of the workout.
+  const builder = (
+    <>
+      {inside ? (
+        <>
+          {cards}
+          {dock}
+        </>
+      ) : (
+        <>
+          {dock}
+          {cards}
+        </>
+      )}
       {message && (
         <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "error" : "success"}>
           {message.text}
