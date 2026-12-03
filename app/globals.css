@@ -143,7 +143,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   padding: 10px 14px; border-radius: 14px;
 }
 .field-error { color: var(--danger); margin: 6px 0 0; font-weight: 700; }
-.status:empty, .success:empty { margin: 0; }
+.status:empty { margin: 0; }
 .status { color: var(--muted); }
 .hint { color: var(--muted); font-size: 0.875rem; margin: 8px 0 0; }
 
@@ -377,7 +377,13 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 }
 
 /* Workout page */
-.success { color: var(--done); font-weight: 600; }
+/* Confirmation lines ("Saved …", "Workout started …") stay out of sight but are still read by screen readers. Errors stay visible. */
+.success {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tablist { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 16px 0 0; overflow-x: auto; }
 .tablist [role="tab"] {
