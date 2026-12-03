@@ -621,7 +621,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                   await startWorkout(name);
                 }}
                 hasOpenWorkout={hasOpenWorkout}
-                today={(inside) => (
+                today={(inside, alone) => (
                   <TodayLogged
                     logs={todayLogs}
                     canStart={!hasOpenWorkout}
@@ -629,6 +629,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                       await startWorkout(name);
                     }}
                     inside={inside}
+                    alone={alone}
                     onCancel={cancelWorkout}
                     favorites={favorites}
                     onChangeItem={changeLoggedItem}

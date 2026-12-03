@@ -34,9 +34,11 @@ type Props = {
   hasOpenWorkout: boolean;
   /**
    * What's logged today, shown under the list. With a workout in progress it gets the search and the exercise
-   * cards (`inside`) to show inside that workout; otherwise `inside` is null and they sit above it.
+   * cards (`inside`) to show inside that workout; otherwise `inside` is null and it gets `alone` instead: a small
+   * button that shows the search for logging an exercise on its own (the search stays hidden outside a workout
+   * until that's pressed).
    */
-  today: (inside: ReactNode) => ReactNode;
+  today: (inside: ReactNode, alone: ReactNode) => ReactNode;
   /** Recent logs, newest first, for last time and history; null while loading. */
   logs: WorkoutLog[] | null;
 };
@@ -142,12 +144,12 @@ const matchesQuery = (e: Exercise, query: string) => {
  * Keeps the bottom search bar just above the phone's keyboard when it's open (the keyboard covers the bottom of
  * the page without moving fixed parts), and tells the page how tall the bar is so nothing hides behind it.
  */
-function useDockedBar(inside = false) {
+function useDockedBar(skip = false) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const dock = ref.current;
-    // Inside a workout the bar is part of the page, so nothing needs measuring.
-    if (!dock || inside) return;
+    // Inside a workout the bar is part of the page, and a hidden bar takes no room, so nothing needs measuring.
+    if (!dock || skip) return;
     const root = document.documentElement;
     const vv = window.visualViewport;
     const place = () => {
@@ -171,7 +173,7 @@ function useDockedBar(inside = false) {
       ro?.disconnect();
       root.style.removeProperty("--dock-h");
     };
-  }, [inside]);
+  }, [skip]);
   return ref;
 }
 
@@ -388,7 +390,55 @@ export function CustomMode({
 
   // With a workout in progress, the search and cards sit inside it (in Logged today), not docked to the screen.
   const inside = hasOpenWorkout;
-  const dockRef = useDockedBar(inside);
+  // Outside a workout the search is hidden until "Log an exercise on its own" is pressed. Exercise cards put on the
+  // list from elsewhere (a favorite, say) open it too; closing it only hides them, they come back when it reopens.
+  const hasItems = items.length > 0;
+  const [alone, setAlone] = useState(hasItems);
+  useEffect(() => {
+    if (hasItems) setAlone(true);
+  }, [hasItems]);
+  useEffect(() => {
+    if (inside) setAlone(false);
+  }, [inside]);
+  const showOutside = !inside && alone;
+  const dockRef = useDockedBar(inside || !showOutside);
+  // Opening it lands on the search.
+  const [focusSearch, setFocusSearch] = useState(false);
+  useEffect(() => {
+    if (!focusSearch) return;
+    setFocusSearch(false);
+    document.getElementById("ex-search")?.focus();
+  }, [focusSearch]);
+
+  function toggleAlone() {
+    if (alone) {
+      setAlone(false);
+      setQuery("");
+      setDemo(null);
+      setMessage(null);
+    } else {
+      setAlone(true);
+      setFocusSearch(true);
+    }
+  }
+
+  const aloneButton = !inside && (
+    <button
+      type="button"
+      className="text-button alone-toggle"
+      aria-expanded={showOutside}
+      aria-controls={showOutside ? "ex-search" : undefined}
+      onClick={toggleAlone}
+    >
+      {showOutside ? (
+        "Close exercise search"
+      ) : (
+        <>
+          <span aria-hidden="true">+ </span>Log an exercise on its own
+        </>
+      )}
+    </button>
+  );
 
   // Newest on top; each keeps its place in `items` for saving.
   const shown = items.map((it, i) => ({ it, i })).reverse();
@@ -577,8 +627,8 @@ export function CustomMode({
 
   return (
     <div className={`custom${inside ? " has-open" : ""}`}>
-      {!inside && builder}
-      {today(inside ? builder : null)}
+      {showOutside && builder}
+      {today(inside ? builder : null, aloneButton)}
     </div>
   );
 }
