@@ -4,7 +4,7 @@ import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "reac
 import { todayISO } from "@/lib/dates";
 import { parseMinutes } from "@/lib/duration";
 import { MuscleId, MUSCLES, musclesFor, SPECIFIC, SpecificId, specificFor } from "@/lib/muscles";
-import { lastTimes, prefill } from "@/lib/progression";
+import { lastTimes, prefill, weightsOf, withoutWeights } from "@/lib/progression";
 import { CARDIO_EXERCISES, EXERCISES, Exercise, getExercise, isCardio, KITS, kitOf, STRENGTH_EXERCISES, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { ExerciseDemo, useHasDemo } from "./ExerciseDemo";
 import { ExerciseSearch, SearchFilter } from "./ExerciseSearch";
@@ -294,8 +294,8 @@ export function CustomMode({
       setFocusIndex(at);
       return;
     }
-    // Starts from last time's numbers when there are some.
-    const [item] = last ? prefill([defaults(e.id)], last) : [defaults(e.id)];
+    // Starts from last time's reps; weight boxes start empty, with last time's weights shown faintly in them.
+    const [item] = (last ? prefill([defaults(e.id)], last) : [defaults(e.id)]).map(withoutWeights);
     setItems([...items, item]);
     setFocusIndex(items.length);
   }
@@ -544,7 +544,7 @@ export function CustomMode({
                     {demo === i && <ExerciseDemo exerciseId={it.exerciseId} />}
                   </div>
                   <ExerciseTrend exerciseId={it.exerciseId} logs={logs} />
-                  <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
+                  <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} weightHints={weightsOf(last?.get(it.exerciseId)?.item)} />
                   {inside && (
                   <div className="row cx-log-one">
                     <button
