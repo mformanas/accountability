@@ -1432,6 +1432,9 @@ p.ex-history.hint { margin: 0 0 8px; }
 .today-finish .check-label input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 .today-log-actions { margin-top: 8px; }
 .today-log-actions .hint { margin: 0; }
+/* A finished workout's clock time beside its name, and its Add exercises button (reopens it). */
+.today-when { color: var(--muted); font-size: 0.875rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.today-reopen { min-height: 40px; }
 .today-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .today-top .today-title { margin: 0; }
 .today-log.is-loose { border-style: dashed; }

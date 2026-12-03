@@ -328,12 +328,42 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         });
     });
 
-  /** Renames the workout in progress and sets (or, with null, clears) its total time; it stays open. */
+  /**
+   * Renames the workout in progress and sets (or, with null, clears) its total time; it stays open. In a reopened
+   * workout, a blank time keeps its earlier total plus the time since it was reopened; a typed time replaces both.
+   */
   const editOpenWorkout = (log: WorkoutLog, next: { name: string; minutes: number | null }) =>
     enqueue(async () => {
       const cur = findLog(log.id);
       if (!cur) throw new Error("That workout was removed in Stats.");
-      const saved = await workoutApi.saveWorkout(cur, { name: next.name, items: cur.items, minutes: next.minutes, open: true });
+      const keepCounting = !!cur.reopenedAt && next.minutes === null;
+      const saved = await workoutApi.saveWorkout(cur, {
+        name: next.name,
+        items: cur.items,
+        minutes: keepCounting ? cur.minutes ?? null : next.minutes,
+        open: true,
+        ...(keepCounting ? {} : { reopenedAt: null }),
+      });
+      change({ type: "changed", log: saved });
+    });
+
+  /**
+   * Opens a finished workout again to add more exercises: same row, name, day and start time. Its total so far stays
+   * in minutes, and finishing again adds the time since now.
+   */
+  const reopenWorkout = (log: WorkoutLog) =>
+    enqueue(async () => {
+      if (recentRef.current?.some((l) => l.open)) throw new Error("Finish the workout in progress first.");
+      const cur = findLog(log.id);
+      if (!cur) throw new Error("That workout was removed in Stats.");
+      if (cur.open) return;
+      const saved = await workoutApi.saveWorkout(cur, {
+        name: cur.name,
+        items: cur.items,
+        minutes: cur.minutes ?? null,
+        open: true,
+        reopenedAt: new Date().toISOString(),
+      });
       change({ type: "changed", log: saved });
     });
 
@@ -622,6 +652,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                     onRemoveItem={removeLoggedItem}
                     onFinish={finishWorkout}
                     onEditOpen={editOpenWorkout}
+                    onReopen={reopenWorkout}
                     onFavorite={saveAsFavorite}
                     loaded={recent !== null}
                   />

@@ -45,12 +45,15 @@ export function ItemNumbers({
   item,
   onChange,
   cardioData = true,
+  weightHints,
 }: {
   idPrefix: string;
   item: WorkoutItem;
   onChange: (patch: Partial<WorkoutItem>) => void;
   /** Show the optional heart rate, power and similar boxes (off for favorites, which keep plans). */
   cardioData?: boolean;
+  /** Last time's weight for each set, shown faintly in an empty weight box as a guide. */
+  weightHints?: (number | undefined)[];
 }) {
   const ex = getExercise(item.exerciseId);
   const name = ex?.name ?? item.exerciseId;
@@ -102,7 +105,9 @@ export function ItemNumbers({
       </div>
     );
   }
-  return <SetRows idPrefix={idPrefix} item={item} name={name} timed={ex?.measure === "time"} onChange={onChange} />;
+  return (
+    <SetRows idPrefix={idPrefix} item={item} name={name} timed={ex?.measure === "time"} onChange={onChange} weightHints={weightHints} />
+  );
 }
 
 /**
@@ -192,13 +197,17 @@ function SetRows({
   name,
   timed,
   onChange,
+  weightHints,
 }: {
   idPrefix: string;
   item: WorkoutItem;
   name: string;
   timed: boolean;
   onChange: (patch: Partial<WorkoutItem>) => void;
+  weightHints?: (number | undefined)[];
 }) {
+  // A set past the end of last time's list (one added today) takes the last weight as its guide.
+  const hintFor = (k: number) => (weightHints?.length ? weightHints[Math.min(k, weightHints.length - 1)] : undefined);
   const list = setsOf(item);
   const style: SetStyle | "straight" = item.style ?? "straight";
   const [shape, setShape] = useState<PyramidShape>(() => (style === "pyramid" ? shapeOf(list) : DEFAULT_PYRAMID));
@@ -361,8 +370,9 @@ function SetRows({
               />
               <SetBox
                 id={`${idPrefix}-s${k}-wt`}
-                label={`${what} weight in pounds for ${name}`}
+                label={`${what} weight in pounds for ${name}${hintFor(k) ? `, ${hintFor(k)} last time` : ""}`}
                 value={s.weight}
+                placeholder={hintFor(k) ? String(hintFor(k)) : undefined}
                 step="0.5"
                 onChange={(v) => setValue(k, "weight", v)}
               />
@@ -434,12 +444,14 @@ function SetBox({
   label,
   value,
   step = "1",
+  placeholder,
   onChange,
 }: {
   id: string;
   label: string;
   value?: number;
   step?: string;
+  placeholder?: string;
   onChange: (v: string) => void;
 }) {
   return (
@@ -454,6 +466,7 @@ function SetBox({
         min={0}
         step={step}
         value={value ?? ""}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
       />
     </span>

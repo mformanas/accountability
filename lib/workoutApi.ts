@@ -179,7 +179,14 @@ export const workoutApi = {
    */
   async saveWorkout(
     log: WorkoutLog,
-    next: { name: string; items: WorkoutItem[]; minutes?: number | null; open: boolean },
+    next: {
+      name: string;
+      items: WorkoutItem[];
+      minutes?: number | null;
+      open: boolean;
+      /** A time marks the workout as reopened since then; null clears the mark; left out keeps it while it stays open. */
+      reopenedAt?: string | null;
+    },
   ): Promise<WorkoutLog> {
     const user = requireUser();
     // A workout still open can be empty (started, or its last exercise taken out).
@@ -194,6 +201,8 @@ export const workoutApi = {
     delete saved.open;
     if (minutes) saved.minutes = minutes;
     if (next.open) saved.open = true;
+    if (!next.open || next.reopenedAt === null) delete saved.reopenedAt;
+    else if (next.reopenedAt) saved.reopenedAt = next.reopenedAt;
     const ok = await getStore().updateWorkoutLog(user.id, log.id, saved);
     if (!ok) throw new Error("That workout was removed in Stats, so it can't be changed here.");
     return saved;

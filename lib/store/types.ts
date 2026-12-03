@@ -102,7 +102,7 @@ export interface Store {
   updateWorkoutLog(
     userId: string,
     id: string,
-    log: Pick<WorkoutLog, "name" | "items" | "minutes" | "open" | "startedAt" | "loose">,
+    log: Pick<WorkoutLog, "name" | "items" | "minutes" | "open" | "startedAt" | "reopenedAt" | "loose">,
   ): Promise<boolean>;
   /** Sets (or, with null, clears) a log's total time in minutes. False if it isn't theirs or is gone. */
   setWorkoutLogMinutes(userId: string, id: string, minutes: number | null): Promise<boolean>;

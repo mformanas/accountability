@@ -46,6 +46,23 @@ export function prefill(items: WorkoutItem[], last: Map<string, LastTime>): Work
 }
 
 /**
+ * The same item with every weight box empty, for a favorite started fresh: the weight is typed on the day, with
+ * last time's weights shown faintly in the boxes (weightsOf) as a guide.
+ */
+export function withoutWeights(i: WorkoutItem): WorkoutItem {
+  const { weight: _, ...rest } = i;
+  const list = setsOf(i);
+  return list.length ? withSets(rest, list.map(({ weight: _w, ...s }) => s)) : rest;
+}
+
+/** Each set's weight (pounds), in order, for the faint guide numbers in the weight boxes. */
+export function weightsOf(i: WorkoutItem | undefined): (number | undefined)[] {
+  if (!i) return [];
+  const list = setsOf(i);
+  return list.length ? list.map((s) => s.weight) : i.weight ? [i.weight] : [];
+}
+
+/**
  * One small step up from last time, or null when there's nothing sensible to suggest.
  * Sets at the same weight move together (double progression): each set below TOP_REPS gets one more rep,
  * and once every set at that weight reaches TOP_REPS they all go up 5 lb and back to 8 reps.

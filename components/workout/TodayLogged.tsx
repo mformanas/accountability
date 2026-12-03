@@ -30,6 +30,8 @@ type Props = {
   onFinish: (log: WorkoutLog, input: FinishInput) => Promise<string>;
   /** Renames a workout in progress and sets (or clears) its total time. */
   onEditOpen: (log: WorkoutLog, next: { name: string; minutes: number | null }) => Promise<void>;
+  /** Opens a finished workout again so more exercises can go into it. */
+  onReopen: (log: WorkoutLog) => Promise<void>;
   onFavorite: (log: WorkoutLog) => Promise<void>;
   /** Whether the logs have loaded, so the empty state doesn't flash before they arrive. */
   loaded: boolean;
@@ -38,6 +40,27 @@ type Props = {
 /** When the workout began: its start time, or when it was first saved. */
 const startOf = (l: WorkoutLog) => new Date(l.startedAt ?? l.createdAt).getTime();
 const minutesSince = (ms: number) => Math.min(600, Math.max(1, Math.round((Date.now() - ms) / 60000)));
+/**
+ * A workout in progress's time so far: a typed total, or the minutes since it started. A reopened workout adds the
+ * time since it was reopened to its earlier total.
+ */
+const runningMinutes = (l: WorkoutLog) => {
+  if (l.reopenedAt) {
+    const since = Math.max(0, Math.round((Date.now() - new Date(l.reopenedAt).getTime()) / 60000));
+    return Math.min(600, Math.max(1, (l.minutes ?? 0) + since));
+  }
+  return l.minutes ?? minutesSince(startOf(l));
+};
+/**
+ * When a finished workout was done, as a clock time ("7:05 AM"): its start, or for one saved all at once at the end
+ * (a guided workout), its save time less its total. Strava workouts carry no start here, so they show none.
+ */
+const doneAt = (l: WorkoutLog) => {
+  if (l.id.startsWith("strava-")) return null;
+  const ms = l.startedAt ? new Date(l.startedAt).getTime() : new Date(l.createdAt).getTime() - (l.minutes ?? 0) * 60000;
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+};
 const dayLabel = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 const exName = (i: WorkoutItem) => getExercise(i.exerciseId)?.name ?? i.exerciseId;
@@ -58,6 +81,7 @@ export function TodayLogged({
   onRemoveItem,
   onFinish,
   onEditOpen,
+  onReopen,
   onFavorite,
   loaded,
 }: Props) {
@@ -185,6 +209,13 @@ export function TodayLogged({
                 <h4 id={`${id}-name`} tabIndex={-1}>
                   {title}
                   {l.date !== today && <span className="hint"> · {dayLabel(l.date)}</span>}
+                  {!l.open && !l.loose && doneAt(l) && (
+                    <span className="today-when">
+                      <span className="visually-hidden">, done at </span>
+                      <span aria-hidden="true"> · </span>
+                      {doneAt(l)}
+                    </span>
+                  )}
                 </h4>
                 {l.open && (
                   <IconAction
@@ -217,7 +248,7 @@ export function TodayLogged({
                 <span className="today-clock">
                   <span aria-hidden="true">⏱️ </span>
                   <span className="visually-hidden">Time so far </span>
-                  {formatMinutes(l.minutes ?? minutesSince(startOf(l)))}
+                  {formatMinutes(runningMinutes(l))}
                 </span>
               ) : l.loose ? null : l.minutes ? (
                 <span className="today-clock">
@@ -328,6 +359,26 @@ export function TodayLogged({
               } />
             ) : (
               <div className="row today-log-actions">
+                <button
+                  type="button"
+                  className="text-button today-reopen"
+                  disabled={!!busy || !canStart}
+                  onClick={() =>
+                    act(`reopen:${l.id}`, async () => {
+                      setEditing(null);
+                      await onReopen(l);
+                      setMessage({
+                        kind: "ok",
+                        text: `${l.name} is open again. Add exercises, then tap Finish workout. The time you spend now adds to its total.`,
+                      });
+                      setTimeout(() => document.getElementById("ex-search")?.focus(), 0);
+                    })
+                  }
+                >
+                  <span aria-hidden="true">＋ </span>
+                  {busy === `reopen:${l.id}` ? "Opening…" : "Add exercises"}
+                  <span className="visually-hidden"> to {l.name}</span>
+                </button>
                 {fav ? (
                   <span className="hint">
                     <span aria-hidden="true">★ </span>In your favorites
@@ -380,7 +431,7 @@ function FinishForm({
   function submit(e: FormEvent) {
     e.preventDefault();
     const name = log.name === "Workout" ? defaultLogName(log.items) : log.name;
-    onFinish({ name, minutes: log.minutes ?? minutesSince(startOf(log)), favorite });
+    onFinish({ name, minutes: runningMinutes(log), favorite });
   }
 
   return (
@@ -411,10 +462,11 @@ function HeadForm({
   onCancel: () => void;
 }) {
   const [name, setName] = useState(log.name === "Workout" ? "" : log.name);
-  const [timeText, setTimeText] = useState(log.minutes ? String(log.minutes) : "");
+  // A reopened workout keeps counting on top of its earlier total unless a time is typed.
+  const [timeText, setTimeText] = useState(log.minutes && !log.reopenedAt ? String(log.minutes) : "");
   const [timeError, setTimeError] = useState<string | null>(null);
   const id = `head-${log.id}`;
-  const elapsed = minutesSince(startOf(log));
+  const elapsed = log.reopenedAt ? runningMinutes(log) : minutesSince(startOf(log));
 
   useEffect(() => {
     document.getElementById(`${id}-name`)?.focus();
@@ -460,7 +512,11 @@ function HeadForm({
             setTimeText(t);
           }}
           placeholder={String(elapsed)}
-          hint={`Left blank, it keeps counting from when you started (${formatMinutes(elapsed)} so far).`}
+          hint={
+            log.reopenedAt
+              ? `Left blank, it adds the time since you reopened it to its earlier total (${formatMinutes(elapsed)} so far).`
+              : `Left blank, it keeps counting from when you started (${formatMinutes(elapsed)} so far).`
+          }
           error={timeError}
         />
       </div>

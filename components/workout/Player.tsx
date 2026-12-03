@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { lastTimes, weightsOf } from "@/lib/progression";
 import { describeItem, getExercise, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { MAX_WORKOUT_MINUTES, parseMinutes } from "@/lib/duration";
 import { ExerciseDemo } from "./ExerciseDemo";
@@ -46,6 +47,8 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
   const [error, setError] = useState<string | null>(null);
   // The number boxes stay closed until asked for, so the exercise still fits on one phone screen.
   const [editing, setEditing] = useState(false);
+  // Last time's weights, shown faintly in empty weight boxes while editing.
+  const lastByExercise = useMemo(() => (logs ? lastTimes(logs) : null), [logs]);
   const heading = useRef<HTMLHeadingElement>(null);
   // Total time, filled from the clock and kept ticking until the person types their own.
   const [timeText, setTimeText] = useState(() => elapsedText(startedAt));
@@ -153,7 +156,12 @@ export function Player({ name, items, restSeconds, warmup, onFinish, onBack, ini
             {logs !== undefined && <ExerciseHistory exerciseId={item.exerciseId} logs={logs} />}
             <div id="player-numbers" className="player-numbers">
               {editing && onChangeItem && (
-                <ItemNumbers idPrefix={`player-${step}`} item={item} onChange={(p) => onChangeItem(step, p)} />
+                <ItemNumbers
+                  idPrefix={`player-${step}`}
+                  item={item}
+                  onChange={(p) => onChangeItem(step, p)}
+                  weightHints={weightsOf(lastByExercise?.get(item.exerciseId)?.item)}
+                />
               )}
             </div>
             <ExerciseDemo exerciseId={item.exerciseId} />

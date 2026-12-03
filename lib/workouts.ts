@@ -114,6 +114,11 @@ export type WorkoutLog = {
   open?: boolean;
   /** When the workout started (UTC ISO), for its total time. Only workouts logged one exercise at a time have one. */
   startedAt?: string;
+  /**
+   * Set while a finished workout is reopened to add more exercises (UTC ISO): `minutes` then holds its total from
+   * before, and finishing again adds the time since it was reopened.
+   */
+  reopenedAt?: string;
   /** Exercises logged on their own, outside any workout: one such log per day holds them all. */
   loose?: boolean;
   createdAt: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LastTime, nextStep, numbersOf, prefill, sameNumbers } from "@/lib/progression";
+import { LastTime, nextStep, numbersOf, prefill, sameNumbers, weightsOf, withoutWeights } from "@/lib/progression";
 import { describeItem, getExercise, WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { ItemNumbers } from "./ItemNumbers";
@@ -28,7 +28,9 @@ type Props = {
 export function FavoriteSetup({ name, items: favItems, hasOwnNumbers, last, logs, onStart, onSave, onBack }: Props) {
   // A favorite with its own saved numbers starts from them (they follow your last session from it);
   // a starred routine with none starts from the last time you logged each exercise.
-  const startFrom = (l: Map<string, LastTime> | null) => (hasOwnNumbers || !l ? favItems.map((i) => ({ ...i })) : prefill(favItems, l));
+  // Weight boxes start empty either way: the weight is typed fresh each time, with last time's shown faintly.
+  const startFrom = (l: Map<string, LastTime> | null) =>
+    (hasOwnNumbers || !l ? favItems.map((i) => ({ ...i })) : prefill(favItems, l)).map(withoutWeights);
   const [items, setItems] = useState<WorkoutItem[]>(() => startFrom(last));
   const touched = useRef(false);
   const [status, setStatus] = useState("");
@@ -75,7 +77,9 @@ export function FavoriteSetup({ name, items: favItems, hasOwnNumbers, last, logs
         {name}: today&apos;s numbers
       </h2>
       <p className="hint setup-intro">
-        {last === null ? "Checking your last session…" : "Change anything for today. Tap Use to take the small step up."}
+        {last === null
+          ? "Checking your last session…"
+          : "Type today's weights; the faint numbers are last time's. Tap Use to take the small step up."}
       </p>
 
       <ol className="setup-list">
@@ -119,7 +123,13 @@ export function FavoriteSetup({ name, items: favItems, hasOwnNumbers, last, logs
                     )}
                   </p>
                 )}
-                <ItemNumbers idPrefix={`setup-${i}`} item={it} onChange={(p) => update(i, p)} cardioData={false} />
+                <ItemNumbers
+                  idPrefix={`setup-${i}`}
+                  item={it}
+                  onChange={(p) => update(i, p)}
+                  cardioData={false}
+                  weightHints={weightsOf(prev?.item).some(Boolean) ? weightsOf(prev?.item) : weightsOf(favItems[i])}
+                />
                 {it.load && <p className="hint setup-load">{it.load}</p>}
               </fieldset>
             </li>
