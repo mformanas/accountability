@@ -469,16 +469,6 @@ export function minutesByDay(logs: WorkoutLog[]) {
   return out;
 }
 
-/** Splits items into the last `days` days (today included) and the same stretch just before. */
-export function lastVsBefore<T extends { date: string }>(items: T[], today: string, days = 30) {
-  const from = addDays(today, -(days - 1));
-  const prevFrom = addDays(from, -days);
-  return {
-    recent: items.filter((i) => i.date >= from && i.date <= today),
-    before: items.filter((i) => i.date >= prevFrom && i.date < from),
-  };
-}
-
 // ---------------------------------------------------------------------------------------------------------
 // Run categories in Cardio progress.
 

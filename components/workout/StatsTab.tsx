@@ -14,7 +14,6 @@ import {
   daysPerWeek,
   exerciseHistory,
   lastMonths,
-  lastVsBefore,
   lastWeeks,
   loggedExercises,
   METRIC_LABEL,
@@ -193,8 +192,6 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
           time.timed < logs.length &&
           ` Time counts only workouts with a total time (${plural(time.timed, "workout")} of ${logs.length}).`}
       </p>
-
-      <TrendsCard logs={logs} days={days} today={today} />
 
       <div className="set-style stats-range">
         <span className="set-style-label" id={rangeLabelId}>
@@ -430,59 +427,6 @@ function paceChange(sport: Sport, recent: number, before: number) {
   const secs = Math.round((recent - before) * 60);
   const per = sport === "swim" ? "per 100 yd" : "per mile";
   return { text: secs === 0 ? "Same pace" : `${Math.abs(secs)} s ${secs < 0 ? "faster" : "slower"} ${per}`, better: secs < 0 ? true : secs > 0 ? false : null };
-}
-
-function countChange(recent: number, before: number, show: (v: number) => string) {
-  if (!before) return { text: recent ? "New this month" : "None", better: recent ? true : null };
-  const pct = Math.round(((recent - before) / before) * 100);
-  return {
-    text: pct === 0 ? `Same as ${show(before)}` : `${pct > 0 ? "Up" : "Down"} ${Math.abs(pct)}% from ${show(before)}`,
-    better: pct > 0 ? true : pct < 0 ? false : null,
-  };
-}
-
-/** The last 30 days next to the 30 before, for the numbers that show whether things are moving. */
-function TrendsCard({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string>; today: string }) {
-  type Row = { label: string; value: string; change: { text: string; better: boolean | null } };
-  const rows: Row[] = [];
-  const dayItems = [...days].map((date) => ({ date }));
-  const d = lastVsBefore(dayItems, today);
-  rows.push({ label: "Workout days", value: String(d.recent.length), change: countChange(d.recent.length, d.before.length, String) });
-  const timed = logs.map((l) => ({ date: l.date, m: workoutMinutes(l) ?? 0 }));
-  const t = lastVsBefore(timed, today);
-  const tr = t.recent.reduce((n, x) => n + x.m, 0);
-  const tb = t.before.reduce((n, x) => n + x.m, 0);
-  if (tr || tb) rows.push({ label: "Workout time", value: hoursAndMinutes(tr), change: countChange(tr, tb, hoursAndMinutes) });
-  for (const sport of sportsLogged(logs)) {
-    const acts = cardioActivities(logs, sport);
-    const s = lastVsBefore(acts, today);
-    const dr = s.recent.reduce((n, a) => n + a.distance, 0);
-    const db = s.before.reduce((n, a) => n + a.distance, 0);
-    if (!dr && !db) continue;
-    const name = SPORT_NAME[sport].verb;
-    rows.push({ label: `${name} distance`, value: distanceText(sport, dr), change: countChange(dr, db, (v) => distanceText(sport, v)) });
-    const pr = averagePace(sport, s.recent);
-    const pb = averagePace(sport, s.before);
-    if (pr && pb) rows.push({ label: `${name} ${sport === "ride" ? "speed" : "pace"}`, value: paceText(sport, pr), change: paceChange(sport, pr, pb) });
-  }
-  return (
-    <section className="card stat-card" aria-labelledby="stat-trends">
-      <h2 id="stat-trends">Last 30 days</h2>
-      <p className="hint">Compared with the 30 days before.</p>
-      <ul className="st-trends">
-        {rows.map((r) => (
-          <li key={r.label}>
-            <span className="st-label">{r.label}</span>
-            <span className="st-value">{r.value}</span>
-            <span className={`st-change${r.change.better === true ? " is-up" : r.change.better === false ? " is-down" : ""}`}>
-              <span aria-hidden="true">{r.change.better === true ? "▲ " : r.change.better === false ? "▼ " : ""}</span>
-              {r.change.text}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }
 
 const ROLLING = 5;

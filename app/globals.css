@@ -1763,15 +1763,6 @@ p.ex-history.hint { margin: 0 0 8px; }
 .stats-mini div { padding: 10px 12px; border-radius: 14px; }
 .stats-mini dd { font-size: 1.2rem; }
 
-.st-trends { list-style: none; margin: 8px 0 0; padding: 0; }
-.st-trends li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.st-trends li:last-child { border-bottom: 0; }
-.st-label { font-weight: 700; }
-.st-value { font-weight: 900; font-size: 1.1rem; text-align: right; font-variant-numeric: tabular-nums; }
-.st-change { grid-column: 1 / -1; color: var(--muted); font-size: 0.85rem; }
-.st-change.is-up { color: var(--done); }
-.st-change.is-down { color: var(--danger); }
-
 .record-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .record-list li { background: var(--sun-soft); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .record-list li > span:first-child { color: var(--muted); font-size: 0.85rem; }
