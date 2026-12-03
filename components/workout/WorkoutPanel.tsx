@@ -218,40 +218,27 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
       if (unticked) change({ type: "tick", date: cur.date, done: false });
     });
 
-  /**
-   * Logs these exercises into the workout in progress (kept on the day it started), or, with none going, on their own (outside a workout)
-   * in the day's list of those.
-   */
+  /** Logs these exercises into the workout in progress (kept on the day it started). Exercises only go into a workout. */
   const logExercises = (items: WorkoutItem[]) =>
     enqueue(async () => {
-      const today = todayISO();
-      const open = recentRef.current?.find((l) => l.open);
-      const loose = recentRef.current?.find((l) => l.loose && l.date === today);
-      const target = open ?? loose;
-      let saved: WorkoutLog;
-      if (target) {
-        saved = await workoutApi.saveWorkout(target, {
-          name: target.name,
-          items: [...target.items, ...items],
-          minutes: target.minutes ?? null,
-          open: !!target.open,
-        });
-        change({ type: "changed", log: saved });
-        // A started workout ticks the day with its first exercise.
-        if (target.items.length === 0) {
-          await workoutApi.setTick(target.date, categoryId, true);
-          change({ type: "tick", date: target.date, done: true });
-          onLogged?.();
-        }
-      } else {
-        saved = await workoutApi.logLoose({ date: today, items, categoryId });
-        change({ type: "restored", log: saved });
-        change({ type: "tick", date: today, done: true });
+      const target = recentRef.current?.find((l) => l.open);
+      if (!target) throw new Error("Start a workout first, then add exercises to it.");
+      const saved = await workoutApi.saveWorkout(target, {
+        name: target.name,
+        items: [...target.items, ...items],
+        minutes: target.minutes ?? null,
+        open: true,
+      });
+      change({ type: "changed", log: saved });
+      // A started workout ticks the day with its first exercise.
+      if (target.items.length === 0) {
+        await workoutApi.setTick(target.date, categoryId, true);
+        change({ type: "tick", date: target.date, done: true });
         onLogged?.();
       }
       const ids = new Set(items.map((i) => i.exerciseId));
       setDraft((d) => d.filter((x) => !ids.has(x.exerciseId)));
-      return { saved, intoWorkout: !!open };
+      return { saved, intoWorkout: true };
     });
 
   /** Where this exercise sits in the latest copy of the log: the same entry, or one with the same numbers. */
@@ -374,11 +361,11 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   }
 
   // Today's workouts (and any left open on an earlier day): the open one first, then the finished ones, newest
-  // first, then the exercises logged outside a workout.
+  // first. Exercises logged outside a workout (from before they always went into one) stay in Stats only.
   const todayLogs = useMemo(() => {
     const today = todayISO();
-    const list = (recent ?? []).filter((l) => l.date === today || l.open);
-    return [...list.filter((l) => l.open), ...list.filter((l) => !l.open && !l.loose), ...list.filter((l) => !l.open && l.loose)];
+    const list = (recent ?? []).filter((l) => (l.date === today || l.open) && !l.loose);
+    return [...list.filter((l) => l.open), ...list.filter((l) => !l.open)];
   }, [recent]);
   const hasOpenWorkout = todayLogs.some((l) => l.open);
 
@@ -621,7 +608,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                   await startWorkout(name);
                 }}
                 hasOpenWorkout={hasOpenWorkout}
-                today={(inside, alone) => (
+                today={(inside) => (
                   <TodayLogged
                     logs={todayLogs}
                     canStart={!hasOpenWorkout}
@@ -629,7 +616,6 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                       await startWorkout(name);
                     }}
                     inside={inside}
-                    alone={alone}
                     onCancel={cancelWorkout}
                     favorites={favorites}
                     onChangeItem={changeLoggedItem}

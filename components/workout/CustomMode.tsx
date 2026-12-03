@@ -23,10 +23,7 @@ type Props = {
   /** Logs the workout on that date with its total time in minutes, or null for none. */
   onLog: (date: string, minutes: number | null) => Promise<void>;
   onSaveFavorite: () => Promise<void>;
-  /**
-   * Logs these exercises into today's workout in progress, or on their own when none is going, and takes them off
-   * the list. Says whether they went into a workout.
-   */
+  /** Logs these exercises into the workout in progress and takes them off the list. */
   onLogExercises: (items: WorkoutItem[]) => Promise<boolean>;
   /** Starts a workout with this name (blank for none), so the exercises logged next go into it. */
   onStartWorkout: (name: string) => Promise<void>;
@@ -34,11 +31,10 @@ type Props = {
   hasOpenWorkout: boolean;
   /**
    * What's logged today, shown under the list. With a workout in progress it gets the search and the exercise
-   * cards (`inside`) to show inside that workout; otherwise `inside` is null and it gets `alone` instead: a small
-   * button that shows the search for logging an exercise on its own (the search stays hidden outside a workout
-   * until that's pressed).
+   * cards (`inside`) to show inside that workout; otherwise `inside` is null. Exercises only go into a workout,
+   * so outside one there's no search.
    */
-  today: (inside: ReactNode, alone: ReactNode) => ReactNode;
+  today: (inside: ReactNode) => ReactNode;
   /** Recent logs, newest first, for last time and history; null while loading. */
   logs: WorkoutLog[] | null;
 };
@@ -224,7 +220,7 @@ export function CustomMode({
   const [timeText, setTimeText] = useState("");
   const [timeError, setTimeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // The exercise (by id) being logged on its own, or "all".
+  // The exercise (by id) being logged, or "all".
   const [logging, setLogging] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   // One demo open at a time (by the item's place in the list), so a phone only draws one figure.
@@ -313,20 +309,15 @@ export function CustomMode({
     }
   }
 
-  /** Logs one exercise (or every one on the list) into today's workout in progress, or on its own. */
+  /** Logs one exercise (or every one on the list) into the workout in progress. */
   async function logNow(list: WorkoutItem[], key: string) {
     setLogging(key);
     setMessage(null);
     setDemo(null);
     try {
-      const intoWorkout = await onLogExercises(list);
+      await onLogExercises(list);
       const what = list.length === 1 ? getExercise(list[0].exerciseId)?.name ?? "Exercise" : `${list.length} exercises`;
-      setMessage({
-        kind: "ok",
-        text: intoWorkout
-          ? `Logged ${what} in your workout. Finish it under Logged today when you're done.`
-          : `Logged ${what} on its own, outside a workout.`,
-      });
+      setMessage({ kind: "ok", text: `Logged ${what} in your workout. Finish it when you're done.` });
       document.getElementById("ex-search")?.focus({ preventScroll: true });
     } catch (e) {
       setMessage({ kind: "error", text: (e as Error).message });
@@ -391,55 +382,10 @@ export function CustomMode({
   // With a workout in progress, the search and cards sit inside it (in Logged today), with the search last: pinned
   // to the bottom of the screen on a phone, at the bottom of the workout card on a laptop.
   const inside = hasOpenWorkout;
-  // Outside a workout the search is hidden until "Log an exercise on its own" is pressed. Exercise cards put on the
-  // list from elsewhere (a favorite, say) open it too; closing it only hides them, they come back when it reopens.
-  const hasItems = items.length > 0;
-  const [alone, setAlone] = useState(hasItems);
-  useEffect(() => {
-    if (hasItems) setAlone(true);
-  }, [hasItems]);
-  useEffect(() => {
-    if (inside) setAlone(false);
-  }, [inside]);
-  const showOutside = !inside && alone;
-  const dockRef = useDockedBar(!inside && !showOutside);
-  // Opening it lands on the search.
-  const [focusSearch, setFocusSearch] = useState(false);
-  useEffect(() => {
-    if (!focusSearch) return;
-    setFocusSearch(false);
-    document.getElementById("ex-search")?.focus();
-  }, [focusSearch]);
-
-  function toggleAlone() {
-    if (alone) {
-      setAlone(false);
-      setQuery("");
-      setDemo(null);
-      setMessage(null);
-    } else {
-      setAlone(true);
-      setFocusSearch(true);
-    }
-  }
-
-  const aloneButton = !inside && (
-    <button
-      type="button"
-      className="text-button alone-toggle"
-      aria-expanded={showOutside}
-      aria-controls={showOutside ? "ex-search" : undefined}
-      onClick={toggleAlone}
-    >
-      {showOutside ? (
-        "Close exercise search"
-      ) : (
-        <>
-          <span aria-hidden="true">+ </span>Log an exercise on its own
-        </>
-      )}
-    </button>
-  );
+  // Exercises only go into a workout, so outside one there's no search. Cards put on the list from elsewhere (a
+  // favorite loaded to change) still show, to carry into a new workout or log all at once as one.
+  const showOutside = !inside && items.length > 0;
+  const dockRef = useDockedBar(!inside);
 
   // Newest on top; each keeps its place in `items` for saving.
   const shown = items.map((it, i) => ({ it, i })).reverse();
@@ -450,7 +396,8 @@ export function CustomMode({
           upward (drawn above it; they come after it for keyboards and screen readers). On a laptop it sits in the
           page and they open downward: at the top of the tab, or inside a workout in progress at the bottom of its
           card, under the exercises (see .ex-dock in globals.css). */}
-      <div className={`ex-dock${inside ? " is-inside" : ""}`} ref={dockRef}>
+      {inside && (
+      <div className="ex-dock is-inside" ref={dockRef}>
         <div className="ex-dock-inner">
           <ExerciseSearch
             id="ex-search"
@@ -504,6 +451,7 @@ export function CustomMode({
           )}
         </div>
       </div>
+      )}
 
       <p className="visually-hidden" role="status">
         {searching ? `${matches.length} ${matches.length === 1 ? "exercise" : "exercises"} found` : ""}
@@ -547,6 +495,7 @@ export function CustomMode({
                   </div>
                   <ExerciseTrend exerciseId={it.exerciseId} logs={logs} />
                   <ItemNumbers idPrefix={id} item={it} onChange={(p) => update(i, p)} />
+                  {inside && (
                   <div className="row cx-log-one">
                     <button
                       type="button"
@@ -558,6 +507,7 @@ export function CustomMode({
                       <span className="visually-hidden"> {ex?.name}</span>
                     </button>
                   </div>
+                  )}
                 </li>
               );
             })}
@@ -576,7 +526,7 @@ export function CustomMode({
           ) : (
           <div className="cx-finish">
             <div className="cx-start">
-              <p className="hint">No workout going, so Log exercise logs each one on its own. Start a workout to group them.</p>
+              <p className="hint">Start a workout to log these in it.</p>
               <StartWorkout idPrefix="cx-start" disabled={busy || !!logging} onStart={onStartWorkout} />
             </div>
             <p className="hint cx-all-hint">Or log them all at once as one workout:</p>
@@ -652,7 +602,7 @@ export function CustomMode({
   return (
     <div className={`custom${inside ? " has-open" : ""}`}>
       {showOutside && builder}
-      {today(inside ? builder : null, aloneButton)}
+      {today(inside ? builder : null)}
     </div>
   );
 }

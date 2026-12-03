@@ -20,8 +20,6 @@ type Props = {
   onStart: (name: string) => Promise<void>;
   /** The search and exercise cards, shown inside today's workout in progress. */
   inside?: ReactNode;
-  /** With no workout going, the small button that shows the search for logging an exercise on its own. */
-  alone?: ReactNode;
   /** Takes away a workout that was started but has nothing in it. */
   onCancel: (log: WorkoutLog) => Promise<void>;
   favorites: FavoriteWorkout[];
@@ -54,7 +52,6 @@ export function TodayLogged({
   canStart,
   onStart,
   inside,
-  alone,
   onCancel,
   favorites,
   onChangeItem,
@@ -139,7 +136,6 @@ export function TodayLogged({
     return loaded ? (
       <TodayEmpty>
         {startButton}
-        {alone && <div className="today-alone">{alone}</div>}
         {messageLine}
       </TodayEmpty>
     ) : null;
@@ -156,12 +152,7 @@ export function TodayLogged({
         <h3 id="today-logged-title" className="today-title">
           {focused ? "Workout in progress" : "Logged today"}
         </h3>
-        {(startButton || alone) && (
-          <div className="today-actions">
-            {alone}
-            {startButton}
-          </div>
-        )}
+        {startButton}
       </div>
       {shownLogs.map((l) => {
         const id = `tl-${l.id}`;
@@ -493,7 +484,7 @@ function TodayEmpty({ children }: { children: ReactNode }) {
       <h3 id="today-empty-title" className="today-title">
         No workout logged today
       </h3>
-      <p className="hint today-empty-text">Start a workout, then add exercises to it. Or log an exercise on its own.</p>
+      <p className="hint today-empty-text">Start a workout, then add exercises to it.</p>
       {children}
     </section>
   );

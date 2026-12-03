@@ -1372,8 +1372,6 @@ p.ex-history.hint { margin: 0 0 8px; }
 .today-log-actions .hint { margin: 0; }
 .today-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .today-top .today-title { margin: 0; }
-.today-actions { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; justify-content: flex-end; }
-.today-alone { margin-top: 10px; }
 .today-log.is-loose { border-style: dashed; }
 .today-empty .today-start { margin-top: 14px; }
 .cx-start { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
