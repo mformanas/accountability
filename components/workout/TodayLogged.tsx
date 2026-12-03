@@ -327,10 +327,7 @@ function TodayEmpty() {
       <h3 id="today-empty-title" className="today-title">
         No workout logged today
       </h3>
-      <p className="hint today-empty-text">
-        Start your workout by logging exercises: find one with the search, then tap <strong>Log exercise</strong> on
-        its card. Your workout starts with the first one.
-      </p>
+      <p className="hint today-empty-text">Log an exercise to start your workout.</p>
     </section>
   );
 }
