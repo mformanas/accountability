@@ -396,7 +396,6 @@ function SetRows({
           </button>
         )}
       </div>
-      {list.length > 0 && <p className="hint set-hint">RPE (optional): 10 = nothing left, 8 = 2 more reps left.</p>}
     </div>
   );
 }
