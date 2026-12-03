@@ -28,7 +28,8 @@ import {
   type CardioActivity,
   HR_ZONES,
   type Period,
-  setsByGroup,
+  muscleGroupStats,
+  type GroupStat,
   SPORT_NAME,
   sportsLogged,
   streaks,
@@ -284,19 +285,13 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
           </div>
         )}
       </dl>
-      <p className="hint stats-note">
-        A day counts when you logged a workout or ticked Workout on the calendar.
-        {time.timed > 0 &&
-          time.timed < logs.length &&
-          ` Time counts only workouts with a total time (${plural(time.timed, "workout")} of ${logs.length}).`}
-      </p>
 
       <WeeklyChart days={days} today={today} first={first} logs={logs} />
       <Consistency logs={logs} days={days} today={today} first={first} />
       {time.timed > 0 && <WeeklyTimeChart logs={logs} today={today} first={first} />}
       <CardioProgress logs={logs} today={today} first={first} />
       <HeartRateZonesCard logs={logs} today={today} first={first} />
-      <SetsByGroup logs={logs} today={today} first={first} />
+      <MuscleGroups logs={logs} today={today} first={first} />
       <YourWorkouts logs={logs} today={today} first={first} />
       {logs.length > 0 && <ExerciseProgress logs={logs} today={today} first={first} />}
     </div>
@@ -456,7 +451,6 @@ function WeeklyTimeChart({ logs, today, first }: ChartProps) {
       averageLabel="4-week average"
       columnLabel="Week"
       valueLabel="Time"
-      note="Counts workouts with a total time; a cardio-only workout counts its minutes."
     />
   );
 }
@@ -654,7 +648,7 @@ function HeartRateZonesCard({ logs, today, first }: ChartProps) {
             </li>
           ))}
         </ol>
-        <p className="hint">{`Strava's zones for you. Only workouts synced from Strava have them. Tap a zone for its ${filter.plural}.`}</p>
+        <p className="hint">{`Tap a zone for its ${filter.plural}.`}</p>
         <DetailPanel detail={open != null ? detailFor(open) : null} onClose={() => setOpen(null)} />
       </>
     );
@@ -964,10 +958,7 @@ function CardioProgress({ logs, today, first }: ChartProps) {
               columnLabel={names.noun[0].toUpperCase() + names.noun.slice(1)}
               valueLabel="Avg heart rate (bpm)"
               wholeNumbers
-              note={
-                `Each ${names.noun}'s average heart rate.` +
-                (withHr.length < acts.length ? ` ${withHr.length} of ${acts.length} ${names.plural} have one.` : "")
-              }
+              note={withHr.length < acts.length ? `${withHr.length} of ${acts.length} ${names.plural} have a heart rate.` : undefined}
             />
           )}
         </>
@@ -1007,24 +998,135 @@ function CardioProgress({ logs, today, first }: ChartProps) {
   );
 }
 
-function SetsByGroup({ logs, today, first }: ChartProps) {
-  const { range, control } = useRange(today, first);
-  const groups = setsByGroup(logs.filter((l) => l.date >= range.start));
-  const totalSets = groups.reduce((n, g) => n + g.value, 0);
+type GroupMeasure = "time" | "days" | "volume" | "last";
+const GROUP_MEASURES: { id: GroupMeasure; label: string }[] = [
+  { id: "time", label: "Time" },
+  { id: "days", label: "Days trained" },
+  { id: "volume", label: "Volume" },
+  { id: "last", label: "Last trained" },
+];
+
+const daysAgo = (today: string, date: string) => Math.round((fromISO(today).getTime() - fromISO(date).getTime()) / 86400000);
+const agoText = (n: number) => (n <= 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
+const lbText = (v: number) => `${Math.round(v).toLocaleString()} lb`;
+
+/** Muscle groups: estimated time, days trained, volume, or how long since each was trained. Tap a group for its exercises. */
+function MuscleGroups({ logs, today, first }: ChartProps) {
+  const [measure, setMeasure] = useState<GroupMeasure>("time");
+  const [open, setOpen] = useState<string | null>(null);
+  const { range, picker: rangePicker } = useRange(today, first);
+  const pickId = useId();
+  // Cardio has its own sections, so it stays out of the muscle groups.
+  const inRange = useMemo(() => muscleGroupStats(logs.filter((l) => l.date >= range.start)).filter((g) => g.group !== "Cardio"), [logs, range.start]);
+  const ever = useMemo(() => muscleGroupStats(logs).filter((g) => g.group !== "Cardio"), [logs]);
+  const isLast = measure === "last";
+  const stats = isLast ? ever : inRange;
+
+  const valueOf = (g: GroupStat) =>
+    measure === "time" ? g.minutes : measure === "days" ? g.days : measure === "volume" ? g.volume : daysAgo(today, g.last);
+  const textOf = (g: GroupStat) =>
+    measure === "time"
+      ? hoursAndMinutes(Math.round(g.minutes))
+      : measure === "days"
+        ? plural(g.days, "day")
+        : measure === "volume"
+          ? lbText(g.volume)
+          : agoText(daysAgo(today, g.last));
+  const rows = stats.filter((g) => valueOf(g) > 0 || isLast).sort((a, b) => valueOf(b) - valueOf(a));
+  const max = Math.max(1, ...rows.map(valueOf));
+
+  const controls = (
+    <div className="filter-row">
+      <div className="filter-pick">
+        <label htmlFor={pickId}>Measure</label>
+        <select id={pickId} value={measure} onChange={(e) => setMeasure(e.target.value as GroupMeasure)}>
+          {GROUP_MEASURES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {!isLast && rangePicker}
+    </div>
+  );
+
+  let summary = "";
+  if (rows.length) {
+    const top = rows[0];
+    const name = top.group.toLowerCase();
+    if (measure === "time") {
+      const total = rows.reduce((n, g) => n + g.minutes, 0);
+      summary = `About ${hoursAndMinutes(Math.round(total))} ${range.within}. Most went to ${name}: ${hoursAndMinutes(Math.round(top.minutes))}, ${Math.round((top.minutes / total) * 100)}%.`;
+    } else if (measure === "days") {
+      summary = `${top.group} came up most often ${range.within}: on ${plural(top.days, "day")}.`;
+    } else if (measure === "volume") {
+      summary = `${lbText(rows.reduce((n, g) => n + g.volume, 0))} lifted ${range.within}, most of it ${name}: ${lbText(top.volume)}.`;
+    } else {
+      const fresh = rows[rows.length - 1];
+      summary =
+        top === fresh
+          ? `You last trained ${name} ${agoText(daysAgo(today, top.last))}.`
+          : `Longest since: ${name}, ${agoText(daysAgo(today, top.last))}. Most recent: ${fresh.group.toLowerCase()}, ${agoText(daysAgo(today, fresh.last))}.`;
+    }
+  }
+
+  const detailFor = (groupName: string) => {
+    const g = stats.find((x) => x.group === groupName);
+    if (!g) return null;
+    const exercises = [...g.exercises].sort((a, b) => b.minutes - a.minutes || b.days - a.days || b.sets - a.sets);
+    return {
+      title: g.group,
+      rows: [
+        ...(g.minutes > 0 ? [{ label: "Time (estimated)", value: hoursAndMinutes(Math.round(g.minutes)) }] : []),
+        { label: "Days trained", value: String(g.days) },
+        { label: "Sets", value: String(g.sets) },
+        ...(g.volume > 0 ? [{ label: "Volume", value: lbText(g.volume) }] : []),
+        { label: "Last trained", value: `${longDate(g.last)} (${agoText(daysAgo(today, g.last))})` },
+      ],
+      listTitle: "Exercises",
+      items: exercises.slice(0, 10).map((e) => ({
+        title: exerciseName(e.id),
+        meta: [plural(e.days, "day"), plural(e.sets, "set"), e.minutes >= 1 ? `about ${hoursAndMinutes(Math.round(e.minutes))}` : ""]
+          .filter(Boolean)
+          .join(", "),
+      })),
+      empty: "No exercises.",
+    };
+  };
+
   return (
     <section className="card stat-card" aria-labelledby="stat-groups">
-      <h2 id="stat-groups">Sets by muscle group</h2>
-      {control}
-      {groups.length ? (
+      <h2 id="stat-groups">Muscle groups</h2>
+      {controls}
+      {rows.length ? (
         <>
-          <p className="hint">
-            {range.within[0].toUpperCase() + range.within.slice(1)}: {plural(totalSets, "set")}; most went to{" "}
-            {groups[0].label.toLowerCase()}. An exercise logged without a set count counts as one set.
-          </p>
-          <RowBars caption="Sets by muscle group" nameHeader="Muscle group" valueHeader="Sets" rows={groups} />
+          <p className="stat-summary">{summary}</p>
+          <ol className="zone-bars">
+            {rows.map((g) => (
+              <li key={g.group}>
+                <button type="button" className="zone-row" onClick={() => setOpen(g.group)}>
+                  <span className="zone-name">{g.group}</span>
+                  <span className="zone-value">{textOf(g)}</span>
+                  <span className="zone-track" aria-hidden="true">
+                    <span className="zone-fill" style={{ width: valueOf(g) > 0 ? `max(3px, ${(valueOf(g) / max) * 100}%)` : 0 }} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <DetailPanel detail={open ? detailFor(open) : null} onClose={() => setOpen(null)} />
         </>
       ) : (
-        <p className="hint">No exercises logged {range.within}.</p>
+        <p className="hint">
+          {stats.length
+            ? measure === "time"
+              ? `No workouts with a total time ${range.within}.`
+              : `Nothing with a weight ${range.within}.`
+            : isLast
+              ? "No exercises logged yet."
+              : `No exercises logged ${range.within}.`}
+        </p>
       )}
     </section>
   );
@@ -1039,7 +1141,6 @@ function YourWorkouts({ logs, today, first }: ChartProps) {
       {control}
       {workouts.length ? (
         <>
-          <p className="hint">{range.within[0].toUpperCase() + range.within.slice(1)}, by how often you did each one.</p>
           <RowBars
             caption="Times each workout was done"
             nameHeader="Workout"
@@ -1094,7 +1195,6 @@ function ExerciseProgress({ logs, today, first }: ChartProps) {
   const { sessions: allSessions, metric: defaultMetric, metrics, unit: distUnit } = exerciseHistory(logs, id);
   const sessions = allSessions.filter((s) => s.date >= range.start);
   const metric = chosen && metrics.includes(chosen) ? chosen : defaultMetric;
-  const isCardio = getExercise(id)?.measure === "cardio";
   const metricLabel = metric === "distance" && distUnit ? `${METRIC_LABEL.distance} (${distUnit})` : metric && METRIC_LABEL[metric];
   // Days logged without this number (say, a guided workout with no weight) stay out of the chart, not shown as 0.
   const charted = metric ? sessions.filter((s) => metricValue(s, metric) > 0) : [];
@@ -1131,8 +1231,6 @@ function ExerciseProgress({ logs, today, first }: ChartProps) {
           `${value(last)}${unit} most recently on ${longDate(last.date)}. ` +
           `${metric === "hr" ? "Highest" : "Best"}: ${value(top)}${unit} on ${longDate(top.date)}.`;
   }
-  const showVolume = sessions.some((s) => s.volume > 0);
-  const showEffort = sessions.some((s) => s.topEffort > 0);
 
   return (
     <section className="card stat-card" aria-labelledby="stat-exercise">
@@ -1183,7 +1281,7 @@ function ExerciseProgress({ logs, today, first }: ChartProps) {
           average={charted.length >= 8 ? rollingAverage(charted.map((s) => metricValue(s, metric)), 4) : undefined}
           seriesLabel={charted.length >= 8 ? "Each day" : undefined}
           averageLabel={charted.length >= 8 ? "4-day average" : undefined}
-          note={charted.length < sessions.length ? "Days logged without this number are only in the table below." : undefined}
+          note={charted.length < sessions.length ? `${plural(sessions.length - charted.length, "day")} logged without this number ${sessions.length - charted.length === 1 ? "isn\u2019t" : "aren\u2019t"} charted.` : undefined}
         />
       ) : metric && allSessions.some((x) => metricValue(x, metric) > 0) ? (
         <p className="hint">
@@ -1192,39 +1290,7 @@ function ExerciseProgress({ logs, today, first }: ChartProps) {
       ) : (
         <p className="hint">{name} was logged without numbers, so there&apos;s no trend to show yet.</p>
       )}
-      {metric !== "weight" && !isCardio && (
-        <p className="hint">Log a weight for it in Workouts to see top weight and volume here.</p>
-      )}
 
-      <table className="stat-table">
-        <caption className="visually-hidden">Every day you logged {name}, newest first</caption>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">What you did</th>
-            {showVolume && (
-              <th scope="col">
-                Volume <span className="hint-inline">(reps × lb, all sets)</span>
-              </th>
-            )}
-            {showEffort && (
-              <th scope="col">
-                Hardest set <span className="hint-inline">(RPE)</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {[...sessions].reverse().map((s) => (
-            <tr key={s.date}>
-              <th scope="row">{shortDate(s.date)}</th>
-              <td>{s.detail || "Logged"}</td>
-              {showVolume && <td>{s.volume ? `${s.volume.toLocaleString()} lb` : "–"}</td>}
-              {showEffort && <td>{s.topEffort || "–"}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </section>
   );
 }

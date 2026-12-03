@@ -68,15 +68,66 @@ export function daysPerWeek(days: Set<string>, today: string, count: number) {
 /** How many sets an exercise counts for: its sets (a set and its drops count once), or one when it was logged without any (cardio). */
 const setCount = (i: WorkoutItem) => workingSets(setsOf(i)).length || (i.sets ?? 1);
 
-/** Sets per muscle group. An exercise logged without a set count counts as one set. */
-export function setsByGroup(logs: WorkoutLog[]) {
-  const totals = new Map<string, number>();
-  for (const l of logs)
+export type GroupStat = {
+  group: string;
+  /** Estimated minutes: see muscleGroupStats. */
+  minutes: number;
+  /** Days with at least one exercise for this group. */
+  days: number;
+  sets: number;
+  /** Reps × pounds over every set, drops included. */
+  volume: number;
+  /** Last day this group was trained. */
+  last: string;
+  exercises: { id: string; minutes: number; days: number; sets: number }[];
+};
+
+/**
+ * Per muscle group: time, days trained, sets, volume and the last day it was trained.
+ *
+ * Time is an estimate, because a workout keeps one total time, not one per exercise. Cardio exercises with
+ * minutes count those minutes. The rest of a workout's total time is shared among its other exercises by how many
+ * sets each had. A workout without a total time adds only its cardio minutes.
+ */
+export function muscleGroupStats(logs: WorkoutLog[]): GroupStat[] {
+  type Acc = { minutes: number; days: Set<string>; sets: number; volume: number; last: string; ex: Map<string, { minutes: number; days: Set<string>; sets: number }> };
+  const groups = new Map<string, Acc>();
+  const add = (i: WorkoutItem, date: string, minutes: number) => {
+    const group = getExercise(i.exerciseId)?.group ?? "Other";
+    const g = groups.get(group) ?? { minutes: 0, days: new Set(), sets: 0, volume: 0, last: date, ex: new Map() };
+    const sets = setCount(i);
+    g.minutes += minutes;
+    g.days.add(date);
+    g.sets += sets;
+    for (const set of setsOf(i)) if (set.weight && set.reps) g.volume += set.reps * set.weight;
+    if (date > g.last) g.last = date;
+    const e = g.ex.get(i.exerciseId) ?? { minutes: 0, days: new Set<string>(), sets: 0 };
+    e.minutes += minutes;
+    e.days.add(date);
+    e.sets += sets;
+    g.ex.set(i.exerciseId, e);
+    groups.set(group, g);
+  };
+  for (const l of logs) {
+    const cardioMin = (i: WorkoutItem) => (getExercise(i.exerciseId)?.measure === "cardio" && i.minutes ? i.minutes * (i.sets ?? 1) : 0);
+    const cardioTotal = l.items.reduce((n, i) => n + cardioMin(i), 0);
+    const rest = l.items.filter((i) => !cardioMin(i));
+    const restSets = rest.reduce((n, i) => n + setCount(i), 0);
+    const left = Math.max(0, (workoutMinutes(l) ?? 0) - cardioTotal);
     for (const i of l.items) {
-      const group = getExercise(i.exerciseId)?.group ?? "Other";
-      totals.set(group, (totals.get(group) ?? 0) + setCount(i));
+      const c = cardioMin(i);
+      add(i, l.date, c || (restSets ? (left * setCount(i)) / restSets : 0));
     }
-  return [...totals].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+  }
+  return [...groups].map(([group, g]) => ({
+    group,
+    minutes: g.minutes,
+    days: g.days.size,
+    sets: g.sets,
+    volume: g.volume,
+    last: g.last,
+    exercises: [...g.ex].map(([id, e]) => ({ id, minutes: e.minutes, days: e.days.size, sets: e.sets })),
+  }));
 }
 
 /** How often each workout was done, by its name. */
