@@ -10,7 +10,7 @@ import { getStore } from "./store";
  * that order is the one the page opens on, unless the address names another.
  */
 export const WORKOUT_TABS = [
-  { id: "exercises", name: "Exercises" },
+  { id: "exercises", name: "Workouts" }, // id kept: saved tab orders use it
   { id: "favorites", name: "Favorites" },
   { id: "stats", name: "Stats" },
 ] as const;
@@ -18,7 +18,8 @@ export const FALLBACK_TAB = "exercises";
 
 /**
  * Older tabs, now one Exercises tab: Strength and Cardio (merged), Quick workout / Home workout (removed) and
- * Custom (saved as "manual"). In an address or a saved order they all mean Exercises.
+ * Custom (saved as "manual"). In an address or a saved order they all mean the Workouts tab (id exercises).
+ * ?tab=workouts opens it too.
  */
 const OLD_TABS: Record<string, string> = {
   strength: "exercises",
@@ -26,6 +27,7 @@ const OLD_TABS: Record<string, string> = {
   quick: "exercises",
   manual: "exercises",
   custom: "exercises",
+  workouts: "exercises",
 };
 const normalize = (v: unknown) => (typeof v === "string" ? OLD_TABS[v.trim()] ?? v.trim() : v);
 const isTab = (v: unknown): v is string => typeof v === "string" && WORKOUT_TABS.some((t) => t.id === v);

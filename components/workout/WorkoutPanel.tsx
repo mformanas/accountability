@@ -123,7 +123,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
   // A started workout can sit paused on the home view; `playing` says whether its player is showing.
   const [playing, setPlaying] = useState(false);
   const resumeButton = useRef<HTMLButtonElement>(null);
-  // The workout being built on Exercises.
+  // The workout being built on the Workouts tab.
   const [draft, setDraft] = useState<WorkoutItem[]>([]);
   const [draftName, setDraftName] = useState("");
   const [status, setStatus] = useState("");
@@ -538,7 +538,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
         tabs={[
           {
             id: "exercises",
-            label: "Exercises",
+            label: "Workouts",
             content: (
               <CustomMode
                 items={draft}
@@ -585,7 +585,7 @@ export function WorkoutPanel({ categoryId, onLogged }: { categoryId: string; onL
                   setDraft(items);
                   setDraftName(name);
                   pickTab("exercises");
-                  setStatus(`Loaded ${f.name} into Exercises. Change anything, then log it.`);
+                  setStatus(`Loaded ${f.name} into Workouts. Change anything, then log it.`);
                 }}
                 onRemove={removeFavorite}
                 notice={favNotice}
@@ -650,7 +650,7 @@ function Favorites({
     <>
       {favorites.length === 0 ? (
         <p ref={emptyNote} tabIndex={-1}>
-          No favorites yet. Pick exercises in Exercises and save them as a favorite.
+          No favorites yet. Pick exercises in Workouts and save them as a favorite.
         </p>
       ) : (
         <ul className="routine-list">

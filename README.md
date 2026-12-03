@@ -9,7 +9,7 @@ A small web app for keeping yourself on track. Each day has a checklist (Workout
 - **Categories** (`/categories/`): add or remove categories. Removing one hides it but keeps its past check-ins.
 - **Category detail** (`/category/?id=<id>`): streak, last 30 days and a two-week strip, plus a section to build out later.
 - **Workout page**: the detail page of any category named "Workout" has three tabs, which you can drag into your own order (saved in the Sheet):
-  - *Exercises*: one search box with Filters for every move (strength, HIIT, yoga and cardio). Filters: Focus (a body area with its muscles, HIIT, Yoga, or Cardio with its activity), Equipment, and for cardio indoor or outdoor. Set sets, reps, seconds, weight or minutes, pick a date and log it, or save it as a favorite.
+  - *Workouts*: one search box with Filters for every move (strength, HIIT, yoga and cardio). Filters: Focus (a body area with its muscles, HIIT, Yoga, or Cardio with its activity), Equipment, and for cardio indoor or outdoor. Set sets, reps, seconds, weight or minutes, pick a date and log it, or save it as a favorite.
   - *Favorites*: your saved workouts (and any guided routine starred earlier); start one with today's numbers, edit and log it, or remove it.
   - *Stats*: weekly workouts, streak, muscles trained, each exercise's trend, and your logged workouts, which you can edit or remove.
 - Accessible by design: semantic HTML, labelled controls, visible focus, screen reader announcements for saves and errors, light and dark mode.
