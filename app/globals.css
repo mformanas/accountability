@@ -360,6 +360,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .stats div { background: var(--accent-soft); border-radius: 18px; padding: 14px; }
 .stats dt { color: var(--muted); font-size: 0.85rem; }
 .stats dd { margin: 0; font-size: 1.5rem; font-weight: 900; }
+.stats dd.stat-sub { margin-top: 2px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
 .strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; list-style: none; padding: 0; margin: 0; }
 .strip li {
   aspect-ratio: 1 / 1; border-radius: 50%; background: var(--bg); border: 2px solid var(--border);

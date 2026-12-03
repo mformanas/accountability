@@ -157,12 +157,11 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
           <dd>{plural(thisWeek, "day")}</dd>
         </div>
         <div>
-          <dt>Current streak</dt>
+          <dt>Streak</dt>
           <dd>{plural(current, "day")}</dd>
-        </div>
-        <div>
-          <dt>Best streak</dt>
-          <dd>{plural(best, "day")}</dd>
+          <dd className="stat-sub">
+            Best {plural(best, "day")}
+          </dd>
         </div>
         <div>
           <dt>Workouts logged</dt>
