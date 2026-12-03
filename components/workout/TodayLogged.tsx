@@ -194,6 +194,20 @@ export function TodayLogged({
                     }}
                   />
                 )}
+                {l.open && l.items.length === 0 && (
+                  <IconAction
+                    kind="remove"
+                    label={named ? `Cancel ${l.name}` : "Cancel this workout"}
+                    busy={busy === `cancel:${l.id}`}
+                    disabled={!!busy}
+                    onClick={() =>
+                      act(`cancel:${l.id}`, async () => {
+                        await onCancel(l);
+                        setMessage({ kind: "ok", text: "Cancelled that workout. Nothing was logged." });
+                      })
+                    }
+                  />
+                )}
               </div>
               <p className="hint today-log-meta">
                 {l.open ? (
@@ -308,23 +322,7 @@ export function TodayLogged({
 
             {showInside && <div className="today-builder">{inside}</div>}
 
-            {l.open && l.items.length === 0 ? (
-              <div className="row today-log-actions">
-                <button
-                  type="button"
-                  className="text-button"
-                  disabled={!!busy}
-                  onClick={() =>
-                    act(`cancel:${l.id}`, async () => {
-                      await onCancel(l);
-                      setMessage({ kind: "ok", text: "Cancelled that workout. Nothing was logged." });
-                    })
-                  }
-                >
-                  {busy === `cancel:${l.id}` ? "Cancelling…" : "Cancel workout"}
-                </button>
-              </div>
-            ) : l.loose ? null : l.open ? (
+            {l.open && l.items.length === 0 ? null : l.loose ? null : l.open ? (
               <FinishForm log={l} busy={busy === `finish:${l.id}`} disabled={!!busy} onFinish={(input) =>
                 act(`finish:${l.id}`, async () => {
                   setEditing(null);

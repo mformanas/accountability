@@ -507,28 +507,15 @@ export function CustomMode({
           </ul>
 
           {hasOpenWorkout ? (
-            <div className="cx-finish">
-              <p className="hint">These go into this workout when you log them.</p>
-              <div className="row">
-                {items.length > 1 && (
+            items.length > 1 && (
+              <div className="cx-finish">
+                <div className="row">
                   <button type="button" className="text-button" disabled={!!logging || busy} onClick={() => logNow(items, "all")}>
                     {logging === "all" ? "Logging…" : `Log all ${items.length}`}
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="text-button"
-                  disabled={!!logging || busy}
-                  onClick={() => {
-                    setDemo(null);
-                    setItems([]);
-                    setMessage(null);
-                  }}
-                >
-                  Clear
-                </button>
+                </div>
               </div>
-            </div>
+            )
           ) : (
           <div className="cx-finish">
             <div className="cx-start">
@@ -572,20 +559,6 @@ export function CustomMode({
                 onClick={() => run(onSaveFavorite, `Saved ${name.trim() || "workout"} to your favorites.`)}
               >
                 <span aria-hidden="true">☆ </span>Save as favorite
-              </button>
-              <button
-                type="button"
-                className="text-button"
-                disabled={busy}
-                onClick={() => {
-                  setDemo(null);
-                  setItems([]);
-                  setTimeText("");
-                  setTimeError(null);
-                  setMessage(null);
-                }}
-              >
-                Clear
               </button>
             </div>
           </div>
