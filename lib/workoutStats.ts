@@ -385,10 +385,37 @@ const validZones = (z: unknown): z is number[] =>
   Array.isArray(z) && z.length === 5 && z.every((x) => typeof x === "number" && x >= 0) && z.some((x) => x > 0);
 
 /** Seconds in each zone, added up over the outings that have zones. */
-export function zoneTotals(list: CardioActivity[]) {
+export function zoneTotals(list: { zones?: number[] }[]) {
   const totals = [0, 0, 0, 0, 0];
   for (const a of list) a.zones?.forEach((s, i) => (totals[i] += s));
   return totals;
+}
+
+/** What a workout counts as in Time in heart rate zones: one of the sports, other cardio (a walk), or strength. */
+export type ZoneKind = Sport | "cardio" | "strength";
+
+export const zoneKindOf = (exerciseId: string): ZoneKind => {
+  const ex = getExercise(exerciseId);
+  return ex?.sport ?? (ex?.measure === "cardio" ? "cardio" : "strength");
+};
+
+/** One logged exercise that has heart rate zones, oldest first. distance is in the sport's own unit, 0 for other kinds. */
+export type ZoneEntry = { date: string; exerciseId: string; kind: ZoneKind; zones: number[]; distance: number; minutes: number };
+
+export function zoneEntries(logs: WorkoutLog[]): ZoneEntry[] {
+  const out: ZoneEntry[] = [];
+  for (const l of logs)
+    for (const i of l.items) {
+      if (!validZones(i.hrZones)) continue;
+      const kind = zoneKindOf(i.exerciseId);
+      let distance = 0;
+      if (kind === "run" || kind === "ride" || kind === "swim") {
+        const from = unitOf(i);
+        distance = from && i.distance ? convert(i.distance, from, UNITS[kind][0]) : 0;
+      }
+      out.push({ date: l.date, exerciseId: i.exerciseId, kind, zones: i.hrZones, distance, minutes: i.minutes ?? 0 });
+    }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** Sports with at least one logged outing, in a fixed order. */

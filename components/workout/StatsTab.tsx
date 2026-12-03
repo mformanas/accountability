@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
@@ -34,7 +34,10 @@ import {
   streaks,
   timeTotals,
   workoutCounts,
+  zoneEntries,
   zoneTotals,
+  type ZoneEntry,
+  type ZoneKind,
   weekStart,
   workoutMinutes,
 } from "@/lib/workoutStats";
@@ -284,6 +287,7 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
       <Consistency logs={logs} days={days} today={today} first={first} />
       {time.timed > 0 && <WeeklyTimeChart logs={logs} today={today} first={first} />}
       <CardioProgress logs={logs} today={today} first={first} />
+      <HeartRateZonesCard logs={logs} today={today} first={first} />
       <SetsByGroup logs={logs} today={today} first={first} />
       <YourWorkouts logs={logs} today={today} first={first} />
       {logs.length > 0 && <ExerciseProgress logs={logs} today={today} first={first} />}
@@ -536,89 +540,123 @@ function zoneTime(sec: number) {
  * Time in each heart rate zone over the range, as one bar per zone. Zones come from the Strava sync (Strava's
  * own zones for the athlete). Tap a zone for the outings that spent the most time in it.
  */
-function HeartRateZones({
-  acts,
-  sport,
-  names,
-  within,
-}: {
-  acts: CardioActivity[];
-  sport: Sport;
-  names: { noun: string; plural: string };
-  within: string;
-}) {
+type ZoneFilter = "all" | ZoneKind;
+const ZONE_FILTERS: { id: ZoneFilter; label: string; noun: string; plural: string }[] = [
+  { id: "all", label: "All", noun: "workout", plural: "workouts" },
+  { id: "run", label: "Running", noun: "run", plural: "runs" },
+  { id: "ride", label: "Biking", noun: "ride", plural: "rides" },
+  { id: "swim", label: "Swimming", noun: "swim", plural: "swims" },
+  { id: "strength", label: "Strength", noun: "strength workout", plural: "strength workouts" },
+];
+
+/** Time in each of Strava's heart rate zones, for any kind of workout that has zones. */
+function HeartRateZonesCard({ logs, today, first }: ChartProps) {
   const [open, setOpen] = useState<number | null>(null);
-  const headingId = useId();
-  const zoned = acts.filter((a) => a.zones);
+  const [filterId, setFilterId] = useState<ZoneFilter>("all");
+  const { range, picker: rangePicker } = useRange(today, first);
+  const pickId = useId();
+  const allEntries = useMemo(() => zoneEntries(logs), [logs]);
+  const hasCardio = useMemo(() => sportsLogged(logs).length > 0, [logs]);
+  if (!allEntries.length && !hasCardio) return null;
+  const filter = ZONE_FILTERS.find((f) => f.id === filterId)!;
+  const zoned = allEntries.filter((e) => e.date >= range.start && (filter.id === "all" || e.kind === filter.id));
+  const Plural = filter.plural[0].toUpperCase() + filter.plural.slice(1);
+
+  const controls = (
+    <div className="filter-row">
+      <div className="filter-pick">
+        <label htmlFor={pickId}>Workout</label>
+        <select id={pickId} value={filter.id} onChange={(e) => setFilterId(e.target.value as ZoneFilter)}>
+          {ZONE_FILTERS.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {rangePicker}
+    </div>
+  );
+
+  let body: ReactNode;
   if (!zoned.length) {
-    if (!acts.some((a) => a.hr > 0)) return null;
-    return (
-      <section className="stat-chart" aria-labelledby={headingId}>
-        <h3 id={headingId}>Time in heart rate zones</h3>
-        <p className="hint">Time in each zone comes in with the Strava sync. None of these {names.plural} has it yet.</p>
-      </section>
+    const ever = allEntries.some((e) => filter.id === "all" || e.kind === filter.id);
+    body = (
+      <p className="hint">
+        {filter.id === "strength" && !ever
+          ? "None of your strength workouts has heart rate zones. Zones come in with the Strava sync, and it only brings over cardio."
+          : ever
+            ? `No ${filter.plural} with heart rate zones ${range.within}. Pick a longer stretch to see older ones.`
+            : `Time in each zone comes in with the Strava sync. None of your ${filter.plural} has it yet.`}
+      </p>
+    );
+  } else {
+    const totals = zoneTotals(zoned);
+    const sum = totals.reduce((n, x) => n + x, 0) || 1;
+    const pct = (x: number) => Math.round((x / sum) * 100);
+    const max = Math.max(...totals);
+    const top = totals.indexOf(max);
+    const easy = pct(totals[0] + totals[1]);
+    const hard = pct(totals[3] + totals[4]);
+    const what = (e: ZoneEntry) => {
+      const sport = e.kind === "run" || e.kind === "ride" || e.kind === "swim" ? e.kind : null;
+      return sport && e.distance ? `${exerciseName(e.exerciseId)}, ${distanceText(sport, e.distance)}` : exerciseName(e.exerciseId);
+    };
+    const detailFor = (i: number) => {
+      const inZone = zoned.filter((e) => e.zones[i] > 0).sort((x, y) => y.zones[i] - x.zones[i]);
+      return {
+        title: `Zone ${i + 1}: ${HR_ZONES[i]}`,
+        rows: [
+          { label: "Time in zone", value: zoneTime(totals[i]) },
+          { label: "Share of zone time", value: `${pct(totals[i])}%` },
+          { label: `${Plural} with time here`, value: `${inZone.length} of ${zoned.length}` },
+          { label: `Average per ${filter.noun}`, value: zoneTime(totals[i] / zoned.length) },
+        ],
+        listTitle: `Most time in zone ${i + 1}`,
+        items: inZone.slice(0, 8).map((e) => {
+          const all = e.zones.reduce((n, x) => n + x, 0) || 1;
+          return {
+            title: `${longDate(e.date)}: ${what(e)}`,
+            meta: `${zoneTime(e.zones[i])}, ${Math.round((e.zones[i] / all) * 100)}% of that ${filter.noun}`,
+          };
+        }),
+        empty: `No ${filter.noun} spent time in zone ${i + 1}.`,
+      };
+    };
+    body = (
+      <>
+        <p className="stat-summary">
+          {`${zoneTime(sum)} in zones ${range.within}, over ${plural(zoned.length, filter.noun)}: ${easy}% easy (zones 1 and 2) and ` +
+            `${hard}% hard (zones 4 and 5). Most of it was in zone ${top + 1}, ${HR_ZONES[top]}.`}
+        </p>
+        <ol className="zone-bars">
+          {totals.map((sec, i) => (
+            <li key={i}>
+              <button type="button" className="zone-row" onClick={() => setOpen(i)}>
+                <span className="zone-name">
+                  Zone {i + 1} <span className="hint-inline">{HR_ZONES[i]}</span>
+                </span>
+                <span className="zone-value">
+                  {zoneTime(sec)} · {pct(sec)}%
+                </span>
+                <span className="zone-track" aria-hidden="true">
+                  <span className="zone-fill" style={{ width: sec > 0 ? `max(3px, ${(sec / max) * 100}%)` : 0 }} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p className="hint">{`Strava's zones for you. Only workouts synced from Strava have them. Tap a zone for its ${filter.plural}.`}</p>
+        <DetailPanel detail={open != null ? detailFor(open) : null} onClose={() => setOpen(null)} />
+      </>
     );
   }
-  const totals = zoneTotals(zoned);
-  const sum = totals.reduce((n, x) => n + x, 0) || 1;
-  const pct = (x: number) => Math.round((x / sum) * 100);
-  const max = Math.max(...totals);
-  const top = totals.indexOf(max);
-  const easy = pct(totals[0] + totals[1]);
-  const hard = pct(totals[3] + totals[4]);
-  const Plural = names.plural[0].toUpperCase() + names.plural.slice(1);
-
-  const detailFor = (i: number) => {
-    const inZone = zoned.filter((a) => a.zones![i] > 0).sort((a, b) => b.zones![i] - a.zones![i]);
-    return {
-      title: `Zone ${i + 1}: ${HR_ZONES[i]}`,
-      rows: [
-        { label: "Time in zone", value: zoneTime(totals[i]) },
-        { label: "Share of zone time", value: `${pct(totals[i])}%` },
-        { label: `${Plural} with time here`, value: `${inZone.length} of ${zoned.length}` },
-        { label: `Average per ${names.noun}`, value: zoneTime(totals[i] / zoned.length) },
-      ],
-      listTitle: `Most time in zone ${i + 1}`,
-      items: inZone.slice(0, 8).map((a) => {
-        const all = a.zones!.reduce((n, x) => n + x, 0) || 1;
-        return {
-          title: `${longDate(a.date)}${a.distance ? `, ${distanceText(sport, a.distance)}` : ""}`,
-          meta: `${zoneTime(a.zones![i])}, ${Math.round((a.zones![i] / all) * 100)}% of that ${names.noun}`,
-        };
-      }),
-      empty: `No ${names.noun} spent time in zone ${i + 1}.`,
-    };
-  };
 
   return (
-    <section className="stat-chart" aria-labelledby={headingId}>
-      <h3 id={headingId}>Time in heart rate zones</h3>
-      <p className="stat-summary">
-        {`${zoneTime(sum)} in zones ${within}: ${easy}% easy (zones 1 and 2) and ${hard}% hard (zones 4 and 5). ` +
-          `Most of it was in zone ${top + 1}, ${HR_ZONES[top]}.`}
-      </p>
-      <ol className="zone-bars">
-        {totals.map((sec, i) => (
-          <li key={i}>
-            <button type="button" className="zone-row" onClick={() => setOpen(i)}>
-              <span className="zone-name">
-                Zone {i + 1} <span className="hint-inline">{HR_ZONES[i]}</span>
-              </span>
-              <span className="zone-value">
-                {zoneTime(sec)} · {pct(sec)}%
-              </span>
-              <span className="zone-track" aria-hidden="true">
-                <span className="zone-fill" style={{ width: sec > 0 ? `max(3px, ${(sec / max) * 100}%)` : 0 }} />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <p className="hint">
-        {`Strava's zones for you. Tap a zone for its ${names.plural}.`}
-        {zoned.length < acts.length ? ` ${zoned.length} of ${acts.length} ${names.plural} have zone data.` : ""}
-      </p>
-      <DetailPanel detail={open != null ? detailFor(open) : null} onClose={() => setOpen(null)} />
+    <section className="card stat-card" aria-labelledby="stat-zones">
+      <h2 id="stat-zones">Time in heart rate zones</h2>
+      {controls}
+      {body}
     </section>
   );
 }
@@ -894,7 +932,6 @@ function CardioProgress({ logs, today, first }: ChartProps) {
               }
             />
           )}
-          <HeartRateZones acts={acts} sport={sport} names={names} within={range.within} />
         </>
       )}
 
