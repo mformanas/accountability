@@ -180,10 +180,11 @@ export function loggedExercises(logs: WorkoutLog[]) {
     .sort((a, b) => b.sessions - a.sessions || Number(b.weighted) - Number(a.weighted) || a.name.localeCompare(b.name));
 }
 
-export type Metric = "weight" | "reps" | "seconds" | "distance" | "minutes" | "hr" | "power" | "calories";
+export type Metric = "weight" | "volume" | "reps" | "seconds" | "distance" | "minutes" | "hr" | "power" | "calories";
 
 export const METRIC_LABEL: Record<Metric, string> = {
   weight: "Top weight (lb)",
+  volume: "Volume (reps × lb)",
   reps: "Total reps",
   seconds: "Total time (seconds)",
   distance: "Total distance",
@@ -297,15 +298,18 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
             ? "minutes"
             : null;
   // Cardio can chart any number it has; the picker offers these.
-  const metrics: Metric[] =
-    getExercise(exerciseId)?.measure === "cardio" ? CARDIO_METRICS.filter((m) => sessions.some((s) => metricValue(s, m) > 0)) : [];
+  const metrics: Metric[] = (getExercise(exerciseId)?.measure === "cardio" ? CARDIO_METRICS : (["weight", "volume", "reps"] as Metric[])).filter(
+    (m) => sessions.some((s) => metricValue(s, m) > 0),
+  );
   return { sessions, metric, metrics, unit };
 }
 
 export const metricValue = (s: Session, m: Metric) =>
   m === "weight"
     ? s.topWeight
-    : m === "reps"
+    : m === "volume"
+      ? s.volume
+      : m === "reps"
       ? s.reps
       : m === "seconds"
         ? s.seconds
@@ -318,3 +322,143 @@ export const metricValue = (s: Session, m: Metric) =>
               : m === "calories"
                 ? s.calories
                 : s.minutes;
+
+// ---------------------------------------------------------------------------------------------------------
+// Trends and cardio progress.
+
+/** One run, ride or swim, in its sport's default unit (miles, or yards for swimming). */
+export type CardioActivity = {
+  date: string;
+  exerciseId: string;
+  distance: number;
+  minutes: number;
+  /** Minutes per mile for running, minutes per 100 yd for swimming, mph for riding. 0 when time or distance is missing. */
+  pace: number;
+  hr: number;
+};
+
+export const SPORT_NAME: Record<Sport, { noun: string; verb: string; plural: string }> = {
+  run: { noun: "run", verb: "Running", plural: "runs" },
+  ride: { noun: "ride", verb: "Biking", plural: "rides" },
+  swim: { noun: "swim", verb: "Swimming", plural: "swims" },
+};
+
+/** Riding is measured as speed (higher is better); running and swimming as pace (lower is better). */
+export const higherIsBetter = (sport: Sport) => sport === "ride";
+
+/** Shortest outing that counts for a fastest-pace record, so a 0.2 mi jog doesn't set one. */
+const PACE_RECORD_MIN: Record<Sport, number> = { run: 1, ride: 3, swim: 200 };
+
+function paceOf(sport: Sport, distance: number, minutes: number) {
+  if (!distance || !minutes) return 0;
+  if (sport === "ride") {
+    const mph = distance / (minutes / 60);
+    return mph > 0 && mph < 60 ? mph : 0;
+  }
+  const per = sport === "swim" ? minutes / (distance / 100) : minutes / distance;
+  return per > 0 && per < (sport === "swim" ? 15 : 30) ? per : 0;
+}
+
+/** Every logged outing of a sport, oldest first. */
+export function cardioActivities(logs: WorkoutLog[], sport: Sport): CardioActivity[] {
+  const out: CardioActivity[] = [];
+  const unit = UNITS[sport][0];
+  for (const l of logs)
+    for (const i of l.items) {
+      if (getExercise(i.exerciseId)?.sport !== sport) continue;
+      const from = unitOf(i);
+      const distance = from && i.distance ? convert(i.distance, from, unit) : 0;
+      const minutes = i.minutes ?? 0;
+      if (!distance && !minutes) continue;
+      out.push({ date: l.date, exerciseId: i.exerciseId, distance, minutes, pace: paceOf(sport, distance, minutes), hr: i.hrAvg ?? 0 });
+    }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Sports with at least one logged outing, in a fixed order. */
+export function sportsLogged(logs: WorkoutLog[]): Sport[] {
+  const seen = new Set<Sport>();
+  for (const l of logs) for (const i of l.items) {
+    const s = getExercise(i.exerciseId)?.sport;
+    if (s && (i.distance || i.minutes)) seen.add(s);
+  }
+  return (["run", "ride", "swim"] as Sport[]).filter((s) => seen.has(s));
+}
+
+/** Average pace over a set of outings, weighted by distance (total time over total distance). 0 when none have both. */
+export function averagePace(sport: Sport, list: CardioActivity[]) {
+  const timed = list.filter((a) => a.pace > 0);
+  const d = timed.reduce((n, a) => n + a.distance, 0);
+  const m = timed.reduce((n, a) => n + a.minutes, 0);
+  return paceOf(sport, d, m);
+}
+
+export type Period = { start: string; end: string };
+
+/** The last `count` Sunday weeks, oldest first, the last one holding today. */
+export function lastWeeks(today: string, count: number): Period[] {
+  const thisWeek = weekStart(today);
+  return Array.from({ length: count }, (_, i) => {
+    const start = addDays(thisWeek, (i - count + 1) * 7);
+    return { start, end: addDays(start, 6) };
+  });
+}
+
+/** The last `count` calendar months, oldest first, the last one holding today. */
+export function lastMonths(today: string, count: number): Period[] {
+  const t = fromISO(today);
+  return Array.from({ length: count }, (_, i) => {
+    const first = new Date(t.getFullYear(), t.getMonth() - (count - 1 - i), 1);
+    const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+    return { start: toISO(first), end: toISO(last) };
+  });
+}
+
+/** Adds up a number per period. */
+export function perPeriod<T extends { date: string }>(items: T[], periods: Period[], value: (t: T) => number) {
+  const totals = periods.map(() => 0);
+  for (const it of items) {
+    const k = periods.findIndex((p) => it.date >= p.start && it.date <= p.end);
+    if (k >= 0) totals[k] += value(it);
+  }
+  return totals;
+}
+
+/** Average of the last `size` values at each point (fewer at the start). Nulls are skipped. */
+export function rollingAverage(values: (number | null)[], size: number): (number | null)[] {
+  return values.map((_, i) => {
+    const window = values.slice(Math.max(0, i - size + 1), i + 1).filter((v): v is number => v != null);
+    return window.length ? window.reduce((a, b) => a + b, 0) / window.length : null;
+  });
+}
+
+/** Records for one sport: longest outing, fastest pace (over a sensible minimum distance) and biggest week. */
+export function cardioRecords(sport: Sport, list: CardioActivity[]) {
+  const longest = list.reduce<CardioActivity | null>((a, b) => (!a || b.distance > a.distance ? b : a), null);
+  const better = (a: number, b: number) => (higherIsBetter(sport) ? a > b : a < b);
+  const fastest = list
+    .filter((a) => a.pace > 0 && a.distance >= PACE_RECORD_MIN[sport])
+    .reduce<CardioActivity | null>((a, b) => (!a || better(b.pace, a.pace) ? b : a), null);
+  const weeks = new Map<string, number>();
+  for (const a of list) weeks.set(weekStart(a.date), (weeks.get(weekStart(a.date)) ?? 0) + a.distance);
+  let bestWeek: { start: string; distance: number } | null = null;
+  for (const [start, distance] of weeks) if (!bestWeek || distance > bestWeek.distance) bestWeek = { start, distance };
+  return { longest: longest && longest.distance > 0 ? longest : null, fastest, bestWeek: bestWeek && bestWeek.distance > 0 ? bestWeek : null };
+}
+
+/** Workout minutes per calendar day, for the consistency calendar (a ticked day with no log counts with 0 minutes). */
+export function minutesByDay(logs: WorkoutLog[]) {
+  const out = new Map<string, number>();
+  for (const l of logs) out.set(l.date, (out.get(l.date) ?? 0) + (workoutMinutes(l) ?? 0));
+  return out;
+}
+
+/** Splits items into the last `days` days (today included) and the same stretch just before. */
+export function lastVsBefore<T extends { date: string }>(items: T[], today: string, days = 30) {
+  const from = addDays(today, -(days - 1));
+  const prevFrom = addDays(from, -days);
+  return {
+    recent: items.filter((i) => i.date >= from && i.date <= today),
+    before: items.filter((i) => i.date >= prevFrom && i.date < from),
+  };
+}

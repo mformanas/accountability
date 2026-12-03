@@ -13,6 +13,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 const UNIT: Record<Metric, string> = {
   weight: "lb",
+  volume: "lb",
   reps: "reps",
   seconds: "sec",
   distance: "",

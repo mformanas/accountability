@@ -1,7 +1,7 @@
 // The demo's store: made-up sample data for one made-up person, kept in this tab's session storage only.
 // Built the first time the demo opens: workouts from January 1 of this year up to today, at a believable
 // pace (rest days, skipped days and a few breaks), with weights creeping up over the months, plus runs and
-// rides, calendar ticks and weigh-ins. Same data every time for the same day (a fixed seed).
+// rides, pool swims, calendar ticks and weigh-ins. Same data every time for the same day (a fixed seed).
 import { addDays, fromISO, todayISO, toISO } from "../dates";
 import { DEMO_DATA_KEY, DEMO_USER, DEMO_WORKOUT_ID, demoSessionStorage } from "../demo";
 import { WEIGHT_ROW_ID } from "../weight";
@@ -142,19 +142,35 @@ function runItem(miles: number, progress: number, r: () => number, indoor = fals
   };
 }
 
-function rideItem(r: () => number): WorkoutItem {
-  const miles = Math.round((12 + r() * 14) * 10) / 10;
+function rideItem(r: () => number, progress = 0.5, indoor = false): WorkoutItem {
+  // Rides get longer and a little quicker over the year.
+  const miles = Math.round((10 + progress * 10 + r() * 10) * 10) / 10;
   return {
-    exerciseId: "cycle",
+    exerciseId: indoor ? "cycle-indoor" : "cycle",
     distance: miles,
     unit: "mi",
-    minutes: Math.round((miles / (14 + r() * 3)) * 60),
+    minutes: Math.round((miles / (13.5 + progress * 2.5 + r() * 2)) * 60),
     elevation: Math.round(miles * (30 + r() * 50)),
     hrAvg: Math.round(130 + r() * 15),
     hrMax: Math.round(158 + r() * 15),
     powerAvg: Math.round(150 + r() * 40),
     cadence: Math.round(82 + r() * 10),
     calories: Math.round(miles * 38),
+  };
+}
+
+function swimItem(progress: number, r: () => number): WorkoutItem {
+  // Pool swims grow from about 1,000 to 2,000 yd, pace from about 2:20 to 1:58 per 100 yd.
+  const yards = roundTo(1000 + progress * 1000 + (r() - 0.5) * 400, 50);
+  const per100 = 2.33 - 0.36 * progress + (r() - 0.5) * 0.12;
+  return {
+    exerciseId: "swim-pool",
+    distance: yards,
+    unit: "yd",
+    minutes: Math.round((yards / 100) * per100 * 10) / 10,
+    hrAvg: Math.round(132 + r() * 12),
+    strokeRate: Math.round(26 + r() * 6),
+    calories: Math.round(yards * 0.17),
   };
 }
 
@@ -172,6 +188,8 @@ const at = (date: string, hour: number, minute: number) => {
 /** The sample data, from January 1 of this year up to today. */
 export function buildDemoData(today = todayISO()): MemoryData {
   const r = rng(2026);
+  // Swims and midweek rides draw from their own numbers, so the rest of the sample stays as it was.
+  const r2 = rng(11);
   const data = emptyData();
   const uid = DEMO_USER.id;
   const year = fromISO(today).getFullYear();
@@ -221,7 +239,7 @@ export function buildDemoData(today = todayISO()): MemoryData {
         addLog(date, r() < 0.15 ? "Treadmill run" : "Run", [runItem(miles, progress, r, r() < 0.15)], 0, 7, false);
         worked = true;
       } else if (kind === "long") {
-        if (r() < 0.25) addLog(date, "Ride", [rideItem(r)], 0, 9, false);
+        if (r() < 0.25) addLog(date, "Ride", [rideItem(r, progress)], 0, 9, false);
         else {
           // The long run grows from 5 to about 11 miles over the year.
           const miles = 5 + progress * 6 + (r() - 0.5) * 1.5;
@@ -230,6 +248,18 @@ export function buildDemoData(today = todayISO()): MemoryData {
         worked = true;
       } else if (r() < 0.3) {
         addLog(date, "Walk", [walkItem(r)], 0, 17, false);
+        worked = true;
+      }
+    }
+    // Pool swims on Sunday mornings and Wednesday rides after work, from February on.
+    if (!resting && i >= 31) {
+      if (dow === 0 && r2() < 0.7) {
+        addLog(date, "Pool swim", [swimItem(progress, r2)], 0, 9, false);
+        worked = true;
+      }
+      if (dow === 3 && r2() < 0.6) {
+        const indoor = r2() < 0.25;
+        addLog(date, indoor ? "Indoor ride" : "Evening ride", [rideItem(r2, progress, indoor)], 0, 18, false);
         worked = true;
       }
     }
