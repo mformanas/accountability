@@ -33,6 +33,8 @@ type Props = {
   placeholder?: string;
   /** Read out by screen readers with the box. */
   hint?: string;
+  /** How many exercises match, for the Done button on a phone ("Show 12 exercises"), where results wait behind Filters. */
+  resultCount?: number;
 };
 
 const SearchIcon = () => (
@@ -62,6 +64,7 @@ export function ExerciseSearch({
   closeSignal = 0,
   placeholder = "Search, like incline dumbbell",
   hint = "Matches name, equipment or muscle. Use the Filters button for focus, equipment and main muscle.",
+  resultCount,
 }: Props) {
   const hasFilters = filters.length > 0;
   const [open, setOpen] = useState(false);
@@ -246,7 +249,16 @@ export function ExerciseSearch({
               </button>
             )}
             <button type="button" className="primary-button" onClick={close}>
-              Done
+              {resultCount === undefined ? (
+                "Done"
+              ) : (
+                <>
+                  <span className="done-plain">Done</span>
+                  <span className="done-count">
+                    {resultCount === 0 ? "No matches" : `Show ${resultCount} ${resultCount === 1 ? "exercise" : "exercises"}`}
+                  </span>
+                </>
+              )}
             </button>
           </div>
         </div>

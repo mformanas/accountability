@@ -386,6 +386,24 @@ export function CustomMode({
   // favorite loaded to change) still show, to carry into a new workout or log all at once as one.
   const showOutside = !inside && items.length > 0;
   const dockRef = useDockedBar(!inside);
+  // Phone: a tap anywhere outside the search bar tucks the results and Filters away so the workout shows again.
+  // They come back on the next tap in the bar or the next change to the search.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => setTucked(false), [query, group, kit, muscle, place]);
+  useEffect(() => {
+    if (!inside) return;
+    const onDown = (e: PointerEvent) => {
+      const dock = dockRef.current;
+      if (!dock || !window.matchMedia?.("(max-width: 767.98px)").matches) return;
+      if (dock.contains(e.target as Node)) setTucked(false);
+      else {
+        setTucked(true);
+        setCloseFilters((n) => n + 1);
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [inside, dockRef]);
 
   // Newest on top; each keeps its place in `items` for saving.
   const shown = items.map((it, i) => ({ it, i })).reverse();
@@ -398,7 +416,7 @@ export function CustomMode({
           card, under the exercises (see .ex-dock in globals.css). */}
       {inside && (
       <div className="ex-dock is-inside" ref={dockRef}>
-        <div className="ex-dock-inner">
+        <div className="ex-dock-inner" onFocus={() => setTucked(false)}>
           <ExerciseSearch
             id="ex-search"
             query={query}
@@ -407,8 +425,9 @@ export function CustomMode({
             placeholder={inside ? "Add an exercise, like squat or run" : "Search, like squat or run"}
             hint="Matches name, equipment or muscle. Use the Filters button for focus (a body area, HIIT, Yoga or Cardio), equipment, muscle, and for cardio the activity and indoor or outdoor."
             filters={filters}
+            resultCount={searching ? matches.length : undefined}
           />
-          {searching && (
+          {searching && !tucked && (
             <div className="cx-results">
               {matches.length === 0 ? (
                 <p className="hint cx-empty">No exercise matches. Try fewer words or clear a filter.</p>

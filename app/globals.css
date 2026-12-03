@@ -1301,6 +1301,26 @@ p.ex-history.hint { margin: 0 0 8px; }
   flex: 0 1 auto; min-height: 0; margin: 0; max-height: min(420px, 55vh);
   box-shadow: 0 -4px 18px rgb(0 0 0 / 0.12);
 }
+/* Phone: the results and Filters stay compact so the workout above them stays in view. Each filter group is one
+   row of choices that scrolls sideways, and the results list is shorter. */
+@media (max-width: 767.98px) {
+  .ex-dock .search-panel { overflow-x: hidden; }
+  .ex-dock .search-group { margin-top: 6px; }
+  .ex-dock .search-group legend { margin-bottom: 4px; }
+  .ex-dock .search-options { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding-bottom: 2px; }
+  .ex-dock .search-options::-webkit-scrollbar { display: none; }
+  .ex-dock .search-option { flex: none; min-height: 36px; }
+  .ex-dock .search-sub { margin-top: 6px; }
+  .ex-dock .search-panel-actions { margin-top: 8px; }
+  .ex-dock .cx-results { max-height: min(320px, 40vh); }
+  /* While Filters is open the results wait behind it; its button says how many match. */
+  .ex-dock-inner:has(.search-panel:not([hidden])) .cx-results { display: none; }
+  .ex-dock .done-plain { display: none; }
+}
+.done-count { display: none; }
+@media (max-width: 767.98px) {
+  .ex-dock .done-count { display: inline; }
+}
 /* Room at the end of the page so the last card and Log workout aren't hidden behind the bar. */
 .custom { padding-bottom: var(--dock-h, 84px); }
 .cx-card, .custom form > :last-child { scroll-margin-bottom: calc(var(--dock-h, 84px) + 12px); }
