@@ -1561,3 +1561,17 @@ p.ex-history.hint { margin: 0 0 8px; }
 .today-item .row-actions { gap: 8px; }
 .log-time-icon { width: 40px; height: 40px; }
 .log-time-icon svg { width: 17px; height: 17px; }
+
+/* The workout's time at the top right of its card. */
+.today-log-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-bottom: 6px; }
+.today-log-head .today-log-title { flex: 1 1 auto; }
+.today-log-head .today-log-meta { flex: 1 1 100%; }
+.today-log-head .today-clock {
+  flex: none; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--text); font-size: 0.9rem;
+}
+
+/* Finish workout sits on the right, with the favorite option on the left of the same line. */
+.today-finish { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.today-finish .check-label { margin: 0; }
+.today-finish .row { margin: 0 0 0 auto; }

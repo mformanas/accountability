@@ -38,7 +38,6 @@ type Props = {
 /** When the workout began: its start time, or when it was first saved. */
 const startOf = (l: WorkoutLog) => new Date(l.startedAt ?? l.createdAt).getTime();
 const minutesSince = (ms: number) => Math.min(600, Math.max(1, Math.round((Date.now() - ms) / 60000)));
-const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const dayLabel = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 const exName = (i: WorkoutItem) => getExercise(i.exerciseId)?.name ?? i.exerciseId;
@@ -209,32 +208,24 @@ export function TodayLogged({
                   />
                 )}
               </div>
-              <p className="hint today-log-meta">
-                {l.open ? (
-                  <>
-                    <span className="today-clock">
-                      <span aria-hidden="true">⏱️ </span>
-                      {l.minutes ? formatMinutes(l.minutes) : `${formatMinutes(minutesSince(startOf(l)))} so far`}
-                    </span>{" "}
-                    · started {clock(startOf(l))} · {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"}
-                  </>
-                ) : l.loose ? (
-                  <>
-                    {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"} · not in a workout
-                  </>
-                ) : (
-                  <>
-                    {l.minutes ? (
-                      <>
-                        <span aria-hidden="true">⏱️ </span>
-                        <span className="visually-hidden">Total time </span>
-                        {formatMinutes(l.minutes)} ·{" "}
-                      </>
-                    ) : null}
-                    {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"}
-                  </>
-                )}
-              </p>
+              {l.open ? (
+                <span className="today-clock">
+                  <span aria-hidden="true">⏱️ </span>
+                  <span className="visually-hidden">Time so far </span>
+                  {formatMinutes(l.minutes ?? minutesSince(startOf(l)))}
+                </span>
+              ) : l.loose ? null : l.minutes ? (
+                <span className="today-clock">
+                  <span aria-hidden="true">⏱️ </span>
+                  <span className="visually-hidden">Total time </span>
+                  {formatMinutes(l.minutes)}
+                </span>
+              ) : null}
+              {l.loose && (
+                <p className="hint today-log-meta">
+                  {l.items.length} {l.items.length === 1 ? "exercise" : "exercises"} · not in a workout
+                </p>
+              )}
             </div>
             )}
 
