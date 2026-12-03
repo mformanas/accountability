@@ -1269,6 +1269,12 @@ p.ex-history.hint { margin: 0 0 8px; }
   display: block; width: fit-content; padding: 1px 8px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent); font-size: 0.78rem; font-weight: 700;
 }
+/* The equipment group (Dumbbells, Cable machine, Bodyweight...) leads the tags, outlined so it reads apart from muscles. */
+.cx-result-tag.cx-result-kit { background: transparent; color: var(--text); border: 1.5px solid var(--border); padding: 0 7px; }
+/* On phones the full equipment text gives way to the group tag, so each result stays short. */
+@media (max-width: 767.98px) {
+  .cx-result-detail { display: none; }
+}
 .cx-result-add {
   flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--accent); font-weight: 900; font-size: 1.15rem;
@@ -1384,6 +1390,12 @@ p.ex-history.hint { margin: 0 0 8px; }
 .today-title { margin: 0 0 10px; font-size: 1.15rem; }
 .today-log { border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px 14px; margin-bottom: 12px; }
 .today-log.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* Phone: the open workout isn't boxed as a card. It lies flat on the page, so the search pinned at the bottom of
+   the screen reads as part of it rather than something outside a card. The exercise cards inside keep their look. */
+@media (max-width: 767.98px) {
+  .today-log.is-open { border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 4px 0 0; }
+  .today-log.is-open .cx-card { padding: 12px 12px 14px; }
+}
 .today-log-head h4 { margin: 0; font-size: 1.05rem; line-height: 1.25; }
 .today-log-head h4:focus { outline: none; }
 .today-log-head h4:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }

@@ -441,21 +441,22 @@ export function CustomMode({
                         <button
                           type="button"
                           className="cx-result"
-                          aria-label={`${e.name}, ${e.equipment}${chips.length ? `, ${chips.join(", ").toLowerCase()}` : ""}${added ? ", already added" : ""}`}
+                          aria-label={`${e.name}, ${kitOf(e)}: ${e.equipment}${chips.length ? `, ${chips.join(", ").toLowerCase()}` : ""}${added ? ", already added" : ""}`}
                           onClick={() => pick(e)}
                         >
                           <span className="cx-result-name">
                             {e.name}
-                            <span className="hint"> · {e.equipment}</span>
-                            {chips.length > 0 && (
-                              <span className="cx-result-tags">
-                                {chips.map((c) => (
-                                  <span key={c} className="cx-result-tag">
-                                    {c}
-                                  </span>
-                                ))}
-                              </span>
+                            {e.equipment.toLowerCase() !== kitOf(e).toLowerCase() && (
+                              <span className="hint cx-result-detail"> · {e.equipment}</span>
                             )}
+                            <span className="cx-result-tags">
+                              <span className="cx-result-tag cx-result-kit">{kitOf(e)}</span>
+                              {chips.map((c) => (
+                                <span key={c} className="cx-result-tag">
+                                  {c}
+                                </span>
+                              ))}
+                            </span>
                           </span>
                           <span className="cx-result-add" aria-hidden="true">
                             {added ? "✓" : "+"}
