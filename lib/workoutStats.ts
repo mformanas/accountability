@@ -335,6 +335,8 @@ export type CardioActivity = {
   /** Minutes per mile for running, minutes per 100 yd for swimming, mph for riding. 0 when time or distance is missing. */
   pace: number;
   hr: number;
+  /** Seconds in heart rate zones 1 to 5, when a Strava sync brought them. */
+  zones?: number[];
 };
 
 export const SPORT_NAME: Record<Sport, { noun: string; verb: string; plural: string }> = {
@@ -370,9 +372,23 @@ export function cardioActivities(logs: WorkoutLog[], sport: Sport): CardioActivi
       const distance = from && i.distance ? convert(i.distance, from, unit) : 0;
       const minutes = i.minutes ?? 0;
       if (!distance && !minutes) continue;
-      out.push({ date: l.date, exerciseId: i.exerciseId, distance, minutes, pace: paceOf(sport, distance, minutes), hr: i.hrAvg ?? 0 });
+      out.push({ date: l.date, exerciseId: i.exerciseId, distance, minutes, pace: paceOf(sport, distance, minutes), hr: i.hrAvg ?? 0,
+        ...(validZones(i.hrZones) ? { zones: i.hrZones } : {}) });
     }
   return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Strava's five heart rate zones, by the names Strava gives them. */
+export const HR_ZONES = ["Endurance", "Moderate", "Tempo", "Threshold", "Anaerobic"] as const;
+
+const validZones = (z: unknown): z is number[] =>
+  Array.isArray(z) && z.length === 5 && z.every((x) => typeof x === "number" && x >= 0) && z.some((x) => x > 0);
+
+/** Seconds in each zone, added up over the outings that have zones. */
+export function zoneTotals(list: CardioActivity[]) {
+  const totals = [0, 0, 0, 0, 0];
+  for (const a of list) a.zones?.forEach((s, i) => (totals[i] += s));
+  return totals;
 }
 
 /** Sports with at least one logged outing, in a fixed order. */
@@ -464,40 +480,7 @@ export function lastVsBefore<T extends { date: string }>(items: T[], today: stri
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Muscle groups in Exercise progress, and run categories in Cardio progress.
-
-/** Muscle groups with logged exercises (cardio left out; it has its own section), most sets first. */
-export function groupsLogged(logs: WorkoutLog[]) {
-  const totals = new Map<string, { group: string; sets: number; days: Set<string> }>();
-  for (const l of logs)
-    for (const i of l.items) {
-      const group = getExercise(i.exerciseId)?.group;
-      if (!group || group === "Cardio") continue;
-      const row = totals.get(group) ?? { group, sets: 0, days: new Set<string>() };
-      row.sets += setCount(i);
-      row.days.add(l.date);
-      totals.set(group, row);
-    }
-  return [...totals.values()].map((r) => ({ group: r.group, sets: r.sets, days: r.days.size })).sort((a, b) => b.sets - a.sets);
-}
-
-/** Every exercise logged in one muscle group: its date, sets and volume (reps × lb over every set that has both). */
-export function groupEntries(logs: WorkoutLog[], group: string) {
-  const out: { date: string; exerciseId: string; sets: number; volume: number; topWeight: number }[] = [];
-  for (const l of logs)
-    for (const i of l.items) {
-      if (getExercise(i.exerciseId)?.group !== group) continue;
-      let volume = 0;
-      let topWeight = 0;
-      for (const s of setsOf(i)) {
-        if (s.weight && s.reps) volume += s.weight * s.reps;
-        if (s.weight) topWeight = Math.max(topWeight, s.weight);
-      }
-      if (!setsOf(i).length && i.weight) topWeight = i.weight;
-      out.push({ date: l.date, exerciseId: i.exerciseId, sets: setCount(i), volume, topWeight });
-    }
-  return out.sort((a, b) => a.date.localeCompare(b.date));
-}
+// Run categories in Cardio progress.
 
 /**
  * Run categories by distance, named for the race distance nearest them. Every run falls in exactly one, so

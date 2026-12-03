@@ -126,10 +126,19 @@ function pickMoves(plan: Plan, r: () => number) {
   return moves;
 }
 
+/** Demo time in heart rate zones, spread around the average heart rate (no random draws, so the rest of the demo stays the same). */
+function demoZones(item: WorkoutItem): WorkoutItem {
+  if (!item.hrAvg || !item.minutes) return item;
+  const mids = [110, 135, 158, 172, 186];
+  const w = mids.map((m, i) => Math.exp(-(((m - item.hrAvg!) / 11) ** 2)) + (i === 0 ? 0.08 : 0));
+  const sum = w.reduce((n, x) => n + x, 0);
+  return { ...item, hrZones: w.map((x) => Math.round(((item.minutes! * 60) * x) / sum)) };
+}
+
 function runItem(miles: number, progress: number, r: () => number, indoor = false): WorkoutItem {
   const pace = 10 - 1.1 * progress + (r() - 0.5) * 0.5; // minutes a mile
   const minutes = Math.round(miles * pace);
-  return {
+  return demoZones({
     exerciseId: indoor ? "run-indoor" : "run",
     distance: Math.round(miles * 100) / 100,
     unit: "mi",
@@ -139,13 +148,13 @@ function runItem(miles: number, progress: number, r: () => number, indoor = fals
     hrMax: Math.round(170 + r() * 14),
     cadence: Math.round(164 + progress * 6 + r() * 4),
     calories: Math.round(miles * (98 + r() * 12)),
-  };
+  });
 }
 
 function rideItem(r: () => number, progress = 0.5, indoor = false): WorkoutItem {
   // Rides get longer and a little quicker over the year.
   const miles = Math.round((10 + progress * 10 + r() * 10) * 10) / 10;
-  return {
+  return demoZones({
     exerciseId: indoor ? "cycle-indoor" : "cycle",
     distance: miles,
     unit: "mi",
@@ -156,14 +165,14 @@ function rideItem(r: () => number, progress = 0.5, indoor = false): WorkoutItem 
     powerAvg: Math.round(150 + r() * 40),
     cadence: Math.round(82 + r() * 10),
     calories: Math.round(miles * 38),
-  };
+  });
 }
 
 function swimItem(progress: number, r: () => number): WorkoutItem {
   // Pool swims grow from about 1,000 to 2,000 yd, pace from about 2:20 to 1:58 per 100 yd.
   const yards = roundTo(1000 + progress * 1000 + (r() - 0.5) * 400, 50);
   const per100 = 2.33 - 0.36 * progress + (r() - 0.5) * 0.12;
-  return {
+  return demoZones({
     exerciseId: "swim-pool",
     distance: yards,
     unit: "yd",
@@ -171,7 +180,7 @@ function swimItem(progress: number, r: () => number): WorkoutItem {
     hrAvg: Math.round(132 + r() * 12),
     strokeRate: Math.round(26 + r() * 6),
     calories: Math.round(yards * 0.17),
-  };
+  });
 }
 
 function walkItem(r: () => number): WorkoutItem {

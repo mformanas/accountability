@@ -12,6 +12,10 @@
 // metres and seconds. The connector's running and walking cadence is already steps a minute.
 // Missing fields stay blank.
 //
+// Time in heart rate zones: "heart_rate_zone_seconds", a list of 5 numbers (seconds in zone 1 to 5, cut by
+// the athlete's Strava zones), on the activity or inside "performance". The connector doesn't give it ready
+// made, so Claude works it out from the activity's heart_rate and time streams.
+//
 // Per activity:
 //   - Its log id is "strava-<activity id>". If that id is in the Sheet already (even removed in the app),
 //     it's skipped, so a second run adds nothing and a removed Strava workout stays removed.
@@ -94,6 +98,8 @@ export function itemFor(a: StravaActivity, exerciseId: string): WorkoutItem {
   const hrMax = num(a.max_heartrate);
   if (hrAvg && hrAvg <= 250) item.hrAvg = round(hrAvg);
   if (hrMax && hrMax <= 250) item.hrMax = round(hrMax);
+  const zones = zoneSeconds(a.heart_rate_zone_seconds);
+  if (zones) item.hrZones = zones;
   const watts = num(a.average_watts);
   if (watts && (fam === "run" || fam === "ride" || fam === "row")) item.powerAvg = round(watts);
   if (fam === "ride") {
@@ -111,6 +117,16 @@ export function itemFor(a: StravaActivity, exerciseId: string): WorkoutItem {
   const calories = num(a.calories) ?? num(a.kilojoules);
   if (calories && calories <= 10000) item.calories = round(calories);
   return item;
+}
+
+/** Seconds in each of 5 heart rate zones, or undefined unless it's 5 sensible numbers. */
+function zoneSeconds(v: unknown): number[] | undefined {
+  if (!Array.isArray(v) || v.length !== 5) return undefined;
+  const secs = v.map((x) => (x === null || x === "" ? NaN : Number(x)));
+  if (secs.some((x) => !Number.isFinite(x) || x < 0)) return undefined;
+  const total = secs.reduce((n, x) => n + x, 0);
+  if (total <= 0 || total > 86400) return undefined;
+  return secs.map((x) => Math.round(x));
 }
 
 const dayOf = (a: StravaActivity) => String(a.start_date_local ?? a.start_date ?? "").slice(0, 10);
@@ -150,7 +166,7 @@ function sameWorkout(typed: WorkoutItem, synced: WorkoutItem) {
   return !tm && !td;
 }
 
-const FILL_KEYS = ["minutes", "distance", "elevation", "hrAvg", "hrMax", "powerAvg", "powerMax", "powerNorm", "cadence", "calories", "strokeRate"] as const;
+const FILL_KEYS = ["minutes", "distance", "elevation", "hrAvg", "hrMax", "powerAvg", "powerMax", "powerNorm", "cadence", "calories", "strokeRate", "hrZones"] as const;
 
 export type Write = { action: "upsert"; tab: "workout_logs" | "checkins"; keyColumns: number[]; values: string[] };
 export type ImportResult = { added: string[]; filled: string[]; already: string[]; skipped: string[]; writes: Write[] };
@@ -194,7 +210,18 @@ export function planStravaImport(opts: {
     }
     const id = `strava-${String(a.id)}`;
     if (ids.has(id)) {
-      result.already.push(label);
+      // Already synced. The one thing added later is time in heart rate zones, when that entry has none yet
+      // (an entry removed in the app stays as it is).
+      const zones = zoneSeconds(a.heart_rate_zone_seconds);
+      const cells = mine.find((c) => String(c[0]) === id)?.map(String);
+      const parsed = cells && !isRemoved(cells[4]) ? readLogCell(cells[5]) : null;
+      if (zones && cells && parsed && parsed.items.length === 1 && !parsed.items[0].hrZones) {
+        parsed.items[0] = { ...parsed.items[0], hrZones: zones };
+        cells[5] = logCell(parsed.items, parsed.minutes, parsed.rest);
+        cells[7] = now;
+        result.writes.push({ action: "upsert", tab: "workout_logs", keyColumns: [0, 1], values: cells });
+        result.filled.push(`${label}: added heart rate zones`);
+      } else result.already.push(label);
       continue;
     }
     const exerciseId = exerciseFor(a);

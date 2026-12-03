@@ -64,6 +64,8 @@ export type WorkoutItem = {
   /** Optional cardio data from a watch, bike computer or machine (see CARDIO_FIELDS). Blank unless typed or imported. */
   hrAvg?: number;
   hrMax?: number;
+  /** Seconds spent in each heart rate zone, zone 1 first, as Strava's zones cut them. Only from a Strava sync. */
+  hrZones?: number[];
   /** Watts. */
   powerAvg?: number;
   powerMax?: number;
@@ -224,6 +226,7 @@ export function cardioFields(exerciseId: string): CardioField[] {
 export function withoutCardioData(item: WorkoutItem): WorkoutItem {
   const out = { ...item };
   for (const k of CARDIO_KEYS) delete out[k];
+  delete out.hrZones;
   return out;
 }
 

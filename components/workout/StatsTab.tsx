@@ -27,20 +27,21 @@ import {
   RUN_BANDS,
   runBand,
   type CardioActivity,
+  HR_ZONES,
   type Period,
-  groupEntries,
-  groupsLogged,
   setsByGroup,
   SPORT_NAME,
   sportsLogged,
   streaks,
   timeTotals,
   workoutCounts,
+  zoneTotals,
   workoutMinutes,
 } from "@/lib/workoutStats";
 import type { Sport } from "@/lib/workouts";
 import { LogList } from "./LogList";
 import { ConsistencyCalendar, TrendChart } from "./TrendChart";
+import { DetailPanel } from "./DetailPanel";
 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -213,7 +214,7 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
       {timeWeeks.some((w) => w.minutes > 0) && <WeeklyTimeChart weeks={timeWeeks} rangeLong={range.long} logs={logs} />}
       <CardioProgress logs={logs} today={today} rangeStart={rangeStart} range={range} />
       {inRange.length > 0 && <Breakdowns logs={inRange} rangeLong={range.long} />}
-      {logs.length > 0 && <ExerciseProgress logs={logs} today={today} range={range} />}
+      {logs.length > 0 && <ExerciseProgress logs={logs} />}
     </div>
   );
 }
@@ -487,6 +488,105 @@ function TrendsCard({ logs, days, today }: { logs: WorkoutLog[]; days: Set<strin
 const ROLLING = 5;
 
 /** Distance and pace over time for running, biking and swimming, one sport at a time. */
+/** Time in a zone: "42 min", "3 h 12 min". */
+function zoneTime(sec: number) {
+  if (sec <= 0) return "0 min";
+  if (sec < 60) return "under 1 min";
+  const m = Math.round(sec / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
+}
+
+/**
+ * Time in each heart rate zone over the range, as one bar per zone. Zones come from the Strava sync (Strava's
+ * own zones for the athlete). Tap a zone for the outings that spent the most time in it.
+ */
+function HeartRateZones({
+  acts,
+  sport,
+  names,
+  rangeLong,
+}: {
+  acts: CardioActivity[];
+  sport: Sport;
+  names: { noun: string; plural: string };
+  rangeLong: string;
+}) {
+  const [open, setOpen] = useState<number | null>(null);
+  const headingId = useId();
+  const zoned = acts.filter((a) => a.zones);
+  if (!zoned.length) {
+    if (!acts.some((a) => a.hr > 0)) return null;
+    return (
+      <section className="stat-chart" aria-labelledby={headingId}>
+        <h3 id={headingId}>Time in heart rate zones</h3>
+        <p className="hint">Time in each zone comes in with the Strava sync. None of these {names.plural} has it yet.</p>
+      </section>
+    );
+  }
+  const totals = zoneTotals(zoned);
+  const sum = totals.reduce((n, x) => n + x, 0) || 1;
+  const pct = (x: number) => Math.round((x / sum) * 100);
+  const max = Math.max(...totals);
+  const top = totals.indexOf(max);
+  const easy = pct(totals[0] + totals[1]);
+  const hard = pct(totals[3] + totals[4]);
+  const Plural = names.plural[0].toUpperCase() + names.plural.slice(1);
+
+  const detailFor = (i: number) => {
+    const inZone = zoned.filter((a) => a.zones![i] > 0).sort((a, b) => b.zones![i] - a.zones![i]);
+    return {
+      title: `Zone ${i + 1}: ${HR_ZONES[i]}`,
+      rows: [
+        { label: "Time in zone", value: zoneTime(totals[i]) },
+        { label: "Share of zone time", value: `${pct(totals[i])}%` },
+        { label: `${Plural} with time here`, value: `${inZone.length} of ${zoned.length}` },
+        { label: `Average per ${names.noun}`, value: zoneTime(totals[i] / zoned.length) },
+      ],
+      listTitle: `Most time in zone ${i + 1}`,
+      items: inZone.slice(0, 8).map((a) => {
+        const all = a.zones!.reduce((n, x) => n + x, 0) || 1;
+        return {
+          title: `${longDate(a.date)}${a.distance ? `, ${distanceText(sport, a.distance)}` : ""}`,
+          meta: `${zoneTime(a.zones![i])}, ${Math.round((a.zones![i] / all) * 100)}% of that ${names.noun}`,
+        };
+      }),
+      empty: `No ${names.noun} spent time in zone ${i + 1}.`,
+    };
+  };
+
+  return (
+    <section className="stat-chart" aria-labelledby={headingId}>
+      <h3 id={headingId}>Time in heart rate zones</h3>
+      <p className="stat-summary">
+        {`${zoneTime(sum)} in zones over ${rangeLong}: ${easy}% easy (zones 1 and 2) and ${hard}% hard (zones 4 and 5). ` +
+          `Most of it was in zone ${top + 1}, ${HR_ZONES[top]}.`}
+      </p>
+      <ol className="zone-bars">
+        {totals.map((sec, i) => (
+          <li key={i}>
+            <button type="button" className="zone-row" onClick={() => setOpen(i)}>
+              <span className="zone-name">
+                Zone {i + 1} <span className="hint-inline">{HR_ZONES[i]}</span>
+              </span>
+              <span className="zone-value">
+                {zoneTime(sec)} · {pct(sec)}%
+              </span>
+              <span className="zone-track" aria-hidden="true">
+                <span className="zone-fill" style={{ width: sec > 0 ? `max(3px, ${(sec / max) * 100}%)` : 0 }} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p className="hint">
+        {`Strava's zones for you. Tap a zone for its ${names.plural}.`}
+        {zoned.length < acts.length ? ` ${zoned.length} of ${acts.length} ${names.plural} have zone data.` : ""}
+      </p>
+      <DetailPanel detail={open != null ? detailFor(open) : null} onClose={() => setOpen(null)} />
+    </section>
+  );
+}
+
 function CardioProgress({
   logs,
   today,
@@ -517,6 +617,7 @@ function CardioProgress({
     ...(a.minutes ? [{ label: "Time", value: durationText(a.minutes) }] : []),
     ...(skip !== "pace" && a.pace ? [{ label: speed ? "Speed" : "Pace", value: paceText(sport, a.pace) }] : []),
     ...(skip !== "hr" && a.hr ? [{ label: "Avg heart rate", value: `${a.hr} bpm` }] : []),
+    ...(a.zones ? [{ label: "Heart rate zones", value: a.zones.map((sec, i) => `Z${i + 1} ${zoneTime(sec)}`).join(", ") }] : []),
     ...(sport === "run" && !band && a.distance ? [{ label: "Category", value: runBand(a.distance).label }] : []),
   ];
   const acts = all.filter((a) => a.date >= rangeStart);
@@ -769,6 +870,7 @@ function CardioProgress({
               }
             />
           )}
+          <HeartRateZones acts={acts} sport={sport} names={names} rangeLong={range.long} />
         </>
       )}
 
@@ -848,49 +950,27 @@ const METRIC_SHORT: Record<Metric, string> = {
   calories: "Calories",
 };
 
-type RangeInfo = { id: string; long: string; weeks: number; months: number };
 
-function ExerciseProgress({ logs, today, range }: { logs: WorkoutLog[]; today: string; range: RangeInfo }) {
+function ExerciseProgress({ logs }: { logs: WorkoutLog[] }) {
   const exercises = useMemo(() => loggedExercises(logs), [logs]);
-  const groups = useMemo(() => groupsLogged(logs), [logs]);
   const [picked, setPicked] = useState(exercises[0]?.id ?? "");
   const pickerId = useId();
   const [chosen, setChosen] = useState<Metric | null>(null);
-  const pickedGroup = picked.startsWith("group:") ? groups.find((g) => `group:${g.group}` === picked)?.group : undefined;
-  const id = pickedGroup ? undefined : exercises.some((e) => e.id === picked) ? picked : exercises[0]?.id;
+  const id = exercises.some((e) => e.id === picked) ? picked : exercises[0]?.id;
 
   const picker = (
     <div className="field-stack">
-      <label htmlFor={pickerId}>Exercise or muscle group</label>
-      <select id={pickerId} value={pickedGroup ? picked : id} onChange={(e) => setPicked(e.target.value)}>
-        {groups.length > 0 && (
-          <optgroup label="Muscle groups">
-            {groups.map((g) => (
-              <option key={g.group} value={`group:${g.group}`}>
-                {g.group} ({plural(g.days, "day")})
-              </option>
-            ))}
-          </optgroup>
-        )}
-        <optgroup label="Exercises">
-          {exercises.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name} ({plural(e.sessions, "day")})
-            </option>
-          ))}
-        </optgroup>
+      <label htmlFor={pickerId}>Exercise</label>
+      <select id={pickerId} value={id} onChange={(e) => setPicked(e.target.value)}>
+        {exercises.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.name} ({plural(e.sessions, "day")})
+          </option>
+        ))}
       </select>
     </div>
   );
 
-  if (pickedGroup)
-    return (
-      <section className="card stat-card" aria-labelledby="stat-exercise">
-        <h2 id="stat-exercise">Exercise progress</h2>
-        {picker}
-        <GroupProgress logs={logs} group={pickedGroup} today={today} range={range} />
-      </section>
-    );
   if (!id) return null;
   const name = exercises.find((e) => e.id === id)!.name;
   const { sessions, metric: defaultMetric, metrics, unit: distUnit } = exerciseHistory(logs, id);
@@ -1022,150 +1102,6 @@ function ExerciseProgress({ logs, today, range }: { logs: WorkoutLog[]; today: s
         </tbody>
       </table>
     </section>
-  );
-}
-
-type GroupMetric = "sets" | "volume" | "days";
-const GROUP_METRIC_LABEL: Record<GroupMetric, string> = { sets: "Sets", volume: "Volume", days: "Days" };
-
-/** One muscle group: how much of it you did each week (or month for a year), and how each of its exercises is going. */
-function GroupProgress({ logs, group, today, range }: { logs: WorkoutLog[]; group: string; today: string; range: RangeInfo }) {
-  const [chosen, setChosen] = useState<GroupMetric>("sets");
-  const switchId = useId();
-  const entries = useMemo(() => groupEntries(logs, group), [logs, group]);
-  const monthly = range.id === "1y";
-  const periods = monthly ? lastMonths(today, range.months) : lastWeeks(today, range.weeks);
-  const periodWord = monthly ? "month" : "week";
-  const inRange = entries.filter((e) => e.date >= periods[0].start);
-  const hasVolume = inRange.some((e) => e.volume > 0);
-  const metrics: GroupMetric[] = hasVolume ? ["sets", "volume", "days"] : ["sets", "days"];
-  const metric = metrics.includes(chosen) ? chosen : "sets";
-  const values = periods.map((p) => {
-    const list = inRange.filter((e) => e.date >= p.start && e.date <= p.end);
-    return metric === "days" ? new Set(list.map((e) => e.date)).size : list.reduce((n, e) => n + (metric === "sets" ? e.sets : e.volume), 0);
-  });
-  const show = (v: number) =>
-    metric === "sets" ? plural(Math.round(v * 10) / 10, "set") : metric === "days" ? plural(Math.round(v * 10) / 10, "day") : `${Math.round(v).toLocaleString()} lb`;
-  const total = values.reduce((a, b) => a + b, 0);
-  const half = Math.floor(values.length / 2);
-  const firstHalf = values.slice(0, half).reduce((a, b) => a + b, 0) / Math.max(1, half);
-  const secondHalf = values.slice(half).reduce((a, b) => a + b, 0) / Math.max(1, values.length - half);
-  const busiest = values.indexOf(Math.max(...values));
-  const label = (p: Period, i: number) =>
-    monthly ? fromISO(p.start).toLocaleDateString(undefined, { month: "short" }) : weekLabel(p, i, periods.length);
-  const full = (p: Period, i: number) =>
-    monthly ? fromISO(p.start).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : weekFull(p, i, periods.length);
-  const what = metric === "volume" ? "volume (reps × lb)" : metric === "sets" ? "sets" : "days trained";
-  const summary =
-    total === 0
-      ? `No ${group.toLowerCase()} exercises in ${range.long}.`
-      : `${group}, ${what}: about ${show(total / periods.length)} a ${periodWord} in ${range.long}. ` +
-        (Math.abs(secondHalf - firstHalf) < Math.max(0.5, firstHalf * 0.08)
-          ? "Steady through the period. "
-          : `${secondHalf > firstHalf ? "Up" : "Down"} to ${show(secondHalf)} a ${periodWord} lately, from ${show(firstHalf)} earlier. `) +
-        `Most: ${show(values[busiest])}, ${monthly ? "in" : "the week of"} ${monthly ? full(periods[busiest], busiest) : longDate(periods[busiest].start)}.`;
-
-  // Each exercise in the group: days logged and top weight, first and latest.
-  const byExercise = new Map<string, { days: Set<string>; first: number; last: number; best: number }>();
-  for (const e of inRange) {
-    const row = byExercise.get(e.exerciseId) ?? { days: new Set<string>(), first: 0, last: 0, best: 0 };
-    row.days.add(e.date);
-    if (e.topWeight) {
-      if (!row.first) row.first = e.topWeight;
-      row.last = e.topWeight;
-      row.best = Math.max(row.best, e.topWeight);
-    }
-    byExercise.set(e.exerciseId, row);
-  }
-  const rows = [...byExercise].sort((a, b) => b[1].days.size - a[1].days.size);
-
-  return (
-    <>
-      {metrics.length > 1 && (
-        <div className="set-style chart-metric">
-          <span className="set-style-label" id={switchId}>
-            Chart
-          </span>
-          <div className="type-switch" role="group" aria-labelledby={switchId}>
-            {metrics.map((m) => (
-              <button key={m} type="button" className={metric === m ? "on" : ""} aria-pressed={metric === m} onClick={() => setChosen(m)}>
-                {GROUP_METRIC_LABEL[m]}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <TrendChart
-        plain
-        title={`${group}: ${what} per ${periodWord}`}
-        summary={summary}
-        kind="columns"
-        points={periods.map((p, i) => {
-          const list = inRange.filter((e) => e.date >= p.start && e.date <= p.end);
-          const sets = list.reduce((n, e) => n + e.sets, 0);
-          const volume = list.reduce((n, e) => n + e.volume, 0);
-          const perExercise = new Map<string, { sets: number; days: Set<string>; top: number }>();
-          for (const e of list) {
-            const r = perExercise.get(e.exerciseId) ?? { sets: 0, days: new Set<string>(), top: 0 };
-            r.sets += e.sets;
-            r.days.add(e.date);
-            r.top = Math.max(r.top, e.topWeight);
-            perExercise.set(e.exerciseId, r);
-          }
-          return {
-            key: p.start,
-            label: label(p, i),
-            fullLabel: full(p, i),
-            value: values[i],
-            detail: {
-              rows: [
-                ...(metric !== "sets" ? [{ label: "Sets", value: String(sets) }] : []),
-                ...(metric !== "volume" && volume ? [{ label: "Volume", value: `${volume.toLocaleString()} lb` }] : []),
-                ...(metric !== "days" ? [{ label: "Days trained", value: String(new Set(list.map((e) => e.date)).size) }] : []),
-              ],
-              listTitle: "Exercises",
-              items: [...perExercise].map(([exId, r]) => ({
-                title: exerciseName(exId),
-                meta: [plural(r.sets, "set"), plural(r.days.size, "day"), r.top ? `top ${r.top} lb` : ""].filter(Boolean).join(" · "),
-              })),
-              empty: `No ${group.toLowerCase()} exercises this ${periodWord}.`,
-            },
-          };
-        })}
-        format={show}
-        axisFormat={(v) => v.toLocaleString()}
-        average={periods.length > 4 ? rollingAverage(values, 4) : undefined}
-        seriesLabel={periods.length > 4 ? `Each ${periodWord}` : undefined}
-        averageLabel={periods.length > 4 ? `4-${periodWord} average` : undefined}
-        columnLabel={monthly ? "Month" : "Week"}
-        valueLabel={GROUP_METRIC_LABEL[metric]}
-      />
-      <table className="stat-table">
-        <caption className="visually-hidden">{group} exercises, most logged first</caption>
-        <thead>
-          <tr>
-            <th scope="col">Exercise</th>
-            <th scope="col">Days</th>
-            <th scope="col">Top weight</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([exId, r]) => (
-            <tr key={exId}>
-              <th scope="row">{exerciseName(exId)}</th>
-              <td>{r.days.size}</td>
-              <td className="nowrap">
-                {r.best
-                  ? r.first === r.last
-                    ? `${r.last} lb`
-                    : `${r.first} → ${r.last} lb${r.best > r.last ? ` (best ${r.best})` : ""}`
-                  : "–"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
   );
 }
 

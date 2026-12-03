@@ -1830,3 +1830,18 @@ p.ex-history.hint { margin: 0 0 8px; }
 @media (forced-colors: active) { .detail-panel { border: 1px solid CanvasText; } .cal-cell.is-on { outline-color: Highlight; } }
 .run-bands { flex-wrap: wrap; }
 .stat-table td.nowrap { white-space: nowrap; }
+
+/* Time in heart rate zones (Cardio progress): one bar per zone, scaled to the biggest. */
+.zone-bars { max-width: 640px; list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 4px; }
+.zone-row {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline;
+  width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.zone-row:hover { background: var(--accent-soft); }
+.zone-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.zone-name { font-weight: 600; }
+.zone-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zone-track { grid-column: 1 / -1; display: block; height: 10px; }
+.zone-fill { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+@media (forced-colors: active) { .zone-fill { background: CanvasText; } }
