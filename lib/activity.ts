@@ -49,7 +49,10 @@ export function totals(
   const inRange = (d: string) => d >= from && d <= to;
   const rows = checkIns.filter((c) => inRange(c.date));
   const out: Total[] = [];
-  for (const c of categories) {
+  // Steps, workouts, meditation and cooking first, then the rest in the person's order.
+  const rank = (c: Category) =>
+    isStepsCategory(c.name) ? 0 : isWorkoutCategory(c.name) ? 1 : isMeditationName(c.name) ? 2 : isCookingName(c.name) ? 3 : 4;
+  for (const c of [...categories].sort((a, b) => rank(a) - rank(b))) {
     if (isWeightItem(c)) continue;
     const mine = rows.filter((r) => r.categoryId === c.id);
     const doneDays = new Set(mine.filter((r) => r.done).map((r) => r.date)).size;

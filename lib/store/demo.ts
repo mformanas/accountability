@@ -214,6 +214,8 @@ export function buildDemoData(today = todayISO()): MemoryData {
   const r = rng(2026);
   // Swims and midweek rides draw from their own numbers, so the rest of the sample stays as it was.
   const r2 = rng(11);
+  // Step counts draw from their own numbers too.
+  const r3 = rng(33);
   const data = emptyData();
   const uid = DEMO_USER.id;
   const year = fromISO(today).getFullYear();
@@ -288,8 +290,15 @@ export function buildDemoData(today = todayISO()): MemoryData {
       }
     }
 
-    const tick = (name: string, done: boolean) =>
-      done && data.checkIns.push({ userId: uid, date, categoryId: catId(name), done: true, updatedAt: at(date, 21, 0) });
+    const tick = (name: string, done: boolean) => {
+      if (isStepsCategory(name)) {
+        // Steps carry the day's count: over 7,000 on a ticked day, fewer on the rest.
+        const steps = Math.round((done ? 7200 + r3() * 6000 : 2500 + r3() * 4000) / 10) * 10;
+        data.checkIns.push({ userId: uid, date, categoryId: catId(name), done, value: steps, updatedAt: at(date, 21, 0) });
+        return;
+      }
+      if (done) data.checkIns.push({ userId: uid, date, categoryId: catId(name), done: true, updatedAt: at(date, 21, 0) });
+    };
     if (worked) tick("Workout", true);
     for (const name of DEFAULT_CATEGORIES) {
       if (/^workout$/i.test(name)) continue;
