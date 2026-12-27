@@ -95,12 +95,13 @@ export type Player = { name: string; emoji: string; points: number; you?: boolea
 
 export function leaderboard(yourName: string, yourPoints: number, today: string): Player[] {
   const days = fromISO(today).getDay() + 1; // Sunday is day 1 of the week
-  const friends = SAMPLE_FRIENDS.map((f, i) => ({
+  const friends: Player[] = SAMPLE_FRIENDS.map((f, i) => ({
     name: f.name,
     emoji: f.emoji,
     points: Math.max(0, Math.round(f.perDay * days + ((i * 7 + days * 3) % 3) - 1)),
   }));
-  return [...friends, { name: yourName, emoji: "⭐", points: yourPoints, you: true }].sort(
+  const players: Player[] = [...friends, { name: yourName, emoji: "⭐", points: yourPoints, you: true }];
+  return players.sort(
     (a, b) => b.points - a.points || (a.you ? -1 : b.you ? 1 : a.name.localeCompare(b.name)),
   );
 }
