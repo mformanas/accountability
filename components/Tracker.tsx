@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, DayPulse, initial, personHue } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
+import { GoalsDashboard } from "./GoalsDashboard";
 import { api } from "@/lib/api";
 import type { Category, CheckIn, Finisher, User } from "@/lib/store/types";
 import { loadWithCache, writeCached } from "@/lib/localCache";
@@ -12,6 +13,7 @@ import { greeting } from "@/lib/fun";
 import { useCurrentUser } from "@/lib/session";
 import { useWeights } from "@/lib/useWeights";
 import { WEIGHT_ROW_ID } from "@/lib/weight";
+import { isDemo } from "@/lib/demo";
 
 const key = (date: string, categoryId: string) => `${date}|${categoryId}`;
 
@@ -29,6 +31,14 @@ export function Tracker() {
   const [others, setOthers] = useState<Map<string, Finisher[]>>(new Map());
   const [following, setFollowing] = useState<User[] | null>(null);
   const user = useCurrentUser();
+  // The demo shows the goals dashboard in place of the calendar (always today, this week and this month).
+  const [goalsView, setGoalsView] = useState(false);
+  useEffect(() => {
+    if (!isDemo()) return;
+    setGoalsView(true);
+    setSelected(todayISO());
+    setMonth(monthOf(todayISO()));
+  }, []);
   // The Weight item is done on days with a saved weight. Only whether it's done is used here.
   const { entries: weights } = useWeights();
   const weightDays = useMemo(() => new Set(weights?.map((w) => w.date)), [weights]);
@@ -187,13 +197,13 @@ export function Tracker() {
   const doneToday = doneCount(today);
 
   return (
-    <div className="tracker">
+    <div className={`tracker${goalsView ? " goals-view" : ""}`}>
       <div className="hello">
         <p className="hello-line">
           {greeting()}
           {user ? `, ${user.name}` : ""}! <span aria-hidden="true">🌼</span>
         </p>
-        {total > 0 && (
+        {total > 0 && !goalsView && (
           <p className="hello-sub">
             Today: {doneToday} of {total} done
             <span aria-hidden="true"> {doneToday >= total ? "🎉" : doneToday > 0 ? "🔥" : "🌱"}</span>
@@ -224,16 +234,20 @@ export function Tracker() {
       <div role="alert" className="error" hidden={!error}>
         {error}
       </div>
-      <Calendar
-        month={month}
-        selected={selected}
-        onSelect={setSelected}
-        onMonthChange={setMonth}
-        doneCount={doneCount}
-        total={total}
-        pulse={pulse}
-        others={othersOn}
-      />
+      {goalsView ? (
+        categories !== null && <GoalsDashboard today={today} categories={categories} isDone={isDone} />
+      ) : (
+        <Calendar
+          month={month}
+          selected={selected}
+          onSelect={setSelected}
+          onMonthChange={setMonth}
+          doneCount={doneCount}
+          total={total}
+          pulse={pulse}
+          others={othersOn}
+        />
+      )}
       <div className="day-panel-wrap">
         {categories === null ? (
           <p className="day-panel" role="status">
