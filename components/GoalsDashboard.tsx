@@ -164,6 +164,7 @@ export function GoalsEditor({
   title = "Set your goals",
   saveLabel = "Save goals",
   cancelLabel = "Cancel",
+  labelledBy,
 }: {
   goals: Goals;
   items: number;
@@ -171,7 +172,9 @@ export function GoalsEditor({
   monthName: string;
   onCancel: () => void;
   onSave: (g: Goals) => void;
-  title?: string;
+  /** null leaves the heading out (the caller has one; pass its id as labelledBy). */
+  title?: string | null;
+  labelledBy?: string;
   saveLabel?: string;
   cancelLabel?: string;
 }) {
@@ -185,13 +188,13 @@ export function GoalsEditor({
   return (
     <form
       className="goals-editor"
-      aria-labelledby={`${uid}-h`}
+      aria-labelledby={labelledBy ?? `${uid}-h`}
       onSubmit={(e) => {
         e.preventDefault();
         onSave({ day: day >= items ? null : day, week, month });
       }}
     >
-      <h3 id={`${uid}-h`}>{title}</h3>
+      {title !== null && <h3 id={`${uid}-h`}>{title}</h3>}
       <div className="goals-fields">
         <label htmlFor={`${uid}-day`}>
           <span>Daily</span>

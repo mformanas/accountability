@@ -182,7 +182,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .goals-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; }
 .goals-fields label { display: grid; gap: 0; font-weight: 800; }
 .goals-fields label small { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
-.goals-fields select { min-height: 44px; min-width: 7.5em; }
+.goals-fields select { min-height: 44px; min-width: 7.5em; width: auto; max-width: 100%; }
+.goals-fields label, .onboarding > * { min-width: 0; }
 .goals-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .goal-suggest {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
@@ -211,7 +212,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .goal-status.behind { color: var(--pink); }
 .goal-items-head { margin: 6px 0 0; color: var(--muted); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 .goal-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.goal-items li { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 0.875rem; }
+.goal-items li { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 0.875rem; }
 .goal-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .goal-item-bar { height: 8px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
 .goal-item-bar span { display: block; height: 100%; background: var(--essential); border-radius: 999px; }

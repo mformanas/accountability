@@ -20,7 +20,7 @@ const SUGGESTED: Choice[] = [
   { name: "Water", hint: "Drink enough water" },
   { name: "Sleep", hint: "Get a full night's sleep" },
   { name: "Weight", hint: "Log your weight and see the trend" },
-  { name: "Reading", hint: "Read a little every day" },
+  { name: "Books", hint: "Read a little every day" },
   { name: "Meditation", hint: "Take a few quiet minutes" },
   { name: "Cooking", hint: "Cook at home" },
 ];
@@ -94,7 +94,8 @@ export function Onboarding({ today, onDone }: { today: string; onDone: (categori
             items={counting}
             today={today}
             monthName={fromISO(today).toLocaleDateString(undefined, { month: "long" })}
-            title="How much do you want to do?"
+            title={null}
+            labelledBy={`${uid}-goals`}
             saveLabel="Save and start"
             cancelLabel="Skip for now"
             onCancel={finish}
