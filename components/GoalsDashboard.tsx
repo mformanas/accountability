@@ -154,13 +154,16 @@ export function GoalsDashboard({ today, categories, isDone }: Props) {
 }
 
 /** Set the three goals. The monthly one is suggested from the weekly one; it changes only when accepted. */
-function GoalsEditor({
+export function GoalsEditor({
   goals,
   items,
   today,
   monthName,
   onCancel,
   onSave,
+  title = "Set your goals",
+  saveLabel = "Save goals",
+  cancelLabel = "Cancel",
 }: {
   goals: Goals;
   items: number;
@@ -168,6 +171,9 @@ function GoalsEditor({
   monthName: string;
   onCancel: () => void;
   onSave: (g: Goals) => void;
+  title?: string;
+  saveLabel?: string;
+  cancelLabel?: string;
 }) {
   const uid = useId();
   const [day, setDay] = useState(dayNeed(goals, items));
@@ -185,7 +191,7 @@ function GoalsEditor({
         onSave({ day: day >= items ? null : day, week, month });
       }}
     >
-      <h3 id={`${uid}-h`}>Set your goals</h3>
+      <h3 id={`${uid}-h`}>{title}</h3>
       <div className="goals-fields">
         <label htmlFor={`${uid}-day`}>
           <span>Daily</span>
@@ -235,10 +241,10 @@ function GoalsEditor({
       )}
       <div className="goals-actions">
         <button type="submit" className="primary-button">
-          Save goals
+          {saveLabel}
         </button>
         <button type="button" className="text-button" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </button>
       </div>
     </form>

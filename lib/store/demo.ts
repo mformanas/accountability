@@ -7,7 +7,7 @@ import { DEMO_DATA_KEY, DEMO_USER, DEMO_WORKOUT_ID, demoSessionStorage, isEmptyD
 import { WEIGHT_ROW_ID } from "../weight";
 import { type SetEntry, type WorkoutItem, type WorkoutLog, withSets } from "../workouts";
 import { browserStore, emptyData, type MemoryData } from "./memory";
-import { countsByDefault, DEFAULT_CATEGORIES, isStepsCategory, type Store } from "./types";
+import { countsByDefault, DEFAULT_CATEGORIES, isStepsCategory, STEPS_CATEGORY, type Store } from "./types";
 
 /** Small seeded random numbers, so the demo looks the same on every open. */
 function rng(seed: number) {
@@ -194,17 +194,18 @@ const at = (date: string, hour: number, minute: number) => {
   return d.toISOString();
 };
 
-/** The empty demo: the demo person and the usual checklist, with nothing logged, ticked or set yet. */
+/**
+ * The empty demo: a brand-new person with nothing to track yet, so the home page opens on the onboarding
+ * (pick what to track, then set goals). Steps and Weight sit there as removed items so the app doesn't add
+ * them by itself; picking them in the onboarding brings them in.
+ */
 export function buildEmptyDemoData(today = todayISO()): MemoryData {
   const data = emptyData();
   const uid = DEMO_USER.id;
   const made = at(today, 8, 0);
   data.users.set(uid, { ...DEMO_USER, createdAt: made });
-  const catId = (name: string) => (/^workout$/i.test(name) ? DEMO_WORKOUT_ID : `demo-${name.toLowerCase().replace(/\W+/g, "-")}`);
-  DEFAULT_CATEGORIES.forEach((name, i) =>
-    data.categories.push({ id: catId(name), userId: uid, name, sortOrder: i, archived: false, counts: countsByDefault(name), createdAt: made }),
-  );
-  data.categories.push({ id: WEIGHT_ROW_ID, userId: uid, name: "Weight", sortOrder: DEFAULT_CATEGORIES.length, archived: false, counts: false, createdAt: made });
+  data.categories.push({ id: "demo-steps-unpicked", userId: uid, name: STEPS_CATEGORY, sortOrder: 0, archived: true, counts: true, createdAt: made });
+  data.categories.push({ id: WEIGHT_ROW_ID, userId: uid, name: "Weight", sortOrder: 1, archived: true, counts: false, createdAt: made });
   return data;
 }
 

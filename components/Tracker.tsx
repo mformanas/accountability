@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, DayPulse, initial, personHue } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
 import { GoalsDashboard } from "./GoalsDashboard";
+import { Onboarding } from "./Onboarding";
 import { api } from "@/lib/api";
 import type { Category, CheckIn, Finisher, User } from "@/lib/store/types";
 import { loadWithCache, writeCached } from "@/lib/localCache";
@@ -236,7 +237,12 @@ export function Tracker() {
         {error}
       </div>
       {goalsView ? (
-        categories !== null && <GoalsDashboard today={today} categories={categories} isDone={isDone} />
+        categories !== null &&
+        (categories.length === 0 ? (
+          <Onboarding today={today} onDone={setCategories} />
+        ) : (
+          <GoalsDashboard today={today} categories={categories} isDone={isDone} />
+        ))
       ) : (
         <Calendar
           month={month}
@@ -249,7 +255,7 @@ export function Tracker() {
           others={othersOn}
         />
       )}
-      <div className="day-panel-wrap">
+      <div className="day-panel-wrap" hidden={goalsView && categories?.length === 0}>
         {categories === null ? (
           <p className="day-panel" role="status">
             Loading your checklist…
