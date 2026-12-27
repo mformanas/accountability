@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { useDemo } from "@/lib/useDemo";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { setLocalWeight, useWeights } from "@/lib/useWeights";
 import {
@@ -29,6 +30,7 @@ const longDate = (d: string) =>
 
 /** Your weight over time: today's entry, a chart with a smoothed trend, recent change and every weigh-in. */
 export function WeightView() {
+  const demo = useDemo();
   const { entries, error, retry } = useWeights();
   const [range, setRange] = useState<number>(91);
   const today = todayISO();
@@ -44,7 +46,9 @@ export function WeightView() {
       <section className="card" aria-labelledby="weight-today">
         <h2 id="weight-today">Today</h2>
         <WeightDay date={today} showTrendLink={false} />
-        <p className="hint">To change another day, pick it on the calendar. Only you can see your weight.</p>
+        <p className="hint">
+          {demo ? "Only you can see your weight." : "To change another day, pick it on the calendar. Only you can see your weight."}
+        </p>
       </section>
 
       {error && (

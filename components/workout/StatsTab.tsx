@@ -46,6 +46,7 @@ import type { Sport } from "@/lib/workouts";
 import { LogList } from "./LogList";
 import { ConsistencyCalendar, TrendChart } from "./TrendChart";
 import { DetailPanel } from "./DetailPanel";
+import { useDemo } from "@/lib/useDemo";
 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -227,6 +228,8 @@ function useRange(today: string, first: string, initial: RangeId = "3m", withWee
 }
 
 function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string>; today: string }) {
+  // No calendar anywhere in the demo, so its Consistency calendar stays out.
+  const demo = useDemo();
   if (days.size === 0) {
     return (
       <div className="card stats-empty">
@@ -287,7 +290,7 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
       </dl>
 
       <WeeklyChart days={days} today={today} first={first} logs={logs} />
-      <Consistency logs={logs} days={days} today={today} first={first} />
+      {!demo && <Consistency logs={logs} days={days} today={today} first={first} />}
       {time.timed > 0 && <WeeklyTimeChart logs={logs} today={today} first={first} />}
       <CardioProgress logs={logs} today={today} first={first} />
       <HeartRateZonesCard logs={logs} today={today} first={first} />

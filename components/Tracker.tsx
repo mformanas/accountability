@@ -198,6 +198,7 @@ export function Tracker() {
 
   return (
     <div className={`tracker${goalsView ? " goals-view" : ""}`}>
+      <h1 className="visually-hidden">{goalsView ? "Your goals" : "Your calendar"}</h1>
       <div className="hello">
         <p className="hello-line">
           {greeting()}
