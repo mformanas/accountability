@@ -3,7 +3,7 @@
 // pace (rest days, skipped days and a few breaks), with weights creeping up over the months, plus runs and
 // rides, pool swims, calendar ticks and weigh-ins. Same data every time for the same day (a fixed seed).
 import { addDays, fromISO, todayISO, toISO } from "../dates";
-import { DEMO_DATA_KEY, DEMO_USER, DEMO_WORKOUT_ID, demoSessionStorage } from "../demo";
+import { DEMO_DATA_KEY, DEMO_USER, DEMO_WORKOUT_ID, demoSessionStorage, isEmptyDemo } from "../demo";
 import { WEIGHT_ROW_ID } from "../weight";
 import { type SetEntry, type WorkoutItem, type WorkoutLog, withSets } from "../workouts";
 import { browserStore, emptyData, type MemoryData } from "./memory";
@@ -194,6 +194,20 @@ const at = (date: string, hour: number, minute: number) => {
   return d.toISOString();
 };
 
+/** The empty demo: the demo person and the usual checklist, with nothing logged, ticked or set yet. */
+export function buildEmptyDemoData(today = todayISO()): MemoryData {
+  const data = emptyData();
+  const uid = DEMO_USER.id;
+  const made = at(today, 8, 0);
+  data.users.set(uid, { ...DEMO_USER, createdAt: made });
+  const catId = (name: string) => (/^workout$/i.test(name) ? DEMO_WORKOUT_ID : `demo-${name.toLowerCase().replace(/\W+/g, "-")}`);
+  DEFAULT_CATEGORIES.forEach((name, i) =>
+    data.categories.push({ id: catId(name), userId: uid, name, sortOrder: i, archived: false, counts: countsByDefault(name), createdAt: made }),
+  );
+  data.categories.push({ id: WEIGHT_ROW_ID, userId: uid, name: "Weight", sortOrder: DEFAULT_CATEGORIES.length, archived: false, counts: false, createdAt: made });
+  return data;
+}
+
 /** The sample data, from January 1 of this year up to today. */
 export function buildDemoData(today = todayISO()): MemoryData {
   const r = rng(2026);
@@ -299,7 +313,7 @@ export function buildDemoData(today = todayISO()): MemoryData {
  * The demo store. Whatever user id the app asks with, it answers for the demo person, so nothing can reach
  * anyone's real rows. Changes made in the demo (a tick, a logged workout) stay in this tab until the demo ends.
  */
-const inner = browserStore({ storage: demoSessionStorage, key: DEMO_DATA_KEY, start: () => buildDemoData() });
+const inner = browserStore({ storage: demoSessionStorage, key: DEMO_DATA_KEY, start: () => (isEmptyDemo() ? buildEmptyDemoData() : buildDemoData()) });
 
 export const demoStore: Store = new Proxy(inner, {
   get(target, prop, receiver) {

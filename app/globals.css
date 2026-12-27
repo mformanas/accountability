@@ -1748,6 +1748,8 @@ p.ex-history.hint { margin: 0 0 8px; }
   font-size: 0.9rem;
 }
 .demo-banner p { margin: 0; min-width: 0; }
+.demo-banner { flex-wrap: wrap; }
+.demo-banner-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .demo-banner strong {
   display: inline-block;
   margin-right: 0.35rem;
