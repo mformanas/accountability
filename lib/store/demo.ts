@@ -196,7 +196,7 @@ const at = (date: string, hour: number, minute: number) => {
 
 /**
  * The empty demo: a brand-new person with nothing to track yet, so the home page opens on the onboarding
- * (pick what to track, then set goals). Steps and Weight sit there as removed items so the app doesn't add
+ * (pick what to track). Steps and Weight sit there as removed items so the app doesn't add
  * them by itself; picking them in the onboarding brings them in.
  */
 export function buildEmptyDemoData(today = todayISO()): MemoryData {

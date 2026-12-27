@@ -133,6 +133,14 @@ export const api = {
   },
 
   /** Saves the day's step count. null clears it. */
+  /** Saves a number for the day on an item (such as minutes of meditation); the day counts as done when it's above 0. */
+  async setAmount(date: string, categoryId: string, amount: number): Promise<{ checkIn: CheckIn }> {
+    if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
+    if (!Number.isFinite(amount) || amount < 0 || amount > 100000) throw new Error("Enter a number from 0 to 100,000.");
+    const value = Math.round(amount * 10) / 10;
+    return { checkIn: await getStore().setCheckIn(requireUser().id, date, categoryId, value > 0, value) };
+  },
+
   async setSteps(date: string, categoryId: string, steps: number | null): Promise<{ checkIn: CheckIn }> {
     if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
     const value = steps ?? 0;

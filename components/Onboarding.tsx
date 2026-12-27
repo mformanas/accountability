@@ -3,11 +3,7 @@
 import { useId, useState } from "react";
 import { api } from "@/lib/api";
 import { categoryEmoji } from "@/lib/fun";
-import { fromISO } from "@/lib/dates";
-import { GOALS } from "@/lib/goals";
-import { saveGoals } from "@/lib/goalSettings";
 import { isWeightName, STEPS_CATEGORY, type Category } from "@/lib/store/types";
-import { GoalsEditor } from "./GoalsDashboard";
 
 type Choice = { name: string; hint: string; custom?: boolean };
 
@@ -21,15 +17,15 @@ const SUGGESTED: Choice[] = [
   { name: "Sleep", hint: "Get a full night's sleep" },
   { name: "Weight", hint: "Log your weight and see the trend" },
   { name: "Books", hint: "Read a little every day" },
-  { name: "Meditation", hint: "Take a few quiet minutes" },
-  { name: "Cooking", hint: "Cook at home" },
+  { name: "Meditation", hint: "Log your minutes and watch the hours add up" },
+  { name: "Cooking", hint: "Count the days you cook at home" },
 ];
 
 /**
- * First run: pick what to track from a list (or add your own), then set goals. The picked items become the
- * daily checklist; every one counts toward the day except Weight, which is a log of its own.
+ * First run: pick what to track from a list (or add your own). The picked items become the daily checklist and
+ * decide which totals and quick logs the dashboard shows; every one counts toward the day except Weight.
  */
-export function Onboarding({ today, onDone }: { today: string; onDone: (categories: Category[]) => void }) {
+export function Onboarding({ onDone }: { onDone: (categories: Category[]) => void }) {
   const uid = useId();
   const [choices, setChoices] = useState<Choice[]>(SUGGESTED);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -37,7 +33,6 @@ export function Onboarding({ today, onDone }: { today: string; onDone: (categori
   const [ownError, setOwnError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [made, setMade] = useState<Category[] | null>(null);
 
   const key = (n: string) => n.trim().toLowerCase();
   const toggle = (name: string, on: boolean) =>
@@ -66,7 +61,7 @@ export function Onboarding({ today, onDone }: { today: string; onDone: (categori
         if (!picked.has(key(c.name))) continue;
         await api.addCategory(c.name, !isWeightName(c.name));
       }
-      setMade(await api.categories());
+      onDone(await api.categories());
     } catch (e) {
       setError(`Couldn't save your list. ${(e as Error).message}`);
     } finally {
@@ -74,44 +69,9 @@ export function Onboarding({ today, onDone }: { today: string; onDone: (categori
     }
   }
 
-  if (made) {
-    const counting = made.filter((c) => c.counts).length;
-    const finish = () => onDone(made);
-    return (
-      <section className="onboarding" aria-labelledby={`${uid}-goals`}>
-        <p className="onboarding-step">Step 2 of 2</p>
-        <h2 id={`${uid}-goals`}>Set your goals</h2>
-        {counting === 0 ? (
-          <>
-            <p className="hint">Nothing you picked counts toward the day, so there are no goals to set yet.</p>
-            <button type="button" className="primary-button" onClick={finish}>
-              Go to my dashboard
-            </button>
-          </>
-        ) : (
-          <GoalsEditor
-            goals={GOALS}
-            items={counting}
-            today={today}
-            monthName={fromISO(today).toLocaleDateString(undefined, { month: "long" })}
-            title={null}
-            labelledBy={`${uid}-goals`}
-            saveLabel="Save and start"
-            cancelLabel="Skip for now"
-            onCancel={finish}
-            onSave={(g) => {
-              saveGoals(g).catch(() => {});
-              finish();
-            }}
-          />
-        )}
-      </section>
-    );
-  }
-
   return (
     <section className="onboarding" aria-labelledby={`${uid}-pick`}>
-      <p className="onboarding-step">Step 1 of 2</p>
+      <p className="onboarding-step">Welcome</p>
       <h2 id={`${uid}-pick`}>What do you want to track?</h2>
       <p className="hint">Pick as many as you like. You can change the list later.</p>
       <ul className="onboarding-list">
@@ -169,7 +129,7 @@ export function Onboarding({ today, onDone }: { today: string; onDone: (categori
       )}
       <div className="onboarding-actions">
         <button type="button" className="primary-button" disabled={picked.size === 0 || busy} onClick={create}>
-          {busy ? "Saving…" : picked.size === 0 ? "Pick at least one" : `Track ${picked.size} ${picked.size === 1 ? "item" : "items"}`}
+          {busy ? "Saving…" : picked.size === 0 ? "Pick at least one" : `Start tracking ${picked.size} ${picked.size === 1 ? "thing" : "things"}`}
         </button>
       </div>
     </section>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, DayPulse, initial, personHue } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
-import { GoalsDashboard } from "./GoalsDashboard";
+import { ActivityDashboard } from "./ActivityDashboard";
 import { Onboarding } from "./Onboarding";
 import { api } from "@/lib/api";
 import type { Category, CheckIn, Finisher, User } from "@/lib/store/types";
@@ -32,8 +32,11 @@ export function Tracker() {
   const [others, setOthers] = useState<Map<string, Finisher[]>>(new Map());
   const [following, setFollowing] = useState<User[] | null>(null);
   const user = useCurrentUser();
-  // The demo shows the goals dashboard in place of the calendar (always today, this week and this month).
+  // The demo shows its dashboard (totals, quick log, friends) in place of the calendar, always on today.
   const [goalsView, setGoalsView] = useState(false);
+  // Bumped by a tick or a log, so the dashboard's numbers and the month's check-ins load again.
+  const [changes, setChanges] = useState(0);
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     if (!isDemo()) return;
     setGoalsView(true);
@@ -87,7 +90,7 @@ export function Tracker() {
       },
       (e) => setError(e.message),
     );
-  }, [month]);
+  }, [month, reload]);
 
   // Keep this device's copy of the month in step with ticks made here.
   useEffect(() => {
@@ -184,6 +187,7 @@ export function Tracker() {
     markPending(k, true);
     try {
       await api.setCheckIn(date, categoryId, value);
+      setChanges((n) => n + 1);
     } catch (e) {
       // Put the box back the way it was and say why.
       setDoneKey(k, !value);
@@ -199,7 +203,7 @@ export function Tracker() {
 
   return (
     <div className={`tracker${goalsView ? " goals-view" : ""}`}>
-      <h1 className="visually-hidden">{goalsView ? "Your goals" : "Your calendar"}</h1>
+      <h1 className="visually-hidden">{goalsView ? "Your dashboard" : "Your calendar"}</h1>
       <div className="hello">
         <p className="hello-line">
           {greeting()}
@@ -239,9 +243,15 @@ export function Tracker() {
       {goalsView ? (
         categories !== null &&
         (categories.length === 0 ? (
-          <Onboarding today={today} onDone={setCategories} />
+          <Onboarding onDone={setCategories} />
         ) : (
-          <GoalsDashboard today={today} categories={categories} isDone={isDone} />
+          <ActivityDashboard
+            today={today}
+            categories={categories}
+            userName={user?.name ?? ""}
+            refreshKey={changes}
+            onLogged={() => setReload((n) => n + 1)}
+          />
         ))
       ) : (
         <Calendar
@@ -268,7 +278,10 @@ export function Tracker() {
             valueOf={(id) => values.get(key(selected, id))}
             onToggle={(id, v) => toggle(selected, id, v)}
             isPending={(id) => pending.has(key(selected, id))}
-            onWeightLogged={() => pulseDay(selected, WEIGHT_ROW_ID, true)}
+            onWeightLogged={() => {
+              pulseDay(selected, WEIGHT_ROW_ID, true);
+              setChanges((n) => n + 1);
+            }}
           />
         )}
       </div>

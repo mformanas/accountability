@@ -1,0 +1,144 @@
+// The demo home page's numbers: running totals for what the person tracks, this week's points for the
+// friends board, sample friends and a line of encouragement for the day. Pure functions, no loading.
+import { addDays, fromISO, toISO } from "./dates";
+import { categoryEmoji } from "./fun";
+import { distanceTotals } from "./workoutStats";
+import { isStepsCategory, isWeightItem, type Category, type CheckIn } from "./store/types";
+import { isWorkoutCategory, type WorkoutLog } from "./workouts";
+
+export type Range = "week" | "month" | "year";
+export const RANGES: { id: Range; label: string }[] = [
+  { id: "week", label: "This week" },
+  { id: "month", label: "This month" },
+  { id: "year", label: "This year" },
+];
+
+export const isCookingName = (name: string) => /cook/i.test(name);
+export const isMeditationName = (name: string) => /meditat/i.test(name);
+
+/** First day of the range holding today (weeks start on Sunday). */
+export function rangeStart(range: Range, today: string) {
+  const d = fromISO(today);
+  if (range === "week") return addDays(today, -d.getDay());
+  if (range === "month") return toISO(new Date(d.getFullYear(), d.getMonth(), 1));
+  return toISO(new Date(d.getFullYear(), 0, 1));
+}
+
+/** Earliest day any range needs, so one load covers them all. */
+export const loadStart = (today: string) => [rangeStart("week", today), rangeStart("year", today)].sort()[0];
+
+export type Total = {
+  key: string;
+  emoji: string;
+  value: string;
+  label: string;
+};
+
+const whole = (n: number) => Math.round(n).toLocaleString();
+const oneDecimal = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const plural = (shown: string, one: string, many: string) => (shown === "1" || shown === "1.0" ? one : many);
+
+/** Totals for the items the person tracks, between from and to (inclusive), biggest wins first in a fixed order. */
+export function totals(
+  categories: Category[],
+  checkIns: CheckIn[],
+  logs: WorkoutLog[],
+  from: string,
+  to: string,
+): Total[] {
+  const inRange = (d: string) => d >= from && d <= to;
+  const rows = checkIns.filter((c) => inRange(c.date));
+  const out: Total[] = [];
+  for (const c of categories) {
+    if (isWeightItem(c)) continue;
+    const mine = rows.filter((r) => r.categoryId === c.id);
+    const doneDays = new Set(mine.filter((r) => r.done).map((r) => r.date)).size;
+    if (isStepsCategory(c.name)) {
+      const steps = mine.reduce((s, r) => s + (typeof r.value === "number" ? r.value : 0), 0);
+      out.push({ key: c.id, emoji: "👟", value: whole(steps), label: plural(whole(steps), "step", "steps") });
+    } else if (isWorkoutCategory(c.name)) {
+      const range = logs.filter((l) => inRange(l.date) && !l.open);
+      const count = range.length;
+      const miles = distanceTotals(range);
+      out.push({ key: `${c.id}-workouts`, emoji: "💪", value: whole(count), label: plural(whole(count), "workout", "workouts") });
+      out.push({ key: `${c.id}-run`, emoji: "🏃", value: oneDecimal(miles.run), label: "miles run" });
+      out.push({ key: `${c.id}-ride`, emoji: "🚴", value: oneDecimal(miles.ride), label: "miles biked" });
+    } else if (isMeditationName(c.name)) {
+      const minutes = mine.reduce((s, r) => s + (typeof r.value === "number" ? r.value : 0), 0);
+      const hours = minutes / 60;
+      out.push({ key: c.id, emoji: "🧘", value: oneDecimal(hours), label: `${plural(oneDecimal(hours), "hour", "hours")} of meditation` });
+    } else if (isCookingName(c.name)) {
+      out.push({ key: c.id, emoji: "🍳", value: whole(doneDays), label: `${plural(whole(doneDays), "day", "days")} cooked at home` });
+    } else {
+      out.push({ key: c.id, emoji: categoryEmoji(c.name), value: whole(doneDays), label: `${plural(whole(doneDays), "day", "days")} of ${c.name}` });
+    }
+  }
+  return out;
+}
+
+/** This week's points: one for every item checked off each day (Weight aside). */
+export function weekPoints(categories: Category[], checkIns: CheckIn[], today: string) {
+  const from = rangeStart("week", today);
+  const ids = new Set(categories.filter((c) => !isWeightItem(c)).map((c) => c.id));
+  return checkIns.filter((r) => r.done && ids.has(r.categoryId) && r.date >= from && r.date <= today).length;
+}
+
+/** Made-up friends for the demo's board. Their points grow through the week, the same every time for a day. */
+const SAMPLE_FRIENDS = [
+  { name: "Maya", perDay: 3.4, emoji: "🦊" },
+  { name: "Jordan", perDay: 2.9, emoji: "🐻" },
+  { name: "Sam", perDay: 2.3, emoji: "🐢" },
+  { name: "Priya", perDay: 1.8, emoji: "🦉" },
+];
+
+export type Player = { name: string; emoji: string; points: number; you?: boolean };
+
+export function leaderboard(yourName: string, yourPoints: number, today: string): Player[] {
+  const days = fromISO(today).getDay() + 1; // Sunday is day 1 of the week
+  const friends = SAMPLE_FRIENDS.map((f, i) => ({
+    name: f.name,
+    emoji: f.emoji,
+    points: Math.max(0, Math.round(f.perDay * days + ((i * 7 + days * 3) % 3) - 1)),
+  }));
+  return [...friends, { name: yourName, emoji: "⭐", points: yourPoints, you: true }].sort(
+    (a, b) => b.points - a.points || (a.you ? -1 : b.you ? 1 : a.name.localeCompare(b.name)),
+  );
+}
+
+/** One friendly line on where you stand. */
+export function standing(board: Player[]) {
+  const i = board.findIndex((p) => p.you);
+  if (i === 0) {
+    if (board.length === 1) return "You're in first place.";
+    const lead = board[0].points - board[1].points;
+    return lead === 0 ? `You're tied for first with ${board[1].name}. Keep it up!` : `You're in first place, ${lead} ${lead === 1 ? "point" : "points"} ahead of ${board[1].name}.`;
+  }
+  const ahead = board[i - 1];
+  const gap = ahead.points - board[i].points;
+  return gap === 0
+    ? `You're tied with ${ahead.name}. One more check-off puts you ahead.`
+    : `${gap} ${gap === 1 ? "point" : "points"} behind ${ahead.name}. Each item you check off is a point.`;
+}
+
+const LINES = [
+  "Small steps still move you forward.",
+  "You don't have to be fast. You just have to keep going.",
+  "Show up today. Future you is already grateful.",
+  "Progress you can count beats perfect plans you can't.",
+  "One good day starts with one checked box.",
+  "Consistency is quiet, and it wins anyway.",
+  "Every mile, rep and home-cooked meal adds up.",
+  "Rest days count too. Coming back counts most.",
+  "Do it for the streak, stay for how good it feels.",
+  "Your only competition is yesterday, and your friends, a little.",
+  "A short walk is still a walk. Log it.",
+  "Strong habits are built on ordinary Tuesdays.",
+];
+
+/** The day's line, the same all day. */
+export function lineOfTheDay(today: string) {
+  const d = fromISO(today);
+  const start = new Date(d.getFullYear(), 0, 0);
+  const day = Math.round((d.getTime() - start.getTime()) / 86_400_000);
+  return LINES[day % LINES.length];
+}

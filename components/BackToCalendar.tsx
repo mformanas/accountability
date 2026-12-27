@@ -8,7 +8,7 @@ import { useDemo } from "@/lib/useDemo";
  * Shows only an arrow; screen readers and voice control get "Back to calendar".
  */
 export function BackToCalendar() {
-  // The demo has no calendar: its home page is the goals dashboard.
+  // The demo has no calendar: its home page is its own dashboard.
   const demo = useDemo();
   return (
     <Link href="/" className="back-icon" aria-label={demo ? "Back to home" : "Back to calendar"}>
