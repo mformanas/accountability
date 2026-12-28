@@ -205,3 +205,38 @@ On a call he said the anime strips were a good exploration with too much going o
   - section titles are plates.
 
   This applies to the comic preview only.
+
+## Visual library, comic version (Dec 28, ~20:40). A proposal, not applied yet.
+The live page is /library/ (open with ?theme=comic). In brief:
+- **Color means intensity, not identity.** There is a five-step heat scale from cool to warm: Calm #a9d4f5, Easy #5b9be6, Steady #7a5fd0, Hard #c9302f, Max #8e0b24.
+  - Each step is darker than the last, so the order still reads in grayscale. Blue to purple to red avoids the red-green confusion.
+  - Steps are measured against his own history per habit, so step 3 is a normal day.
+  - Heart-rate zones 1 to 5 map onto steps 1 to 5.
+  - No rainbow scales.
+- **Habit identity** is carried by the habit's drawing, its name plate and its place, never by hue.
+- **States** are outside the scale. Minimum met is a green check. A personal best is a gold burst, and gold means nothing else. Below minimum is a gray open circle, not red. No data is a dotted outline.
+- **Shapes:**
+  - a slanted bar for an amount per period, a line for a trend, a dot for a single session;
+  - a dashed ink line for the minimum, a burst for a record, triangles for change;
+  - a slanted strip for a habit, a plate for a label.
+- **Type:** Bangers for names, plates and numbers. M PLUS Rounded for sentences and labels. Seven fixed sizes; line height 1 for Bangers and 1.5 for body text.
+- **Space and layout:**
+  - spacing scale 4, 8, 12, 16, 24, 32, 48; content up to 1120 px wide, page margins 24 px on a computer and 16 on a phone;
+  - one 4° slant everywhere, square corners and no shadows;
+  - strip anatomy is plate, number, drawing; tiles sit 2 or 4 per row; controls are 40 px plates.
+- **Motion:**
+  - Press: 100 ms, Snap.
+  - Quick: 200 ms, Glide.
+  - Enter: 320 ms, Glide.
+  - Hit: 320 ms, Snap.
+  - Count: 600 ms, Glide.
+  - Loop: 2.4 s or more, linear.
+
+  Items in a group start 60 ms apart, 6 at most. Only transform and opacity animate. With reduced motion, things fade in over 100 ms.
+- **Running art:** three options to pick from (winged spike, track serpent, stopwatch sprinter). The swim wave creature is the benchmark.
+
+Sources:
+- Crameri et al., The misuse of colour in science communication, Nature Communications 2020: https://www.nature.com/articles/s41467-020-19160-7
+- ColorBrewer scheme types: https://colorbrewer2.org/learnmore/schemes_full.html
+- Garmin heart rate color zones: https://www8.garmin.com/manuals/webhelp/forerunner225/EN-US/GUID-DA94D501-8DA7-46A4-93D4-34504337272C.html
+- Material Design duration and easing: https://m1.material.io/motion/duration-easing.html
