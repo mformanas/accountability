@@ -642,10 +642,10 @@
 :root[data-theme="manga"] :is(.totals li[data-kind="meditation"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="meditation"]) { --hc: var(--m-magenta); --hc-on: var(--on-magenta); }
 :root[data-theme="manga"] :is(.totals li[data-kind="cooking"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="cooking"]) { --hc: var(--m-lime); --hc-on: #141414; }
 :root[data-theme="manga"] .totals li[data-kind] { --tc: var(--hc); }
-:root[data-theme="manga"] .habit-stats :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--hc); }
 
 /* ---------- Page: a color wash instead of plain paper ---------- */
-:root[data-theme="manga"] body { background: var(--sky); background-attachment: fixed; }
+:root[data-theme="manga"] { min-height: 100%; background: var(--sky); }
+:root[data-theme="manga"] body { background: transparent; }
 
 /* ---------- Header ---------- */
 :root[data-theme="manga"] .app-tabs::before {
@@ -683,13 +683,13 @@
 :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+2) { --sec: var(--m-blue); --sec-on: var(--on-blue); }
 :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+3) { --sec: var(--m-purple); --sec-on: var(--on-purple); }
 :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+4) { --sec: var(--m-orange); --sec-on: #141414; }
-/* On a habit's own page every panel takes that habit's color. */
-:root[data-theme="manga"] .habit-stats :is(.card, .activity-card) { --sec: var(--hc); --sec-on: var(--hc-on); }
 :root[data-theme="manga"] :is(.card, .activity-card, .day-panel) h2:not(.visually-hidden) {
   background: var(--sec);
   color: var(--sec-on);
   box-shadow: 3px 3px 0 var(--m-ink);
 }
+/* On a habit's own page the captions and charts take that habit's color; shadows and tiles keep the mix. */
+:root[data-theme="manga"] .habit-stats :is(.card, .activity-card) h2:not(.visually-hidden) { background: var(--hc); color: var(--hc-on); }
 
 /* Page titles get a colored slash under them. */
 :root[data-theme="manga"] h1 {
@@ -754,7 +754,7 @@
     overflow: hidden;
     background:
       radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.9) 0, rgba(255, 214, 92, 0.55) 22%, transparent 55%),
-      repeating-conic-gradient(from 0deg at 50% 38%, rgba(255, 196, 0, 0.35) 0deg 1.5deg, transparent 1.5deg 7deg);
+      repeating-conic-gradient(from 0deg at 50% 38%, rgba(255, 196, 0, 0.26) 0deg 1.5deg, transparent 1.5deg 7deg);
     animation: m-flash 0.42s ease-out forwards;
   }
   :root[data-theme="manga"] .m-flash::after {
