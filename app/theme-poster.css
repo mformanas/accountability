@@ -245,7 +245,7 @@
   text-shadow: 2px 2px 0 var(--ink), 4px 4px 0 var(--marigold), 6px 6px 0 color-mix(in srgb, var(--peacock) 50%, transparent);
   white-space: nowrap;
   background:
-    var(--reel) 8px bottom 4px / 54px 46px no-repeat,
+    var(--reel) left 10px bottom 4px / 54px 46px no-repeat,
     var(--lotus) right 8px bottom 4px / 58px 40px no-repeat,
     repeating-conic-gradient(from -90deg at 50% 120%, color-mix(in srgb, var(--marigold) 38%, transparent) 0 5deg, transparent 5deg 10deg);
   -webkit-mask-image: none;
