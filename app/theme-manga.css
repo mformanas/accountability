@@ -1075,3 +1075,5 @@
   :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) { translate: 0 14px; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-scene { inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); }
 }
+/* The spread has no panel, so its entrance keeps no panel shadow either. */
+:root[data-theme="manga"] .activity-card:has(.totals) { animation-name: m-fade; }
