@@ -173,3 +173,9 @@ On a call he said the anime strips were a good exploration with too much going o
   - a soft disc of the habit's color behind it.
 
   Props are drawn too: swim water in two layers, wheels with blurred spokes, barbell plates, a flame of three flickering tongues, and a cream egg with a yolk. Hover speeds the piece up and pushes the particles aside, and a press throws a burst of particles off the figure.
+- **Motion look, third pass (Dec 28, ~19:05):** he said the pieces were still stick figures, only thicker, and asked for anime-inspired figures. The figures now have:
+  - tapered filled limbs (thigh to calf to shoe, upper arm to forearm to fist) and a torso shirt in the habit's color;
+  - spiky hair streaming back, with an eye glint;
+  - far limbs in a lighter tone for depth.
+
+  Anime effects: the runner has a headband with fluttering tails, speed lines and flicking sweat. The lifter squats with spiked hair, front-view eyes, an impact flash at lockout and sweat at the bottom. The swimmer and the rider wear caps, the swimmer's hand entry throws spray, and the rider has speed lines. Pose trails are cut to four, at 22% opacity. These are still drawn in code from shapes, not illustrated.
