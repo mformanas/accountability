@@ -4,6 +4,7 @@ import { addDays, fromISO, toISO } from "./dates";
 import { categoryEmoji } from "./fun";
 import { distanceTotals } from "./workoutStats";
 import { isStepsCategory, isWeightItem, type Category, type CheckIn } from "./store/types";
+import { amountOf, minimumFor } from "./minimums";
 import { isWorkoutCategory, type WorkoutLog } from "./workouts";
 
 export type Range = "day" | "week" | "month" | "year";
@@ -120,19 +121,54 @@ export function leaderboard(yourName: string, yourPoints: number, today: string)
   );
 }
 
+/** Days between from and to (inclusive) on which every item that counts was done; number items count once they reach their minimum. */
+export function finishedDays(categories: Category[], checkIns: CheckIn[], mins: Record<string, number>, from: string, to: string) {
+  const counted = categories.filter((c) => c.counts && !isWeightItem(c));
+  if (counted.length === 0) return 0;
+  const byDay = new Map<string, Map<string, CheckIn>>();
+  for (const r of checkIns) {
+    if (r.date < from || r.date > to) continue;
+    if (!byDay.has(r.date)) byDay.set(r.date, new Map());
+    byDay.get(r.date)!.set(r.categoryId, r);
+  }
+  let n = 0;
+  byDay.forEach((rows) => {
+    const all = counted.every((c) => {
+      const r = rows.get(c.id);
+      if (!r) return false;
+      const am = amountOf(c);
+      if (am && typeof r.value === "number") return r.value >= minimumFor(c, mins);
+      return r.done;
+    });
+    if (all) n++;
+  });
+  return n;
+}
+
+/** The real board: you and the people you follow, by finished days this week (all anyone shares). */
+export function realBoard(yourName: string, yourDays: number, people: { id: string; name: string }[], finished: { userId: string }[]): Player[] {
+  const count = new Map<string, number>();
+  for (const f of finished) count.set(f.userId, (count.get(f.userId) ?? 0) + 1);
+  const players: Player[] = people.map((p, i) => ({ name: p.name || p.id, emoji: FRIEND_EMOJI[i % FRIEND_EMOJI.length], points: count.get(p.id) ?? 0 }));
+  players.push({ name: yourName, emoji: "⭐", points: yourDays, you: true });
+  return players.sort((a, b) => b.points - a.points || (a.you ? -1 : b.you ? 1 : a.name.localeCompare(b.name)));
+}
+
+const FRIEND_EMOJI = ["🦊", "🐻", "🐢", "🦉", "🐝", "🐼", "🦁", "🐙"];
+
 /** One friendly line on where you stand. */
-export function standing(board: Player[]) {
+export function standing(board: Player[], unit: "point" | "day" = "point") {
   const i = board.findIndex((p) => p.you);
   if (i === 0) {
     if (board.length === 1) return "You're in first place.";
     const lead = board[0].points - board[1].points;
-    return lead === 0 ? `You're tied for first with ${board[1].name}. Keep it up!` : `You're in first place, ${lead} ${lead === 1 ? "point" : "points"} ahead of ${board[1].name}.`;
+    return lead === 0 ? `You're tied for first with ${board[1].name}. Keep it up!` : `You're in first place, ${lead} ${lead === 1 ? unit : unit + "s"} ahead of ${board[1].name}.`;
   }
   const ahead = board[i - 1];
   const gap = ahead.points - board[i].points;
   return gap === 0
-    ? `You're tied with ${ahead.name}. One more check-off puts you ahead.`
-    : `${gap} ${gap === 1 ? "point" : "points"} behind ${ahead.name}. Each item you check off is a point.`;
+    ? `You're tied with ${ahead.name}. ${unit === "day" ? "Finish today to pull ahead." : "One more check-off puts you ahead."}`
+    : `${gap} ${gap === 1 ? unit : unit + "s"} behind ${ahead.name}. ${unit === "day" ? "Each day you finish counts." : "Each item you check off is a point."}`;
 }
 
 const LINES = [

@@ -11,7 +11,7 @@ export default function SignInPage() {
         🐣
       </p>
       <h1>Stay on track, one day at a time</h1>
-      <p>Tick off your daily habits and see your progress on a calendar. Each name keeps its own checklist.</p>
+      <p>Track your daily habits, see your totals add up and cheer on friends. Each name keeps its own list.</p>
       <div className="card">
         <NameForm />
       </div>

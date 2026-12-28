@@ -46,7 +46,6 @@ import type { Sport } from "@/lib/workouts";
 import { LogList } from "./LogList";
 import { ConsistencyCalendar, TrendChart } from "./TrendChart";
 import { DetailPanel } from "./DetailPanel";
-import { useDemo } from "@/lib/useDemo";
 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -228,8 +227,7 @@ function useRange(today: string, first: string, initial: RangeId = "3m", withWee
 }
 
 function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string>; today: string }) {
-  // No calendar anywhere in the demo, so its Consistency calendar stays out.
-  const demo = useDemo();
+  // No calendar anywhere, so the Consistency calendar stays out.
   if (days.size === 0) {
     return (
       <div className="card stats-empty">
@@ -290,7 +288,6 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
       </dl>
 
       <WeeklyChart days={days} today={today} first={first} logs={logs} />
-      {!demo && <Consistency logs={logs} days={days} today={today} first={first} />}
       {time.timed > 0 && <WeeklyTimeChart logs={logs} today={today} first={first} />}
       <CardioProgress logs={logs} today={today} first={first} />
       <HeartRateZonesCard logs={logs} today={today} first={first} />
@@ -365,7 +362,7 @@ function dayDetail(logs: WorkoutLog[], date: string, ticked: boolean) {
         meta: [describeItem(i), ...cardioExtras(i)].filter(Boolean).join(", "),
       })),
     ),
-    empty: ticked ? "Workout was ticked on the calendar, with no workout logged." : "No workout this day.",
+    empty: ticked ? "Workout was ticked, with no workout logged." : "No workout this day.",
   };
 }
 
@@ -406,7 +403,7 @@ function WeeklyChart({ days, today, first, logs }: ChartProps & { days: Set<stri
         detail: {
           listTitle: "Workouts",
           items: workoutItems(logs, w.start, addDays(w.start, 6)),
-          empty: w.days ? "Workout was ticked on the calendar, with no workout logged." : "No workouts this week.",
+          empty: w.days ? "Workout was ticked, with no workout logged." : "No workouts this week.",
         },
       }))}
       format={(v) => plural(Math.round(v * 10) / 10, "day")}

@@ -44,7 +44,7 @@ export function CategoryDetail() {
       <>
         <h1>Not found</h1>
         <p>
-          That category doesn&apos;t exist, or it belongs to someone else. <Link href="/">Go to your calendar</Link>.
+          That category doesn&apos;t exist, or it belongs to someone else. <Link href="/">Go home</Link>.
         </p>
       </>
     );

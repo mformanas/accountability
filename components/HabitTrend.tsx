@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { useDemo } from "@/lib/useDemo";
 import { fromISO, todayISO } from "@/lib/dates";
 import { habitTrend, pct, trackingStart, TREND_RANGES, type Period, type Trend, type TrendRange, type Unit } from "@/lib/habitTrend";
 
@@ -26,7 +25,6 @@ export function HabitTrend({ categoryId, name, createdAt }: { categoryId: string
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [range, setRange] = useState<TrendRange>("3m");
-  const demo = useDemo();
   const today = todayISO();
 
   useEffect(() => {
@@ -63,7 +61,7 @@ export function HabitTrend({ categoryId, name, createdAt }: { categoryId: string
     return (
       <>
         <h2>Trend</h2>
-        <p>No ticks yet. Tick {name} on your {demo ? "home page" : "calendar"} and its trend starts here.</p>
+        <p>No ticks yet. Tick {name} on your home page and its trend starts here.</p>
       </>
     );
 

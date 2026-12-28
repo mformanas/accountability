@@ -28,7 +28,7 @@ export function PeopleManager() {
       const u = await api.addWatch(name);
       setPeople((ps) => [...(ps ?? []), u]);
       setName("");
-      setStatus(`Added ${u.name}. Their finished days now show on your calendar.`);
+      setStatus(`Added ${u.name}. Their finished days now show on your friends board.`);
     } catch (err) {
       setFormError((err as Error).message);
     } finally {
@@ -58,7 +58,7 @@ export function PeopleManager() {
 
       <section aria-labelledby="following" className="card">
         <h2 id="following" ref={listHeading} tabIndex={-1} className="visually-hidden">
-          People on your calendar
+          Your friends
         </h2>
         {people === null ? (
           <p role="status">Loading…</p>

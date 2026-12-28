@@ -2,25 +2,26 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Calendar, DayPulse, initial, personHue } from "./Calendar";
+import { type DayPulse, initial, personHue } from "./Calendar";
 import { DayChecklist } from "./DayChecklist";
 import { ActivityDashboard } from "./ActivityDashboard";
 import { Onboarding } from "./Onboarding";
 import { api } from "@/lib/api";
-import type { Category, CheckIn, Finisher, User } from "@/lib/store/types";
+import type { Category, CheckIn, User } from "@/lib/store/types";
 import { loadWithCache, writeCached } from "@/lib/localCache";
 import { Month, monthGrid, monthOf, todayISO } from "@/lib/dates";
 import { greeting } from "@/lib/fun";
 import { useCurrentUser } from "@/lib/session";
 import { useWeights } from "@/lib/useWeights";
 import { WEIGHT_ROW_ID } from "@/lib/weight";
-import { isDemo } from "@/lib/demo";
+import { amountOf, loadMinimums, minimumFor, type Minimums } from "@/lib/minimums";
 
 const key = (date: string, categoryId: string) => `${date}|${categoryId}`;
 
 export function Tracker() {
-  const [selected, setSelected] = useState(todayISO);
-  const [month, setMonth] = useState<Month>(() => monthOf(todayISO()));
+  // Always today: there is no calendar to pick another day from.
+  const [selected] = useState(todayISO);
+  const [month] = useState<Month>(() => monthOf(todayISO()));
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
   // Numbers saved for a day, such as the step count from Apple Health, keyed like done.
@@ -29,20 +30,18 @@ export function Tracker() {
   const [error, setError] = useState<string | null>(null);
   // The last tick or untick, so that day's calendar square can react to it.
   const [pulse, setPulse] = useState<DayPulse | null>(null);
-  const [others, setOthers] = useState<Map<string, Finisher[]>>(new Map());
   const [following, setFollowing] = useState<User[] | null>(null);
   const user = useCurrentUser();
-  // The demo shows its dashboard (totals, quick log, friends) in place of the calendar, always on today.
-  const [goalsView, setGoalsView] = useState(false);
+  // The home page is the dashboard (totals, quick log, friends) above today's checklist. No calendar.
+  const goalsView = true;
+  // Daily minimums for number items: such an item counts as done once its number reaches the minimum.
+  const [mins, setMins] = useState<Minimums>({});
+  useEffect(() => {
+    loadMinimums().then(setMins, () => {});
+  }, []);
   // Bumped by a tick or a log, so the dashboard's numbers and the month's check-ins load again.
   const [changes, setChanges] = useState(0);
   const [reload, setReload] = useState(0);
-  useEffect(() => {
-    if (!isDemo()) return;
-    setGoalsView(true);
-    setSelected(todayISO());
-    setMonth(monthOf(todayISO()));
-  }, []);
   // The Weight item is done on days with a saved weight. Only whether it's done is used here.
   const { entries: weights } = useWeights();
   const weightDays = useMemo(() => new Set(weights?.map((w) => w.date)), [weights]);
@@ -109,32 +108,21 @@ export function Tracker() {
     writeCached(`checkins:${from}:${to}`, rows);
   }, [done, values, freshRange]);
 
-  // Other people's finished days for the visible month: names only. Loaded on its own so the
-  // person's own ticks never wait for it, and a failure just leaves the marks off.
-  useEffect(() => {
-    const days = monthGrid(month).flat();
-    return loadWithCache(
-      `others:${days[0]}:${days[days.length - 1]}`,
-      () => api.othersFinished(days[0], days[days.length - 1]),
-      (list) => {
-        const byDate = new Map<string, Finisher[]>();
-        [...list]
-          .sort((a, b) => a.name.localeCompare(b.name))
-          .forEach((f) => byDate.set(f.date, [...(byDate.get(f.date) ?? []), f]));
-        setOthers(byDate);
-      },
-      () => {},
-    );
-  }, [month]);
-
-  const othersOn = useCallback((date: string) => others.get(date) ?? [], [others]);
 
   // Only items that count toward the day decide the "x of y" and the star.
   const activeIds = useMemo(() => new Set(categories?.filter((c) => c.counts).map((c) => c.id)), [categories]);
 
+  const byId = useMemo(() => new Map(categories?.map((c) => [c.id, c])), [categories]);
   const isDone = useCallback(
-    (date: string, id: string) => (id === WEIGHT_ROW_ID ? weightDays.has(date) : done.has(key(date, id))),
-    [done, weightDays],
+    (date: string, id: string) => {
+      if (id === WEIGHT_ROW_ID) return weightDays.has(date);
+      const c = byId.get(id);
+      const v = values.get(key(date, id));
+      // A number item with a number that day: done once it reaches the daily minimum.
+      if (c && amountOf(c) && typeof v === "number") return v >= minimumFor(c, mins);
+      return done.has(key(date, id));
+    },
+    [done, weightDays, byId, values, mins],
   );
 
   const doneCount = useCallback(
@@ -203,7 +191,7 @@ export function Tracker() {
 
   return (
     <div className={`tracker${goalsView ? " goals-view" : ""}`}>
-      <h1 className="visually-hidden">{goalsView ? "Your dashboard" : "Your calendar"}</h1>
+      <h1 className="visually-hidden">Your dashboard</h1>
       <div className="hello">
         <p className="hello-line">
           {greeting()}
@@ -240,8 +228,7 @@ export function Tracker() {
       <div role="alert" className="error" hidden={!error}>
         {error}
       </div>
-      {goalsView ? (
-        categories !== null &&
+      {categories !== null &&
         (categories.length === 0 ? (
           <Onboarding onDone={setCategories} />
         ) : (
@@ -250,22 +237,12 @@ export function Tracker() {
             categories={categories}
             onItemsChanged={() => api.categories().then(setCategories, () => {})}
             userName={user?.name ?? ""}
+            mins={mins}
+            onMinsChange={setMins}
             refreshKey={changes}
             onLogged={() => setReload((n) => n + 1)}
           />
-        ))
-      ) : (
-        <Calendar
-          month={month}
-          selected={selected}
-          onSelect={setSelected}
-          onMonthChange={setMonth}
-          doneCount={doneCount}
-          total={total}
-          pulse={pulse}
-          others={othersOn}
-        />
-      )}
+        ))}
       <div className="day-panel-wrap" hidden={goalsView && categories?.length === 0}>
         {categories === null ? (
           <p className="day-panel" role="status">

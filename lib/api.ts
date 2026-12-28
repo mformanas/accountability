@@ -92,7 +92,7 @@ export const api = {
     const other = await store.getUser(id);
     if (!other) throw new Error(`No one called ${display} uses the app yet. Check the spelling, or add them after they've signed in once.`);
     if ((await store.listWatching(me)).some((u) => u.id === id)) {
-      throw new Error(`${other.name} is already on your calendar.`);
+      throw new Error(`${other.name} is already on your friends list.`);
     }
     await store.watch(me, id);
     return other;
@@ -137,7 +137,8 @@ export const api = {
   async setAmount(date: string, categoryId: string, amount: number, done?: boolean): Promise<{ checkIn: CheckIn }> {
     if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
     if (!Number.isFinite(amount) || amount < 0 || amount > 200000) throw new Error("Enter a number from 0 to 200,000.");
-    const value = Math.round(amount * 10) / 10;
+    // Whole numbers: the Sheet reads a number cell only when it is a whole number.
+    const value = Math.round(amount);
     return { checkIn: await getStore().setCheckIn(requireUser().id, date, categoryId, done ?? value > 0, value) };
   },
 

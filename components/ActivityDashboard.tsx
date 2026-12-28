@@ -6,7 +6,10 @@ import { api } from "@/lib/api";
 import { workoutApi } from "@/lib/workoutApi";
 import {
   isCookingName,
+  finishedDays,
   leaderboard,
+  realBoard,
+  type Player,
   lineOfTheDay,
   loadStart,
   RANGES,
@@ -17,8 +20,9 @@ import {
   type Range,
 } from "@/lib/activity";
 import { categoryEmoji } from "@/lib/fun";
-import { categoryName, isWeightItem, type Category, type CheckIn } from "@/lib/store/types";
-import { amountOf, loadHidden, loadMinimums, minimumFor, saveHidden, saveMinimums, type Minimums } from "@/lib/minimums";
+import { categoryName, isWeightItem, type Category, type CheckIn, type Finisher, type User } from "@/lib/store/types";
+import { isDemo } from "@/lib/demo";
+import { amountOf, loadHidden, minimumFor, saveHidden, saveMinimums, type Minimums } from "@/lib/minimums";
 import { isWorkoutCategory, type WorkoutLog } from "@/lib/workouts";
 
 type Props = {
@@ -29,22 +33,37 @@ type Props = {
   userName: string;
   /** Changes whenever something was ticked or logged elsewhere on the page, so the numbers reload. */
   refreshKey: number;
+  /** Daily minimums for number items, and how to change them (kept by the page so the checklist follows them). */
+  mins: Minimums;
+  onMinsChange: (next: Minimums) => void;
   /** Something was logged here: the page's checklist should reload. */
   onLogged: () => void;
 };
 
-/** Positive running totals, a quick way to log, and a friendly board with friends. Replaces the calendar in the demo. */
-export function ActivityDashboard({ today, categories, onItemsChanged, userName, refreshKey, onLogged }: Props) {
+/** Positive running totals, a quick way to log, and a friendly board with friends. The home page. */
+export function ActivityDashboard({ today, categories, onItemsChanged, userName, refreshKey, mins, onMinsChange, onLogged }: Props) {
   const [range, setRange] = useState<Range>("month");
   const [checkIns, setCheckIns] = useState<CheckIn[] | null>(null);
   const [logs, setLogs] = useState<WorkoutLog[] | null>(null);
   const [mine, setMine] = useState(0);
-  const [mins, setMins] = useState<Minimums>({});
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [friends, setFriends] = useState<{ people: User[]; finished: Finisher[] } | null>(null);
   useEffect(() => {
-    loadMinimums().then(setMins, () => {});
     loadHidden().then(setHidden, () => {});
   }, []);
+  // The friends board: sample friends in the demo, the people you follow otherwise (their finished days only).
+  useEffect(() => {
+    if (isDemo()) return;
+    let live = true;
+    const from = rangeStart("week", today);
+    Promise.all([api.watching(), api.othersFinished(from, today)]).then(
+      ([people, finished]) => live && setFriends({ people, finished }),
+      () => live && setFriends({ people: [], finished: [] }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [today, refreshKey]);
 
   useEffect(() => {
     let live = true;
@@ -72,7 +91,14 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
 
   const all = checkIns && logs ? totals(categories, checkIns, logs, rangeStart(range, today), today) : null;
   const list = all?.filter((t) => !hidden.has(t.key)) ?? null;
-  const board = checkIns ? leaderboard(userName || "You", weekPoints(categories, checkIns, today), today) : null;
+  const demo = isDemo();
+  const board = !checkIns
+    ? null
+    : demo
+      ? leaderboard(userName || "You", weekPoints(categories, checkIns, today), today)
+      : friends && friends.people.length > 0
+        ? realBoard(userName || "You", finishedDays(categories, checkIns, mins, rangeStart("week", today), today), friends.people, friends.finished)
+        : null;
 
   return (
     <div className="activity">
@@ -83,10 +109,11 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
             categories={categories}
             mins={mins}
             onMins={async (next) => {
-              setMins(next);
+              onMinsChange(next);
               await saveMinimums(next);
-              // Today's tick follows each item's minimum.
-              for (const c of categories) {
+              // In the demo, today's stored tick follows each item's minimum. On the Sheet nothing is rewritten:
+              // the page works out "done" from the number and the minimum.
+              if (isDemo()) for (const c of categories) {
                 if (!amountOf(c)) continue;
                 const v = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value;
                 if (typeof v === "number") await api.setAmount(today, c.id, v, v >= minimumFor(c, next));
@@ -159,25 +186,40 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
 
       <QuickLog today={today} categories={categories} checkIns={checkIns ?? []} mins={mins} onLogged={logged} />
 
-      {board && (
+      {!board && !demo && friends && (
         <section className="activity-card" aria-labelledby="board-heading">
           <div className="activity-head">
             <h2 id="board-heading">Friends this week</h2>
-            <span className="activity-note">Sample friends</span>
           </div>
           <p className="quote">
             <span aria-hidden="true">✨ </span>
             {lineOfTheDay(today)}
           </p>
-          <Board board={board} />
-          <p className="standing">{standing(board)}</p>
+          <p className="hint">Add a friend and you&apos;ll see who finishes the most days this week.</p>
+          <Link href="/people/" className="quick-chip">
+            <span aria-hidden="true">＋</span> Add a friend
+          </Link>
+        </section>
+      )}
+      {board && (
+        <section className="activity-card" aria-labelledby="board-heading">
+          <div className="activity-head">
+            <h2 id="board-heading">Friends this week</h2>
+            <span className="activity-note">{demo ? "Sample friends" : "Finished days"}</span>
+          </div>
+          <p className="quote">
+            <span aria-hidden="true">✨ </span>
+            {lineOfTheDay(today)}
+          </p>
+          <Board board={board} unit={demo ? "pts" : "days"} />
+          <p className="standing">{standing(board, demo ? "point" : "day")}</p>
         </section>
       )}
     </div>
   );
 }
 
-function Board({ board }: { board: ReturnType<typeof leaderboard> }) {
+function Board({ board, unit }: { board: Player[]; unit: string }) {
   const [cheered, setCheered] = useState<string | null>(null);
   const top = Math.max(1, ...board.map((p) => p.points));
   return (
@@ -196,8 +238,8 @@ function Board({ board }: { board: ReturnType<typeof leaderboard> }) {
               <span style={{ width: `${Math.round((p.points / top) * 100)}%` }} />
             </span>
             <span className="board-points">
-              {p.points} <span className="visually-hidden">points</span>
-              <span aria-hidden="true">pts</span>
+              {p.points} <span className="visually-hidden">{unit === "pts" ? "points" : "finished days"}</span>
+              <span aria-hidden="true">{unit}</span>
             </span>
             {!p.you && (
               <button type="button" className="cheer" onClick={() => setCheered(p.name)} aria-label={`Cheer ${p.name}`}>
@@ -299,7 +341,7 @@ function QuickLog({
       const am = amountOf(openItem)!;
       if (!(x > 0)) return setNote(`Enter a number of ${am.unit}.`);
       const before = todays(openItem.id)?.value ?? 0;
-      const total = am.adds ? before + x : Math.round(x);
+      const total = Math.round(am.adds ? before + x : x);
       const min = minimumFor(openItem, mins);
       const met = total >= min;
       return run(
@@ -524,6 +566,8 @@ function NumbersMenu({
             try {
               await onMins(next);
               setPanel(null);
+            } catch (err) {
+              setError(`Saved on this device only. ${(err as Error).message}`);
             } finally {
               setBusy(false);
             }

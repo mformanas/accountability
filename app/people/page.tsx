@@ -12,7 +12,7 @@ export default function PeoplePage() {
         <h1>People you follow</h1>
       </div>
       <p>
-        Add someone to see their initial on your calendar on days they finish. You won't see their checklist, and
+        Add someone to see how many days they finish each week on your friends board. You won't see their checklist, and
         they can't change yours.
       </p>
       <RequireUser>

@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Accountability",
-  description: "A daily checklist and calendar to keep yourself on track.",
+  description: "Track your habits, log in seconds and cheer on friends.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
