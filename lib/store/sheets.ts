@@ -238,10 +238,33 @@ function importHealthWorkouts(userId: string): Promise<void> {
       categoryRows: rowsOf(cats),
       userId,
     });
-    for (const w of writes) await send(w);
+    await saveWrites(writes);
   })().catch(() => {});
   healthChecks.set(userId, { at: Date.now(), run });
   return run;
+}
+
+/**
+ * Saves the import's upserts: one upsertMany call per tab (a year of workouts takes a few seconds). A script
+ * deployed before upsertMany existed gets them one at a time instead, without holding up the page.
+ */
+async function saveWrites(writes: { action: "upsert"; tab: string; keyColumns: number[]; values: string[] }[]) {
+  const groups = new Map<string, { tab: string; keyColumns: number[]; rows: string[][] }>();
+  for (const w of writes) {
+    const k = `${w.tab}|${w.keyColumns.join(",")}`;
+    if (!groups.has(k)) groups.set(k, { tab: w.tab, keyColumns: w.keyColumns, rows: [] });
+    groups.get(k)!.rows.push(w.values);
+  }
+  try {
+    for (const g of groups.values())
+      for (let i = 0; i < g.rows.length; i += 1000)
+        await send({ action: "upsertMany", tab: g.tab, keyColumns: g.keyColumns, rows: g.rows.slice(i, i + 1000) });
+  } catch (e) {
+    if (!/Unknown action/i.test(String(e))) throw e;
+    void (async () => {
+      for (const w of writes) await send(w);
+    })().catch(() => {});
+  }
 }
 
 const REMOVED = "REMOVED ";

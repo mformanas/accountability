@@ -183,6 +183,13 @@ function handle_(req) {
       return { ok: true, row: target };
     }
 
+    case "upsertMany": {
+      // Many upserts in one read and one write: { tab, keyColumns, rows: [[…], …] }.
+      var many = req.rows || [];
+      if (many.length > 5000) throw new Error("Send at most 5000 rows at a time.");
+      return { ok: true, changed: upsertMany_(tab, req.keyColumns || [], many, nowIso_()) };
+    }
+
     default:
       throw new Error("Unknown action: " + req.action);
   }
