@@ -1006,7 +1006,7 @@
 
 /* Header: the person's name instead of the app's, on a thin rule; the tab menu is hidden for now. */
 .app-tabs-name { display: none; }
-:root[data-theme="manga"] .app-tabs { padding-top: 10px; border-bottom: 2px solid var(--m-ink); margin-bottom: 18px; }
+:root[data-theme="manga"] .app-tabs { padding-top: 10px; border-bottom: 2px solid var(--m-ink); margin-bottom: 8px; padding-bottom: 4px; }
 :root[data-theme="manga"] .app-tabs::before { content: none; }
 :root[data-theme="manga"] .app-tabs ul { display: none; }
 :root[data-theme="manga"] .app-tabs-row { align-items: center; }
@@ -1014,7 +1014,7 @@
   display: block;
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 8vw, 4.2rem);
+  font-size: clamp(2rem, 6vw, 3.4rem);
   line-height: 1;
   letter-spacing: 0.04em;
   color: var(--m-ink);
@@ -1041,107 +1041,142 @@
 :root[data-theme="manga"] .activity-card:has(#totals-heading) > [role="status"] { font-family: var(--font-display); font-size: 1.6rem; letter-spacing: 0.05em; }
 :root[data-theme="manga"] .activity-card:has(#totals-heading) .activity-head { position: absolute; right: 0; margin-top: 2px; }
 :root[data-theme="manga"] .activity-card:has(#totals-heading) { position: relative; }
-:root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { background: none; border: 0; padding: 0; gap: 4px; margin: 0 0 54px; }
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { background: none; border: 0; padding: 0; gap: 4px; margin: 0 0 6px; }
 :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch button { background: none; color: var(--m-ink); font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: 0.05em; padding: 2px 10px; }
 :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch button[aria-pressed="true"] {
   background: linear-gradient(100deg, transparent 6%, var(--m-gold) 6% 94%, transparent 94%);
   color: #141414;
 }
-
-/* The bands. */
+/* ==========================================================================
+   Version 7: the bands as racing stripes, all on one screen.
+   Feedback on version 6: he liked the stacked bands but they read as a copy of the example, and every habit
+   has to fit on one screen without scrolling. So the bands stay, but as this theme's own thing: each is a
+   diagonal speed stripe (parallel slanted edges, like a sports anime title card), they share the space left
+   under the header exactly (MangaMotion measures where the list starts into --totals-top), and the label is a
+   black jersey plate ("#01 STEPS") instead of a raised tab. The number sits beside the plate and swaps sides
+   on every other stripe; the emoji is a sticker at the far end. Sizes follow each stripe's height through
+   container units, so seven habits fit on a phone too.
+   ========================================================================== */
+:root[data-theme="manga"] main:has(.totals .habit-scene) { padding-bottom: 0; }
 :root[data-theme="manga"] .totals:has(.habit-scene) {
-  display: block;
+  --cut: 26px;
+  display: flex;
+  flex-direction: column;
   counter-reset: habit;
-  margin-inline: calc(50% - 50vw);
-  padding-bottom: 40px;
+  margin: 0 calc(50% - 50vw);
+  padding: 0;
+  height: calc(100dvh - var(--totals-top, 260px) - 4px);
+  min-height: calc(var(--habit-count, 7) * 60px);
 }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) {
-  --tab: 46px;
   counter-increment: habit;
+  container-type: size;
   position: relative;
+  flex: 1 1 0;
+  min-height: 0;
   display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 2px;
-  min-height: 230px;
-  margin: calc(var(--tab) * -1 + 6px) 0 0;
-  padding: 0 max(24px, calc(50vw - 560px)) 34px;
-  background: color-mix(in srgb, var(--tc) 30%, var(--m-page));
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: clamp(10px, 2.4cqw, 28px);
+  margin: calc(var(--cut) * -1 + 4px) 0 0;
+  padding: calc(var(--cut) * 0.55) max(16px, calc(50vw - 560px)) calc(var(--cut) * 0.25);
+  background: color-mix(in srgb, var(--tc) 34%, var(--m-page));
   border: 0;
   box-shadow: none;
   overflow: visible;
-  clip-path: polygon(0 var(--tab), 7% var(--tab), 10% 0, 48% 0, 51% var(--tab), 100% var(--tab), 100% 100%, 0 100%);
-  transition: translate 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+  clip-path: polygon(0 var(--cut), 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+  transition: translate 0.25s cubic-bezier(0.2, 1.4, 0.4, 1), background-color 0.2s ease;
 }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):first-child { margin-top: 0; }
-:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) {
-  clip-path: polygon(0 var(--tab), 49% var(--tab), 52% 0, 90% 0, 93% var(--tab), 100% var(--tab), 100% 100%, 0 100%);
-  padding-left: max(24px, calc(50vw - 560px));
-}
-:root[data-theme="manga"] .totals li:has(> .habit-scene):hover { translate: 0 -14px; transform: none; box-shadow: none; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):hover { translate: 10px 0; transform: none; box-shadow: none; background: color-mix(in srgb, var(--tc) 48%, var(--m-page)); }
 :root[data-theme="manga"] .totals li:has(> .habit-scene).met { box-shadow: none; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-scene { inset: 0; width: 100%; height: 100%; -webkit-mask-image: none; mask-image: none; }
 
-/* Inside a band: the numbered label sits in the tab, the number below it, the emoji as a sticker. */
+/* The jersey plate: black, slanted, gold number. */
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label {
-  order: -1;
-  margin: 6px 0 14px max(0px, calc(10vw - max(24px, calc(50vw - 560px)) + 18px));
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0;
+  padding: 0.18em 0.9em 0.12em 0.7em;
+  background: #141414;
+  color: #fff;
+  clip-path: polygon(0.45em 0, 100% 0, calc(100% - 0.45em) 100%, 0 100%);
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(1.4rem, 3.6vw, 2.2rem);
+  font-size: clamp(0.85rem, min(17cqh, 4.2cqw), 1.9rem);
   line-height: 1.1;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--m-ink);
   white-space: nowrap;
+  max-width: 34cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: none;
 }
-:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) .total-label { margin-left: max(0px, calc(52vw - max(24px, calc(50vw - 560px)) + 18px)); }
-:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label::before { content: counter(habit, decimal-leading-zero) "  "; white-space: pre; }
-:root[data-theme="manga"] .totals li:has(> .habit-scene):hover .total-label {
-  background: linear-gradient(var(--m-ink), var(--m-ink)) left bottom / 100% 4px no-repeat;
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label::before {
+  content: "#" counter(habit, decimal-leading-zero) " ";
+  white-space: pre;
+  color: var(--m-gold);
 }
-:root[data-theme="manga"] .totals li:has(> .habit-scene) strong { font-size: clamp(2.6rem, 9vw, 5.2rem); line-height: 1; margin: 0; }
-:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-min { color: var(--m-ink); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; }
-:root[data-theme="manga"] .totals li:has(> .habit-scene) :is(.total-label, .total-min) { text-shadow: 0 0 6px var(--m-page), 0 0 2px var(--m-page); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):hover .total-label { background: var(--m-ink); box-shadow: inset 0 -4px 0 var(--m-gold); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) strong {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+  margin: 0;
+  font-size: clamp(1.4rem, min(50cqh, 13cqw), 5rem);
+  line-height: 1;
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-min {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  margin: 2px 0 0;
+  color: var(--m-ink);
+  font-weight: 700;
+  font-size: clamp(0.7rem, 9cqh, 0.85rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px var(--m-page), 0 0 2px var(--m-page);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) :is(strong, .total-min) { justify-self: end; text-align: end; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) :is(.total-emoji, .total-top) {
-  position: absolute;
-  top: 2px;
-  left: calc(48% - 70px);
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  position: relative;
+  inset: auto;
   z-index: 2;
 }
-:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) :is(.total-emoji, .total-top) { left: calc(90% - 70px); }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top { display: flex; align-items: center; gap: 0; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-emoji {
-  font-size: 2.4rem;
+  font-size: clamp(1.2rem, 30cqh, 2.6rem);
   rotate: -10deg;
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.25));
 }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top .total-emoji { position: static; }
-:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-done { margin: 0 0 0 -6px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-done { margin: 0 0 0 -6px; order: -1; scale: 0.85; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-chevron { display: none; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-link::before { border-radius: 0; }
-:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-link:focus-visible::before { outline: 3px solid var(--m-ink); outline-offset: -6px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-link:focus-visible::before { outline: 3px solid var(--m-ink); outline-offset: -10px; }
+@container (max-height: 84px) {
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-min { display: none; }
+}
 
 @media (max-width: 759px) {
-  :root[data-theme="manga"] .totals li:has(> .habit-scene) { --tab: 40px; min-height: 190px; padding: 0 18px 28px; }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene) { clip-path: polygon(0 var(--tab), 3% var(--tab), 7% 0, 70% 0, 74% var(--tab), 100% var(--tab), 100% 100%, 0 100%); }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) { clip-path: polygon(0 var(--tab), 26% var(--tab), 30% 0, 93% 0, 97% var(--tab), 100% var(--tab), 100% 100%, 0 100%); padding-left: 18px; }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label { margin-left: calc(7vw - 6px); font-size: 1.35rem; margin-bottom: 10px; }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) .total-label { margin-left: calc(30vw - 6px); }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene) :is(.total-emoji, .total-top) { left: calc(70% - 46px); }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) :is(.total-emoji, .total-top) { left: calc(93% - 46px); }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-emoji { font-size: 1.8rem; }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene) strong { font-size: clamp(2.4rem, 12vw, 3.4rem); }
-  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { margin-bottom: 46px; }
+  :root[data-theme="manga"] .totals:has(.habit-scene) { --cut: 14px; }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label { font-size: clamp(0.8rem, min(16cqh, 4.4cqw), 1.2rem); max-width: 40cqw; }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) strong { font-size: clamp(1.4rem, min(46cqh, 11cqw), 3rem); }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-done { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene).met .total-label { box-shadow: inset 0 -3px 0 var(--m-gold); }
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="manga"] .totals li:has(> .habit-scene) { transition: none; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene):hover { translate: none; }
-}
-/* A met goal's burst sits beside the sticker, so the pair starts further in to stay inside the tab. */
-:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top { left: calc(48% - 150px); }
-:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) .total-top { left: calc(90% - 150px); }
-@media (max-width: 759px) {
-  :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top { left: calc(70% - 120px); }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) .total-top { left: calc(93% - 120px); }
 }

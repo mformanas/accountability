@@ -56,6 +56,31 @@ const quake = (delay = 0) => {
 export function MangaMotion() {
   const pathname = usePathname();
 
+  // Home fits every habit on one screen: tell the CSS where the habit list starts and how many habits it holds.
+  useEffect(() => {
+    const root = document.documentElement;
+    let raf = 0;
+    const fit = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const list = document.querySelector(".totals");
+        if (!list) return;
+        const top = Math.round(list.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(list).translate.split(" ")[1] || "0") || 0));
+        if (root.style.getPropertyValue("--totals-top") !== `${top}px`) root.style.setProperty("--totals-top", `${top}px`);
+        root.style.setProperty("--habit-count", String(list.children.length));
+      });
+    };
+    fit();
+    const mo = new MutationObserver(fit);
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", fit);
+    return () => {
+      cancelAnimationFrame(raf);
+      mo.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [pathname]);
+
   // Each page opens with one impact flash and a slash across the screen.
   useEffect(() => {
     if (!motionOn()) return;
