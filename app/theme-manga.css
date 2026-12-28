@@ -1912,13 +1912,14 @@
 /* Detail pages: the back button and the habit's name take the place of his name in the header, the emoji
    goes, and Week / Month / Year sit at the top right as on Home. */
 :root[data-theme="manga"]:not([data-anime]) body:has(.habit-range) .app-tabs-name { visibility: hidden; }
+:root[data-theme="manga"]:not([data-anime]) main:has(.habit-range) > div { position: relative; }
 :root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) {
-  position: absolute; top: 12px; left: max(16px, calc(50vw - 550px)); z-index: 6; margin: 0; align-items: center; gap: 14px;
+  position: absolute; top: -90px; left: max(0px, calc(50vw - 566px)); z-index: 6; margin: 0; align-items: center; gap: 14px;
 }
 :root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) .cat-emoji { display: none; }
 :root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1 { font-size: clamp(1.7rem, 4.4vw, 2.7rem); margin: 0; padding: 0; }
 :root[data-theme="manga"]:not([data-anime]) .habit-range {
-  position: absolute; top: 22px; right: calc(max(16px, calc(50vw - 550px)) + 104px); z-index: 6; margin: 0; flex-wrap: nowrap; white-space: nowrap;
+  position: absolute; top: -78px; right: 104px; z-index: 6; margin: 0; flex-wrap: nowrap; white-space: nowrap;
 }
 @media (max-width: 759px) {
   :root[data-theme="manga"]:not([data-anime]) .habit-range { position: static; margin: 4px 0 8px auto; justify-content: flex-end; }
