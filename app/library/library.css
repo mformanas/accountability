@@ -3,7 +3,7 @@
 .vl code { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; color: #5a5a5a; }
 .vl-head { margin: 8px 0 32px; }
 .vl-kicker { margin: 0 0 4px; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5a5a; }
-.vl-h1 { margin: 0; font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: clamp(2.4rem, 7vw, 3.8rem); letter-spacing: 0.05em; text-transform: uppercase; color: #fff; -webkit-text-stroke: 0.09em #141414; paint-order: stroke fill; text-shadow: 0.07em 0.07em 0 #ff7a00, 0.12em 0.12em 0 #141414; transform: skew(-9deg); transform-origin: left center; background: none; padding: 0; }
+.vl-h1 { background: none !important; margin: 0; font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: clamp(2.4rem, 7vw, 3.8rem); letter-spacing: 0.05em; text-transform: uppercase; color: #fff; -webkit-text-stroke: 0.09em #141414; paint-order: stroke fill; text-shadow: 0.07em 0.07em 0 #ff7a00, 0.12em 0.12em 0 #141414; transform: skew(-9deg); transform-origin: left center; background: none; padding: 0; }
 .vl-lede { max-width: 640px; font-size: 1.05rem; line-height: 1.5; margin: 16px 0 0; }
 .vl-sec { margin: 0 0 48px; }
 .vl-plate { display: inline-block; margin: 0 0 12px; padding: 0.22em 1em 0.14em 0.8em; background: #141414; color: #fff; clip-path: polygon(0.45em 0, 100% 0, calc(100% - 0.45em) 100%, 0 100%); box-shadow: inset 5px 0 0 #ff7a00; font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 1.4rem; letter-spacing: 0.05em; text-transform: uppercase; }

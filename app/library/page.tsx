@@ -171,10 +171,11 @@ const RUNS: { name: string; why: string; svg: React.ReactElement }[] = [
         ))}
         {[[46, 96, 10], [30, 88, 7], [58, 104, 6]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#d8d8dd" stroke={INK} strokeWidth="2" />)}
         <g transform="rotate(-10 150 70)">
-          <path d="M96,50 Q66,26 44,34 Q64,40 70,48 Q50,44 38,52 Q60,54 72,60 Q58,60 50,68 Q72,68 90,66 Z" fill="#f3f3f6" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M84,90 L222,90 Q250,90 250,78 Q246,64 214,60 L168,52 Q148,40 126,42 L106,38 Q90,36 86,48 L78,72 Q72,84 84,90 Z" fill={INK} />
-          <path d="M120,48 L170,70 M132,46 L182,66" stroke="#c9302f" strokeWidth="6" strokeLinecap="round" />
-          <path d="M150,54 l6,-8 M162,57 l6,-8 M174,60 l6,-8" stroke="#f3f3f6" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M92,34 Q62,8 36,16 Q58,24 64,32 Q42,28 28,38 Q52,40 66,46 Q50,46 42,56 Q66,56 88,54 Z" fill="#f3f3f6" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M84,90 L222,90 Q252,90 252,76 Q248,62 216,58 L178,48 Q160,26 136,22 L106,18 Q90,18 88,34 L80,70 Q74,84 84,90 Z" fill={INK} />
+          <path d="M92,30 Q98,22 110,24" fill="none" stroke="#f3f3f6" strokeWidth="2.5" />
+          <path d="M112,40 L160,82 M128,36 L178,78" stroke="#c9302f" strokeWidth="7" strokeLinecap="round" />
+          <path d="M140,34 l10,-4 M150,42 l10,-4 M160,50 l10,-4" stroke="#f3f3f6" strokeWidth="2.5" strokeLinecap="round" />
           <path d="M78,90 L252,90 Q258,92 254,99 L82,100 Q72,98 78,90 Z" fill="#f3f3f6" stroke={INK} strokeWidth="2.5" />
           {[160, 180, 200, 220, 238].map((x) => <polygon key={x} points={`${x},100 ${x + 8},100 ${x + 4},110`} fill={INK} />)}
           <path d="M214,64 Q238,68 244,78" fill="none" stroke="#f3f3f6" strokeWidth="2" opacity="0.8" />
