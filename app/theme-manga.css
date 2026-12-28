@@ -1661,3 +1661,142 @@
 :root[data-theme="manga"][data-anime] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.anime-art { top: 0; height: 100%; }
 :root[data-theme="manga"][data-anime] .totals li:has(> .habit-scene):nth-child(n) { clip-path: polygon(0 calc(var(--l) * var(--k)), 100% calc(var(--r) * var(--k)), 100% 100%, 0 100%); }
 :root[data-theme="manga"][data-anime] .totals li:has(> .habit-scene):first-child { clip-path: none; }
+
+/* ==========================================================================
+   Comic version: detail pages carry Home's look (Dec 28).
+   He asked for a habit's page to keep the comic Home's visuals while keeping the big number's tap and drag
+   motion. So the top panel becomes one of Home's strips: gray ink frame, the habit's ink drawing, a slanted
+   cut, and the scene's motion and dot number drawn over it. The title gets the name's lettering. The tiles are
+   small dark strips with jersey plates, and the section titles are plates too. Comic only (not [data-anime]).
+   ========================================================================== */
+:root[data-theme="manga"]:not([data-anime]) .habit-stats { --tc: var(--hc); }
+:root[data-theme="manga"]:not([data-anime]) .habit-hero.habit-hero-strip {
+  --m-ink: #f1f1f4;
+  --scene-glow: 0.16;
+  border: 0;
+  box-shadow: none;
+  background:
+    radial-gradient(ellipse 34% 95% at 72% 50%, rgba(255, 255, 255, 0.2), transparent 70%),
+    linear-gradient(100deg, #26262b, #6f6f78 46%, #9a9aa3 70%, #55555c);
+  clip-path: polygon(0 0, 100% 34px, 100% 100%, 0 calc(100% - 34px));
+  margin: 0 calc(50% - 50vw);
+  height: clamp(240px, 38vw, 380px);
+}
+:root[data-theme="manga"]:not([data-anime]) .habit-hero-strip > .habit-art {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  width: 62%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%);
+  mask-image: linear-gradient(to right, transparent, #000 22%);
+}
+:root[data-theme="manga"]:not([data-anime]) .habit-hero-strip > .habit-scene { z-index: 1; }
+:root[data-theme="manga"]:not([data-anime]) .habit-hero-strip .habit-hero-text { z-index: 2; left: max(22px, calc(50vw - 560px)); bottom: 44px; }
+:root[data-theme="manga"]:not([data-anime]) .habit-hero-strip .habit-hero-label {
+  justify-self: start;
+  padding: 0.18em 0.9em 0.12em 0.7em;
+  background: #141414;
+  color: #fff;
+  clip-path: polygon(0.45em 0, 100% 0, calc(100% - 0.45em) 100%, 0 100%);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1rem, 2.2vw, 1.5rem);
+  letter-spacing: 0.05em;
+  box-shadow: inset 4px 0 0 var(--hc);
+  text-shadow: none;
+}
+:root[data-theme="manga"]:not([data-anime]) .habit-hero-strip .habit-hero-hint { color: #f1f1f4; text-shadow: 0 1px 3px #000; }
+@media (max-width: 759px) {
+  :root[data-theme="manga"]:not([data-anime]) .habit-hero.habit-hero-strip { clip-path: polygon(0 0, 100% 18px, 100% 100%, 0 calc(100% - 18px)); height: 250px; }
+  :root[data-theme="manga"]:not([data-anime]) .habit-hero-strip > .habit-art { width: 78%; }
+}
+
+/* The title in the name's lettering. */
+:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 5.6vw, 3.4rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  -webkit-text-stroke: 0.09em #141414;
+  paint-order: stroke fill;
+  text-shadow: 0.07em 0.07em 0 var(--hc), 0.12em 0.12em 0 #141414;
+  transform: skew(-9deg) rotate(-2deg);
+  transform-origin: left center;
+  background: none;
+}
+:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1::after { content: none; }
+:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) .cat-emoji { -webkit-text-stroke: 0; text-shadow: none; }
+
+/* The range switch as on Home. */
+:root[data-theme="manga"]:not([data-anime]) .habit-range { background: none; border: 0; box-shadow: none; padding: 0; gap: 4px; }
+:root[data-theme="manga"]:not([data-anime]) .habit-range button { background: none; color: var(--m-ink); font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: 0.05em; padding: 2px 10px; box-shadow: none; }
+:root[data-theme="manga"]:not([data-anime]) .habit-range button[aria-pressed="true"] {
+  background: linear-gradient(100deg, transparent 6%, var(--m-gold) 6% 94%, transparent 94%);
+  color: #141414;
+}
+
+/* Tiles: small dark strips with a jersey plate and a lettered number in the habit's color. */
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles { counter-reset: tile; gap: 6px; }
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles > div {
+  counter-increment: tile;
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    radial-gradient(ellipse 60% 90% at 80% 40%, color-mix(in srgb, var(--hc) 28%, transparent), transparent 70%),
+    linear-gradient(110deg, #1b1b20, #4b4b53 60%, #26262c);
+  clip-path: polygon(0 10px, 100% 0, 100% calc(100% - 10px), 0 100%);
+  padding: 20px 14px 18px;
+  transform: none;
+}
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles > div:nth-child(even) { clip-path: polygon(0 0, 100% 10px, 100% 100%, 0 calc(100% - 10px)); }
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles > div::before,
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles > div::after { content: none; }
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles dt {
+  justify-self: start;
+  display: inline-block;
+  padding: 0.15em 0.8em 0.1em 0.6em;
+  background: #050506;
+  color: #f1f1f4;
+  clip-path: polygon(0.4em 0, 100% 0, calc(100% - 0.4em) 100%, 0 100%);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  box-shadow: inset 3px 0 0 var(--hc);
+}
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles dt::before { content: "#" counter(tile, decimal-leading-zero) " "; white-space: pre; color: var(--hc); filter: brightness(1.35) saturate(1.2); }
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles dd:not(.stat-sub) {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: #fff;
+  -webkit-text-stroke: 0;
+  letter-spacing: 0.04em;
+  text-shadow: 2px 2px 0 color-mix(in srgb, var(--hc) 85%, #000), 0 0 12px color-mix(in srgb, var(--hc) 55%, transparent);
+}
+:root[data-theme="manga"]:not([data-anime]) .habit-tiles dd.stat-sub { color: #d6d6e0; }
+
+/* Sections: a jersey plate for each title and a slanted ink cut on top. */
+:root[data-theme="manga"]:not([data-anime]) .habit-stats .stat-card { clip-path: polygon(0 12px, 100% 0, 100% 100%, 0 100%); padding-top: 26px; box-shadow: none; border-top: 0; }
+:root[data-theme="manga"]:not([data-anime]) .habit-stats .stat-card h2 {
+  display: inline-block;
+  padding: 0.2em 0.9em 0.12em 0.7em;
+  background: #141414;
+  color: #fff;
+  clip-path: polygon(0.45em 0, 100% 0, calc(100% - 0.45em) 100%, 0 100%);
+  box-shadow: inset 4px 0 0 var(--hc);
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+:root[data-theme="manga"]:not([data-anime]) .habit-stats .stat-card h2::before,
+:root[data-theme="manga"]:not([data-anime]) .habit-stats .stat-card h2::after { content: none; }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { currentTheme } from "@/lib/theme";
+import { currentTheme, isAnime } from "@/lib/theme";
+import { HabitArt } from "@/components/HabitArt";
 import { HabitSceneRunner, intensityFrom, startScene, stopScene } from "@/lib/mangaScenes";
 
 /**
@@ -19,8 +20,8 @@ const useManga = () => {
 const stillWanted = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Runs a scene on a canvas once its text element exists, only while it is on screen. */
-function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null, hitEl: HTMLElement | null, kind: string, hero: boolean) {
-  const open = !hero;
+function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null, hitEl: HTMLElement | null, kind: string, hero: boolean, openHero = false) {
+  const open = !hero || openHero;
   useEffect(() => {
     if (!canvas || !textEl || !hitEl) return;
     let runner: HabitSceneRunner | null = null;
@@ -108,10 +109,15 @@ export function HabitHero({ kind }: { kind: string }) {
     return () => mo.disconnect();
   }, [on, panel]);
 
-  useRunner(canvas, stat ? num : null, panel, kind, true);
+  // In the comic version the panel is one of Home's strips: the ink drawing on a gray frame shows through,
+  // and the scene draws its motion and the dot number over it.
+  const [comic, setComic] = useState(false);
+  useEffect(() => setComic(on && !isAnime()), [on]);
+  useRunner(canvas, stat ? num : null, panel, kind, true, comic);
   if (!on) return null;
   return (
-    <div ref={setPanel} className="habit-hero" aria-hidden="true">
+    <div ref={setPanel} className={comic ? "habit-hero habit-hero-strip" : "habit-hero"} data-kind={kind} aria-hidden="true">
+      {comic && <HabitArt kind={kind} />}
       <canvas ref={setCanvas} className="habit-scene" />
       {stat && (
         <div className="habit-hero-text">
