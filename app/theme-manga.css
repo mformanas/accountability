@@ -1195,7 +1195,8 @@
   --l: 0px;
   --r: 28px;
   --m-ink: #f1f1f4;
-  --scene-glow: 0.5;
+  --scene-glow: 0.2;
+  overflow: clip;
   margin: calc(-30px * var(--k)) 0 0;
   padding-top: calc(16px * var(--k) + 4px);
   background: #050506;
@@ -1215,14 +1216,14 @@
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(ellipse 60% 120% at 70% 50%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 38% 90% at 70% 50%, color-mix(in srgb, var(--tc) 30%, transparent), transparent 70%),
     linear-gradient(100deg, #1b1b20, #4b4b53 48%, #26262c);
   clip-path: polygon(0 calc(var(--l) * var(--k) + 5px), 100% calc(var(--r) * var(--k) + 5px), 100% 100%, 0 100%);
   transition: filter 0.2s ease;
 }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even)::before {
   background:
-    radial-gradient(ellipse 60% 120% at 32% 50%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 38% 90% at 32% 50%, color-mix(in srgb, var(--tc) 30%, transparent), transparent 70%),
     linear-gradient(280deg, #1b1b20, #4b4b53 48%, #26262c);
 }
 /* The close-up: the habit's emoji, huge, drained of color and cropped by the strip. */
@@ -1236,8 +1237,8 @@
   rotate: -14deg;
   font-size: min(190cqh, 46cqw);
   line-height: 1;
-  filter: grayscale(1) contrast(1.35) brightness(0.8);
-  opacity: 0.42;
+  filter: grayscale(1) contrast(1.5) brightness(1.15);
+  opacity: 0.55;
   pointer-events: none;
 }
 :root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene):nth-child(even)::after { left: 34%; rotate: 12deg; }
