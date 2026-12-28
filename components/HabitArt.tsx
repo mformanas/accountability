@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactElement } from "react";
-import { currentTheme, isAnime, RUN_ART_KEY } from "@/lib/theme";
+import { currentTheme, isAnime } from "@/lib/theme";
 import { RUN_ART } from "./RunArt";
 import { RUN_ART2 } from "./RunArt2";
 
@@ -277,19 +277,15 @@ const ART: Record<string, [(p: { ids: Ids }) => ReactElement, number]> = {
 
 export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boolean; run?: string }) {
   const [on, setOn] = useState(false);
-  const [runArt, setRunArt] = useState<string | null>(null);
   useEffect(() => {
     setOn(currentTheme() === "manga" && !isAnime());
-    try {
-      setRunArt(localStorage.getItem(RUN_ART_KEY));
-    } catch {}
   }, []);
   const base = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   if (!on) return null;
   const ids: Ids = { tone: `${base}t`, fine: `${base}f`, hatch: `${base}h`, glow: `${base}g` };
   const [Art, top] = ART[kind] ?? [Focus, 75];
-  // While he compares running drawings (?run=spike|serpent|watch), the chosen one replaces the run art.
-  const runPick = kind === "run" ? (run ?? runArt) : null;
+  // Dec 28: he chose the ninja as the running art, so it is the default (the other trials stay in git history).
+  const runPick = kind === "run" ? (run ?? "ninja") : null;
   const Pick = runPick ? RUN_ART[runPick] : undefined;
   const Pick2 = runPick ? RUN_ART2[runPick]?.Art : undefined;
   return (
