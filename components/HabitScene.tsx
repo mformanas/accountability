@@ -117,7 +117,7 @@ export function HabitHero({ kind }: { kind: string }) {
   if (!on) return null;
   return (
     <div ref={setPanel} className={comic ? "habit-hero habit-hero-strip" : "habit-hero"} data-kind={kind} aria-hidden="true">
-      {comic && <HabitArt kind={kind} />}
+      {comic && <HabitArt kind={kind} hero />}
       <canvas ref={setCanvas} className="habit-scene" />
       {stat && (
         <div className="habit-hero-text">

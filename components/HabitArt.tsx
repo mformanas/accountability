@@ -272,7 +272,7 @@ const ART: Record<string, [(p: { ids: Ids }) => ReactElement, number]> = {
   protein: [Protein, 92],
 };
 
-export function HabitArt({ kind }: { kind: string }) {
+export function HabitArt({ kind, hero = false }: { kind: string; hero?: boolean }) {
   const [on, setOn] = useState(false);
   const [runArt, setRunArt] = useState<string | null>(null);
   useEffect(() => {
@@ -291,7 +291,7 @@ export function HabitArt({ kind }: { kind: string }) {
     <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <Defs ids={ids} />
       {Pick ? (
-        <g className="art-bob" transform={`translate(190 ${top + 31}) scale(0.73)`}>
+        <g className="art-bob" transform={hero ? `translate(130 ${top + 8}) scale(1.1)` : `translate(250 ${top + 8}) scale(0.55)`}>
           <Pick />
         </g>
       ) : (
