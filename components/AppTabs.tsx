@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DataRefresh } from "./DataRefresh";
 import { useCurrentUser } from "@/lib/session";
 
 const TABS = [
@@ -32,7 +31,6 @@ export function AppTabs() {
             </li>
           ))}
         </ul>
-        <DataRefresh />
       </div>
     </nav>
   );

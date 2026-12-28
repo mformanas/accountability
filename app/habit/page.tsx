@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { HabitStatsView } from "@/components/HabitStatsView";
 import { RequireUser } from "@/components/RequireUser";
+import { InkLoader } from "@/components/InkLoader";
 
 export const metadata = { title: "Habit stats · Accountability" };
 
@@ -9,7 +10,7 @@ export default function HabitPage() {
   return (
     <div className="narrow">
       <RequireUser>
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <Suspense fallback={<InkLoader />}>
           <HabitStatsView />
         </Suspense>
       </RequireUser>

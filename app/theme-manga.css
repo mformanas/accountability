@@ -2005,3 +2005,23 @@
 :root[data-theme="manga"]:not([data-anime]) .goal-bar { background: #2a2a32; transform: skewX(-12deg); border: 2px solid var(--m-ink); height: 14px; }
 :root[data-theme="manga"]:not([data-anime]) .goal-bar > span { background: var(--hc); }
 :root[data-theme="manga"]:not([data-anime]) .goal-panel li.met .goal-name { color: var(--m-ink); box-shadow: inset 0 -4px 0 var(--hc); }
+
+/* Dec 28 (call): the waiting sign. The ink ninja dashes across on speed lines with a puff of dust, looping until
+   the data arrives (then it is simply gone). Strides at the ninja's own pace; no text on screen. */
+.ink-loader { display: grid; place-items: center; padding: 28px 0; color: var(--m-ink, #111114); }
+.ink-loader svg { width: min(320px, 80vw); height: auto; overflow: visible; }
+.ink-loader .ink-scarf { fill: #ff5a36; }
+.ink-loader .ink-legB { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-loader .ink-runner { animation: ink-dash 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+  .ink-loader .ink-lines { animation: ink-lines 0.5s linear infinite; }
+  .ink-loader .ink-legA { animation: ink-step 0.28s steps(1) infinite; }
+  .ink-loader .ink-legB { animation: ink-step 0.28s steps(1) infinite reverse; }
+  .ink-loader .ink-dust { animation: ink-dust 0.45s ease-out infinite; }
+  .ink-loader .ink-scarf { animation: ink-flutter 0.3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: right center; }
+}
+@keyframes ink-dash { 0% { transform: translateX(-40px); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(330px); opacity: 0; } }
+@keyframes ink-lines { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+@keyframes ink-step { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes ink-dust { from { opacity: 0.8; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(-14px, -6px) scale(1.6); } }
+@keyframes ink-flutter { from { transform: scaleY(1); } to { transform: scaleY(0.8) skewX(-6deg); } }

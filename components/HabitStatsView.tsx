@@ -3,7 +3,6 @@
 import { habitHeat, heatOf } from "@/lib/heat";
 import { habitKind } from "@/lib/habitKind";
 import { HabitHero } from "@/components/HabitScene";
-import { GoalPanel } from "@/components/GoalPanel";
 import { currentTheme, isAnime } from "@/lib/theme";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -41,6 +40,7 @@ import { categoryName, isStepsCategory, type Category, type CheckIn, type Health
 import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
 import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, type WorkoutLog } from "@/lib/workouts";
+import { InkLoader } from "@/components/InkLoader";
 
 // ---------------------------------------------------------------------------------------------------------
 // Words and numbers.
@@ -219,7 +219,7 @@ export function HabitStatsView() {
         That habit isn&apos;t on your list. <Link href="/">Go home</Link>.
       </p>
     );
-  else if (!category || !data.checkIns || !data.logs || !data.mins) body = <p role="status">Loading your stats…</p>;
+  else if (!category || !data.checkIns || !data.logs || !data.mins) body = <InkLoader label="Loading your stats" />;
   else {
     const common = { today, range };
     body =
@@ -254,9 +254,6 @@ export function HabitStatsView() {
       </div>
       <div className="habit-stats" data-kind={habitKind(emoji)} data-heat={pageHeat}>
         {category && <HabitHero kind={habitKind(emoji)} />}
-        {category && data.checkIns && data.logs && data.categories && (
-          <GoalPanel kind={habitKind(emoji)} range={range} today={today} categories={data.categories} checkIns={data.checkIns} logs={data.logs} />
-        )}
         {body}
       </div>
     </>

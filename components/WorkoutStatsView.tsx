@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { readCached } from "@/lib/localCache";
 import type { Category } from "@/lib/store/types";
 import { isWorkoutCategory } from "@/lib/workouts";
+import { InkLoader } from "@/components/InkLoader";
 
 const findWorkout = (cs: Category[] | null | undefined) => cs?.find((c) => isWorkoutCategory(c.name)) ?? null;
 
@@ -28,7 +29,7 @@ export function WorkoutStatsView() {
   }, []);
 
   if (workout === undefined && error) return <p role="alert" className="error">Couldn&apos;t load your workouts. {error}</p>;
-  if (workout === undefined) return <p role="status">Loading your stats…</p>;
+  if (workout === undefined) return <InkLoader label="Loading your stats" />;
   if (workout === null)
     return (
       <p>

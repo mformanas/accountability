@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { GOAL_FIELDS, loadGoals, saveGoals, type GoalKey, type Goals } from "@/lib/goals";
+import { InkLoader } from "@/components/InkLoader";
 
 const SECTIONS: { title: string; note: string; keys: GoalKey[] }[] = [
   { title: "Steps", note: "A day. Your week and month goals follow from it.", keys: ["steps"] },
@@ -26,7 +27,7 @@ export function GoalsView() {
     );
   }, []);
 
-  if (!drafts) return <p role="status">Loading your goals…</p>;
+  if (!drafts) return <InkLoader label="Loading your goals" />;
 
   return (
     <form

@@ -48,6 +48,7 @@ import { LogList } from "./LogList";
 import { mergedForStats } from "@/lib/healthLink";
 import { ConsistencyCalendar, TrendChart } from "./TrendChart";
 import { DetailPanel } from "./DetailPanel";
+import { InkLoader } from "@/components/InkLoader";
 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -113,7 +114,7 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
         </button>
       </>
     );
-  if (!logs) return <p role="status">Loading your stats…</p>;
+  if (!logs) return <InkLoader label="Loading your stats" />;
 
   return (
     <>

@@ -11,6 +11,7 @@ import { readCached } from "@/lib/localCache";
 import { isStepsCategory, type Category } from "@/lib/store/types";
 import { isWorkoutCategory } from "@/lib/workouts";
 import { categoryEmoji } from "@/lib/fun";
+import { InkLoader } from "@/components/InkLoader";
 
 /** Detail page for one category, picked by ?id= in the address. */
 export function CategoryDetail() {
@@ -38,7 +39,7 @@ export function CategoryDetail() {
   }, [category]);
 
   if (error) return <p role="alert" className="error">{error}</p>;
-  if (category === undefined) return <p role="status">Loading…</p>;
+  if (category === undefined) return <InkLoader />;
   if (category === null) {
     return (
       <>

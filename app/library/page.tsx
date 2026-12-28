@@ -211,7 +211,7 @@ export default function LibraryPage() {
       <header className="vl-head">
         <p className="vl-kicker">Comic theme</p>
         <h1 className="vl-h1">Visual library</h1>
-        <p className="vl-lede">One rule for each color, shape, size and space, so every screen reads the same way and nothing on a chart is random. These rules are applied to the comic preview: colors, numbers and illustration. Plates show the name only, with no order numbers. Some layout rules (one slant, spacing steps) are still to come.</p>
+        <p className="vl-lede">One rule for each color, shape, size and space, so every screen reads the same way and nothing on a chart is random. These rules are applied across the app, which has used the comic look since Dec 28: colors, numbers and illustration. Plates show the name only, with no order numbers. Some layout rules (one slant, spacing steps) are still to come.</p>
       </header>
 
       <section className="vl-sec" aria-labelledby="vl-c">
@@ -359,7 +359,7 @@ export default function LibraryPage() {
         <p className="vl-p">Goals are set on one Set goals page, reached from Home&apos;s Set goals button. The habits themselves stay fixed.</p>
         <ul className="vl-rules">
           <li>Daily goals (steps, nutrients, push-ups, pull-ups, squats, dead hang) multiply into the week, month and year. Weekly goals (running, biking, swimming, leg, push and pull days) scale to the month and year and do not show on Day.</li>
-          <li>On a Home strip a goal is one short line under the number: &quot;3,200 of 49,000 steps&quot;. A met goal gets a check and the habit&apos;s color. A habit page lists its goals for the period with a slanted bar in the habit&apos;s color.</li>
+          <li>How goals show on Home and the habit pages is still to be decided; for now they are only set and saved.</li>
           <li>Workout days count as leg, push or pull days from the moves logged in them. Workouts from Apple Health or Strava carry no moves, so they don&apos;t count toward these.</li>
         </ul>
         <div className="vl-anatomy" aria-hidden="true">
@@ -390,6 +390,7 @@ export default function LibraryPage() {
           <li>Interactive numbers stay readable at rest: solid lettering with a dark outline. Only the digits themselves react: hovering, tapping or dragging on the number scatters it into dots, and moving off melts it back to solid over about half a second. The rest of the strip does not set it off, and tapping the strip opens the habit.</li>
           <li>On Home, hovering one habit's strip tones the other strips down a little (less color, slightly darker) so the one under the pointer stands out. Quick timing, 200 ms with Glide; everything comes back when the pointer leaves. Phones, which have no hover, skip it.</li>
           <li>Every habit's drawing answers a hover: the wheel spins faster, the ninja speeds up, the footprints, wave and egg move, and the barbell does quick small reps. Hover reactions use Quick timing and stay small.</li>
+          <li>Waiting for data: the ink ninja dashes across on speed lines with a puff of dust, looping until the data arrives, then it is simply gone. No words on screen; screen readers hear what is loading.</li>
           <li>Numbers count up over 600 ms with Glide. Charts grow over 600 ms with Glide, bars 30 ms apart.</li>
           <li>Only position, size and fade move, so everything stays at 60 frames a second. Drawings pause when off screen.</li>
           <li>When your phone asks for less motion, nothing moves; things simply fade in over 100 ms.</li>
@@ -421,7 +422,7 @@ export default function LibraryPage() {
       </section>
 
       <section className="vl-sec" aria-labelledby="vl-f">
-        <h2 id="vl-f" className="vl-plate">9. What this fixes in the comic preview today</h2>
+        <h2 id="vl-f" className="vl-plate">9. What this fixes in the comic look</h2>
         <ul className="vl-fixes">
           {FIXES.map(([t, d]) => (
             <li key={t}>

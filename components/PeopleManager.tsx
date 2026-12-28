@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { initial, personHue } from "@/components/Calendar";
 import { api } from "@/lib/api";
 import type { User } from "@/lib/store/types";
+import { InkLoader } from "@/components/InkLoader";
 
 /** Add or remove people whose finished days show on this person's calendar. */
 export function PeopleManager() {
@@ -61,7 +62,7 @@ export function PeopleManager() {
           Your friends
         </h2>
         {people === null ? (
-          <p role="status">Loading…</p>
+          <InkLoader />
         ) : people.length === 0 ? (
           <p>No one yet. Add someone below.</p>
         ) : (

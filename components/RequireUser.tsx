@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useCurrentUser } from "@/lib/session";
+import { InkLoader } from "@/components/InkLoader";
 
 /** Shows its content only once someone has typed a name in this browser; otherwise goes to the name page. */
 export function RequireUser({ children }: { children: React.ReactNode }) {
@@ -11,7 +12,7 @@ export function RequireUser({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (user === null) router.replace("/signin/");
   }, [user, router]);
-  if (!user) return <p role="status">Loading…</p>;
+  if (!user) return <InkLoader />;
   return <>{children}</>;
 }
 

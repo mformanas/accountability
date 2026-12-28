@@ -3,7 +3,6 @@
 import { habitKind } from "@/lib/habitKind";
 import { HabitScene } from "@/components/HabitScene";
 import { habitHeat } from "@/lib/heat";
-import { AnimeArt } from "./AnimeArt";
 import { HabitArt } from "./HabitArt";
 import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
@@ -33,6 +32,7 @@ import { isDemo } from "@/lib/demo";
 import { habitHref } from "@/lib/habitStats";
 import { amountOf, loadHidden, minimumFor, saveHidden, saveMinimums, type Minimums } from "@/lib/minimums";
 import { isWorkoutCategory, type WorkoutLog } from "@/lib/workouts";
+import { InkLoader } from "@/components/InkLoader";
 
 type Props = {
   today: string;
@@ -214,7 +214,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
           ))}
         </div>
         {list === null ? (
-          <p role="status">Adding up your habits…</p>
+          <InkLoader label="Adding up your habits" />
         ) : list.length === 0 ? (
           <p className="hint">All your habits are hidden. Use the ⋯ menu to show them again.</p>
         ) : (
@@ -227,13 +227,11 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                   <li key={t.key} className="has-link" data-kind={habitKind(t.emoji)} data-emoji={t.emoji} data-heat={heat[t.key] ?? 3}>
                     <HabitScene kind={habitKind(t.emoji)} />
                     <HabitArt kind={habitKind(t.emoji)} />
-                    <AnimeArt kind={habitKind(t.emoji)} />
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}
                     </span>
                     <strong>{shown(t).value}</strong>
                     <span className="total-label">{shown(t).label}</span>
-                    {goalStrip(t)}
                     {cardLink(t)}
                   </li>
                 );
@@ -245,7 +243,6 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                 <li key={t.key} className={met ? "met has-link" : "has-link"} data-kind={habitKind(t.emoji)} data-emoji={t.emoji} data-heat={heat[t.key] ?? 3}>
                   <HabitScene kind={habitKind(t.emoji)} />
                     <HabitArt kind={habitKind(t.emoji)} />
-                    <AnimeArt kind={habitKind(t.emoji)} />
                   <span className="total-top">
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}
@@ -258,7 +255,6 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                   </span>
                   <strong>{shown(t).value}</strong>
                   <span className="total-label">{shown(t).label}</span>
-                  {goalStrip(t)}
                   <span className="total-min">
                     Min {min.toLocaleString()} {am.unit} a day
                     {range !== "day" && !met ? `, ${todayValue.toLocaleString()} today` : ""}
