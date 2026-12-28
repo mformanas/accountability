@@ -2,6 +2,8 @@
 
 const BITS = ["🎉", "✨", "💖", "⭐", "🌸"];
 const COLORS = ["#ff6fa5", "#ffb84d", "#6fd3a6", "#8f7bff", "#5cc8ff"];
+// Manga theme: red, blue, yellow and green.
+const MANGA_COLORS = ["#c8102e", "#1a5fb4", "#ffd23f", "#0b6e55"];
 
 // Bright green with stars for items that count toward the day.
 export const STAR_BITS = ["⭐", "💚", "✨", "🌟"];
@@ -18,7 +20,8 @@ type BurstOptions = {
 
 export function burst(from: Element | null, count = 16, opts: BurstOptions = {}) {
   const bits = opts.bits ?? BITS;
-  const colors = opts.colors ?? COLORS;
+  const manga = typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "manga";
+  const colors = manga ? MANGA_COLORS : opts.colors ?? COLORS;
   const emojiEvery = opts.emojiEvery ?? 3;
   const reach = opts.reach ?? 60;
   if (typeof window === "undefined" || !from) return;
