@@ -934,7 +934,8 @@
 :root[data-theme="manga"] .totals li:has(> .habit-scene) strong {
   color: transparent;
   text-shadow: none;
-  font-size: 2.7rem;
+  font-size: clamp(1.7rem, 6.4vw, 2.7rem);
+  margin-bottom: 4px;
   user-select: none;
 }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) :is(.total-label, .total-chevron) { color: #ffffff; text-shadow: 0 1px 2px #000; }

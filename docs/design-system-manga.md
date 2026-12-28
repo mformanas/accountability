@@ -92,3 +92,14 @@ Feedback: the black-and-white version needed "more color, more motion and animat
 - **Charts:** bars fill with an energy gradient (gold at the top, the habit's color below); areas glow in the habit's color; lines glow.
 - **Contrast:** white text only on deep red, blue, purple, magenta and the gradients between them (at least 5.1:1); ink text on every lighter color (at least 6:1). Dark mode puts ink text on light fills.
 - **Motion (reduced-motion turns all of it off):** one impact flash and screen slash when a page opens; taps throw a slash, an impact ring and a sound-effect word; the main button, ticks, Refresh and a met goal shake the page (at most once a second); bars charge low and glow, then blast up past the top and settle with a flash at the base; met goals pulse an energy aura; numbers land with a colored flash.
+
+## Version 4: living habit scenes (Dec 28)
+
+Feedback: think beyond boxes and text; make each habit its own visualization, with dots, lines and the text itself interactive, so that touching it feels like awe.
+
+- **Where:** each habit card on Home, and a large panel on top of each habit's own page. Manga theme only; the current look is untouched.
+- **Scenes (lib/mangaScenes.ts):** running is speed lines and a dashing streak that follows the pointer; steps is a dot field rippling under marching footfalls; swimming is layered waves that wake behind the pointer and splash on a tap; biking is a wheel you spin by dragging; workouts are impact strikes with cracks, and focus lines close in on the pointer; anything else gets breathing focus lines. How busy each scene is comes from its number, on a log scale.
+- **The number:** drawn as dots that fly in from the left, dodge the pointer, scatter on a tap and snap back, and morph when the range changes. The real number stays in the page for screen readers; the canvas is aria-hidden.
+- **Ink trail:** the pointer leaves a short fading brush stroke anywhere on the page.
+- **Performance and access:** one shared animation loop, only for scenes on screen; dot count capped; reduced motion draws one still frame with the number settled and no listeners; forced colors hides the scenes and shows the number as text.
+- **Checking:** add `scenedebug=1` to the address for a one-line readout of the loop.
