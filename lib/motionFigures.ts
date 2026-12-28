@@ -1,50 +1,49 @@
 /**
- * Kinetic dot figures for the "motion" look's Home (?theme=motion). Each habit is a small figure made only of
- * dots: a walker, a runner, a swimmer, a rider, a lifter, a pan flip, a bouncing egg. Every frame the figure's
- * pose is worked out as lines and rings, those are sampled into target points, and the dots spring toward
- * them, so they flow with the movement. Pointing at a figure pushes its dots aside and speeds it up; a press
- * bursts them apart before they gather again. One shared animation loop runs only the figures on screen, and
- * with reduced motion each figure is drawn once, standing still.
+ * Motion artworks for the "motion" look's Home (?theme=motion). Each habit is a small animated piece in the
+ * spirit of chronophotography: a solid ink figure doing the habit (walking, running, swimming, riding, a front
+ * squat, a pan flip, a bouncing egg), the poses it just passed through fading behind it in the habit's color,
+ * and fine particles drifting off it like dust or spray. Pointing at a piece speeds it up and pushes the
+ * particles aside; a press throws a burst of particles off the figure. One shared animation loop runs only the
+ * pieces on screen, and with reduced motion each piece is drawn once, standing still.
  */
 
 type P = { x: number; y: number };
-type Target = { x: number; y: number; acc: boolean; a: number };
+type Prim =
+  | { k: "seg"; a: P; b: P; w: number; acc: boolean; al: number; ghost: boolean }
+  | { k: "circ"; c: P; r: number; fill: boolean; w: number; acc: boolean; al: number; ghost: boolean }
+  | { k: "poly"; pts: P[]; w: number; fill: boolean; acc: boolean; al: number; ghost: boolean };
 
 const rad = (d: number) => (d * Math.PI) / 180;
 /** A point len away from o at angle d degrees, where 0 points straight down and positive leans forward (+x). */
 const off = (o: P, d: number, len: number): P => ({ x: o.x + Math.sin(rad(d)) * len, y: o.y + Math.cos(rad(d)) * len });
-const SPACING = 2.3;
+
+type Opt = { w?: number; acc?: boolean; al?: number; ghost?: boolean };
 
 class Pose {
-  t: Target[] = [];
-  line(a: P, b: P, opts: { acc?: boolean; a?: number; len?: number } = {}) {
-    const len = opts.len ?? Math.hypot(b.x - a.x, b.y - a.y);
-    const n = Math.max(2, Math.round(len / SPACING));
-    for (let i = 0; i <= n; i++) {
-      const k = i / n;
-      this.t.push({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, acc: !!opts.acc, a: opts.a ?? 1 });
-    }
+  prims: Prim[] = [];
+  /** Points on the figure that particles can drift off. */
+  emit: P[] = [];
+  seg(a: P, b: P, o: Opt = {}) {
+    const ghost = o.ghost ?? true;
+    this.prims.push({ k: "seg", a, b, w: o.w ?? 3.2, acc: !!o.acc, al: o.al ?? 1, ghost });
+    if (ghost) this.emit.push(a, b, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   }
-  ring(c: P, r: number, opts: { acc?: boolean; rot?: number; n?: number; sx?: number; sy?: number; a?: number } = {}) {
-    const n = opts.n ?? Math.max(8, Math.round((2 * Math.PI * r) / SPACING));
-    for (let i = 0; i < n; i++) {
-      const th = (i / n) * Math.PI * 2 + (opts.rot ?? 0);
-      this.t.push({ x: c.x + Math.cos(th) * r * (opts.sx ?? 1), y: c.y + Math.sin(th) * r * (opts.sy ?? 1), acc: !!opts.acc, a: opts.a ?? 1 });
-    }
+  circ(c: P, r: number, o: Opt & { fill?: boolean } = {}) {
+    this.prims.push({ k: "circ", c, r, fill: o.fill ?? false, w: o.w ?? 3, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? true });
   }
-  dot(p: P, opts: { acc?: boolean; a?: number } = {}) {
-    this.t.push({ x: p.x, y: p.y, acc: !!opts.acc, a: opts.a ?? 1 });
+  poly(pts: P[], o: Opt & { fill?: boolean } = {}) {
+    this.prims.push({ k: "poly", pts, w: o.w ?? 3, fill: o.fill ?? false, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? false });
   }
-  /** Two lines from o: the first at angle d1 for l1, the second from its end at d2 for l2. */
-  limb(o: P, d1: number, l1: number, d2: number, l2: number, acc = false) {
+  limb(o: P, d1: number, l1: number, d2: number, l2: number, w1 = 5.4, w2 = 4.2, acc = false) {
     const j = off(o, d1, l1);
     const e = off(j, d2, l2);
-    this.line(o, j, { len: l1 });
-    this.line(j, e, { len: l2, acc });
+    this.seg(o, j, { w: w1 });
+    this.seg(j, e, { w: w2 });
+    if (acc) this.circ(e, w2 * 0.62, { fill: true, acc: true });
     return e;
   }
-  /** A leg or arm from o to e, bent at the joint toward +x (knees forward). */
-  ik(o: P, e: P, l1: number, l2: number, acc = false, bend = 1) {
+  /** A two-part limb from o to e, bent at the joint (bend 1 bends toward +x). */
+  ik(o: P, e: P, l1: number, l2: number, w1 = 5.4, w2 = 4.2, bend = 1, acc = false) {
     let dx = e.x - o.x;
     let dy = e.y - o.y;
     let d = Math.hypot(dx, dy);
@@ -57,84 +56,100 @@ class Pose {
     const base = Math.atan2(dy, dx);
     const a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
     const j = { x: o.x + Math.cos(base - a * bend) * l1, y: o.y + Math.sin(base - a * bend) * l1 };
-    this.line(o, j, { len: l1 });
-    this.line(j, { x: o.x + dx, y: o.y + dy }, { len: l2, acc });
+    const end = { x: o.x + dx, y: o.y + dy };
+    this.seg(o, j, { w: w1 });
+    this.seg(j, end, { w: w2 });
+    if (acc) this.circ(end, w2 * 0.62, { fill: true, acc: true });
   }
-  /** Head and torso from the hip, leaning lean degrees forward. Returns the shoulder. */
+  /** Torso and head from the hip, leaning lean degrees forward. Returns the shoulder. */
   body(hip: P, lean: number) {
-    const sh = off(hip, 180 - lean, 22);
-    this.line(hip, sh, { len: 22 });
-    this.ring(off(hip, 180 - lean, 30), 6, { n: 15 });
+    const sh = off(hip, 180 - lean, 21);
+    this.seg(hip, sh, { w: 7.5 });
+    const neck = off(hip, 180 - lean, 25);
+    this.circ(off(hip, 180 - lean, 31), 6.4, { fill: true });
+    this.seg(sh, neck, { w: 3.2 });
     return sh;
   }
 }
 
-/** Fades a moving element in and out near the edges of its run, so it never jumps. */
 const edgeFade = (u: number) => Math.max(0, Math.min(1, Math.min(u, 1 - u) * 5));
+const smooth = (x: number) => x * x * (3 - 2 * x);
 
-type PoseFn = (p: Pose, ph: number, t: number) => void;
+type PoseFn = (g: Pose, ph: number, t: number) => void;
 
 const walk: PoseFn = (g, ph) => {
-  const hip = { x: 50, y: 50 - 1.6 * Math.abs(Math.cos(ph)) };
-  const sh = g.body(hip, 4);
-  for (const q of [ph, ph + Math.PI]) {
-    const thigh = 24 * Math.sin(q);
-    const flex = 36 * Math.max(0, Math.cos(q));
-    g.limb(hip, thigh, 19, thigh - flex, 19, q === ph);
-    const up = -20 * Math.sin(q);
-    g.limb(sh, up, 12, up + 22, 11);
+  const hip = { x: 50, y: 51 - 1.8 * Math.abs(Math.cos(ph)) };
+  const sh = off(hip, 176, 21);
+  const legs: Array<[number, boolean]> = [
+    [ph + Math.PI, false],
+    [ph, true],
+  ];
+  // The far arm and leg first, so the near ones sit on top.
+  for (const [q] of legs) {
+    const up = -22 * Math.sin(q);
+    g.limb(sh, up, 12, up + 24, 11, 3.6, 3.1);
   }
-  // Footprints left behind on the ground, drifting back as the walker goes on.
+  for (const [q, near] of legs) {
+    const thigh = 25 * Math.sin(q);
+    const flex = 40 * Math.max(0, Math.cos(q));
+    g.limb(hip, thigh, 19, thigh - flex, 19, 5.6, 4.4, near);
+  }
+  g.body(hip, 4);
   const u = ph / Math.PI;
   for (let k = 0; k < 5; k++) {
     const age = (u % 1) + k;
     const x = 56 - age * 15.5;
-    const a = edgeFade((x - 2) / 54);
-    const y = 92 + (Math.floor(u - k) % 2 === 0 ? 0 : 2.5);
-    g.dot({ x: x - 2.4, y }, { acc: true, a });
-    g.dot({ x, y }, { acc: true, a });
-    g.dot({ x: x + 2.4, y }, { acc: true, a });
+    const y = 91 + (Math.floor(u - k) % 2 === 0 ? 0 : 2.5);
+    g.poly(ellipse({ x, y }, 3.6, 1.4), { fill: true, acc: true, al: edgeFade((x - 2) / 54) * 0.8 });
   }
 };
 
 const run: PoseFn = (g, ph) => {
-  const hip = { x: 52, y: 48 - 3.2 * Math.abs(Math.sin(ph)) };
-  const sh = g.body(hip, 16);
-  for (const q of [ph, ph + Math.PI]) {
-    const thigh = 12 + 44 * Math.sin(q);
-    const flex = 18 + 74 * Math.max(0, Math.cos(q));
-    g.limb(hip, thigh, 19, thigh - flex, 19, q === ph);
-    const up = -46 * Math.sin(q) + 8;
-    g.limb(sh, up, 12, up + 88, 11);
+  const hip = { x: 52, y: 48 - 3.4 * Math.abs(Math.sin(ph)) };
+  const sh = off(hip, 180 - 16, 21);
+  const sides: Array<[number, boolean]> = [
+    [ph + Math.PI, false],
+    [ph, true],
+  ];
+  for (const [q] of sides) {
+    const up = -48 * Math.sin(q) + 8;
+    g.limb(sh, up, 12, up + 92, 11, 3.6, 3.1);
   }
-  // Speed lines streaming back.
-  [30, 42, 58, 72].forEach((y, i) => {
-    const u = ((ph / (Math.PI * 2)) * 1.6 + i * 0.27) % 1;
-    const x = 36 - u * 34;
-    const a = edgeFade(u) * 0.75;
-    g.line({ x, y }, { x: x - 10, y }, { a, len: 10 });
-  });
+  for (const [q, near] of sides) {
+    const thigh = 12 + 46 * Math.sin(q);
+    const flex = 16 + 78 * Math.max(0, Math.cos(q));
+    g.limb(hip, thigh, 19, thigh - flex, 19, 5.8, 4.4, near);
+  }
+  g.body(hip, 16);
 };
 
 const swim: PoseFn = (g, ph, t) => {
-  const bob = Math.sin(ph * 2) * 1.2;
-  const sh = { x: 36, y: 54 + bob };
-  const hip = { x: 64, y: 57 + bob };
-  g.line(sh, hip, { len: 28 });
-  g.ring({ x: 27, y: 52 + bob }, 6, { n: 15 });
-  for (const q of [ph, ph + Math.PI]) {
-    // Arms wheel over: down through the water and forward again above it.
-    const hand = { x: sh.x - Math.cos(q) * 22, y: sh.y - Math.sin(q) * 22 };
-    g.line(sh, hand, { len: 22 });
-  }
+  const bob = Math.sin(ph * 2) * 1.3;
+  const sh = { x: 38, y: 55 + bob };
+  const hip = { x: 64, y: 58 + bob };
   for (const s of [1, -1]) {
     const kick = 12 * Math.sin(ph * 4) * s;
-    g.limb(hip, 90 - 8 + kick, 15, 90 + kick * 1.4, 14);
+    g.limb(hip, 90 - 8 + kick, 15, 90 + kick * 1.4, 14, 5, 4);
   }
-  // Water: a rolling line of dots in the habit's color.
-  for (let i = 0; i <= 40; i++) {
-    const x = i * 2.5;
-    g.dot({ x, y: 62 + Math.sin(x * 0.13 + t * 3.2) * 2.4 }, { acc: true, a: edgeFade(i / 40) });
+  g.seg(sh, hip, { w: 8 });
+  g.circ({ x: 29, y: 53 + bob }, 6.2, { fill: true });
+  for (const q of [ph + Math.PI, ph]) {
+    const elbow = { x: sh.x - Math.cos(q) * 12, y: sh.y - Math.sin(q) * 12 };
+    const hand = { x: sh.x - Math.cos(q - 0.35) * 23, y: sh.y - Math.sin(q - 0.35) * 23 };
+    g.seg(sh, elbow, { w: 4 });
+    g.seg(elbow, hand, { w: 3.4 });
+  }
+  // Water in three layers, the near one over the swimmer's lower half.
+  for (const [y, al, w, amp, sp] of [
+    [66, 0.35, 2.2, 2, 2.4],
+    [62, 0.9, 3.4, 2.6, 3.2],
+  ] as const) {
+    const pts: P[] = [];
+    for (let i = 0; i <= 50; i++) {
+      const x = i * 2;
+      pts.push({ x, y: y + Math.sin(x * 0.12 + t * sp) * amp + Math.sin(x * 0.31 - t * 1.7) * 0.7 });
+    }
+    g.poly(pts, { w, acc: true, al });
   }
 };
 
@@ -143,156 +158,180 @@ const ride: PoseFn = (g, ph) => {
   const front = { x: 77, y: 72 };
   const crank = { x: 48, y: 72 };
   for (const c of [back, front]) {
-    g.ring(c, 15, { acc: true, rot: -ph, n: 24 });
-    for (let s = 0; s < 3; s++) {
-      const th = -ph + (s * Math.PI) / 3;
-      g.line({ x: c.x - Math.cos(th) * 12, y: c.y - Math.sin(th) * 12 }, { x: c.x + Math.cos(th) * 12, y: c.y + Math.sin(th) * 12 }, { a: 0.45, len: 24 });
+    g.circ(c, 15.5, { w: 3.6, ghost: false });
+    for (let s = 0; s < 8; s++) {
+      const th = -ph * 1.4 + (s * Math.PI) / 8;
+      g.seg({ x: c.x - Math.cos(th) * 13.5, y: c.y - Math.sin(th) * 13.5 }, { x: c.x + Math.cos(th) * 13.5, y: c.y + Math.sin(th) * 13.5 }, { w: 0.9, al: 0.35, acc: true, ghost: false });
     }
+    g.circ(c, 18, { w: 1.2, acc: true, al: 0.35, ghost: false });
   }
   const seat = { x: 41, y: 47 };
   const head = { x: 69, y: 45 };
-  g.line(back, crank, { len: 24 });
-  g.line(crank, seat, { len: 26 });
-  g.line(seat, back, { len: 30 });
-  g.line(seat, head, { len: 28 });
-  g.line(crank, head, { len: 34 });
-  g.line(head, front, { len: 28 });
+  for (const [a, b] of [
+    [back, crank],
+    [crank, seat],
+    [seat, back],
+    [seat, head],
+    [crank, head],
+    [head, front],
+  ] as const)
+    g.seg(a, b, { w: 2.6, ghost: false });
   const hip = { x: 41, y: 43 };
   const sh = { x: 60, y: 29 };
-  g.line(hip, sh, { len: 23 });
-  g.ring({ x: 66, y: 22 }, 6, { n: 15 });
-  g.ik(sh, { x: 71, y: 41 }, 9, 9);
-  for (const q of [ph, ph + Math.PI]) {
-    g.ik(hip, { x: crank.x + Math.cos(q) * 8, y: crank.y + Math.sin(q) * 8 }, 17, 17);
-  }
+  g.ik(hip, { x: crank.x + Math.cos(ph + Math.PI) * 8, y: crank.y + Math.sin(ph + Math.PI) * 8 }, 17, 17, 5, 4);
+  g.seg(hip, sh, { w: 7.5 });
+  g.circ({ x: 66, y: 21.5 }, 6.2, { fill: true });
+  g.ik(sh, { x: 71, y: 41 }, 9, 9, 3.6, 3.1);
+  g.ik(hip, { x: crank.x + Math.cos(ph) * 8, y: crank.y + Math.sin(ph) * 8 }, 17, 17, 5.6, 4.4, 1, true);
 };
 
 const lift: PoseFn = (g, ph) => {
-  // A front squat seen from the front: knees out, barbell across the shoulders, plates in the habit's color.
-  const d = (1 - Math.cos(ph)) / 2;
-  const e = d * d * (3 - 2 * d);
+  const e = smooth((1 - Math.cos(ph)) / 2);
   const hipY = 52 + 14 * e;
   const shY = hipY - 22;
-  g.line({ x: 50, y: hipY }, { x: 50, y: shY }, { len: 22 });
-  g.ring({ x: 50, y: shY - 9 }, 6, { n: 15 });
-  g.line({ x: 44, y: hipY }, { x: 56, y: hipY }, { len: 12 });
-  g.ik({ x: 44, y: hipY }, { x: 38, y: 90 }, 20, 20, false, -1);
-  g.ik({ x: 56, y: hipY }, { x: 62, y: 90 }, 20, 20, false, 1);
+  g.ik({ x: 45, y: hipY }, { x: 38, y: 90 }, 20, 20, 5.8, 4.6, -1);
+  g.ik({ x: 55, y: hipY }, { x: 62, y: 90 }, 20, 20, 5.8, 4.6, 1);
+  g.seg({ x: 44, y: hipY }, { x: 56, y: hipY }, { w: 6 });
+  g.seg({ x: 50, y: hipY }, { x: 50, y: shY }, { w: 9 });
+  g.circ({ x: 50, y: shY - 9 }, 6.2, { fill: true });
   const barY = shY - 1;
-  g.line({ x: 18, y: barY }, { x: 82, y: barY }, { len: 64 });
-  for (const x of [20, 25, 75, 80]) g.line({ x, y: barY - 8 }, { x, y: barY + 8 }, { acc: true, len: 16 });
-  g.line({ x: 44, y: shY + 1 }, { x: 38, y: shY + 9 }, { len: 10 });
-  g.line({ x: 38, y: shY + 9 }, { x: 36, y: barY }, { len: 10 });
-  g.line({ x: 56, y: shY + 1 }, { x: 62, y: shY + 9 }, { len: 10 });
-  g.line({ x: 62, y: shY + 9 }, { x: 64, y: barY }, { len: 10 });
+  g.seg({ x: 14, y: barY }, { x: 86, y: barY }, { w: 2.4 });
+  for (const [x, h] of [
+    [19, 9],
+    [24, 7],
+    [76, 7],
+    [81, 9],
+  ] as const)
+    g.seg({ x, y: barY - h }, { x, y: barY + h }, { w: 4.2, acc: true });
+  g.ik({ x: 43, y: shY + 1 }, { x: 36, y: barY }, 9, 9, 3.6, 3.1, -1);
+  g.ik({ x: 57, y: shY + 1 }, { x: 64, y: barY }, 9, 9, 3.6, 3.1, 1);
 };
 
 const cook: PoseFn = (g, ph, t) => {
-  const tilt = -6 * Math.sin(ph);
+  const tilt = -7 * Math.sin(ph);
   const pivot = { x: 66, y: 70 };
   const rot = (p: P): P => {
     const c = Math.cos(rad(tilt));
     const s = Math.sin(rad(tilt));
     return { x: pivot.x + (p.x - pivot.x) * c - (p.y - pivot.y) * s, y: pivot.y + (p.x - pivot.x) * s + (p.y - pivot.y) * c };
   };
+  // Flame: three layered tongues that flicker.
+  for (let k = 0; k < 3; k++) {
+    const pts: P[] = [];
+    const cx = 40 + k * 8;
+    const h = 10 + Math.sin(t * 11 + k * 2) * 3 + Math.sin(t * 7.3 + k) * 2;
+    pts.push({ x: cx - 6, y: 92 });
+    pts.push({ x: cx - 3, y: 92 - h * 0.6 });
+    pts.push({ x: cx + Math.sin(t * 9 + k) * 2, y: 92 - h });
+    pts.push({ x: cx + 3, y: 92 - h * 0.6 });
+    pts.push({ x: cx + 6, y: 92 });
+    g.poly(pts, { fill: true, acc: true, al: 0.55 + k * 0.12 });
+  }
+  const pan: P[] = [];
   for (let i = 0; i <= 16; i++) {
     const k = i / 16;
-    g.dot(rot({ x: 26 + k * 40, y: 70 + Math.sin(k * Math.PI) * 7 }));
+    pan.push(rot({ x: 24 + k * 42, y: 70 + Math.sin(k * Math.PI) * 8 }));
   }
-  g.line(rot({ x: 66, y: 70 }), rot({ x: 94, y: 63 }), { len: 29 });
-  // The pancake flips once a cycle.
+  g.poly(pan, { w: 4.2 });
+  g.seg(rot({ x: 66, y: 70 }), rot({ x: 95, y: 62 }), { w: 4, ghost: false });
   const f = (ph / (Math.PI * 2)) % 1;
   const lift = Math.sin(f * Math.PI);
-  const c = { x: 46, y: 70 - lift * 34 };
+  const c = { x: 45, y: 70 - lift * 34 };
   const spin = f * Math.PI * 2;
-  g.line({ x: c.x - Math.cos(spin) * 9, y: c.y - Math.sin(spin) * 3 }, { x: c.x + Math.cos(spin) * 9, y: c.y + Math.sin(spin) * 3 }, { acc: true, len: 18 });
-  // Flame and steam.
-  for (let i = 0; i < 7; i++) {
-    const x = 36 + i * 3.4;
-    g.dot({ x, y: 88 - Math.abs(Math.sin(t * 9 + i * 1.7)) * 5 - (i % 2) * 2 }, { acc: true, a: 0.85 });
-  }
-  for (let s = 0; s < 2; s++) {
-    for (let i = 0; i < 6; i++) {
-      const u = ((t * 0.5 + i / 6 + s * 0.5) % 1);
-      g.dot({ x: 34 + s * 20 + Math.sin(u * 7 + s) * 3, y: 52 - u * 30 }, { a: edgeFade(u) * 0.5 });
+  g.seg({ x: c.x - Math.cos(spin) * 9, y: c.y - Math.sin(spin) * 3.2 }, { x: c.x + Math.cos(spin) * 9, y: c.y + Math.sin(spin) * 3.2 }, { w: 5, acc: true });
+  for (let s = 0; s < 3; s++) {
+    const pts: P[] = [];
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10;
+      pts.push({ x: 32 + s * 13 + Math.sin(u * 6 + t * 2 + s) * 3, y: 54 - u * 34 });
     }
+    g.poly(pts, { w: 1.6, al: 0.22 });
   }
 };
+
+function ellipse(c: P, rx: number, ry: number, n = 20, narrow = 0): P[] {
+  const pts: P[] = [];
+  for (let i = 0; i < n; i++) {
+    const th = (i / n) * Math.PI * 2;
+    const k = 1 - narrow * Math.max(0, -Math.sin(th));
+    pts.push({ x: c.x + Math.cos(th) * rx * k, y: c.y + Math.sin(th) * ry });
+  }
+  pts.push(pts[0]);
+  return pts;
+}
 
 const egg: PoseFn = (g, ph) => {
   const h = Math.abs(Math.sin(ph));
   const squash = Math.max(0, 1 - h * 5);
   const sx = 1 + 0.16 * squash;
   const sy = 1 - 0.16 * squash;
-  const base = 88 - h * 20;
+  const base = 88 - h * 22;
   const cy = base - 22 * sy;
-  const n = 34;
-  for (let i = 0; i < n; i++) {
-    const th = (i / n) * Math.PI * 2;
-    const narrow = 1 - 0.16 * Math.max(0, -Math.sin(th));
-    g.dot({ x: 50 + Math.cos(th) * 17 * sx * narrow, y: cy + Math.sin(th) * 22 * sy });
-  }
-  g.ring({ x: 50, y: cy + 3 }, 6.5, { acc: true, n: 14, sx, sy });
-  g.ring({ x: 50, y: cy + 3 }, 2.5, { acc: true, n: 6 });
-  const w = 14 * (1 - h * 0.6);
-  for (let i = 0; i <= 8; i++) g.dot({ x: 50 - w + (2 * w * i) / 8, y: 92 }, { a: 0.35 });
+  g.poly(ellipse({ x: 50, y: 92 }, 15 * (1 - h * 0.5), 2.2), { fill: true, al: 0.15 });
+  g.poly(ellipse({ x: 50, y: cy }, 17 * sx, 22 * sy, 36, 0.16), { fill: true, ghost: true });
+  g.poly(ellipse({ x: 50, y: cy + 4 }, 7 * sx, 7 * sy), { fill: true, acc: true });
+  g.poly(ellipse({ x: 43, y: cy - 9 }, 2.4, 4.2), { fill: true, al: 0.9, acc: false, w: 0 });
+  g.emit.push({ x: 50, y: cy - 20 * sy }, { x: 36, y: cy }, { x: 64, y: cy });
 };
 
-const water: PoseFn = (g, ph, t) => {
+const water: PoseFn = (g, ph) => {
   const f = (ph / (Math.PI * 2)) % 1;
-  const y = 20 + Math.min(1, f * 1.6) * 52;
-  const vis = f < 0.62 ? 1 : 0;
-  const n = 18;
-  for (let i = 0; i < n; i++) {
-    const th = (i / n) * Math.PI * 2;
-    const r = 7 * (1 - 0.55 * Math.max(0, -Math.sin(th)));
-    g.dot({ x: 50 + Math.cos(th) * r, y: y + Math.sin(th) * 9 - (Math.sin(th) < -0.9 ? 4 : 0) }, { acc: true, a: vis });
+  const y = 18 + Math.min(1, f * 1.6) * 54;
+  if (f < 0.62) {
+    const pts: P[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const th = (i / 24) * Math.PI * 2;
+      const r = 8 * (1 - 0.6 * Math.max(0, -Math.sin(th)));
+      pts.push({ x: 50 + Math.cos(th) * r, y: y + Math.sin(th) * 10 - (Math.sin(th) < -0.85 ? 5 : 0) });
+    }
+    g.poly(pts, { fill: true, acc: true, ghost: true });
+    g.emit.push({ x: 50, y });
   }
-  for (let k = 0; k < 2; k++) {
-    const u = Math.max(0, f - 0.6 - k * 0.12) * 3;
-    g.ring({ x: 50, y: 82 }, 4 + u * 30, { n: 22, sy: 0.25, a: u > 0 && u < 1 ? 1 - u : 0, acc: k === 0 });
+  for (let k = 0; k < 3; k++) {
+    const u = Math.max(0, f - 0.6 - k * 0.1) * 2.6;
+    if (u > 0 && u < 1) g.poly(ellipse({ x: 50, y: 82 }, 4 + u * 34, 1 + u * 7, 32), { w: 2.4 - u * 1.6, acc: true, al: 1 - u });
   }
-  void t;
 };
 
 const calm: PoseFn = (g, ph) => {
-  const breathe = (1 - Math.cos(ph)) / 2;
-  const hip = { x: 50, y: 70 };
-  const sh = g.body({ x: 50, y: 70 - breathe * 1.2 }, 0);
-  g.line({ x: 30, y: 78 }, { x: 50, y: 72 }, { len: 21 });
-  g.line({ x: 70, y: 78 }, { x: 50, y: 72 }, { len: 21 });
-  g.line({ x: 30, y: 78 }, { x: 62, y: 80 }, { len: 32 });
-  g.ik(sh, { x: 38, y: 74 }, 13, 12);
-  g.ik(sh, { x: 62, y: 74 }, 13, 12);
-  g.ring({ x: 50, y: 48 }, 30 + breathe * 10, { acc: true, n: 30, a: 0.35 + 0.5 * (1 - breathe) });
+  const b = (1 - Math.cos(ph)) / 2;
+  g.poly(ellipse({ x: 50, y: 52 }, 30 + b * 10, 30 + b * 10, 40), { w: 1.6, acc: true, al: 0.5 * (1 - b) + 0.15 });
+  g.seg({ x: 30, y: 78 }, { x: 70, y: 78 }, { w: 6 });
+  const hip = { x: 50, y: 72 };
+  const sh = g.body({ x: 50, y: 72 - b * 1.2 }, 0);
+  g.ik(sh, { x: 36, y: 74 }, 13, 12, 3.6, 3.1, -1);
+  g.ik(sh, { x: 64, y: 74 }, 13, 12, 3.6, 3.1, 1);
   void hip;
 };
 
-const KIND: Record<string, { fn: PoseFn; rate: number }> = {
-  steps: { fn: walk, rate: 1.1 },
-  run: { fn: run, rate: 1.9 },
-  swim: { fn: swim, rate: 0.7 },
-  ride: { fn: ride, rate: 1.2 },
-  workouts: { fn: lift, rate: 0.55 },
-  cooking: { fn: cook, rate: 0.5 },
-  protein: { fn: egg, rate: 0.9 },
-  water: { fn: water, rate: 0.6 },
+const KIND: Record<string, { fn: PoseFn; rate: number; drift: number }> = {
+  steps: { fn: walk, rate: 1.1, drift: 1 },
+  run: { fn: run, rate: 1.9, drift: 1.6 },
+  swim: { fn: swim, rate: 0.7, drift: 1 },
+  ride: { fn: ride, rate: 1.2, drift: 1.3 },
+  workouts: { fn: lift, rate: 0.55, drift: 0 },
+  cooking: { fn: cook, rate: 0.5, drift: 0 },
+  protein: { fn: egg, rate: 0.9, drift: 0 },
+  water: { fn: water, rate: 0.6, drift: 0 },
 };
 
-type Dot = { x: number; y: number; vx: number; vy: number };
+type Mote = { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number };
 
 export class DotFigure {
   private ctx: CanvasRenderingContext2D;
-  private dots: Dot[] = [];
   private ph = 0;
   private t = 0;
   private speed = 1;
   private w = 1;
   private h = 1;
   private dpr = 1;
-  private ink = "#161616";
+  private ink = "#17171f";
   private acc = "#e63946";
   private p = { x: 0, y: 0, inside: false };
+  private ghosts: Prim[][] = [];
+  private ghostClock = 0;
+  private motes: Mote[] = [];
+  private lastEmit: P[] = [];
   visible = true;
   private off: Array<() => void> = [];
 
@@ -308,10 +347,7 @@ export class DotFigure {
       const r = this.canvas.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
-    const move = (e: PointerEvent) => {
-      const l = local(e);
-      this.p = { ...l, inside: true };
-    };
+    const move = (e: PointerEvent) => (this.p = { ...local(e), inside: true });
     const leave = () => (this.p.inside = false);
     const down = (e: PointerEvent) => this.burst(local(e));
     hit.addEventListener("pointermove", move);
@@ -322,7 +358,10 @@ export class DotFigure {
       hit.removeEventListener("pointerleave", leave);
       hit.removeEventListener("pointerdown", down);
     });
-    if (still) this.drawStill();
+  }
+
+  private get s() {
+    return Math.min(this.w, this.h) / 100;
   }
 
   resize() {
@@ -337,91 +376,192 @@ export class DotFigure {
     if (this.still) this.drawStill();
   }
 
-  private targets(): Target[] {
+  private pose(): Pose {
     const g = new Pose();
     (KIND[this.kind]?.fn ?? calm)(g, this.ph, this.t);
-    const s = Math.min(this.w, this.h) / 100;
-    const ox = (this.w - 100 * s) / 2;
-    const oy = (this.h - 100 * s) / 2;
-    return g.t.map((d) => ({ ...d, x: ox + d.x * s, y: oy + d.y * s }));
+    return g;
   }
 
-  private burst(at: { x: number; y: number }) {
-    const s = Math.min(this.w, this.h) / 100;
-    for (const d of this.dots) {
-      const dx = d.x - at.x;
-      const dy = d.y - at.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      const k = Math.max(0, 1 - dist / (70 * s)) * 9 * s + 1.5 * s;
-      d.vx += (dx / dist) * k;
-      d.vy += (dy / dist) * k;
+  /** From the 100 by 100 drawing space to the canvas. */
+  private tx(p: P): P {
+    const s = this.s;
+    return { x: (this.w - 100 * s) / 2 + p.x * s, y: (this.h - 100 * s) / 2 + p.y * s };
+  }
+
+  private burst(at: P) {
+    const s = this.s;
+    for (const m of this.motes) {
+      const dx = m.x - at.x;
+      const dy = m.y - at.y;
+      const d = Math.hypot(dx, dy) || 1;
+      m.vx += (dx / d) * 120 * s;
+      m.vy += (dy / d) * 120 * s;
+    }
+    for (let i = 0; i < 70; i++) {
+      const src = this.lastEmit[Math.floor(Math.random() * this.lastEmit.length)];
+      if (!src) break;
+      const p = this.tx(src);
+      const a = Math.random() * Math.PI * 2;
+      const v = (40 + Math.random() * 110) * s;
+      this.motes.push({ x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 0.6 + Math.random() * 0.8, r: (0.5 + Math.random() * 1.3) * s });
     }
   }
 
   frame(dt: number) {
-    const want = this.p.inside ? 2.1 : 1;
+    const want = this.p.inside ? 2.2 : 1;
     this.speed += (want - this.speed) * Math.min(1, dt * 4);
-    const rate = KIND[this.kind]?.rate ?? 0.25;
-    this.ph += dt * rate * Math.PI * 2 * this.speed;
+    const spec = KIND[this.kind] ?? { rate: 0.25, drift: 0 };
+    this.ph += dt * spec.rate * Math.PI * 2 * this.speed;
     this.t += dt * this.speed;
-    const T = this.targets();
-    const s = Math.min(this.w, this.h) / 100;
-    if (this.dots.length !== T.length) {
-      // First frame (or a new count): gather in from a loose scatter.
-      this.dots = T.map((d) => ({ x: d.x + (Math.random() - 0.5) * 60 * s, y: d.y + (Math.random() - 0.5) * 60 * s, vx: 0, vy: 0 }));
+    const g = this.pose();
+    this.lastEmit = g.emit;
+
+    // Keep a few recent poses for the fading trail.
+    this.ghostClock += dt * this.speed;
+    if (this.ghostClock > 0.075) {
+      this.ghostClock = 0;
+      this.ghosts.unshift(g.prims.filter((p) => p.ghost));
+      this.ghosts.length = Math.min(this.ghosts.length, 6);
     }
-    const f = Math.min(2, dt * 60);
-    const R = 20 * s;
-    for (let i = 0; i < T.length; i++) {
-      const d = this.dots[i];
-      const tg = T[i];
-      d.vx += (tg.x - d.x) * 0.24 * f;
-      d.vy += (tg.y - d.y) * 0.24 * f;
+
+    // Particles drift off the figure, carried back by its motion and a gentle swirl.
+    const s = this.s;
+    const rate = (this.p.inside ? 70 : 28) * dt;
+    for (let i = 0; i < rate; i++) {
+      const src = g.emit[Math.floor(Math.random() * g.emit.length)];
+      if (!src) break;
+      const p = this.tx(src);
+      this.motes.push({
+        x: p.x + (Math.random() - 0.5) * 3 * s,
+        y: p.y + (Math.random() - 0.5) * 3 * s,
+        vx: (-18 * spec.drift - 4 + (Math.random() - 0.5) * 10) * s,
+        vy: (-6 + (Math.random() - 0.5) * 10) * s,
+        life: 0,
+        max: 0.7 + Math.random() * 0.9,
+        r: (0.35 + Math.random() * 1.1) * s,
+      });
+    }
+    const R = 22 * s;
+    for (const m of this.motes) {
+      m.life += dt;
+      const nx = Math.sin(m.y * 0.09 + this.t * 1.3) * 14 * s;
+      const ny = Math.cos(m.x * 0.08 - this.t * 1.1) * 10 * s;
+      m.vx += nx * dt;
+      m.vy += ny * dt;
       if (this.p.inside) {
-        const dx = d.x - this.p.x;
-        const dy = d.y - this.p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < R && dist > 0.01) {
-          const k = (1 - dist / R) * 3.4 * s;
-          d.vx += (dx / dist) * k;
-          d.vy += (dy / dist) * k;
+        const dx = m.x - this.p.x;
+        const dy = m.y - this.p.y;
+        const d = Math.hypot(dx, dy);
+        if (d < R && d > 0.01) {
+          m.vx += (dx / d) * (1 - d / R) * 900 * s * dt;
+          m.vy += (dy / d) * (1 - d / R) * 900 * s * dt;
         }
       }
-      const damp = Math.pow(0.62, f);
-      d.vx *= damp;
-      d.vy *= damp;
-      d.x += d.vx * f;
-      d.y += d.vy * f;
+      m.vx *= Math.pow(0.35, dt);
+      m.vy *= Math.pow(0.35, dt);
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
     }
-    this.draw(T, s);
+    this.motes = this.motes.filter((m) => m.life < m.max);
+    if (this.motes.length > 420) this.motes.splice(0, this.motes.length - 420);
+
+    this.draw(g.prims, spec.drift);
   }
 
-  private draw(T: Target[], s: number) {
+  private stroke(p: Prim, color: string, alpha: number, dx: number) {
     const { ctx } = this;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.w, this.h);
-    const r = Math.max(1, 1.3 * s);
-    for (const pass of [false, true]) {
-      ctx.fillStyle = pass ? this.acc : this.ink;
-      for (let i = 0; i < T.length; i++) {
-        const tg = T[i];
-        if (tg.acc !== pass || tg.a <= 0.02) continue;
-        const d = this.dots[i];
-        ctx.globalAlpha = tg.a;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, tg.acc ? r * 1.15 : r, 0, Math.PI * 2);
-        ctx.fill();
+    const s = this.s;
+    ctx.globalAlpha = alpha * p.al;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    const T = (q: P) => {
+      const r = this.tx(q);
+      return { x: r.x + dx, y: r.y };
+    };
+    if (p.k === "seg") {
+      const a = T(p.a);
+      const b = T(p.b);
+      ctx.lineWidth = p.w * s;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    } else if (p.k === "circ") {
+      const c = T(p.c);
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, p.r * s, 0, Math.PI * 2);
+      if (p.fill) ctx.fill();
+      else {
+        ctx.lineWidth = p.w * s;
+        ctx.stroke();
+      }
+    } else {
+      if (p.pts.length < 2) return;
+      ctx.beginPath();
+      const f = T(p.pts[0]);
+      ctx.moveTo(f.x, f.y);
+      for (let i = 1; i < p.pts.length; i++) {
+        const q = T(p.pts[i]);
+        ctx.lineTo(q.x, q.y);
+      }
+      if (p.fill) ctx.fill();
+      if (p.w > 0 && !p.fill) {
+        ctx.lineWidth = p.w * s;
+        ctx.stroke();
       }
     }
+  }
+
+  private draw(prims: Prim[], drift: number) {
+    const { ctx } = this;
+    const s = this.s;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // A soft disc of the habit's color behind the figure.
+    const c = this.tx({ x: 50, y: 54 });
+    const glow = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 50 * s);
+    glow.addColorStop(0, this.mix(0.2));
+    glow.addColorStop(0.7, this.mix(0.07));
+    glow.addColorStop(1, this.mix(0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, this.w, this.h);
+
+    // The poses just passed, fading back in the habit's color.
+    for (let i = this.ghosts.length - 1; i >= 0; i--) {
+      const alpha = 0.32 * (1 - i / this.ghosts.length);
+      const dx = -drift * (i + 1) * 3.2 * s;
+      for (const p of this.ghosts[i]) this.stroke(p, this.acc, alpha, dx);
+    }
+
+    for (const m of this.motes) {
+      const k = m.life / m.max;
+      ctx.globalAlpha = Math.sin(Math.min(1, k) * Math.PI) * 0.85;
+      ctx.fillStyle = this.acc;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r * (1 - k * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const p of prims) this.stroke(p, p.acc ? this.acc : this.ink, 1, 0);
     ctx.globalAlpha = 1;
+  }
+
+  private mix(a: number) {
+    const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(this.acc);
+    if (!m) return `rgba(230,57,70,${a})`;
+    return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})`;
   }
 
   private drawStill() {
     this.ph = 0.9;
     this.t = 0.3;
-    const T = this.targets();
-    this.dots = T.map((d) => ({ x: d.x, y: d.y, vx: 0, vy: 0 }));
-    this.draw(T, Math.min(this.w, this.h) / 100);
+    const g = this.pose();
+    this.ghosts = [];
+    this.motes = [];
+    this.draw(g.prims, 0);
   }
 
   destroy() {
@@ -430,7 +570,7 @@ export class DotFigure {
   }
 }
 
-// One loop for every figure on screen.
+// One loop for every piece on screen.
 const live = new Set<DotFigure>();
 let raf = 0;
 let last = 0;
@@ -442,7 +582,7 @@ const tick = (now: number) => {
     try {
       f.frame(dt);
     } catch {
-      /* one figure failing must not stop the others */
+      /* one piece failing must not stop the others */
     }
   }
   raf = live.size ? requestAnimationFrame(tick) : 0;

@@ -69,7 +69,7 @@
 }
 :root[data-theme="motion"] .totals li:has(> .habit-figure):hover { transform: none; box-shadow: none; background: rgba(0, 0, 0, 0.03); }
 :root[data-theme="motion"] .totals li.met:has(> .habit-figure) { background: none; box-shadow: none; }
-:root[data-theme="motion"] .habit-figure { display: block; flex: none; width: 120px; height: 120px; color: var(--m2-ink); }
+:root[data-theme="motion"] .habit-figure { display: block; flex: none; width: 150px; height: 150px; color: #1a1a24; }
 :root[data-theme="motion"] .totals li:has(> .habit-figure) strong {
   font-size: clamp(1.8rem, 3.6vw, 2.8rem);
   font-weight: 900;
@@ -101,7 +101,7 @@
 
 @media (max-width: 759px) {
   :root[data-theme="motion"] .totals:has(.habit-figure) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
-  :root[data-theme="motion"] .habit-figure { width: 84px; height: 84px; }
+  :root[data-theme="motion"] .habit-figure { width: 100px; height: 100px; }
   :root[data-theme="motion"] .totals li:has(> .habit-figure) { gap: 6px; padding: 4px; }
   :root[data-theme="motion"] .totals li:has(> .habit-figure) strong { font-size: clamp(1.25rem, 5.4vw, 1.9rem); }
   :root[data-theme="motion"] .app-tabs-name { font-size: clamp(1.5rem, 7vw, 2rem); }
