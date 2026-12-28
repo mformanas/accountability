@@ -217,17 +217,13 @@ function limb(ax: number, ay: number, bx: number, by: number, wa: number, wb: nu
 }
 
 /** The ninja run, abstract: a side-on ink stroke sprinting right across a warm sun. The body is one leaning wedge,
- *  the arms are two blades swept straight back, the legs are a spinning blur wheel, a red scarf and brush streaks
+ *  the arms are two blades swept straight back, the legs are two sharp strokes in a sprint stride, a red scarf and brush streaks
  *  trail to the left. Graphic shapes only, no detailed figure. */
 function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
   const sun = `${ids.glow}-sun`;
   // The Home strip only shows about y 131 to 194, so there the whole scene is drawn smaller and higher.
   const place = hero ? "translate(-10 16)" : "translate(372 162) scale(0.46) translate(-330 -176)";
-  const arc = (a0: number, a1: number, r: number) => {
-    const p = (t: number) => `${(318 + Math.cos(t) * r).toFixed(1)},${(220 + Math.sin(t) * r).toFixed(1)}`;
-    return `M${p(a0)} A${r},${r} 0 0 1 ${p(a1)}`;
-  };
-  const streaks: [number, number, number, string, number][] = [
+    const streaks: [number, number, number, string, number][] = [
     [134, 230, 3, INK, 0.8], [150, 120, 5, "#c9302f", 0.9], [164, 200, 2, INK, 0.6], [176, 150, 6, INK, 0.85],
     [190, 90, 3, "#c9302f", 0.7], [204, 170, 4, INK, 0.7], [226, 130, 2.5, INK, 0.6],
   ];
@@ -257,12 +253,18 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
         ))}
         <ellipse cx="324" cy="248" rx="40" ry="3" fill={INK} opacity="0.5" />
         <g className="art-bob" style={{ animationDuration: "0.3s" }}>
-          {/* legs: a blur wheel of brush arcs */}
-          <g className="art-spin" style={{ animationDuration: "0.4s" }}>
-            <path d={arc(0.2, 1.7, 26)} fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
-            <path d={arc(2.3, 3.8, 26)} fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
-            <path d={arc(4.4, 5.9, 26)} fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
-            <circle cx="318" cy="220" r="34" fill="none" stroke={INK} strokeWidth="1.5" opacity="0.35" strokeDasharray="10 8" />
+          {/* legs: two sharp tapered strokes in a sprint stride, swapping each step, with a faint smear of the other pose */}
+          <g opacity="0.22">
+            {limb(322, 198, 346, 226, 13, 7, INK)}{limb(346, 226, 370, 242, 7, 2, INK)}
+            {limb(320, 200, 302, 226, 12, 6, INK)}{limb(302, 226, 284, 246, 6, 2, INK)}
+          </g>
+          <g className="art-legA">
+            {limb(322, 198, 364, 210, 14, 7, INK)}{limb(364, 210, 356, 242, 7, 2, INK)}
+            {limb(320, 200, 290, 222, 13, 6, INK)}{limb(290, 222, 252, 230, 6, 2, INK)}
+          </g>
+          <g className="art-legB">
+            {limb(322, 198, 346, 226, 14, 7, INK)}{limb(346, 226, 372, 240, 7, 2, INK)}
+            {limb(320, 200, 300, 228, 13, 6, INK)}{limb(300, 228, 282, 248, 6, 2, INK)}
           </g>
           {/* body: one leaning wedge */}
           <path d="M386,124 Q406,130 406,146 L332,206 Q312,206 310,190 Z" fill={INK} />
@@ -280,7 +282,7 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
 }
 
 export const RUN_ART2: Record<string, { name: string; idea: string; Art: (p: { ids: Ids; hero?: boolean }) => ReactElement }> = {
-  ninja: { name: "Ninja run", idea: "An abstract ink ninja running right across a warm sun: leaning wedge body, arms as blades swept back, legs as a blur wheel, red scarf and streaks trailing left.", Art: Ninja },
+  ninja: { name: "Ninja run", idea: "An abstract ink ninja running right across a warm sun: leaning wedge body, arms as blades swept back, legs as two sharp strokes in a sprint stride, red scarf and streaks trailing left.", Art: Ninja },
   blur: { name: "Dust spirit", idea: "A little ink creature sprinting so fast its legs turn into a blur wheel, the classic comic sign for running. Character, like the swim creature.", Art: Blur },
   road: { name: "Long road", idea: "A road winding over the hills toward a rising sun, with mile posts flicking past. Running as a journey.", Art: Road },
   beat: { name: "Cadence", idea: "Footprints in a left-right rhythm, each kicking a spike into a stride line that races along. Running as rhythm.", Art: Beat },
