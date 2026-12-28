@@ -148,7 +148,8 @@
   letter-spacing: 0.01em;
 }
 :root[data-theme="poster"] .totals strong { font-size: 1.9rem; color: var(--accent); }
-:root[data-theme="poster"] .stats dd { font-size: 1.6rem; }
+:root[data-theme="poster"] .stats dd { font-size: 1.6rem; line-height: 1.15; }
+:root[data-theme="poster"] .totals strong, :root[data-theme="poster"] .record-list strong, :root[data-theme="poster"] .detail-rows dd { line-height: 1.15; }
 :root[data-theme="poster"] .stats dd.stat-sub { font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; }
 
 /* Small caps-style labels, like the credits block at a poster's foot. */
@@ -329,6 +330,7 @@
 :root[data-theme="poster"] .danger-button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--frame); }
 :root[data-theme="poster"] .dots,
 :root[data-theme="poster"] .cheer { border-color: var(--frame); }
+:root[data-theme="poster"] .back-icon { border-radius: var(--radius-sm); border: 2px solid var(--frame); background: var(--surface); box-shadow: 2px 2px 0 var(--frame); }
 
 :root[data-theme="poster"] input[type="text"],
 :root[data-theme="poster"] input[type="email"],
@@ -479,6 +481,17 @@
 :root[data-theme="poster"] .trend-label { font-weight: 600; }
 :root[data-theme="poster"] .trend-col.is-before .trend-track { border: 2px dashed var(--border); }
 :root[data-theme="poster"] .trend-toggle { border-radius: var(--radius-sm); }
+
+/* Other bar charts: workout counts, per-day bars and the tiny exercise sparkbars. */
+:root[data-theme="poster"] .row-bar { border-radius: 0; background: var(--chart-fill); border: 1.25px solid var(--frame); height: 16px; }
+:root[data-theme="poster"] .row-bars th { font-weight: 600; }
+:root[data-theme="poster"] .row-bars td { font-family: var(--font-title); }
+:root[data-theme="poster"] .bar { background: var(--chart-fill); border: 1.25px solid var(--frame); border-radius: 2px 2px 0 0; }
+:root[data-theme="poster"] .bar.is-zero { border: 0; }
+:root[data-theme="poster"] .bar-track { border-bottom: 2px solid var(--frame); }
+:root[data-theme="poster"] .bar-value { font-family: var(--font-title); font-weight: 400; }
+:root[data-theme="poster"] .mini-bars span { background: var(--accent); border-radius: 0; }
+:root[data-theme="poster"] .heat-bar { background: linear-gradient(90deg, var(--turmeric), var(--marigold), var(--vermilion), var(--vermilion-deep)); border-radius: 0; border: 1px solid var(--frame); }
 
 /* Heart rate zone bars: warming from turmeric to vermilion. */
 :root[data-theme="poster"] .zone-fill {
