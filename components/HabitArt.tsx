@@ -291,7 +291,7 @@ export function HabitArt({ kind }: { kind: string }) {
     <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <Defs ids={ids} />
       {Pick ? (
-        <g className="art-bob" transform={`translate(225 ${top}) scale(1.25)`}>
+        <g className="art-bob" transform={`translate(190 ${top + 31}) scale(0.73)`}>
           <Pick />
         </g>
       ) : (
