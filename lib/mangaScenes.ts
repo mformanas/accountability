@@ -119,7 +119,7 @@ export class HabitSceneRunner {
   /** Size the canvas to its box and lay the number out again. */
   resize() {
     // Layout size, not the on-screen box: a card that is mid-animation (scaled) would report the wrong size.
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(this.o.open ? 1.5 : 2, window.devicePixelRatio || 1);
     this.w = Math.max(1, this.canvas.clientWidth);
     this.h = Math.max(1, this.canvas.clientHeight);
     this.canvas.width = Math.round(this.w * this.dpr);
