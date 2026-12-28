@@ -396,7 +396,7 @@ function QuickLog({
   );
 }
 
-/** The ⋯ menu on Your numbers: show or hide numbers, add something to track, edit or remove items. */
+/** The ⋯ menu on Your habits: show or hide habits, add something to track, edit or remove items. */
 function NumbersMenu({
   categories,
   mins,
@@ -460,7 +460,7 @@ function NumbersMenu({
         <ul id={`${uid}-menu`} className="dots-list">
           <li>
             <button type="button" onClick={() => pick("hide")}>
-              <span aria-hidden="true">👁️ </span>Show or hide numbers
+              <span aria-hidden="true">👁️ </span>Show or hide habits
             </button>
           </li>
           <li>
@@ -478,7 +478,7 @@ function NumbersMenu({
       {panel === "hide" && (
         <div className="dots-panel" role="group" aria-labelledby={`${uid}-hide`}>
           <p id={`${uid}-hide`} className="dots-panel-title">
-            Show these numbers
+            Show these habits
           </p>
           <ul>
             {list.map((t) => (
