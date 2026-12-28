@@ -2,13 +2,13 @@
 //
 // The Health Sync iPhone app writes every Apple Health workout, with all its details, to the health_workouts
 // tab (one row per workout, see apps-script/Code.gs). This turns them into ordinary workout logs, so they show
-// on the Workout pages, in Stats > Logged workouts, and in the home page's totals, the same as a Strava import.
+// on the Workout pages, in Stats > Logged workouts, and in the home page's totals.
 //
 // Per Health workout:
 //   - Its log id is "health-<Health id>". If that id is in workout_logs already (even removed in the app), it's
 //     skipped, so nothing is added twice and a removed one stays removed.
 //   - If a workout already in the log on that day looks like the same one (typed in the app or synced from
-//     Strava: same kind, about the same time or distance; for strength, yoga and HIIT, any entry of that kind),
+//     the old Strava sync: same kind, about the same time or distance; for strength, yoga and HIIT, any entry of that kind),
 //     nothing is added and the existing entry isn't changed. The Health row stays in health_workouts.
 //   - Otherwise a log is added (mode "health", name ending "· Apple Health") and that day's Workout is ticked.
 // Every Health type gets an entry: running, walking, riding, swimming, rowing, elliptical, stairs and jump rope

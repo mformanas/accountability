@@ -149,7 +149,7 @@ function readRows(tab: Tab): Promise<unknown[][]> {
 }
 
 /**
- * One raw call to the Sheet's script (read, append, upsert), for the Strava import, which works on rows.
+ * One raw call to the Sheet's script (read, append, upsert), for code that works on rows.
  * Its reads are always fresh, so it never adds a workout twice.
  */
 export const scriptCall = (body: Record<string, unknown>) => send(body);

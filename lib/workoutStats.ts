@@ -386,7 +386,7 @@ export type CardioActivity = {
   /** Minutes per mile for running, minutes per 100 yd for swimming, mph for riding. 0 when time or distance is missing. */
   pace: number;
   hr: number;
-  /** Seconds in heart rate zones 1 to 5, when a Strava sync brought them. */
+  /** Seconds in heart rate zones 1 to 5, from Apple Health (or an older Strava sync). */
   zones?: number[];
 };
 
@@ -429,7 +429,7 @@ export function cardioActivities(logs: WorkoutLog[], sport: Sport): CardioActivi
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Strava's five heart rate zones, by the names Strava gives them. */
+/** Five heart rate zones (the names Strava gives them, kept for older Strava workouts). */
 export const HR_ZONES = ["Endurance", "Moderate", "Tempo", "Threshold", "Anaerobic"] as const;
 
 const validZones = (z: unknown): z is number[] =>
@@ -447,6 +447,7 @@ export type ZoneKind = Sport | "cardio" | "strength";
 
 export const zoneKindOf = (exerciseId: string): ZoneKind => {
   const ex = getExercise(exerciseId);
+  if (exerciseId === "strength-session") return "strength";
   return ex?.sport ?? (ex?.measure === "cardio" ? "cardio" : "strength");
 };
 

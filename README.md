@@ -78,7 +78,7 @@ year of history once. Each kind of data can be switched off there.
 `health_workouts` rows arrive, it turns them into ordinary logs (`lib/healthImport.ts`), so they show
 on the Workout pages, in Stats > Logged workouts and in the home page's totals. Log ids are
 `health-<Health id>` (mode `health`); a removed one stays removed. If the log already has the same
-workout that day (typed in the app or synced from Strava: same kind and about the same time or
+workout that day (typed in the app or from the old Strava sync: same kind and about the same time or
 distance; for strength, yoga and HIIT, any entry of that kind), nothing is added and the existing
 entry isn't changed. Running, walking, riding, swimming, rowing, elliptical, stairs and jump rope map
 to those exercises; strength, HIIT and yoga-type sessions to new session exercises; anything else
@@ -97,6 +97,9 @@ deployment keeps the same link). Until then, steps still work and the rest answe
 
 An earlier version used an iPhone Shortcut named Send steps, then a steps-only app named Step Sync.
 Both are retired; Health Sync replaces them and writes the same steps row.
+
+The Strava sync (a Strava page where Claude pasted activities each evening) was removed on Dec 27, 2026.
+Workouts it imported (ids `strava-<activity id>`) stay in the log as they are.
 
 ## Exercise library and videos
 

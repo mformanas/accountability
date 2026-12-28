@@ -1622,12 +1622,6 @@ p.ex-history.hint { margin: 0 0 8px; }
 .trend-list-date { color: var(--muted); font-weight: 700; }
 .trend-note { margin: 6px 0 0; font-size: 0.85rem; }
 
-/* Strava page: the box Claude pastes activities into, and what the import did. */
-.strava-import { display: grid; gap: 8px; margin-top: 12px; }
-.strava-import textarea { width: 100%; font: inherit; font-size: 0.9rem; font-family: ui-monospace, Menlo, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: inherit; }
-.strava-import .primary-button { justify-self: start; }
-.strava-result ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
-.strava-link { margin-top: 4px; }
 .log-open-badge.is-loose { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
 
 /* Start workout: a round plus. On hover it spins a quarter turn with a little wobble and sparkles peek out; pressed,

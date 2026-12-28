@@ -64,7 +64,7 @@ export type WorkoutItem = {
   /** Optional cardio data from a watch, bike computer or machine (see CARDIO_FIELDS). Blank unless typed or imported. */
   hrAvg?: number;
   hrMax?: number;
-  /** Seconds spent in each heart rate zone, zone 1 first, as Strava's zones cut them. Only from a Strava sync. */
+  /** Seconds spent in each heart rate zone, zone 1 first. From Apple Health (share of max heart rate); older workouts from Strava's zones. */
   hrZones?: number[];
   /** Watts. */
   powerAvg?: number;

@@ -53,10 +53,10 @@ const runningMinutes = (l: WorkoutLog) => {
 };
 /**
  * When a finished workout was done, as a clock time ("7:05 AM"): its start, or for one saved all at once at the end
- * (a guided workout), its save time less its total. Strava workouts carry no start here, so they show none.
+ * (a guided workout), its save time less its total. Synced workouts (Strava, Apple Health) carry no start here, so they show none.
  */
 const doneAt = (l: WorkoutLog) => {
-  if (l.id.startsWith("strava-")) return null;
+  if (l.id.startsWith("strava-") || l.id.startsWith("health-")) return null;
   const ms = l.startedAt ? new Date(l.startedAt).getTime() : new Date(l.createdAt).getTime() - (l.minutes ?? 0) * 60000;
   if (!Number.isFinite(ms)) return null;
   return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });

@@ -539,8 +539,8 @@ function zoneTime(sec: number) {
 }
 
 /**
- * Time in each heart rate zone over the range, as one bar per zone. Zones come from the Strava sync (Strava's
- * own zones for the athlete). Tap a zone for the outings that spent the most time in it.
+ * Time in each heart rate zone over the range, as one bar per zone. Zones come from Apple Health through Health Sync
+ * (share of max heart rate); older workouts may carry Strava's own zones. Tap a zone for the outings that spent the most time in it.
  */
 type ZoneFilter = "all" | ZoneKind;
 const ZONE_FILTERS: { id: ZoneFilter; label: string; noun: string; plural: string }[] = [
@@ -551,7 +551,7 @@ const ZONE_FILTERS: { id: ZoneFilter; label: string; noun: string; plural: strin
   { id: "strength", label: "Strength", noun: "strength workout", plural: "strength workouts" },
 ];
 
-/** Time in each of Strava's heart rate zones, for any kind of workout that has zones. */
+/** Time in each heart rate zone, for any kind of workout that has zones. */
 function HeartRateZonesCard({ logs, today, first }: ChartProps) {
   const [open, setOpen] = useState<number | null>(null);
   const [filterId, setFilterId] = useState<ZoneFilter>("all");
@@ -586,10 +586,10 @@ function HeartRateZonesCard({ logs, today, first }: ChartProps) {
     body = (
       <p className="hint">
         {filter.id === "strength" && !ever
-          ? "None of your strength workouts has heart rate zones. Zones come in with the Strava sync, and it only brings over cardio."
+          ? "None of your strength workouts has heart rate zones yet. Zones come in from Apple Health through Health Sync."
           : ever
             ? `No ${filter.plural} with heart rate zones ${range.within}. Pick a longer stretch to see older ones.`
-            : `Time in each zone comes in with the Strava sync. None of your ${filter.plural} has it yet.`}
+            : `Time in each zone comes in from Apple Health through Health Sync. None of your ${filter.plural} has it yet.`}
       </p>
     );
   } else {
