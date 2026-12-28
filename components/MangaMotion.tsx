@@ -66,7 +66,7 @@ export function MangaMotion() {
         // The period switch and the ⋯ menu sit on the title row: say where that row is, from the habits panel.
         const card = document.getElementById("totals-heading")?.closest(".activity-card");
         const row = document.querySelector(".app-tabs-row");
-        const refresh = document.querySelector(".data-refresh");
+        const refresh = document.querySelector(".data-refresh-button") ?? document.querySelector(".data-refresh");
         if (card && row && refresh) {
           const cr = card.getBoundingClientRect();
           const rr = row.getBoundingClientRect();

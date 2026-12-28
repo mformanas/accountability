@@ -1430,3 +1430,5 @@
 }
 
 :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art { top: calc(22px * var(--k)); bottom: calc(52px * var(--k)); overflow: hidden; }
+
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { flex-wrap: nowrap; white-space: nowrap; width: max-content; }
