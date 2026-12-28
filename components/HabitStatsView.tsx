@@ -419,7 +419,7 @@ function SportStats({ sport, logs, today, range }: { sport: Sport; logs: Workout
     const splits = i.splits ?? [];
     const fastest = splits.length ? Math.min(...splits) : 0;
     return {
-      title: `${longDate(o.date)}: ${o.logName}`,
+      title: `${dayDate(o.date)}: ${o.logName}`,
       rows,
       ...(splits.length
         ? {
@@ -658,7 +658,7 @@ function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; 
     const cal = workoutCalories(l);
     const hr = l.items.find((i) => i.hrAvg)?.hrAvg;
     return {
-      title: `${longDate(l.date)}: ${l.name}`,
+      title: `${dayDate(l.date)}: ${l.name}`,
       rows: [
         { label: "Kind", value: workoutKind(l) },
         ...(m ? [{ label: "Time", value: hoursMinutes(m) }] : []),
