@@ -70,7 +70,7 @@ export interface Store {
   /** Saves the day's weight in pounds, replacing any earlier entry that day. null removes it. */
   setWeight(userId: string, date: string, lb: number | null): Promise<WeightEntry | null>;
 
-  /** Step counts sent from Apple Health by the person's Step Sync iPhone app, oldest first. Private. */
+  /** Step counts sent from Apple Health by the person's Health Sync iPhone app, oldest first. Private. */
   listHealthSteps(userId: string, from: string, to: string): Promise<HealthSteps[]>;
 
   // People this person added to watch on their calendar. Each person keeps their own list.

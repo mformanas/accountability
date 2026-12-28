@@ -47,27 +47,56 @@ Times: every row has `created_at` (when it was first saved), and rows that can c
 
 Values are written as plain text (never evaluated as formulas). Writes go through one lock in the script, so two people ticking at once don't collide. This is fine for a handful of people; each page load makes a few calls to the script, and each call takes about a second.
 
-## Apple Health steps (Step Sync iPhone app)
+## Apple Health (Health Sync iPhone app)
 
-Apple Health has no web link, so a small iPhone app, **Step Sync** (in `ios/`, install steps in
-`ios/README.md`), reads the daily step totals and sends them to the Sheet's script as a plain link:
+Apple Health has no web link, so a small iPhone app, **Health Sync** (in `ios/`, install steps in
+`ios/README.md`), reads it and sends it to the Sheet's script.
+
+**Steps** go to the plain link
 `<script /exec URL>?action=steps&user=<user id>&tz=<time zone>&count=<steps>&date=YYYY-MM-DD`
 (handled by `doGet` in `apps-script/Code.gs`). It saves one row per day in `checkins` with
 `category_id` `steps` and the count in `done`; sending again for the same day replaces that day's
-row, and a blank count changes nothing. Step Sync sends the last 7 days each time it syncs (when you
-open it, and a few times a day in the background when iOS allows), so late Apple Watch steps get
-picked up. The app shows the count beside **7k steps** and marks it done once the count reaches
-7,000. A manual tick still works on short days. Synced rows never overwrite the tick, and people who
-follow you see only finished days, never counts.
+row, and a blank count changes nothing. The app shows the count beside **7k steps** and marks it
+done once the count reaches 7,000. A manual tick still works on short days. Synced rows never
+overwrite the tick, and people who follow you see only finished days, never counts.
 
-The app's **Apple Health** page (the ♥ on the 7k steps row) shows the counts that have arrived and
-walks through connecting Step Sync. Its **Copy my sync link** button builds the link with your user
-id and time zone; pasting it into Step Sync's Settings fills in the script link and user id.
+**Everything else** goes as one POST, `{ action: "health", user, daily, workouts, sleep }`
+(`saveHealth_` in `Code.gs`), into three tabs. Rows with the same keys are replaced, so sending again
+never doubles anything:
+
+| Tab | Columns | Notes |
+| --- | --- | --- |
+| `health_daily` | user_id, date, metric, value, unit, updated_at, created_at | One row per person, day and metric: steps, walk_run_distance, cycling_distance, swimming_distance, swimming_strokes, flights_climbed, active_energy, resting_energy, exercise_minutes, stand_minutes, walking_speed, walking_step_length, heart_rate (and _min, _max), resting_heart_rate, walking_heart_rate, hrv, vo2_max, blood_oxygen, respiratory_rate, weight, body_fat, bmi, lean_mass, dietary_energy, protein, carbs, fat, fiber, sugar, water, caffeine, mindful_minutes. SI units (m, kcal, kg, ml), named in `unit`. |
+| `health_workouts` | user_id, workout_id, date, start, end, type, indoor, duration_min, distance_m, active_kcal, total_kcal, avg_hr, max_hr, elevation_m, avg_power_w, max_power_w, avg_cadence, avg_speed_mps, laps, strokes, pool_length_m, source, details_json, updated_at, created_at | One row per Apple Health workout, any type. `details_json` has every statistic the workout recorded, its metadata (weather, swim location and so on), time in heart rate zones (percent of 220 minus age), mile splits, laps and segments, multisport parts and the route as an encoded polyline. |
+| `health_sleep` | user_id, night, start, end, in_bed_min, asleep_min, core_min, deep_min, rem_min, awake_min, source, updated_at, created_at | One row per night, filed under the date it ends on. When several sources recorded a night, the one with the most sleep is used. |
+
+Health Sync sends the last 7 days each time it syncs (when you open it, and a few times a day in the
+background when iOS allows), so late Apple Watch data gets picked up; its Settings can send up to a
+year of history once. Each kind of data can be switched off there.
+
+**Health workouts in the workout log.** The first time the app reads the workout log after new
+`health_workouts` rows arrive, it turns them into ordinary logs (`lib/healthImport.ts`), so they show
+on the Workout pages, in Stats > Logged workouts and in the home page's totals. Log ids are
+`health-<Health id>` (mode `health`); a removed one stays removed. If the log already has the same
+workout that day (typed in the app or synced from Strava: same kind and about the same time or
+distance; for strength, yoga and HIIT, any entry of that kind), nothing is added and the existing
+entry isn't changed. Running, walking, riding, swimming, rowing, elliptical, stairs and jump rope map
+to those exercises; strength, HIIT and yoga-type sessions to new session exercises; anything else
+(tennis, golf, skiing) to Other workout, named after the Health type. Extra watch details (total
+calories, heart rate zones, mile splits, stride, ground contact, vertical oscillation, laps, strokes,
+pool length, indoor, source) ride on the log's item and show beside the usual cardio numbers.
+
+The app's **Apple Health** page (the ♥ on the 7k steps row) shows the steps that have arrived and
+walks through connecting Health Sync. Its **Copy my sync link** button builds the link with your user
+id and time zone; pasting it into Health Sync's Settings fills in the script link and user id.
 The link uses the same script the website already uses, so it adds no new way in; anyone with that
 link could already write to the Sheet (see Names).
 
-An earlier version used an iPhone Shortcut named Send steps instead. It's retired: the page no
-longer explains it, and a Shortcut that still runs writes the same row harmlessly.
+The Health tabs need the script from this repo deployed (see Setup: a new version on the same
+deployment keeps the same link). Until then, steps still work and the rest answers "Unknown tab".
+
+An earlier version used an iPhone Shortcut named Send steps, then a steps-only app named Step Sync.
+Both are retired; Health Sync replaces them and writes the same steps row.
 
 ## Exercise library and videos
 

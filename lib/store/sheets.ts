@@ -12,6 +12,7 @@ import {
   WEIGHT_ITEM_NAME,
 } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
+import { HEALTH_WORKOUT_COLUMNS, planHealthImport } from "../healthImport";
 import { cleanMinutes } from "../duration";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
@@ -29,7 +30,7 @@ import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedS
  * checkins.done holds TRUE or FALSE for a tick, or a whole number for a number item such as
  * Steps (the day's step count; above 0 counts as done). That keeps the script and columns unchanged.
  *
- * Step counts from Apple Health (the Step Sync iPhone app, see README) are kept in checkins too:
+ * Step counts from Apple Health (the Health Sync iPhone app, see README) are kept in checkins too:
  * category_id is "steps" and the done cell holds the day's count. They mark the person's
  * steps item done when the count reaches 7,000, and the count shows beside it.
  *
@@ -60,6 +61,13 @@ export const SCHEMA = {
   favorite_workouts: ["id", "user_id", "name", "source", "quick_id", "items_json", "archived", "created_at", "updated_at"],
   workout_logs: ["id", "user_id", "date", "name", "mode", "items_json", "created_at", "updated_at"],
   settings: ["user_id", "key", "value", "created_at", "updated_at"],
+  // Apple Health, written by the Health Sync iPhone app through the script's "health" action.
+  health_daily: ["user_id", "date", "metric", "value", "unit", "updated_at", "created_at"],
+  health_workouts: HEALTH_WORKOUT_COLUMNS,
+  health_sleep: [
+    "user_id", "night", "start", "end", "in_bed_min", "asleep_min", "core_min", "deep_min", "rem_min",
+    "awake_min", "source", "updated_at", "created_at",
+  ],
 } as const;
 
 type Tab = keyof typeof SCHEMA;
@@ -184,6 +192,40 @@ async function upsertRow(tab: Tab, keyColumns: number[], row: Cell[]) {
 }
 
 const bool = (v: string) => v.toUpperCase() === "TRUE";
+
+/*
+ * Apple Health workouts (health_workouts, from the Health Sync iPhone app) become workout logs the first time
+ * the logs are read after they arrive (see healthImport.ts). At most one check every HEALTH_CHECK_MS per person.
+ * A script deployed before the Health tabs existed answers "Unknown tab"; the logs then load as before.
+ */
+const HEALTH_CHECK_MS = 60_000;
+const healthChecks = new Map<string, { at: number; run: Promise<void> }>();
+
+function importHealthWorkouts(userId: string): Promise<void> {
+  const last = healthChecks.get(userId);
+  if (last && Date.now() - last.at < HEALTH_CHECK_MS) return last.run;
+  const run = (async () => {
+    const rowsOf = (data: Record<string, unknown>) =>
+      ((data.rows as unknown[][]) ?? []).map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "")) : []));
+    const healthRows = rowsOf(await call({ action: "read", tab: "health_workouts" })).filter(
+      (r) => String(r[0]).toLowerCase() === userId,
+    );
+    if (!healthRows.length) return;
+    const [logs, cats] = await Promise.all([
+      call({ action: "read", tab: "workout_logs" }),
+      call({ action: "read", tab: "categories" }),
+    ]);
+    const { writes } = planHealthImport({
+      healthRows,
+      logRows: rowsOf(logs),
+      categoryRows: rowsOf(cats),
+      userId,
+    });
+    for (const w of writes) await send(w);
+  })().catch(() => {});
+  healthChecks.set(userId, { at: Date.now(), run });
+  return run;
+}
 
 const REMOVED = "REMOVED ";
 const isRemovedLog = (mode: string) => mode.toUpperCase().startsWith(REMOVED);
@@ -619,6 +661,7 @@ export const sheetsStore: Store = {
   },
 
   async listWorkoutLogs(userId, limit) {
+    await importHealthWorkouts(userId);
     return (await readTab("workout_logs"))
       .filter(({ cells }) => cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]))
       .map(({ cells: [id, , date, name, mode, itemsJson, createdAt] }) => ({

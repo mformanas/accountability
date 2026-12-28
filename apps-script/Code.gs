@@ -12,10 +12,11 @@
  *   { action: "upsert", tab, keyColumns, values }     -> { ok, row }
  * Every value is stored as plain text, never as a formula.
  *
- * Apple Health steps (the iPhone Shortcut on the app's Apple Health page) use a plain link instead,
- * so the Shortcut needs no JSON:
+ * Apple Health steps (from the Health Sync iPhone app) use a plain link instead:
  *   GET ?action=steps&user=<user_id>&tz=<IANA time zone>&count=<steps>[&date=YYYY-MM-DD]
  * It saves that day's count in checkins (category_id "steps"); with no date, today in tz is used.
+ * The rest of Apple Health comes as one POST: { action: "health", user, daily, workouts, sleep }
+ * (see saveHealth_), into the health_daily, health_workouts and health_sleep tabs.
  *
  * Times: the script stamps them itself, in UTC (ISO 8601, e.g. 2026-12-01T19:10:00.000Z).
  *   updated_at  is set to now on every write of that row.
@@ -34,7 +35,25 @@ var SCHEMA = {
   workout_logs: ["id", "user_id", "date", "name", "mode", "items_json", "created_at", "updated_at"],
   // One row per person and setting, such as key workout_tab (the tab the Workout page opens on).
   settings: ["user_id", "key", "value", "created_at", "updated_at"],
+  // Apple Health data sent by the Health Sync iPhone app (action "health", see saveHealth_).
+  // One row per person, day and metric, e.g. active_energy 512 kcal. Units are in the unit column.
+  health_daily: ["user_id", "date", "metric", "value", "unit", "updated_at", "created_at"],
+  // One row per Apple Health workout, keyed by its Health id. SI units; everything else in details_json.
+  health_workouts: [
+    "user_id", "workout_id", "date", "start", "end", "type", "indoor", "duration_min", "distance_m",
+    "active_kcal", "total_kcal", "avg_hr", "max_hr", "elevation_m", "avg_power_w", "max_power_w",
+    "avg_cadence", "avg_speed_mps", "laps", "strokes", "pool_length_m", "source", "details_json",
+    "updated_at", "created_at",
+  ],
+  // One row per person and night (the date the night ends on). Minutes.
+  health_sleep: [
+    "user_id", "night", "start", "end", "in_bed_min", "asleep_min", "core_min", "deep_min", "rem_min",
+    "awake_min", "source", "updated_at", "created_at",
+  ],
 };
+
+/** Key columns per Health tab: rows with the same keys are replaced, not added again. */
+var HEALTH_KEYS = { health_daily: [0, 1, 2], health_workouts: [0, 1], health_sleep: [0, 1] };
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -97,6 +116,7 @@ function doPost(e) {
     }
     lock.waitLock(20000);
     locked = true;
+    if (req.action === "health") return json_(saveHealth_(req));
     return json_(handle_(req));
   } catch (err) {
     return json_({ ok: false, error: String((err && err.message) || err) });
@@ -166,6 +186,67 @@ function handle_(req) {
     default:
       throw new Error("Unknown action: " + req.action);
   }
+}
+
+/**
+ * Saves a batch from the Health Sync iPhone app:
+ *   { action: "health", user, daily: [[date, metric, value, unit]], workouts: [[workout_id, date, …, details_json]],
+ *     sleep: [[night, start, …, source]] }
+ * Each row is the tab's columns after user_id, without the time columns. A row whose keys are already there
+ * replaces it (only when something changed); others are added. Answers how many rows changed per tab.
+ */
+function saveHealth_(req) {
+  var user = String(req.user || "").trim().replace(/\s+/g, " ").toLowerCase();
+  if (!user) throw new Error("Missing user.");
+  var now = nowIso_();
+  var out = { ok: true };
+  var parts = { daily: "health_daily", workouts: "health_workouts", sleep: "health_sleep" };
+  for (var name in parts) {
+    var rows = req[name];
+    if (!rows || !rows.length) { out[name] = 0; continue; }
+    if (rows.length > 5000) throw new Error("Send at most 5000 " + name + " rows at a time.");
+    out[name] = upsertMany_(parts[name], HEALTH_KEYS[parts[name]], rows.map(function (r) {
+      return [user].concat(r || []);
+    }), now);
+  }
+  return out;
+}
+
+/** Upserts many rows in one read and one write. Returns how many rows were added or changed. */
+function upsertMany_(tab, keys, rows, now) {
+  var sheet = sheet_(tab);
+  var header = SCHEMA[tab];
+  var width = header.length;
+  var timeCols = [header.indexOf("created_at"), header.indexOf("updated_at")];
+  var all = readRows_(sheet, width);
+  var keyOf = function (r) {
+    return keys.map(function (k) { return header[k] === "user_id" ? r[k].toLowerCase() : r[k]; }).join("\u0001");
+  };
+  var same = function (a, b) {
+    for (var i = 0; i < width; i++) if (timeCols.indexOf(i) < 0 && a[i] !== b[i]) return false;
+    return true;
+  };
+  var index = {};
+  for (var i = 0; i < all.length; i++) index[keyOf(all[i])] = i;
+  var first = -1;
+  var changed = 0;
+  rows.forEach(function (raw) {
+    var v = cleanRow_(raw, width);
+    var k = keyOf(v);
+    var at = index.hasOwnProperty(k) ? index[k] : -1;
+    if (at >= 0) {
+      if (same(all[at], v)) return;
+      all[at] = stamp_(tab, v, all[at], now);
+    } else {
+      at = all.length;
+      all.push(stamp_(tab, v, null, now));
+      index[k] = at;
+    }
+    if (first < 0 || at < first) first = at;
+    changed++;
+  });
+  if (first >= 0) writeRows_(sheet, first + 2, all.slice(first));
+  return changed;
 }
 
 function nowIso_() {

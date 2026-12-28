@@ -21,9 +21,10 @@ const timeAgo = (iso: string) => {
 };
 
 /**
- * Apple Health can't be read by a website, so the Step Sync iPhone app (ios/ in this repo) reads the
- * steps and sends them to the Sheet. This page shows what has arrived and walks through connecting
- * Step Sync once: install it, then paste the sync link below into its Settings.
+ * Apple Health can't be read by a website, so the Health Sync iPhone app (ios/ in this repo) reads it and
+ * sends it to the Sheet: daily steps for the 7k steps item, plus activity, workouts, heart, sleep, body,
+ * nutrition and mindful minutes in the health_* tabs. Its workouts show up in the workout log (healthImport.ts).
+ * This page shows the steps that have arrived and walks through connecting Health Sync once.
  */
 export function HealthView() {
   const user = useCurrentUser();
@@ -40,7 +41,7 @@ export function HealthView() {
   useEffect(() => {
     load();
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
-    // Coming back to this tab (say, after opening Step Sync) shows the new count without a reload.
+    // Coming back to this tab (say, after opening Health Sync) shows the new count without a reload.
     const onShow = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
@@ -50,7 +51,7 @@ export function HealthView() {
   const latest = rows?.[rows.length - 1];
   const todayRow = rows?.find((r) => r.date === today);
   const week = rows?.filter((r) => r.date > addDays(today, -7)).reverse() ?? [];
-  // Step Sync reads the script link and user id from this; it adds count and date itself (see apps-script/Code.gs doGet).
+  // Health Sync reads the script link and user id from this; it adds count and date itself (see apps-script/Code.gs doGet).
   const syncLink =
     // No sync link in the demo: it would send real step counts to the Sheet under the demo's name.
     user && process.env.NEXT_PUBLIC_APPS_SCRIPT_URL && tz && !isDemo()
@@ -71,7 +72,7 @@ export function HealthView() {
         )}
         {rows === null && !error && <p role="status">Checking for steps from your iPhone…</p>}
         {rows !== null && !connected && (
-          <p>Not connected yet. Set up Step Sync on your iPhone below, then open it to send your steps.</p>
+          <p>Not connected yet. Set up Health Sync on your iPhone below, then open it to send your Apple Health data.</p>
         )}
         {connected && latest && (
           <div role="status">
@@ -94,7 +95,8 @@ export function HealthView() {
         )}
 
         <p className="hint health-when">
-          Step Sync sends your steps each time you open it on your iPhone, and a few times a day on its own.
+          Health Sync sends your steps, workouts, sleep and the rest of Apple Health each time you open it on your
+          iPhone, and a few times a day on its own. Its workouts show up in your workout log.
         </p>
 
         {week.length > 0 && (
@@ -119,11 +121,11 @@ export function HealthView() {
       <section className="card">
         <details className="health-setup" open={rows !== null && !connected}>
           <summary>
-            <h2>Set up Step Sync on your iPhone (once)</h2>
+            <h2>Set up Health Sync on your iPhone (once)</h2>
           </summary>
           <ol className="health-steps">
             <li>
-              Install <strong>Step Sync</strong> on your iPhone from Xcode on your Mac. The steps are in{" "}
+              Install <strong>Health Sync</strong> on your iPhone from Xcode on your Mac. The steps are in{" "}
               <code>ios/README.md</code> in this app&apos;s code.
             </li>
             <li>
@@ -132,20 +134,20 @@ export function HealthView() {
               <span className="hint"> It&apos;s made for {user?.id ?? "you"}, so don&apos;t share it.</span>
             </li>
             <li>
-              Open <strong>Step Sync</strong>, tap the gear, paste the link, tap <strong>Use this link</strong>, then{" "}
+              Open <strong>Health Sync</strong>, tap the gear, paste the link, tap <strong>Use this link</strong>, then{" "}
               <strong>Done</strong>.
             </li>
             <li>
-              Allow <strong>Steps</strong> when Apple Health asks, then tap <strong>Sync now</strong>. Come back here
-              and today&apos;s steps show at the top.
+              When Apple Health asks, tap <strong>Turn On All</strong>, then <strong>Sync now</strong>. Come back here
+              and today&apos;s steps show at the top. To fill in older days, use <strong>History</strong> in its Settings.
             </li>
             <li>
               For syncs on its own, keep <strong>Background App Refresh</strong> on in iPhone Settings, and don&apos;t
-              swipe Step Sync away in the app switcher.
+              swipe Health Sync away in the app switcher.
             </li>
           </ol>
           <p className="hint">
-            With a free Apple ID, Step Sync stops opening 7 days after you install it. Plug your iPhone into your
+            With a free Apple ID, Health Sync stops opening 7 days after you install it. Plug your iPhone into your
             Mac and press Run in Xcode again; your settings stay.
           </p>
         </details>

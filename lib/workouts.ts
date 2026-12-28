@@ -78,6 +78,29 @@ export type WorkoutItem = {
   strokeRate?: number;
   /** Seconds plus strokes for one length. */
   swolf?: number;
+  /*
+   * From Apple Health (the Health Sync iPhone app), when the watch recorded them. Shown, not typed.
+   */
+  /** Active plus resting calories, when it differs from `calories` (active only). */
+  caloriesTotal?: number;
+  /** Laps marked by the watch; for pool swims, lengths. */
+  laps?: number;
+  /** Total swim strokes. */
+  strokes?: number;
+  /** Pool length in metres. */
+  poolLength?: number;
+  /** Running form: average stride (metres), ground contact time (ms), vertical oscillation (cm). */
+  strideLength?: number;
+  groundContact?: number;
+  verticalOscillation?: number;
+  /** Seconds for each whole mile, in order. */
+  splits?: number[];
+  /** Indoor or outdoor, as the watch recorded it. */
+  indoor?: boolean;
+  /** Where it was recorded, like "Apple Watch". */
+  source?: string;
+  /** Apple Health's name for the workout type, like "Tennis". */
+  healthType?: string;
   note?: string;
   /** Which dumbbells or band to use, e.g. "Two 15 lb dumbbells". */
   load?: string;
@@ -226,7 +249,44 @@ export function cardioFields(exerciseId: string): CardioField[] {
 export function withoutCardioData(item: WorkoutItem): WorkoutItem {
   const out = { ...item };
   for (const k of CARDIO_KEYS) delete out[k];
+  for (const k of HEALTH_KEYS) delete out[k];
   delete out.hrZones;
+  return out;
+}
+
+/** One day's numbers from Apple Health (see WorkoutItem). */
+const HEALTH_KEYS = [
+  "caloriesTotal", "laps", "strokes", "poolLength", "strideLength", "groundContact", "verticalOscillation",
+  "splits", "indoor", "source", "healthType",
+] as const;
+
+/** "12:05" from seconds. */
+const mmss = (seconds: number) => {
+  const s = Math.round(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rest = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${rest}` : `${m}:${rest}`;
+};
+
+/**
+ * Details only a watch records (from Apple Health or Strava) as short pieces:
+ * ["Indoor", "Zones 2:10, 12:00, 8:30, 1:00, 0:00", "Splits 9:40, 9:32", "1.12 m stride", "24 laps", "from Apple Watch"].
+ */
+export function watchExtras(item: WorkoutItem): string[] {
+  const out: string[] = [];
+  if (item.healthType && item.exerciseId === "other-workout") out.push(item.healthType);
+  if (item.indoor === true) out.push("Indoor");
+  if (item.caloriesTotal) out.push(`${item.caloriesTotal.toLocaleString("en-US")} kcal total`);
+  if (item.hrZones?.length === 5) out.push(`Heart rate zones 1 to 5: ${item.hrZones.map(mmss).join(", ")}`);
+  if (item.splits?.length) out.push(`Mile splits ${item.splits.map(mmss).join(", ")}`);
+  if (item.strideLength) out.push(`${fmt(item.strideLength)} m stride`);
+  if (item.groundContact) out.push(`${fmt(item.groundContact)} ms ground contact`);
+  if (item.verticalOscillation) out.push(`${fmt(item.verticalOscillation)} cm vertical oscillation`);
+  if (item.laps) out.push(`${item.laps} ${sportOf(item.exerciseId) === "swim" ? (item.laps === 1 ? "length" : "lengths") : item.laps === 1 ? "lap" : "laps"}`);
+  if (item.strokes) out.push(`${item.strokes.toLocaleString("en-US")} strokes`);
+  if (item.poolLength) out.push(`${fmt(item.poolLength)} m pool`);
+  if (item.source) out.push(`from ${item.source}`);
   return out;
 }
 
@@ -273,7 +333,7 @@ export function cardioExtras(item: WorkoutItem): string[] {
   if (has("strokeRate")) out.push(`${fmt(item.strokeRate!)} strokes/min`);
   if (has("swolf")) out.push(`SWOLF ${item.swolf}`);
   if (has("calories")) out.push(`${item.calories!.toLocaleString("en-US")} kcal`);
-  return out;
+  return [...out, ...watchExtras(item)];
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });

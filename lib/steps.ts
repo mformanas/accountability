@@ -1,9 +1,9 @@
-// Step counts sent from Apple Health by the Step Sync iPhone app (see README: Apple Health steps).
+// Step counts sent from Apple Health by the Health Sync iPhone app (see README: Apple Health steps).
 import type { CheckIn } from "./store/types";
 
 /**
  * Synced step rows live in the checkins tab with this in the category_id column and the day's
- * step count in the done column. Step Sync sends them to the script's "steps" link (doGet in
+ * step count in the done column. Health Sync sends them to the script's "steps" link (doGet in
  * apps-script/Code.gs). They never overwrite the 7k steps item's own tick: the app reads both
  * and the item is done if it's ticked or the count reaches the goal.
  */

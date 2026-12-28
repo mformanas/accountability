@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Step Sync: reads daily step totals from Apple Health and sends them to the accountability app.
+/// Health Sync: reads Apple Health (activity, workouts, heart, sleep, body, nutrition, mindfulness)
+/// and sends it to the accountability app's Google Sheet.
 @main
-struct StepSyncApp: App {
+struct HealthSyncApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var sync = StepSyncService.shared
+    @StateObject private var sync = HealthSyncService.shared
 
     var body: some Scene {
         WindowGroup {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @EnvironmentObject private var sync: StepSyncService
+    @EnvironmentObject private var sync: HealthSyncService
     @State private var showSettings = false
 
     var body: some View {
@@ -28,6 +28,9 @@ struct ContentView: View {
                     }
                     .disabled(sync.isSyncing || !sync.isConfigured)
 
+                    if let progress = sync.progress {
+                        Text(progress).font(.footnote).foregroundStyle(.secondary)
+                    }
                     if let lastSync = sync.lastSync {
                         LabeledContent("Last synced") {
                             Text(lastSync, format: .relative(presentation: .named))
@@ -40,27 +43,28 @@ struct ContentView: View {
                     }
                 }
 
-                Section("Last \(StepSyncService.daysBack) days") {
-                    if sync.days.isEmpty {
-                        Text("No step totals read yet.")
-                            .foregroundStyle(.secondary)
+                if !sync.today.isEmpty {
+                    Section("Today") {
+                        ForEach(sync.today) { figure in
+                            LabeledContent(figure.label, value: figure.value)
+                        }
                     }
-                    ForEach(sync.days.reversed()) { day in
-                        let isSent = sync.sent[day.date] == day.steps
-                        let sentLabel: String = isSent ? "Sent" : "Not sent yet"
-                        HStack {
-                            Text(Self.label(for: day.date))
-                            Spacer()
-                            Text(day.steps, format: .number)
-                                .monospacedDigit()
-                            Image(systemName: isSent ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(isSent ? Color.green : Color.secondary)
-                                .accessibilityLabel(Text(sentLabel))
+                }
+
+                if !sync.recentWorkouts.isEmpty {
+                    Section("Workouts this week") {
+                        ForEach(sync.recentWorkouts) { w in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(w.name).font(.body)
+                                Text(Self.workoutLine(w))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
             }
-            .navigationTitle("Step Sync")
+            .navigationTitle("Health Sync")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
@@ -77,19 +81,12 @@ struct ContentView: View {
         }
     }
 
-    /// "Today", "Yesterday" or "Sat, Dec 26" for a YYYY-MM-DD string.
-    static func label(for date: String) -> String {
-        let today = HealthSteps.dayString(Date())
-        if date == today { return "Today" }
-        if let y = Calendar.current.date(byAdding: .day, value: -1, to: Date()), date == HealthSteps.dayString(y) {
-            return "Yesterday"
-        }
-        let parser = DateFormatter()
-        parser.calendar = Calendar(identifier: .gregorian)
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        parser.timeZone = TimeZone.current
-        parser.dateFormat = "yyyy-MM-dd"
-        guard let d = parser.date(from: date) else { return date }
-        return d.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    /// "Sat, Dec 26 · 32 min · 3.10 mi · 310 kcal"
+    static func workoutLine(_ w: WorkoutSummary) -> String {
+        var parts = [w.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())]
+        parts.append("\(Int(w.minutes.rounded())) min")
+        if let m = w.meters, m > 0 { parts.append(String(format: "%.2f mi", m / 1609.344)) }
+        if let k = w.kcal, k > 0 { parts.append("\(Int(k.rounded())) kcal") }
+        return parts.joined(separator: " · ")
     }
 }

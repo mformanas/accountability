@@ -2478,6 +2478,55 @@
         "Fold forward if you like, hold, then switch sides."
       ],
       "videoUrl": null
+    },
+    {
+      "id": "strength-session",
+      "name": "Strength training session",
+      "group": "Cardio",
+      "equipment": "Any",
+      "measure": "cardio",
+      "videoUrl": null,
+      "instructions": [
+        "A whole strength workout logged as one entry, like one recorded on Apple Watch.",
+        "Log the time, plus heart rate and calories if your watch shows them.",
+        "To track each exercise's sets and weights, log the exercises one by one instead."
+      ]
+    },
+    {
+      "id": "hiit-session",
+      "name": "HIIT or cardio class",
+      "group": "Cardio",
+      "equipment": "Any",
+      "measure": "cardio",
+      "videoUrl": null,
+      "instructions": [
+        "A HIIT, kickboxing, dance or mixed cardio workout logged as one entry.",
+        "Log the time, plus heart rate and calories if your watch shows them."
+      ]
+    },
+    {
+      "id": "yoga-session",
+      "name": "Yoga or mobility session",
+      "group": "Cardio",
+      "equipment": "Mat",
+      "measure": "cardio",
+      "videoUrl": null,
+      "instructions": [
+        "A yoga, pilates, stretching or cooldown session logged as one entry.",
+        "Log the time, plus heart rate and calories if your watch shows them."
+      ]
+    },
+    {
+      "id": "other-workout",
+      "name": "Other workout",
+      "group": "Cardio",
+      "equipment": "Any",
+      "measure": "cardio",
+      "videoUrl": null,
+      "instructions": [
+        "Any other workout, like tennis, golf, climbing or skiing, logged as one entry.",
+        "Log the time, plus heart rate and calories if your watch shows them."
+      ]
     }
   ]
 }

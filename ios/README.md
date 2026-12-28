@@ -1,80 +1,126 @@
-# Step Sync (iPhone app)
+# Health Sync (iPhone app)
 
-A small iPhone app that reads your daily step totals from Apple Health and sends them to the
-accountability app. It sends exactly what the **Send steps** Shortcut sends, to the same script
-link, so the web app and the Sheet need no change, and the app and the Shortcut can run side by side
-(each one replaces that day's row, so nothing doubles).
+A small iPhone app that reads your Apple Health data and sends it to the accountability app's Google
+Sheet, so you decide how to use and show it. It only reads Health; it never writes to it.
 
-What it does:
+What it sends (each group can be switched off in its Settings):
 
-- Asks once for permission to read **Steps** from Apple Health.
-- Reads the last 7 days as daily totals (iPhone and Apple Watch counted once, like the Health app).
-- Syncs every time you open it, when you tap **Sync now** or pull down, and in the background when iOS allows it.
-- Shows each day's total with a check mark once the script has saved it.
-- Never sends a day that has no step data, so it can't wipe a real count with 0.
+- **Activity and Fitness rings:** steps, walking and running distance, cycling and swimming distance,
+  swim strokes, flights climbed, active and resting calories, exercise and stand minutes, walking
+  speed and step length.
+- **Workouts:** every workout type, with start and end, duration, distance, active and total calories,
+  average and max heart rate, time in heart rate zones, pace and mile splits, elevation gain, power,
+  cadence, running stride, ground contact time and vertical oscillation, swim laps, strokes and pool
+  length, indoor or outdoor, the device, weather and other details the watch saved, and the route.
+- **Heart and breathing:** heart rate (average, low, high), resting and walking heart rate, HRV,
+  VO2 max, blood oxygen, breathing rate.
+- **Sleep:** each night's time in bed, asleep, and core, deep and REM sleep.
+- **Body:** weight, body fat, BMI, lean mass.
+- **Nutrition and water:** calories eaten, protein, carbs, fat, fiber, sugar, water, caffeine.
+- **Mindful minutes.**
+
+Clinical records aren't read.
+
+Where it goes:
+
+- **Steps** go to the same link the old Send steps Shortcut used, so the 7k steps item and Your
+  habits work as before.
+- **Everything else** goes to three new tabs in the Sheet: `health_daily` (one row per day and
+  metric), `health_workouts` (one row per workout, with every detail) and `health_sleep` (one row per
+  night). Sending again replaces rows, so nothing doubles.
+- **Workouts** also show up in the web app's workout log, Workout pages and totals. A workout that's
+  already there that day (typed in the app or synced from Strava) isn't added twice, and existing
+  entries aren't changed. The Strava sync keeps running as it is.
+
+It syncs every time you open it, when you tap **Sync now** or pull down, and in the background when
+iOS allows. Each sync sends the last 7 days. **Settings > History** sends older data once (30 days,
+90 days or a year).
 
 The script link and your user id are typed into the app's Settings, never written into the code.
+
+## Before the first sync: update the Sheet's script (once)
+
+The new tabs need the script from this repo. Until it's updated, steps still sync, and the app says
+the rest is waiting for the script.
+
+1. Open the "Accountability app data" Google Sheet, then **Extensions > Apps Script**.
+2. Replace everything in `Code.gs` with `apps-script/Code.gs` from this repo, and save.
+3. **Deploy > Manage deployments**, press the pencil on the one deployment, set **Version** to
+   **New version**, and press **Deploy**. The link stays the same, so nothing else changes.
+
+## Install or update with Xcode on your Mac
+
+You need Xcode 16 or newer, a cable, and an iPhone on iOS 17 or newer.
+
+**If you installed Step Sync before:** Health Sync replaces it in place (same app id), so your link
+and settings carry over.
+
+1. In Terminal, in your copy of the repo: `git checkout -- ios && git pull`. The first part drops the
+   team choice Xcode saved into the old project, so the pull goes through.
+   (First time? `git clone https://github.com/mformanas/accountability` instead.)
+2. Open `ios/HealthSync/HealthSync.xcodeproj` in Xcode.
+3. Click **HealthSync** (blue icon) in the sidebar, pick the **HealthSync** target, then
+   **Signing & Capabilities**. Set **Team** to *Your Name (Personal Team)*.
+   - If you changed the bundle identifier for Step Sync, set it to the same one again, so the app
+     updates instead of installing a second copy. If Xcode says the identifier isn't available,
+     pick something only you would use, such as `com.yourname.healthsync`.
+   - **HealthKit** should be listed. If it isn't, press **+ Capability** and add **HealthKit**.
+4. Plug in the iPhone, pick it at the top of Xcode and press **Run** (⌘R).
+5. First install only: if the iPhone says the developer isn't trusted, go to
+   **Settings > General > VPN & Device Management**, tap your Apple ID, tap **Trust**, and Run again.
+   Turn on **Settings > Privacy & Security > Developer Mode** if the iPhone asks.
+
+## Set it up on the iPhone
+
+1. First time only: on the iPhone, open the accountability app in Safari, go to **Apple Health** and
+   tap **Copy my sync link**. In Health Sync, tap the gear, paste it, tap **Use this link**.
+2. Open **Health Sync**. When Apple Health asks, tap **Turn On All**, then **Allow**.
+3. Tap **Sync now**.
+4. To fill in older days, open Settings and tap **Send the last year** (keep the app open until it
+   says it's done).
+5. For background syncs, keep **Settings > General > Background App Refresh** on, and on for
+   Health Sync.
+
+If something stays empty, open the **Health** app, tap your picture, then **Privacy > Apps >
+Health Sync**, and turn on what's missing.
 
 ## What a free Apple ID allows
 
 - **HealthKit and background refresh:** both allowed. Apple's capability table lists HealthKit and
   Background Modes for a free Apple Developer account.
 - **7 days per install:** the app stops opening 7 days after you install it from Xcode. Plug the
-  iPhone in and press Run again. Your settings and sent history stay.
+  iPhone in and press Run again. Your settings stay.
 - **Up to 3 apps** of your own on the phone at once.
-- **Background timing:** iOS decides. Usually a few runs a day; fewer on low battery; none after you
-  swipe the app away in the app switcher. Health can't be read while the iPhone is locked, so a
-  background run on a locked phone sends nothing and tries again later. Opening the app always syncs.
+- **Background timing:** iOS decides. Usually a few runs a day; none after you swipe the app away.
+  Health can't be read while the iPhone is locked, so a run on a locked phone tries again later.
+  Opening the app always syncs.
 
-## Install with Xcode on your Mac
+## Heart rate zones
 
-You need Xcode 16 or newer, a cable, and an iPhone on iOS 17 or newer.
-
-1. Get the code on your Mac: `git clone https://github.com/mformanas/accountability` (or `git pull`
-   if you already have it), then open `ios/StepSync/StepSync.xcodeproj` in Xcode.
-2. In Xcode, open **Settings > Accounts**, press **+**, choose **Apple ID** and sign in. A free
-   Apple ID is enough.
-3. In the left sidebar, click **StepSync** (blue icon), pick the **StepSync** target, then the
-   **Signing & Capabilities** tab. Set **Team** to *Your Name (Personal Team)*.
-   - If Xcode says the bundle identifier isn't available, change **Bundle Identifier** to something
-     only you would use, such as `com.yourname.stepsync`.
-   - **HealthKit** should be listed below. If it isn't, press **+ Capability** and add **HealthKit**.
-4. Plug in the iPhone, unlock it and tap **Trust** if it asks. On the iPhone, turn on
-   **Settings > Privacy & Security > Developer Mode** and let it restart.
-5. At the top of Xcode, pick your iPhone as the run destination and press **Run** (⌘R).
-6. The first time, the iPhone says the developer isn't trusted. On the iPhone go to
-   **Settings > General > VPN & Device Management**, tap your Apple ID under Developer App, and tap
-   **Trust**. Press Run in Xcode again.
-
-## Set it up on the iPhone
-
-1. On the iPhone, open the accountability app in Safari, go to **Apple Health**
-   (`/accountability/health/`) and tap **Copy my sync link**.
-2. Open **Step Sync**, tap the gear, paste the link, tap **Use this link**, then **Done**.
-3. Allow **Steps** when Apple Health asks.
-4. Tap **Sync now**. Today and the last few days get a check mark once they're saved.
-5. For background syncs, keep **Settings > General > Background App Refresh** on, and on for Step Sync.
-
-If the days show but stay empty, open the **Health** app, tap your picture, then
-**Privacy > Apps > Step Sync**, and turn on **Steps**.
-
-## Every 7 days
-
-When Step Sync stops opening, plug the iPhone into the Mac, open the project in Xcode and press
-**Run**. That's all.
-
-## Keep the Shortcut until you're happy
-
-The **Send steps** Shortcut and its automations keep working. Leave them on until Step Sync has
-been reliable for a while; both write the same row, so running both is harmless.
+Apple doesn't share the Fitness app's own zones with other apps, so Health Sync works them out from
+the heart rate readings during each workout, as a share of your max heart rate (220 minus your age,
+from the birthday in Health): zone 1 under 60%, 2 60 to 70%, 3 70 to 80%, 4 80 to 90%, 5 90% and up.
+With no birthday in Health, zones are left out.
 
 ## How it talks to the Sheet
 
-For each day it sends:
+Steps, per day:
 
 ```
 GET <script link>?action=steps&user=<user id>&tz=<phone time zone>&count=<steps>&date=YYYY-MM-DD
 ```
 
-This is the `doGet` "steps" action in `apps-script/Code.gs`. It replaces that person's `steps` row
-in `checkins` for that date and answers `{ "ok": true, "saved": true, ... }`.
+Everything else, in requests of up to 1,500 rows:
+
+```
+POST <script link>   (body sent as text/plain)
+{ "action": "health", "user": "<user id>",
+  "daily":    [[date, metric, value, unit], ...],
+  "workouts": [[workout_id, date, start, end, type, indoor, duration_min, distance_m, active_kcal,
+                total_kcal, avg_hr, max_hr, elevation_m, avg_power_w, max_power_w, avg_cadence,
+                avg_speed_mps, laps, strokes, pool_length_m, source, details_json], ...],
+  "sleep":    [[night, start, end, in_bed_min, asleep_min, core_min, deep_min, rem_min, awake_min,
+                source], ...] }
+```
+
+The answer is `{ "ok": true, "daily": n, "workouts": n, "sleep": n }`, the rows added or changed.

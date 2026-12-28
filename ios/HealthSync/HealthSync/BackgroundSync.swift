@@ -5,13 +5,13 @@ import Foundation
 /// times a day, less when the battery is low or the app is rarely opened, never after a force quit.
 enum BackgroundSync {
     /// Must match BGTaskSchedulerPermittedIdentifiers in Info.plist.
-    static let taskID = "com.mformanas.StepSync.refresh"
+    static let taskID = "com.mformanas.StepSync.refresh"  // kept from Step Sync, so the installed app carries on
 
     /// Runs when iOS wakes the app for a background refresh: books the next one, then syncs.
     @MainActor
     static func run() async {
         scheduleNext()
-        await StepSyncService.shared.sync(reason: .background)
+        await HealthSyncService.shared.sync(reason: .background)
     }
 
     static func scheduleNext() {
