@@ -13,7 +13,7 @@ type Target = { x: number; y: number; acc: boolean; a: number };
 const rad = (d: number) => (d * Math.PI) / 180;
 /** A point len away from o at angle d degrees, where 0 points straight down and positive leans forward (+x). */
 const off = (o: P, d: number, len: number): P => ({ x: o.x + Math.sin(rad(d)) * len, y: o.y + Math.cos(rad(d)) * len });
-const SPACING = 2.5;
+const SPACING = 2.3;
 
 class Pose {
   t: Target[] = [];
@@ -44,7 +44,7 @@ class Pose {
     return e;
   }
   /** A leg or arm from o to e, bent at the joint toward +x (knees forward). */
-  ik(o: P, e: P, l1: number, l2: number, acc = false) {
+  ik(o: P, e: P, l1: number, l2: number, acc = false, bend = 1) {
     let dx = e.x - o.x;
     let dy = e.y - o.y;
     let d = Math.hypot(dx, dy);
@@ -56,7 +56,7 @@ class Pose {
     }
     const base = Math.atan2(dy, dx);
     const a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
-    const j = { x: o.x + Math.cos(base - a) * l1, y: o.y + Math.sin(base - a) * l1 };
+    const j = { x: o.x + Math.cos(base - a * bend) * l1, y: o.y + Math.sin(base - a * bend) * l1 };
     this.line(o, j, { len: l1 });
     this.line(j, { x: o.x + dx, y: o.y + dy }, { len: l2, acc });
   }
@@ -168,16 +168,23 @@ const ride: PoseFn = (g, ph) => {
 };
 
 const lift: PoseFn = (g, ph) => {
+  // A front squat seen from the front: knees out, barbell across the shoulders, plates in the habit's color.
   const d = (1 - Math.cos(ph)) / 2;
-  const ease = d * d * (3 - 2 * d);
-  const hip = { x: 47 - 9 * ease, y: 50 + 15 * ease };
-  const foot = { x: 52, y: 89 };
-  g.ik(hip, foot, 19, 19);
-  const sh = g.body(hip, 8 + 26 * ease);
-  // A barbell across the shoulders, seen end on: the plates in the habit's color.
-  g.ring(sh, 8, { acc: true, n: 20 });
-  g.ring(sh, 3.5, { acc: true, n: 9 });
-  g.ik(sh, { x: sh.x + 5, y: sh.y - 1 }, 8, 8);
+  const e = d * d * (3 - 2 * d);
+  const hipY = 52 + 14 * e;
+  const shY = hipY - 22;
+  g.line({ x: 50, y: hipY }, { x: 50, y: shY }, { len: 22 });
+  g.ring({ x: 50, y: shY - 9 }, 6, { n: 15 });
+  g.line({ x: 44, y: hipY }, { x: 56, y: hipY }, { len: 12 });
+  g.ik({ x: 44, y: hipY }, { x: 38, y: 90 }, 20, 20, false, -1);
+  g.ik({ x: 56, y: hipY }, { x: 62, y: 90 }, 20, 20, false, 1);
+  const barY = shY - 1;
+  g.line({ x: 18, y: barY }, { x: 82, y: barY }, { len: 64 });
+  for (const x of [20, 25, 75, 80]) g.line({ x, y: barY - 8 }, { x, y: barY + 8 }, { acc: true, len: 16 });
+  g.line({ x: 44, y: shY + 1 }, { x: 38, y: shY + 9 }, { len: 10 });
+  g.line({ x: 38, y: shY + 9 }, { x: 36, y: barY }, { len: 10 });
+  g.line({ x: 56, y: shY + 1 }, { x: 62, y: shY + 9 }, { len: 10 });
+  g.line({ x: 62, y: shY + 9 }, { x: 64, y: barY }, { len: 10 });
 };
 
 const cook: PoseFn = (g, ph, t) => {
@@ -393,7 +400,7 @@ export class DotFigure {
     const { ctx } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
-    const r = Math.max(0.9, 1.15 * s);
+    const r = Math.max(1, 1.3 * s);
     for (const pass of [false, true]) {
       ctx.fillStyle = pass ? this.acc : this.ink;
       for (let i = 0; i < T.length; i++) {
