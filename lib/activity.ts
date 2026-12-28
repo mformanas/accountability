@@ -16,7 +16,7 @@ export const RANGES: { id: Range; label: string }[] = [
 
 export const isCookingName = (name: string) => /cook/i.test(name);
 /** Items that stay on the checklist but get no total (Manas, Dec 27: remove these from the numbers). */
-const NO_TOTAL = /^\s*(healthy eating|books|sleep)\s*$/i;
+const NO_TOTAL = /^\s*(healthy eating|books|sleep|career)\s*$/i;
 export const isMeditationName = (name: string) => /meditat/i.test(name);
 
 /** First day of the range holding today (weeks start on Sunday). */
