@@ -191,7 +191,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .totals li { display: grid; gap: 2px; padding: 12px; border-radius: 18px; background: var(--bg); min-width: 0; }
 .total-emoji { font-size: 1.4rem; }
 .totals strong { font-size: 1.7rem; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; }
-.totals li > span:last-child { color: var(--muted); font-weight: 700; font-size: 0.875rem; }
+.totals .total-label { color: var(--muted); font-weight: 700; font-size: 0.875rem; }
+.totals li { align-content: start; }
 .quick-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .quick-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;

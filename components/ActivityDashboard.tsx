@@ -125,7 +125,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                       {t.emoji}
                     </span>
                     <strong>{t.value}</strong>
-                    <span>{t.label}</span>
+                    <span className="total-label">{t.label}</span>
                   </li>
                 );
               }
@@ -145,7 +145,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                     )}
                   </span>
                   <strong>{t.value}</strong>
-                  <span>{t.label}</span>
+                  <span className="total-label">{t.label}</span>
                   <span className="total-min">
                     Min {min.toLocaleString()} {am.unit} a day
                     {range !== "day" && !met ? `, ${todayValue.toLocaleString()} today` : ""}
