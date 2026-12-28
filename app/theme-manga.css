@@ -1428,3 +1428,5 @@
 @media (max-width: 759px) {
   :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art { width: 72%; }
 }
+
+:root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art { top: calc(22px * var(--k)); bottom: calc(52px * var(--k)); overflow: hidden; }

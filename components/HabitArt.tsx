@@ -161,10 +161,6 @@ function Ride({ ids }: { ids: Ids }) {
 
 /** Swimming: a curling wave about to break, foam claws along its lip, spray in the habit's color. */
 function Swim({ ids }: { ids: Ids }) {
-  return <g transform="translate(0,46)"><SwimBody ids={ids} /></g>;
-}
-
-function SwimBody({ ids }: { ids: Ids }) {
   const wave =
     "M-30,310 C70,292 170,252 240,170 C292,108 350,46 440,40 C510,36 560,82 548,130 C538,168 494,182 466,162 C446,148 452,118 474,116 C452,96 408,104 384,150 C352,214 344,262 380,310 Z";
   const claws: ReactElement[] = [];
@@ -265,13 +261,14 @@ function Focus({ ids }: { ids: Ids }) {
   );
 }
 
-const ART: Record<string, (p: { ids: Ids }) => ReactElement> = {
-  steps: Steps,
-  run: Run,
-  ride: Ride,
-  swim: Swim,
-  workouts: Workouts,
-  protein: Protein,
+/** Each drawing and the band of it that a strip shows (a 600 by 150 crop of its 600 by 300 page). */
+const ART: Record<string, [(p: { ids: Ids }) => ReactElement, number]> = {
+  steps: [Steps, 75],
+  run: [Run, 90],
+  ride: [Ride, 20],
+  swim: [Swim, 25],
+  workouts: [Workouts, 60],
+  protein: [Protein, 70],
 };
 
 export function HabitArt({ kind }: { kind: string }) {
@@ -280,9 +277,9 @@ export function HabitArt({ kind }: { kind: string }) {
   const base = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   if (!on) return null;
   const ids: Ids = { tone: `${base}t`, fine: `${base}f`, hatch: `${base}h`, glow: `${base}g` };
-  const Art = ART[kind] ?? Focus;
+  const [Art, top] = ART[kind] ?? [Focus, 75];
   return (
-    <svg className="habit-art" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <Defs ids={ids} />
       <Art ids={ids} />
     </svg>
