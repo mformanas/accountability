@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactElement } from "react";
-import { currentTheme } from "@/lib/theme";
+import { currentTheme, isAnime } from "@/lib/theme";
 
 /**
  * Anime background art for the manga theme's Home strips (version 10): one original painted scene per kind
@@ -376,7 +376,7 @@ const SCENES: Record<string, (props: { p: P }) => ReactElement> = {
 
 export function AnimeArt({ kind }: { kind: string }) {
   const [on, setOn] = useState(false);
-  useEffect(() => setOn(currentTheme() === "manga"), []);
+  useEffect(() => setOn(currentTheme() === "manga" && isAnime()), []);
   const raw = useId().replace(/[^a-zA-Z0-9]/g, "");
   if (!on) return null;
   const p: P = { id: (s) => `aa${raw}${s}` };

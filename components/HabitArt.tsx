@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactElement } from "react";
-import { currentTheme } from "@/lib/theme";
+import { currentTheme, isAnime } from "@/lib/theme";
 
 /**
  * Ink close-ups for the manga theme's Home strips: one original illustration per kind of habit, drawn as
@@ -273,7 +273,7 @@ const ART: Record<string, [(p: { ids: Ids }) => ReactElement, number]> = {
 
 export function HabitArt({ kind }: { kind: string }) {
   const [on, setOn] = useState(false);
-  useEffect(() => setOn(currentTheme() === "manga"), []);
+  useEffect(() => setOn(currentTheme() === "manga" && !isAnime()), []);
   const base = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   if (!on) return null;
   const ids: Ids = { tone: `${base}t`, fine: `${base}f`, hatch: `${base}h`, glow: `${base}g` };

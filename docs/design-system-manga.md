@@ -192,3 +192,7 @@ On a call he said the anime strips were a good exploration with too much going o
   - The page opens on a white bloom. Taps no longer show comic sound words.
   - The dot-number canvas is hidden on Home. All numbers sit on the left.
   - Detail pages still carry much of the comic styling, which is the next pass if he likes this.
+- **Two previews (Dec 28, ~20:05):** at his ask there are now two previews, comic and anime, and the motion preview is removed (still in git history).
+  - The comic version is the manga theme as it was at 12:29, opened with ?theme=comic (or ?theme=manga).
+  - The anime version is ?theme=anime. It sets data-theme="manga" plus data-anime, and every version 10 rule is scoped to `[data-anime]`.
+  - HabitArt renders only in the comic version, and AnimeArt only in the anime version.
