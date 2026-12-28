@@ -1,6 +1,6 @@
 # Poster theme ("Matinee") design system
 
-A look for the whole app drawn from hand-painted Indian cinema posters of the 1950s to 1990s, as seen in the Google Arts & Culture Indian cinema collection (Gumnaam, Mughal-E-Azam, Navrang, Trishul, Silsila, Kabhi Kabhie, Mera Naam Joker and others). It borrows the genre's visual language only: no poster artwork, title lettering or images are copied into the app.
+A look for the whole app drawn from hand-painted Indian cinema posters of the 1950s to 1990s and old comic-book printing, as seen in the Google Arts & Culture Indian cinema collection (Gumnaam, Mughal-E-Azam, Navrang, Trishul, Silsila, Kabhi Kabhie, Mera Naam Joker and others). It borrows the genre's visual language only: no poster artwork, title lettering or images are copied into the app.
 
 Status: preview. Off by default. Turn on with `?theme=poster` on any page (kept in the browser), off with `?theme=classic`. Code: `app/theme-poster.css`, `lib/theme.ts`, `components/ThemePreview.tsx`.
 
@@ -11,6 +11,28 @@ Status: preview. Off by default. Turn on with `?theme=poster` on any page (kept 
 - **Lettering is the hero**: big, hand-painted display titles, often with a solid offset shadow or a second color behind them; Devanagari and Latin titles side by side.
 - **Billing blocks**: small spaced capitals for credits at the foot of the poster.
 - **Frames and ornament**: thick outer borders, an inner rule, stars, painted flourishes.
+
+## Version 2 (Dec 28, 2026)
+
+Feedback on the first preview: it leaned on one color. Version 2 adds:
+
+- **Six ink sets** that panels, charts and tiles take in turn: vermilion, peacock, magenta, indigo, leaf and saffron brown, each with a light tint. Titles, big numbers, chart marks and pressed switches take their panel's ink.
+- **Comic-book halftone (Ben-Day) dots**: a big fading dot wash in the page corners, dots fading in from a corner of every tile, dotted buttons and switches, dotted bars, and halftone-shaded chart areas that thin out toward the baseline.
+- **Patterns**: a block-print flower tile behind the page, bunting flags along the top of every panel, painted corner flourishes, marquee bulbs round the tab strip, notched ticket-stub tiles, an ornament under titles.
+- **Illustrations** (drawn for the app as SVG): a film reel and a lotus flanking the title, painted sun rays inside a cinema arch, a city skyline of domes, minarets and palms at the foot of each page, and a comic starburst for "Done today".
+
+## Ink sets
+
+| Set | Light ink / tint | Dark ink / tint |
+|---|---|---|
+| 1 vermilion | `#b8321b` / `#fde3c8` | `#ff8a6b` / `#3d1e14` |
+| 2 peacock | `#0d5e63` / `#d3ece4` | `#6fd1c4` / `#133a38` |
+| 3 magenta | `#a3195b` / `#f8d6e2` | `#ff7aa8` / `#431a2e` |
+| 4 indigo | `#2e3a87` / `#dde1f6` | `#a9b6ff` / `#22223d` |
+| 5 leaf | `#2f6b2a` / `#dcebc9` | `#9bd67f` / `#1f3319` |
+| 6 saffron brown | `#9a4a0b` / `#fbe2b4` | `#f2a93b` / `#42290f` |
+
+Every ink reads at 4.8:1 or more on its own tint and on the panel color, in both modes. Each panel also names a second ink for averages and the out-of-register shadow on its numbers.
 
 ## Color tokens
 
@@ -66,14 +88,16 @@ Scale: page title clamp(1.8rem, 5vw, 2.4rem); card title 1.4rem; big number 1.6 
 
 ## Charts
 
-- Bars: marigold with an ink outline; the bar you're pointing at turns vermilion; the current, unfinished period is hatched.
-- Lines: vermilion, 3px; points vermilion with an ink ring.
-- Averages: peacock, dashed 7/4.
-- Areas: marigold wash.
+Each chart takes its panel's ink set. Patterns are SVG `<pattern>`s in `components/PosterDefs.tsx`.
+
+- Bars: halftone dots of the ink on its tint, outlined in the ink; the bar you're pointing at fills solid; the current, unfinished period is hatched.
+- Lines: the ink, 3px, with a marigold offset shadow like a second print color; points in the ink.
+- Areas: halftone dots that fade toward the baseline.
+- Averages: the panel's second ink, dashed 7/4.
 - Grid: tan, dotted. Axis labels: Hind 600, 11px, muted.
-- Tooltips: a ticket. Ink with cream text and a marigold top edge (inverted in dark mode); the heading in Rozha One.
-- Heart rate zones: turmeric to vermilion gradient, outlined.
-- Year grid: paper, light marigold, marigold, vermilion-marigold, vermilion.
+- Tooltips: a comic speech panel, cream with faint dots, ink outline and a shadow in the panel's ink.
+- Heart rate zones: one ink per zone, from peacock and leaf (easy) through marigold and saffron to vermilion (hard), with white halftone.
+- Year grid: halftone dots that get bigger with more activity, solid at the top level.
 - Confetti uses the five poster inks.
 
 ## Accessibility
