@@ -1,5 +1,6 @@
 "use client";
 
+import { heatOf } from "@/lib/heat";
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -1329,7 +1330,7 @@ function RowBars({
             </th>
             <td>
               <span className="row-bar-wrap">
-                <span className="row-bar" style={{ width: `${(r.value / top) * 100}%` }} aria-hidden="true" />
+                <span className="row-bar" data-heat={heatOf(r.value, rows.map((x) => x.value))} style={{ width: `${(r.value / top) * 100}%` }} aria-hidden="true" />
                 <span className="row-value">{r.value}</span>
               </span>
             </td>

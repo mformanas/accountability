@@ -1,5 +1,6 @@
 "use client";
 
+import { heatOf } from "@/lib/heat";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { fromISO } from "@/lib/dates";
 import { type ChartDetail, DetailPanel } from "./DetailPanel";
@@ -283,6 +284,7 @@ export function TrendChart({
                 <rect
                   key={p.key}
                   className={`tc-chart-col${hover === i ? " is-on" : ""}`}
+                  data-heat={heatOf(p.value, points.map((q) => q.value))}
                   x={x(i) - colW / 2}
                   y={Math.min(y(p.value), y(0) - 2)}
                   width={colW}
@@ -295,10 +297,10 @@ export function TrendChart({
           {(kind === "line" || kind === "area") && <path className="tc-chart-line" d={path(series)} />}
           {(kind === "line" || kind === "area") &&
             n <= 30 &&
-            points.map((p, i) => (p.value != null ? <circle key={p.key} className="tc-chart-point" cx={x(i)} cy={y(p.value)} r={3} /> : null))}
+            points.map((p, i) => (p.value != null ? <circle key={p.key} className="tc-chart-point" data-heat={heatOf(p.value, points.map((q) => q.value))} cx={x(i)} cy={y(p.value)} r={3} /> : null))}
           {kind === "dots" &&
             points.map((p, i) =>
-              p.value != null ? <circle key={p.key} className={`tc-chart-dot${hover === i ? " is-on" : ""}`} cx={x(i)} cy={y(p.value)} r={r} /> : null,
+              p.value != null ? <circle key={p.key} className={`tc-chart-dot${hover === i ? " is-on" : ""}`} data-heat={heatOf(p.value, points.map((q) => q.value))} cx={x(i)} cy={y(p.value)} r={r} /> : null,
             )}
           {average && <path className="tc-chart-average" d={path(average)} />}
           {hover != null && tip?.value != null && kind !== "columns" && (

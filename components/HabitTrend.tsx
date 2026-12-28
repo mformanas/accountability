@@ -1,5 +1,6 @@
 "use client";
 
+import { heatOf } from "@/lib/heat";
 import { useEffect, useId, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { fromISO, todayISO } from "@/lib/dates";
@@ -164,6 +165,7 @@ function TrendBars({ trend }: { trend: Trend }) {
               <span className="trend-track">
                 <span
                   className={`trend-bar${p.done === 0 ? " is-zero" : ""}`}
+                  data-heat={heatOf(p.possible ? p.done / p.possible : 0, periods.map((q) => (q.possible ? q.done / q.possible : 0)))}
                   style={{ height: `${Math.round(share * 100)}%` }}
                 />
               </span>

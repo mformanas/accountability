@@ -2,6 +2,7 @@
 
 import { habitKind } from "@/lib/habitKind";
 import { HabitScene } from "@/components/HabitScene";
+import { habitHeat } from "@/lib/heat";
 import { AnimeArt } from "./AnimeArt";
 import { HabitArt } from "./HabitArt";
 import { mergedForStats } from "@/lib/healthLink";
@@ -98,6 +99,8 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
 
   const all = checkIns && logs ? totals(categories, checkIns, logs, rangeStart(range, today), today) : null;
   const list = all?.filter((t) => !hidden.has(t.key)) ?? null;
+  // Comic theme: each strip's color is this period's intensity against the habit's own usual.
+  const heat = checkIns && logs ? habitHeat(categories, checkIns, logs, range, today) : {};
   // Each card opens that habit's own stats page, in the range picked here.
   const statsHref = (key: string) => {
     if (categories.some((c) => c.id === key)) return habitHref(key, null, range);
@@ -170,7 +173,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
               const am = c ? amountOf(c) : null;
               if (!c || !am) {
                 return (
-                  <li key={t.key} className="has-link" data-kind={habitKind(t.emoji)} data-emoji={t.emoji}>
+                  <li key={t.key} className="has-link" data-kind={habitKind(t.emoji)} data-emoji={t.emoji} data-heat={heat[t.key] ?? 3}>
                     <HabitScene kind={habitKind(t.emoji)} />
                     <HabitArt kind={habitKind(t.emoji)} />
                     <AnimeArt kind={habitKind(t.emoji)} />
@@ -187,7 +190,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
               const todayValue = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value ?? 0;
               const met = todayValue >= min;
               return (
-                <li key={t.key} className={met ? "met has-link" : "has-link"} data-kind={habitKind(t.emoji)} data-emoji={t.emoji}>
+                <li key={t.key} className={met ? "met has-link" : "has-link"} data-kind={habitKind(t.emoji)} data-emoji={t.emoji} data-heat={heat[t.key] ?? 3}>
                   <HabitScene kind={habitKind(t.emoji)} />
                     <HabitArt kind={habitKind(t.emoji)} />
                     <AnimeArt kind={habitKind(t.emoji)} />

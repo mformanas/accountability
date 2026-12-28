@@ -1,5 +1,6 @@
 "use client";
 
+import { habitHeat, heatOf } from "@/lib/heat";
 import { habitKind } from "@/lib/habitKind";
 import { HabitHero } from "@/components/HabitScene";
 import Link from "next/link";
@@ -185,6 +186,10 @@ export function HabitStatsView() {
     window.history.replaceState(window.history.state, "", u.toString());
   };
 
+  // Comic theme: the page takes this period's intensity for this habit, the same step its Home strip shows.
+  const heatKey = !category ? "" : view === "run" || view === "ride" || view === "swim" || view === "workouts" ? `${category.id}-${view}` : category.id;
+  const pageHeat = category && data.checkIns && data.logs && data.categories ? (habitHeat(data.categories, data.checkIns, data.logs, range, today)[heatKey] ?? 3) : 3;
+
   let body: ReactNode;
   if (error && !(data.checkIns && data.logs && data.categories))
     body = (
@@ -236,7 +241,7 @@ export function HabitStatsView() {
           </button>
         ))}
       </div>
-      <div className="habit-stats" data-kind={habitKind(emoji)}>
+      <div className="habit-stats" data-kind={habitKind(emoji)} data-heat={pageHeat}>
         {category && <HabitHero kind={habitKind(emoji)} />}
         {body}
       </div>
@@ -293,7 +298,7 @@ function Bars({ caption, rows }: { caption: string; rows: { label: string; value
             </th>
             <td>
               <span className="row-bar-wrap">
-                <span className="row-bar" style={{ width: `${(r.value / top) * 100}%` }} aria-hidden="true" />
+                <span className="row-bar" data-heat={/^Zone (\d)/.test(r.label) ? Number(r.label.match(/^Zone (\d)/)![1]) : heatOf(r.value, rows.map((x) => x.value))} style={{ width: `${(r.value / top) * 100}%` }} aria-hidden="true" />
                 <span className="row-value">{r.shown}</span>
               </span>
             </td>

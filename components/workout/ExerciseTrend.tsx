@@ -1,5 +1,6 @@
 "use client";
 
+import { heatOf } from "@/lib/heat";
 import { useId, useMemo, useState } from "react";
 import { todayISO } from "@/lib/dates";
 import { shortDate } from "@/lib/progression";
@@ -98,7 +99,7 @@ export function ExerciseTrend({ exerciseId, logs }: { exerciseId: string; logs: 
                       <div key={s.date} className="trend-col">
                         <span className="trend-value">{round1(v)}</span>
                         <span className="trend-track">
-                          <span className="trend-bar" style={{ height: `${Math.max(6, (v / top) * 100)}%` }} />
+                          <span className="trend-bar" data-heat={heatOf(v, charted.map((c) => metricValue(c, metric)))} style={{ height: `${Math.max(6, (v / top) * 100)}%` }} />
                         </span>
                         <span className="trend-label">{shortDate(s.date)}</span>
                       </div>
