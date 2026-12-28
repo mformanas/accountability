@@ -1883,3 +1883,12 @@
 :root[data-theme="manga"]:not([data-anime]) .tc-legend-key.is-dot { background: var(--h3); }
 :root[data-theme="manga"]:not([data-anime]) .tc-legend-key.is-line { background: var(--m-ink); border: 0; }
 :root[data-theme="manga"]:not([data-anime]) .board-bar span { background: var(--h3); }
+/* A tap speeds the ninja up with the light: --boost (0 to 1) comes from the scene and eases back to 0. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="manga"] .habit-art .ninja-run :is(.art-legA, .art-legB) { animation-duration: calc(0.36s / (1 + var(--boost, 0) * 3)); }
+  :root[data-theme="manga"] .habit-art .ninja-run .ninja-bob { animation-duration: calc(0.3s / (1 + var(--boost, 0) * 2)); }
+  :root[data-theme="manga"] .habit-art .ninja-run .art-streak { animation-duration: calc(0.7s / (1 + var(--boost, 0) * 3)); }
+  :root[data-theme="manga"] .habit-art .ninja-run .art-flutter { animation-duration: calc(0.3s / (1 + var(--boost, 0) * 2)); }
+}
+/* On a habit's page the ink drawing is the picture, so the scene only adds motion over it (no second wheel). */
+:root[data-theme="manga"]:not([data-anime]) .habit-hero.habit-hero-strip { --scene-art: 1; }

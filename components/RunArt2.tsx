@@ -245,7 +245,7 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
           <stop offset="1" stopColor="#e8452c" />
         </radialGradient>
       </defs>
-      <g transform={place}>
+      <g transform={place} className="ninja-run">
         <circle className="art-breathe" cx="384" cy="168" r="68" fill={`url(#${sun})`} />
         {[212, 224, 234].map((y, i) => <rect key={y} x="306" y={y} width="160" height={2 + i * 1.5} fill="#8e0b24" opacity="0.8" />)}
         <ellipse cx="320" cy="176" rx="190" ry="80" fill={`url(#${ids.glow})`} opacity="0.6" />
@@ -254,7 +254,7 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
             <path key={i} d={`M${250 - i * 6},${y - w} L${250 - i * 6 - len},${y} L${250 - i * 6},${y + w} Z`} fill={INK} opacity="0.7" />
           ))}
         </g>
-        <g className="art-bob" style={{ animationDuration: "0.3s" }}>
+        <g className="art-bob ninja-bob">
           {/* far arm, behind the body */}
           <path d="M392,144 C360,140 320,143 276,148 C314,152 350,157 386,160 Z" fill={INK} opacity="0.85" />
           {/* legs in a sprint stride, swapping each step, with a faint smear of the other pose */}

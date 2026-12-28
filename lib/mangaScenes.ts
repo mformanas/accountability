@@ -45,6 +45,9 @@ export class HabitSceneRunner {
   private reach: number;
   private p: Pointer = { x: -999, y: -999, vx: 0, vy: 0, inside: false, down: false, moved: 0 };
   private boost = 0;
+  private shownBoost = -1;
+  /** An ink illustration already draws this habit (comic theme), so the canvas skips its own wheel. */
+  private artBehind = false;
   private shake = 0;
   private hc = "#1a5fb4";
   private glowA = 0.28;
@@ -134,6 +137,7 @@ export class HabitSceneRunner {
     this.glowA = parseFloat(cs.getPropertyValue("--scene-glow")) || 0.28;
     // Where an ink illustration already shows the habit (Home's strips), draw only the number and the sparks.
     this.plain = cs.getPropertyValue("--scene-plain").trim() === "1";
+    this.artBehind = cs.getPropertyValue("--scene-art").trim() === "1";
     // Lines are white on a dark panel, and the page's ink when drawn straight onto the page.
     const inkHex = this.o.open ? cs.getPropertyValue("--m-ink").trim() : "#ffffff";
     const im = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(inkHex);
@@ -265,6 +269,12 @@ export class HabitSceneRunner {
     const f = Math.min(2.5, dt * 60);
     this.t += dt;
     this.boost *= Math.pow(0.94, f);
+    // Share the tap's speed-up with the ink drawing (the ninja's stride, its streaks), in tenths.
+    const b = Math.round(this.boost * 10) / 10;
+    if (b !== this.shownBoost) {
+      this.shownBoost = b;
+      this.o.hitEl.style.setProperty("--boost", String(b));
+    }
     this.shake *= Math.pow(0.86, f);
     this.p.vx *= Math.pow(0.8, f);
     this.p.vy *= Math.pow(0.8, f);
@@ -546,6 +556,8 @@ export class HabitSceneRunner {
       ctx.lineTo(l.x + l.len, l.y);
       ctx.stroke();
     }
+    // The comic drawing already has the spinning wheel; keep only the road lines over it.
+    if (this.artBehind) return;
     // Motion blur behind the spokes when it spins fast.
     const blur = Math.min(1, Math.abs(this.omega) / 14);
     ctx.lineWidth = R * 0.5;
