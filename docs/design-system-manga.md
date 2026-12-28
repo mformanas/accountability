@@ -264,3 +264,4 @@ Sources:
 - Dec 28 (call): no #01/#02 order numbers on plates (Home strips and page tiles); plates show the name only.
 - Dec 28 (call): the number effect reacts only when the pointer is over the digits (their box plus a little room); hover or touch there scatters the dots; the rest of the strip does not set it off.
 - Dec 28 (call): hovering a Home strip dims the others (saturate 0.4, brightness 0.72) over 200 ms Glide; no effect on touch screens.
+- Dec 28 (call): Workouts art does small quick reps on hover (lift 10, tilt ~1.4°, 0.56 s alternate, Glide).

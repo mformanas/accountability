@@ -198,6 +198,7 @@ function Workouts({ ids }: { ids: Ids }) {
     <>
       <g className="art-pulse">{focusLines(360, 150, 40, 190, 520, 2)}</g>
       <ellipse cx="360" cy="150" rx="210" ry="200" fill={`url(#${ids.glow})`} opacity="0.6" />
+      <g className="art-lift">
       <ellipse cx="332" cy="152" rx="128" ry="168" fill={INK} />
       <path d="M332,-16 L362,-18 L362,318 L332,320 Z" fill={INK} />
       <ellipse cx="362" cy="150" rx="128" ry="168" fill={INK} stroke={PAPER} strokeWidth="3" />
@@ -212,6 +213,7 @@ function Workouts({ ids }: { ids: Ids }) {
       <path d="M362,140 L-60,96" stroke={PAPER} strokeWidth="3" />
       <path d="M150,120 L150,191 M110,115 L110,199 M70,110 L70,207" stroke={PAPER} strokeWidth="2" opacity="0.6" />
       <ellipse cx="362" cy="153" rx="20" ry="16" fill={INK} stroke={PAPER} strokeWidth="2" />
+      </g>
       <path d="M500,40 L530,70 L516,84 L560,120 M520,250 L552,236 L566,262 L600,252 M486,280 L500,300" fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
     </>
   );

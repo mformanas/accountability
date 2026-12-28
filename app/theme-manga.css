@@ -1946,3 +1946,18 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="manga"]:not([data-anime]) .totals li:has(> .habit-scene) { transition: filter 100ms linear; }
 }
+
+/* Dec 28 (call): Workouts reacts to hover like the others. The bar and plate do short, quick reps (a small
+   lift and settle with a slight strain tilt), at Quick timing, while the pointer is on the strip. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-theme="manga"]:not([data-anime]) .totals li:hover .art-lift,
+  :root[data-theme="manga"]:not([data-anime]) .habit-hero:hover .art-lift {
+    transform-box: view-box; transform-origin: 362px 150px;
+    animation: m-rep 0.56s cubic-bezier(0.2, 0.9, 0.3, 1) infinite alternate;
+  }
+}
+@keyframes m-rep {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  70% { transform: translate(0, -9px) rotate(-1.4deg); }
+  100% { transform: translate(0, -10px) rotate(-1deg); }
+}
