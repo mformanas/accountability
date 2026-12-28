@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactElement } from "react";
-import { currentTheme, isAnime } from "@/lib/theme";
+import { currentTheme, isAnime, RUN_ART_KEY } from "@/lib/theme";
+import { RUN_ART } from "./RunArt";
 
 /**
  * Ink close-ups for the manga theme's Home strips: one original illustration per kind of habit, drawn as
@@ -273,15 +274,29 @@ const ART: Record<string, [(p: { ids: Ids }) => ReactElement, number]> = {
 
 export function HabitArt({ kind }: { kind: string }) {
   const [on, setOn] = useState(false);
-  useEffect(() => setOn(currentTheme() === "manga" && !isAnime()), []);
+  const [runArt, setRunArt] = useState<string | null>(null);
+  useEffect(() => {
+    setOn(currentTheme() === "manga" && !isAnime());
+    try {
+      setRunArt(localStorage.getItem(RUN_ART_KEY));
+    } catch {}
+  }, []);
   const base = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   if (!on) return null;
   const ids: Ids = { tone: `${base}t`, fine: `${base}f`, hatch: `${base}h`, glow: `${base}g` };
   const [Art, top] = ART[kind] ?? [Focus, 75];
+  // While he compares running drawings (?run=spike|serpent|watch), the chosen one replaces the run art.
+  const Pick = kind === "run" && runArt ? RUN_ART[runArt] : undefined;
   return (
     <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <Defs ids={ids} />
-      <Art ids={ids} />
+      {Pick ? (
+        <g className="art-bob" transform={`translate(225 ${top}) scale(1.25)`}>
+          <Pick />
+        </g>
+      ) : (
+        <Art ids={ids} />
+      )}
     </svg>
   );
 }
