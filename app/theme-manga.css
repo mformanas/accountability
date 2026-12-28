@@ -1657,3 +1657,5 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="manga"] .anime-art * { animation: none !important; }
 }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) :is(strong, .total-min) { justify-self: start; text-align: start; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.anime-art { top: 0; height: 100%; }
