@@ -80,3 +80,15 @@ Anime-style motion, short enough that the app stays quick to use (most of it is 
 - **Charts**: bars shoot up with an overshoot while speed lines flash across, lines draw themselves, points pop in, averages fade in, and HTML bars (zones, muscles, leaderboard) dash out from the left.
 - **Speech bubbles**: tooltips and the quote pop open.
 - **Taps**: buttons squash when pressed, and the main controls throw a small sound-effect burst (POW!, BAM!, WHAM!, ZOOM!, SMASH!, BOOM!); ticking an item shows DONE!.
+
+## Version 3: full color and fight-scene action (Dec 28)
+
+Feedback: the black-and-white version needed "more color, more motion and animation, like an action fight".
+
+- **Page:** a smooth color wash (warm yellow to pink to lilac to sky; deep indigo to navy in dark mode). No new patterns.
+- **Habit colors (`data-kind`, from `lib/habitKind.ts`):** steps orange, workouts purple, running red, biking teal, swimming cyan, protein gold, water blue, meditation magenta, cooking lime. Each card's stripe, wash, screentone corner and number shadow use it, and a habit's stats page uses it for captions, title slash and charts.
+- **Section colors:** panels cycle red, blue, purple and orange for their caption and a second offset shadow.
+- **Controls:** main buttons and the current tab use a hot red-to-magenta gradient; picked switches a purple-to-blue gradient. Refresh is an ink button with a gold shadow.
+- **Charts:** bars fill with an energy gradient (gold at the top, the habit's color below); areas glow in the habit's color; lines glow.
+- **Contrast:** white text only on deep red, blue, purple, magenta and the gradients between them (at least 5.1:1); ink text on every lighter color (at least 6:1). Dark mode puts ink text on light fills.
+- **Motion (reduced-motion turns all of it off):** one impact flash and screen slash when a page opens; taps throw a slash, an impact ring and a sound-effect word; the main button, ticks, Refresh and a met goal shake the page (at most once a second); bars charge low and glow, then blast up past the top and settle with a flash at the base; met goals pulse an energy aura; numbers land with a colored flash.
