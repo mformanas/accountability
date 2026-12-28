@@ -1422,3 +1422,9 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="manga"] .habit-art * { animation: none !important; }
 }
+
+:root[data-theme="manga"] .totals li:has(> .habit-scene)::after { content: none; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art { width: 50%; }
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art { width: 72%; }
+}

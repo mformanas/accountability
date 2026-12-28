@@ -63,9 +63,9 @@ function Steps({ ids }: { ids: Ids }) {
   const n = 7;
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1);
-    const s = 0.28 + t * t * 1.25;
-    const x = 540 - t * 400 + (i % 2 ? 1 : -1) * 16 * s;
-    const y = 58 + t * 205;
+    const s = 0.3 + t * t * 0.95;
+    const x = 590 - t * 470;
+    const y = 132 + t * 34 + (i % 2 ? 1 : -1) * 11 * s;
     const near = i === n - 1;
     prints.push(
       <g key={i} className="art-step" style={{ animationDelay: `${(i * 0.22).toFixed(2)}s` }}>
@@ -83,12 +83,12 @@ function Steps({ ids }: { ids: Ids }) {
     <>
       {Array.from({ length: 15 }, (_, i) => {
         const bx = -500 + i * 95;
-        return <line key={i} x1="560" y1="30" x2={bx} y2="320" stroke={INK} strokeWidth={0.6 + (i % 3) * 0.5} opacity="0.4" />;
+        return <line key={i} x1="640" y1="128" x2={bx} y2="320" stroke={INK} strokeWidth={0.6 + (i % 3) * 0.5} opacity="0.4" />;
       })}
-      <path d="M0,190 Q300,150 600,40 L600,300 L0,300 Z" fill={`url(#${ids.fine})`} opacity="0.45" />
+      <path d="M0,150 Q300,150 640,128 L640,300 L0,300 Z" fill={`url(#${ids.fine})`} opacity="0.45" />
       {prints}
       {Array.from({ length: 22 }, (_, i) => (
-        <circle key={i} cx={(120 + Math.sin(i * 2.1) * 70 + i * 3).toFixed(1)} cy={(255 + Math.cos(i * 1.7) * 26).toFixed(1)} r={(1 + (i % 4)).toFixed(1)} fill={PAPER} opacity="0.85" />
+        <circle key={i} cx={(130 + Math.sin(i * 2.1) * 70 + i * 3).toFixed(1)} cy={(168 + Math.cos(i * 1.7) * 18).toFixed(1)} r={(1 + (i % 4)).toFixed(1)} fill={PAPER} opacity="0.85" />
       ))}
     </>
   );
@@ -96,8 +96,8 @@ function Steps({ ids }: { ids: Ids }) {
 
 /** Running: a track rushing at the viewer, lanes converging, the finish tape snapping in the habit's color. */
 function Run({ ids }: { ids: Ids }) {
-  const vx = 620;
-  const vy = 40;
+  const vx = 640;
+  const vy = 120;
   return (
     <>
       <path d={`M${vx},${vy} L-400,320 L700,320 Z`} fill={INK} opacity="0.55" />
@@ -161,6 +161,10 @@ function Ride({ ids }: { ids: Ids }) {
 
 /** Swimming: a curling wave about to break, foam claws along its lip, spray in the habit's color. */
 function Swim({ ids }: { ids: Ids }) {
+  return <g transform="translate(0,46)"><SwimBody ids={ids} /></g>;
+}
+
+function SwimBody({ ids }: { ids: Ids }) {
   const wave =
     "M-30,310 C70,292 170,252 240,170 C292,108 350,46 440,40 C510,36 560,82 548,130 C538,168 494,182 466,162 C446,148 452,118 474,116 C452,96 408,104 384,150 C352,214 344,262 380,310 Z";
   const claws: ReactElement[] = [];
