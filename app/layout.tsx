@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { AppTabs } from "@/components/AppTabs";
 import { DemoBanner } from "@/components/DemoBanner";
+import { ThemePreview } from "@/components/ThemePreview";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
+import "./theme-poster.css";
 
 export const metadata: Metadata = {
   title: "Accountability",
@@ -10,8 +13,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Picks the look (current or poster preview) before the first paint. See lib/theme.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* The Sheet's script answers from these two hosts; opening the connections early saves a round trip. */}
         <link rel="preconnect" href="https://script.google.com" crossOrigin="" />
         <link rel="preconnect" href="https://script.googleusercontent.com" crossOrigin="" />
@@ -26,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">
           Skip to content
         </a>
+        <ThemePreview />
         <DemoBanner />
         <AppTabs />
         <main id="main" tabIndex={-1}>

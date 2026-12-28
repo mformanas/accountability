@@ -1,0 +1,526 @@
+/* ==========================================================================
+   Poster theme ("Matinee"): the look of hand-painted Indian cinema posters.
+   Off by default. Turned on with ?theme=poster (kept in this browser), off with ?theme=classic.
+   Everything here is scoped to :root[data-theme="poster"], so the current look is untouched.
+   The full spec lives in docs/design-system-poster.md.
+   Every text color keeps at least 4.5:1 contrast on its background, in light and dark mode.
+   ========================================================================== */
+
+:root[data-theme="poster"] {
+  /* Palette: aged poster paper, painter's ink, vermilion, marigold, peacock teal, magenta. */
+  --ink: #2b160d;
+  --paper: #f3e3c3;
+  --paper-light: #fbf1da;
+  --vermilion: #b8321b;
+  --vermilion-deep: #7e1f10;
+  --marigold: #e9a019;
+  --turmeric: #f7d36b;
+  --peacock: #0d5e63;
+  --magenta: #a3195b;
+  --tan: #c9a77a;
+
+  /* Semantic tokens the app already uses, remapped. */
+  --bg: var(--paper);
+  --dots: transparent;
+  --surface: var(--paper-light);
+  --text: var(--ink);
+  --muted: #6b4a33;
+  --border: var(--tan);
+  --frame: var(--ink);
+  --accent: var(--vermilion);
+  --accent-deep: var(--vermilion-deep);
+  --accent-text: #fff6e3;
+  --accent-soft: #f6d79a;
+  --pink: var(--magenta);
+  --pink-soft: #f3c6d3;
+  --sun-soft: var(--turmeric);
+  --essential: #1f7a4d;
+  --done: var(--peacock);
+  --done-soft: #c6e3d6;
+  --danger: #a01a10;
+  --focus: var(--peacock);
+  --chart-avg: var(--peacock);
+  --chart-fill: var(--marigold);
+  --misprint: var(--vermilion);
+  --lettering-shadow: var(--marigold);
+
+  --radius: 6px;
+  --radius-sm: 4px;
+  --shadow: 5px 5px 0 var(--misprint);
+  --shadow-sm: 3px 3px 0 var(--ink);
+
+  --font-display: "Yatra One", "Rozha One", Georgia, serif;
+  --font-title: "Rozha One", Georgia, "Times New Roman", serif;
+  --font-body: "Hind", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Paper grain (an SVG noise tile) and a faint halftone, drawn over the paper color. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.2 0 0 0 0 0.08 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* "Night show": the poster under a cinema hall's lights. */
+  :root[data-theme="poster"] {
+    --bg: #1c0f0b;
+    --surface: #2a1712;
+    --text: #f8e8c8;
+    --muted: #d6b892;
+    --border: #5a3a2a;
+    --frame: #d6b892;
+    --accent: #f2a93b;
+    --accent-deep: #c97d17;
+    --accent-text: #1c0f0b;
+    --accent-soft: #4a2717;
+    --pink: #ff7aa8;
+    --pink-soft: #4a2140;
+    --sun-soft: #4a3216;
+    --essential: #6fd1a0;
+    --done: #6fd1c4;
+    --done-soft: #133a38;
+    --danger: #ffab9c;
+    --focus: #6fd1c4;
+    --chart-avg: #6fd1c4;
+    --chart-fill: #f2a93b;
+    --misprint: #8f2a17;
+    --lettering-shadow: #8f2a17;
+    --shadow-sm: 3px 3px 0 #000;
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Page ---------- */
+:root[data-theme="poster"] body {
+  background-color: var(--bg);
+  background-image:
+    var(--grain),
+    radial-gradient(ellipse at 50% 0%, transparent 55%, color-mix(in srgb, var(--misprint) 10%, transparent) 100%);
+  background-size: 160px 160px, 100% 100%;
+  background-attachment: fixed;
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+:root[data-theme="poster"] a { color: var(--accent); font-weight: 700; }
+:root[data-theme="poster"] :focus-visible { outline-color: var(--focus); border-radius: var(--radius-sm); }
+
+/* ---------- Lettering ---------- */
+:root[data-theme="poster"] h1,
+:root[data-theme="poster"] .hello-line {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  text-shadow: 2px 2px 0 var(--lettering-shadow);
+}
+:root[data-theme="poster"] h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); }
+:root[data-theme="poster"] h2,
+:root[data-theme="poster"] h3,
+:root[data-theme="poster"] .activity-head h2,
+:root[data-theme="poster"] .calendar-header h2,
+:root[data-theme="poster"] .onboarding h2 {
+  font-family: var(--font-title);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+:root[data-theme="poster"] h2 { font-size: 1.4rem; }
+:root[data-theme="poster"] .card h2::after,
+:root[data-theme="poster"] .activity-card h2::after {
+  /* A small painted flourish under card titles. */
+  content: "";
+  display: block;
+  width: 48px;
+  height: 4px;
+  margin-top: 4px;
+  background: linear-gradient(90deg, var(--accent) 0 60%, transparent 60% 70%, var(--chart-fill) 70%);
+}
+:root[data-theme="poster"] .card h2.visually-hidden::after { display: none; }
+
+/* Big numbers read like poster billing. */
+:root[data-theme="poster"] .totals strong,
+:root[data-theme="poster"] .stats dd,
+:root[data-theme="poster"] .record-list strong,
+:root[data-theme="poster"] .health-big strong,
+:root[data-theme="poster"] .detail-rows dd,
+:root[data-theme="poster"] .board-points,
+:root[data-theme="poster"] .ring span,
+:root[data-theme="poster"] .day.today .day-number {
+  font-family: var(--font-title);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+:root[data-theme="poster"] .totals strong { font-size: 1.9rem; color: var(--accent); }
+:root[data-theme="poster"] .stats dd { font-size: 1.6rem; }
+:root[data-theme="poster"] .stats dd.stat-sub { font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; }
+
+/* Small caps-style labels, like the credits block at a poster's foot. */
+:root[data-theme="poster"] .totals .total-label,
+:root[data-theme="poster"] .stats dt,
+:root[data-theme="poster"] .detail-rows dt,
+:root[data-theme="poster"] .record-list li > span:first-child,
+:root[data-theme="poster"] .calendar th,
+:root[data-theme="poster"] .hd-weekday,
+:root[data-theme="poster"] .stat-table thead th,
+:root[data-theme="poster"] .onboarding-step {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ---------- Marquee header (main tabs) ---------- */
+:root[data-theme="poster"] .app-tabs { padding-top: 14px; }
+:root[data-theme="poster"] .app-tabs::before {
+  content: "\2605  Accountability  \2605";
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 6vw, 2.6rem);
+  line-height: 1.1;
+  color: var(--accent);
+  text-shadow: 2px 2px 0 var(--ink), 4px 4px 0 var(--chart-fill);
+  margin: 0 0 10px;
+  white-space: nowrap;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="poster"] .app-tabs::before { text-shadow: 2px 2px 0 #000, 4px 4px 0 var(--misprint); }
+}
+:root[data-theme="poster"] .app-tabs ul {
+  border-radius: var(--radius);
+  background: var(--ink);
+  padding: 5px;
+  gap: 5px;
+  box-shadow: var(--shadow);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="poster"] .app-tabs ul { background: #0e0705; border: 2px solid var(--frame); }
+}
+:root[data-theme="poster"] .app-tab {
+  border-radius: var(--radius-sm);
+  color: #f8e8c8;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  border: 1px dashed transparent;
+}
+:root[data-theme="poster"] .app-tab:hover { background: #4a2717; color: #fff6e3; }
+:root[data-theme="poster"] .app-tab[aria-current="page"] {
+  background: var(--marigold);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--marigold), inset 0 0 0 3px var(--ink);
+}
+:root[data-theme="poster"] .app-tab:focus-visible { outline-color: var(--marigold); }
+@media (max-width: 520px) { :root[data-theme="poster"] .app-tab { font-size: 0.78rem; letter-spacing: 0.02em; } }
+
+/* ---------- Panels: framed like a poster ---------- */
+:root[data-theme="poster"] .card,
+:root[data-theme="poster"] .day-panel,
+:root[data-theme="poster"] .calendar,
+:root[data-theme="poster"] .activity-card,
+:root[data-theme="poster"] .onboarding {
+  background: var(--surface);
+  background-image: var(--grain);
+  background-size: 160px 160px;
+  border: 3px solid var(--frame);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  outline: 1px solid var(--frame);
+  outline-offset: -9px;
+  padding: 22px;
+}
+:root[data-theme="poster"] .detail-panel {
+  background: var(--surface);
+  border: 3px solid var(--frame);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+@media (min-width: 720px) {
+  :root[data-theme="poster"] .detail-panel { border-radius: var(--radius) 0 0 var(--radius); }
+}
+:root[data-theme="poster"] .detail-panel-head { background: var(--surface); }
+
+/* Tiles inside panels: ticket stubs. */
+:root[data-theme="poster"] .totals li,
+:root[data-theme="poster"] .stats div,
+:root[data-theme="poster"] .detail-rows div,
+:root[data-theme="poster"] .record-list li {
+  background: var(--bg);
+  border: 2px solid var(--frame);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--border);
+}
+:root[data-theme="poster"] .stats div { background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--accent-soft), inset 0 0 0 4px color-mix(in srgb, var(--frame) 35%, transparent); }
+:root[data-theme="poster"] .record-list li { background: var(--sun-soft); box-shadow: inset 0 0 0 3px var(--sun-soft), inset 0 0 0 4px color-mix(in srgb, var(--frame) 35%, transparent); }
+:root[data-theme="poster"] .totals li.met {
+  background: var(--done-soft);
+  border-color: var(--done);
+  box-shadow: inset 0 0 0 3px var(--done-soft), inset 0 0 0 4px var(--done);
+}
+:root[data-theme="poster"] .totals li.met strong { color: var(--done); }
+:root[data-theme="poster"] .total-done {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.85rem;
+  transform: rotate(-4deg);
+}
+
+:root[data-theme="poster"] .checklist li,
+:root[data-theme="poster"] .hd-list div,
+:root[data-theme="poster"] .hd-workouts li,
+:root[data-theme="poster"] .health-days li,
+:root[data-theme="poster"] .detail-list li,
+:root[data-theme="poster"] .board li,
+:root[data-theme="poster"] .trend-panel,
+:root[data-theme="poster"] .quick-form {
+  border-radius: var(--radius-sm);
+}
+:root[data-theme="poster"] .hd-list div,
+:root[data-theme="poster"] .hd-workouts li,
+:root[data-theme="poster"] .health-days li { border-left: 4px solid var(--chart-fill); }
+
+/* Quote: a painted banner. */
+:root[data-theme="poster"] .quote {
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: 1.1rem;
+  border: 2px solid var(--frame);
+  box-shadow: var(--shadow-sm);
+}
+:root[data-theme="poster"] .hello-sub,
+:root[data-theme="poster"] .badge,
+:root[data-theme="poster"] .log-open-badge {
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--frame);
+  font-weight: 700;
+}
+
+/* ---------- Controls ---------- */
+:root[data-theme="poster"] .primary-button,
+:root[data-theme="poster"] .text-button,
+:root[data-theme="poster"] .icon-button,
+:root[data-theme="poster"] .danger-button,
+:root[data-theme="poster"] .edit-remove,
+:root[data-theme="poster"] .dots,
+:root[data-theme="poster"] .cheer {
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+:root[data-theme="poster"] .primary-button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 2px solid var(--frame);
+  box-shadow: 3px 3px 0 var(--frame);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+:root[data-theme="poster"] .primary-button:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--frame); }
+:root[data-theme="poster"] .primary-button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--frame); }
+:root[data-theme="poster"] .text-button,
+:root[data-theme="poster"] .icon-button,
+:root[data-theme="poster"] .danger-button {
+  background: var(--surface);
+  border: 2px solid var(--frame);
+  box-shadow: 2px 2px 0 var(--frame);
+}
+:root[data-theme="poster"] .text-button:active:not(:disabled),
+:root[data-theme="poster"] .icon-button:active:not(:disabled),
+:root[data-theme="poster"] .danger-button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--frame); }
+:root[data-theme="poster"] .dots,
+:root[data-theme="poster"] .cheer { border-color: var(--frame); }
+
+:root[data-theme="poster"] input[type="text"],
+:root[data-theme="poster"] input[type="email"],
+:root[data-theme="poster"] input[type="number"],
+:root[data-theme="poster"] input[type="date"],
+:root[data-theme="poster"] input[type="time"],
+:root[data-theme="poster"] input:not([type]),
+:root[data-theme="poster"] select,
+:root[data-theme="poster"] textarea {
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--muted);
+  background: var(--surface);
+  color: var(--text);
+}
+:root[data-theme="poster"] input:focus,
+:root[data-theme="poster"] select:focus,
+:root[data-theme="poster"] textarea:focus { border-color: var(--frame); box-shadow: 0 0 0 3px var(--chart-fill); }
+
+/* Segmented switches (Day/Week/Month/Year, chart type, metric). */
+:root[data-theme="poster"] .range-switch,
+:root[data-theme="poster"] .type-switch {
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 2px solid var(--frame);
+  padding: 3px;
+}
+:root[data-theme="poster"] .range-switch button,
+:root[data-theme="poster"] .type-switch button {
+  border-radius: 2px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.8rem;
+}
+:root[data-theme="poster"] .range-switch button[aria-pressed="true"],
+:root[data-theme="poster"] .type-switch button.on,
+:root[data-theme="poster"] .type-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+:root[data-theme="poster"] .type-switch button.on.essential { background: var(--done); color: var(--surface); }
+
+:root[data-theme="poster"] .tablist { border-bottom: 3px double var(--frame); }
+:root[data-theme="poster"] .tablist [role="tab"] { font-weight: 700; letter-spacing: 0.03em; }
+:root[data-theme="poster"] .tablist [role="tab"][aria-selected="true"] { border-bottom-color: var(--accent); color: var(--accent); }
+
+:root[data-theme="poster"] .quick-chip {
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--frame);
+  box-shadow: 2px 2px 0 var(--frame);
+  font-weight: 700;
+}
+:root[data-theme="poster"] .quick-chip[aria-expanded="true"] { background: var(--accent-soft); }
+:root[data-theme="poster"] .quick-form { border: 2px dashed var(--frame); }
+:root[data-theme="poster"] .dots-list,
+:root[data-theme="poster"] .dots-panel {
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--frame);
+  box-shadow: var(--shadow-sm);
+  background: var(--surface);
+}
+:root[data-theme="poster"] .checklist input { border-radius: 3px; border-color: var(--frame); }
+:root[data-theme="poster"] .stat-details summary { color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
+:root[data-theme="poster"] .stat-table th,
+:root[data-theme="poster"] .stat-table td { border-bottom: 1px dashed var(--border); }
+:root[data-theme="poster"] .stat-table td { font-variant-numeric: tabular-nums; }
+
+/* Leaderboard bars. */
+:root[data-theme="poster"] .board li.you { background: var(--accent-soft); }
+:root[data-theme="poster"] .board-bar { border-radius: 2px; background: var(--bg); border: 1px solid var(--frame); }
+:root[data-theme="poster"] .board-bar span { border-radius: 0; background: var(--chart-fill); }
+:root[data-theme="poster"] .board li.you .board-bar span { background: var(--accent); }
+
+/* People faces: printed in two inks instead of pastel. */
+:root[data-theme="poster"] .person-face,
+:root[data-theme="poster"] .day-people .face { border: 1.5px solid var(--frame); }
+
+/* ---------- Charts ---------- */
+:root[data-theme="poster"] .tc-chart-grid,
+:root[data-theme="poster"] .chart-grid { stroke: var(--border); stroke-dasharray: 2 4; }
+:root[data-theme="poster"] .tc-chart-axis,
+:root[data-theme="poster"] .chart-tick {
+  fill: var(--muted);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+:root[data-theme="poster"] .tc-chart-cross,
+:root[data-theme="poster"] .chart-cross { stroke: var(--frame); stroke-dasharray: 4 3; }
+:root[data-theme="poster"] .tc-chart-col { fill: var(--chart-fill); stroke: var(--frame); stroke-width: 1.25; }
+:root[data-theme="poster"] .tc-chart-col.is-on { fill: var(--accent); }
+:root[data-theme="poster"] .tc-chart-area { fill: color-mix(in srgb, var(--chart-fill) 38%, transparent); }
+:root[data-theme="poster"] .tc-chart-line,
+:root[data-theme="poster"] .chart-trend { stroke: var(--accent); stroke-width: 3; }
+:root[data-theme="poster"] .tc-chart-point,
+:root[data-theme="poster"] .tc-chart-focus { fill: var(--accent); stroke: var(--frame); stroke-width: 1.5; }
+:root[data-theme="poster"] .tc-chart-dot { fill: var(--chart-fill); stroke: var(--frame); stroke-width: 1; }
+:root[data-theme="poster"] .tc-chart-dot.is-on { fill: var(--accent); }
+:root[data-theme="poster"] .chart-dot { fill: var(--chart-fill); stroke: var(--frame); stroke-width: 1.25; }
+:root[data-theme="poster"] .chart-dot.is-hover { fill: var(--accent); }
+:root[data-theme="poster"] .tc-chart-average { stroke: var(--chart-avg); stroke-width: 2.5; stroke-dasharray: 7 4; }
+:root[data-theme="poster"] .tc-legend-key { border-radius: 1px; background: var(--chart-fill); border: 1px solid var(--frame); }
+:root[data-theme="poster"] .tc-legend-key.is-line,
+:root[data-theme="poster"] .legend-line { background: var(--accent); border: 0; height: 3px; }
+:root[data-theme="poster"] .tc-legend-key.is-dot { background: var(--chart-fill); border: 1px solid var(--frame); }
+:root[data-theme="poster"] .tc-legend-key.is-average {
+  border: 0;
+  background: repeating-linear-gradient(90deg, var(--chart-avg) 0 5px, transparent 5px 8px);
+}
+:root[data-theme="poster"] .tc-chart-legend,
+:root[data-theme="poster"] .chart-legend { font-weight: 600; }
+
+/* Chart tooltips: a cinema ticket. */
+:root[data-theme="poster"] .tc-chart-tip,
+:root[data-theme="poster"] .chart-tip {
+  background: var(--ink);
+  color: #fbf1da;
+  border: 0;
+  border-radius: var(--radius-sm);
+  border-top: 4px solid var(--marigold);
+  box-shadow: 3px 3px 0 var(--misprint);
+  font-family: var(--font-body);
+  font-weight: 500;
+  padding: 6px 12px 7px;
+}
+:root[data-theme="poster"] .tc-chart-tip strong,
+:root[data-theme="poster"] .chart-tip strong { font-family: var(--font-title); font-weight: 400; font-size: 0.95rem; letter-spacing: 0.02em; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="poster"] .tc-chart-tip,
+  :root[data-theme="poster"] .chart-tip { background: #f8e8c8; color: #1c0f0b; border-top-color: var(--misprint); box-shadow: 3px 3px 0 #000; }
+}
+
+/* Habit trend bars and the small per-exercise bars. */
+:root[data-theme="poster"] .trend-bar {
+  background: var(--chart-fill);
+  border: 1.25px solid var(--frame);
+  border-radius: 2px 2px 0 0;
+}
+:root[data-theme="poster"] .trend-bar.is-zero { border: 0; }
+:root[data-theme="poster"] .trend-col.is-current .trend-bar {
+  opacity: 1;
+  background: repeating-linear-gradient(135deg, var(--chart-fill) 0 4px, transparent 4px 7px);
+}
+:root[data-theme="poster"] .trend-track { border-bottom: 2px solid var(--frame); border-radius: 0; }
+:root[data-theme="poster"] .trend-value { font-family: var(--font-title); font-weight: 400; font-size: 0.85rem; }
+:root[data-theme="poster"] .trend-label { font-weight: 600; }
+:root[data-theme="poster"] .trend-col.is-before .trend-track { border: 2px dashed var(--border); }
+:root[data-theme="poster"] .trend-toggle { border-radius: var(--radius-sm); }
+
+/* Heart rate zone bars: warming from turmeric to vermilion. */
+:root[data-theme="poster"] .zone-fill {
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--chart-fill), var(--accent));
+  border: 1px solid var(--frame);
+}
+:root[data-theme="poster"] .zone-row { border-radius: var(--radius-sm); }
+
+/* Year grid (activity calendar). */
+:root[data-theme="poster"] .cal-cell { border-radius: 1px; }
+:root[data-theme="poster"] .cal-cell.l1 { background: color-mix(in srgb, var(--chart-fill) 40%, var(--surface)); }
+:root[data-theme="poster"] .cal-cell.l2 { background: var(--chart-fill); }
+:root[data-theme="poster"] .cal-cell.l3 { background: color-mix(in srgb, var(--accent) 70%, var(--chart-fill)); }
+:root[data-theme="poster"] .cal-cell.l4 { background: var(--accent); }
+
+/* Day progress, dots and the Apple Health date grid. */
+:root[data-theme="poster"] .day,
+:root[data-theme="poster"] .hd-day { border-radius: var(--radius-sm); }
+:root[data-theme="poster"] .hd-day.has { background: var(--accent-soft); color: var(--text); }
+:root[data-theme="poster"] .hd-day.picked { background: var(--accent); border-color: var(--frame); color: var(--accent-text); }
+:root[data-theme="poster"] .hd-dot { background: var(--peacock); }
+:root[data-theme="poster"] .hd-dot.workout { background: var(--accent); }
+@media (prefers-color-scheme: dark) { :root[data-theme="poster"] .hd-dot { background: var(--done); } }
+:root[data-theme="poster"] .day-progress span,
+:root[data-theme="poster"] .day-dots span.on { background: var(--done); }
+:root[data-theme="poster"] .today-sticker { background: var(--accent); color: var(--accent-text); border-radius: var(--radius-sm); font-family: var(--font-display); font-weight: 400; }
+
+/* ---------- Preview strip ---------- */
+.theme-preview { display: none; }
+:root[data-theme="poster"] .theme-preview {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
+  padding: 6px 12px; background: var(--ink); color: #f8e8c8; font-size: 0.9rem; font-weight: 600;
+  border-bottom: 3px solid var(--marigold);
+}
+:root[data-theme="poster"] .theme-preview a { color: var(--turmeric); }
+
+@media (forced-colors: active) {
+  :root[data-theme="poster"] .card,
+  :root[data-theme="poster"] .activity-card { outline: none; }
+  :root[data-theme="poster"] .tc-chart-col,
+  :root[data-theme="poster"] .tc-chart-dot { fill: CanvasText; }
+  :root[data-theme="poster"] .trend-bar,
+  :root[data-theme="poster"] .zone-fill { background: CanvasText; }
+}
