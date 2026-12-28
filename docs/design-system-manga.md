@@ -65,3 +65,18 @@ Both are free under the SIL Open Font License, served by Google Fonts, and load 
 ## Accessibility
 
 AA contrast in both modes, 44px touch targets kept, red focus rings, reduced motion respected as before, forced-colors mode falls back to system colors, and charts keep their tables.
+
+## Motion
+
+Anime-style motion, short enough that the app stays quick to use (most of it is under half a second). Nothing moves for people who turn on reduced motion. CSS: the end of `app/theme-manga.css`; count-ups and tap bursts: `components/MangaMotion.tsx`.
+
+- **Title banner**: slams in from large and shakes once.
+- **Page titles and greeting**: letter in from left to right, as if being inked.
+- **Pages**: slide in like turning to the next panel.
+- **Panels**: drop in one after another with a small overshoot; caption boxes swipe in from the left.
+- **Tiles**: pop in, staggered.
+- **Big numbers**: count up from zero, then land with a punch (a quick scale and tilt).
+- **Goal met**: the "Done today" burst spins in, the tile shakes, and the burst throbs a few times.
+- **Charts**: bars shoot up with an overshoot while speed lines flash across, lines draw themselves, points pop in, averages fade in, and HTML bars (zones, muscles, leaderboard) dash out from the left.
+- **Speech bubbles**: tooltips and the quote pop open.
+- **Taps**: buttons squash when pressed, and the main controls throw a small sound-effect burst (POW!, BAM!, WHAM!, ZOOM!, SMASH!, BOOM!); ticking an item shows DONE!.
