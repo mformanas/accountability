@@ -182,8 +182,8 @@ const ART_RULES = [
 
 const TYPE = [
   { role: "Name and page titles", sample: "MANAS!", cls: "vl-t-title", spec: "Bangers, 56 to 60 px, white with ink outline and a drop in the habit's color, slanted 9°." },
-  { role: "Hero number", sample: "6.4 MI", cls: "vl-t-hero", spec: "Bangers, 96 px, on the top strip. At rest it is solid white lettering with a dark outline and a drop in the habit's color; pressing, tapping or dragging scatters it into dots (hovering does not), and it melts back to solid when you let go." },
-  { role: "Strip number", sample: "107,071", cls: "vl-t-strip", spec: "Bangers, 56 px. Solid white with a dark outline and a drop in the habit's color whenever it is at rest; it turns to dots only while you press or drag it, never on hover, then settles back." },
+  { role: "Hero number", sample: "6.4 MI", cls: "vl-t-hero", spec: "Bangers, 96 px, on the top strip. At rest it is solid white lettering with a dark outline and a drop in the habit's color; hovering, tapping or dragging on the digits themselves scatters it into dots, and it melts back to solid when you move off." },
+  { role: "Strip number", sample: "107,071", cls: "vl-t-strip", spec: "Bangers, 56 px. Solid white with a dark outline and a drop in the habit's color whenever it is at rest; it turns to dots only while the pointer is on the digits themselves, then settles back." },
   { role: "Tile number", sample: "13:57 /MI", cls: "vl-t-tile", spec: "Bangers, 32 px, same treatment as the strip number." },
   { role: "Plate", sample: "STEPS", cls: "vl-t-plate", spec: "Bangers, 16 px, white on black, uppercase." },
   { role: "Sentence", sample: "Distance is down 86% on the same days last month.", cls: "vl-t-body", spec: "M PLUS Rounded, 16 px, regular, ink." },
@@ -379,7 +379,7 @@ export default function LibraryPage() {
         </ul>
         <ul className="vl-rules">
           <li>Items arriving together start 60 ms apart, at most 6 in a row; the rest arrive with the sixth.</li>
-          <li>Interactive numbers stay readable at rest and on hover: solid lettering with a dark outline. Only pressing, tapping or dragging scatters them into dots; letting go melts them back to solid over about half a second.</li>
+          <li>Interactive numbers stay readable at rest: solid lettering with a dark outline. Only the digits themselves react: hovering, tapping or dragging on the number scatters it into dots, and moving off melts it back to solid over about half a second. The rest of the strip does not set it off, and tapping the strip opens the habit.</li>
           <li>Numbers count up over 600 ms with Glide. Charts grow over 600 ms with Glide, bars 30 ms apart.</li>
           <li>Only position, size and fade move, so everything stays at 60 frames a second. Drawings pause when off screen.</li>
           <li>When your phone asks for less motion, nothing moves; things simply fade in over 100 ms.</li>
