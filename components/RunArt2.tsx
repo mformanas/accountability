@@ -233,8 +233,8 @@ function NinjaFigure({ fill, line, scarf, legs = true }: { fill: string; line: s
 }
 
 function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
-  // The Home strip only shows about y 118 to 173, so there the whole scene is drawn smaller and higher.
-  const place = hero ? "" : "translate(340 146) scale(0.46) translate(-330 -178)";
+  // The Home strip only shows about y 120 to 195, so there the whole scene is drawn smaller and higher.
+  const place = hero ? "" : "translate(360 163) scale(0.62) translate(-330 -178)";
   return (
     <>
       <ellipse cx="330" cy="188" rx="230" ry="80" fill={`url(#${ids.glow})`} opacity="0.7" />
