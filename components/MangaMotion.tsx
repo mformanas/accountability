@@ -62,7 +62,7 @@ export function MangaMotion() {
           countUp(el);
           return;
         }
-        const t = Math.min(1, (now - start) / COUNT_MS);
+        const t = Math.max(0, Math.min(1, (now - start) / COUNT_MS));
         const eased = 1 - Math.pow(1 - t, 3);
         const value = t < 1 ? target * eased : target;
         state.written = t < 1 ? format(value) : original;
