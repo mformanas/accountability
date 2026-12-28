@@ -297,6 +297,12 @@ export function buildDemoData(today = todayISO()): MemoryData {
         data.checkIns.push({ userId: uid, date, categoryId: catId(name), done, value: steps, updatedAt: at(date, 21, 0) });
         return;
       }
+      if (/protein/i.test(name)) {
+        // Protein carries grams: 100 g or more on a ticked day (the default minimum), less on the rest.
+        const grams = Math.round(done ? 100 + r3() * 50 : 55 + r3() * 40);
+        data.checkIns.push({ userId: uid, date, categoryId: catId(name), done, value: grams, updatedAt: at(date, 21, 0) });
+        return;
+      }
       if (done) data.checkIns.push({ userId: uid, date, categoryId: catId(name), done: true, updatedAt: at(date, 21, 0) });
     };
     if (worked) tick("Workout", true);

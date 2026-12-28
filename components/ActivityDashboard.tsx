@@ -6,7 +6,6 @@ import { api } from "@/lib/api";
 import { workoutApi } from "@/lib/workoutApi";
 import {
   isCookingName,
-  isMeditationName,
   leaderboard,
   lineOfTheDay,
   loadStart,
@@ -18,12 +17,15 @@ import {
   type Range,
 } from "@/lib/activity";
 import { categoryEmoji } from "@/lib/fun";
-import { isStepsCategory, isWeightItem, type Category, type CheckIn } from "@/lib/store/types";
+import { categoryName, isWeightItem, type Category, type CheckIn } from "@/lib/store/types";
+import { amountOf, loadHidden, loadMinimums, minimumFor, saveHidden, saveMinimums, type Minimums } from "@/lib/minimums";
 import { isWorkoutCategory, type WorkoutLog } from "@/lib/workouts";
 
 type Props = {
   today: string;
   categories: Category[];
+  /** The list of tracked items changed here (one was added): the page should load it again. */
+  onItemsChanged: () => void;
   userName: string;
   /** Changes whenever something was ticked or logged elsewhere on the page, so the numbers reload. */
   refreshKey: number;
@@ -32,11 +34,17 @@ type Props = {
 };
 
 /** Positive running totals, a quick way to log, and a friendly board with friends. Replaces the calendar in the demo. */
-export function ActivityDashboard({ today, categories, userName, refreshKey, onLogged }: Props) {
+export function ActivityDashboard({ today, categories, onItemsChanged, userName, refreshKey, onLogged }: Props) {
   const [range, setRange] = useState<Range>("month");
   const [checkIns, setCheckIns] = useState<CheckIn[] | null>(null);
   const [logs, setLogs] = useState<WorkoutLog[] | null>(null);
   const [mine, setMine] = useState(0);
+  const [mins, setMins] = useState<Minimums>({});
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    loadMinimums().then(setMins, () => {});
+    loadHidden().then(setHidden, () => {});
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -62,14 +70,39 @@ export function ActivityDashboard({ today, categories, userName, refreshKey, onL
     onLogged();
   };
 
-  const list = checkIns && logs ? totals(categories, checkIns, logs, rangeStart(range, today), today) : null;
+  const all = checkIns && logs ? totals(categories, checkIns, logs, rangeStart(range, today), today) : null;
+  const list = all?.filter((t) => !hidden.has(t.key)) ?? null;
   const board = checkIns ? leaderboard(userName || "You", weekPoints(categories, checkIns, today), today) : null;
 
   return (
     <div className="activity">
+      <MinimumsCard
+        today={today}
+        categories={categories}
+        checkIns={checkIns}
+        mins={mins}
+        onChange={async (c, min) => {
+          const next = { ...mins, [c.id]: min };
+          setMins(next);
+          await saveMinimums(next);
+          // Today's check mark follows the new minimum.
+          const v = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value;
+          if (typeof v === "number") await api.setAmount(today, c.id, v, v >= min);
+          logged();
+        }}
+      />
       <section className="activity-card" aria-labelledby="totals-heading">
         <div className="activity-head">
           <h2 id="totals-heading">Your numbers</h2>
+          <NumbersMenu
+            totals={all ?? []}
+            hidden={hidden}
+            onHidden={(next) => {
+              setHidden(next);
+              saveHidden(next).catch(() => {});
+            }}
+            onItemsChanged={onItemsChanged}
+          />
         </div>
         <div className="range-switch" role="group" aria-label="Show totals for">
           {RANGES.map((r) => (
@@ -80,6 +113,8 @@ export function ActivityDashboard({ today, categories, userName, refreshKey, onL
         </div>
         {list === null ? (
           <p role="status">Adding up your numbers…</p>
+        ) : list.length === 0 ? (
+          <p className="hint">All your numbers are hidden. Use the ⋯ menu to show them again.</p>
         ) : (
           <ul className="totals">
             {list.map((t) => (
@@ -95,7 +130,7 @@ export function ActivityDashboard({ today, categories, userName, refreshKey, onL
         )}
       </section>
 
-      <QuickLog today={today} categories={categories} checkIns={checkIns ?? []} onLogged={logged} />
+      <QuickLog today={today} categories={categories} checkIns={checkIns ?? []} mins={mins} onLogged={logged} />
 
       {board && (
         <section className="activity-card" aria-labelledby="board-heading">
@@ -152,34 +187,138 @@ function Board({ board }: { board: ReturnType<typeof leaderboard> }) {
   );
 }
 
-type Form = "run" | "ride" | "walk" | "steps" | "meditation" | null;
+/** Today's number for each number item against its daily minimum, with a check mark once it's reached. */
+function MinimumsCard({
+  today,
+  categories,
+  checkIns,
+  mins,
+  onChange,
+}: {
+  today: string;
+  categories: Category[];
+  checkIns: CheckIn[] | null;
+  mins: Minimums;
+  onChange: (c: Category, min: number) => Promise<void>;
+}) {
+  const uid = useId();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const items = categories.filter((c) => amountOf(c));
+  if (items.length === 0) return null;
 
-/** One tap for yes-or-no items, a small form for the ones with a number. */
+  return (
+    <section className="activity-card" aria-labelledby={`${uid}-h`}>
+      <div className="activity-head">
+        <h2 id={`${uid}-h`}>Today&apos;s minimums</h2>
+      </div>
+      <ul className="minimums">
+        {items.map((c) => {
+          const a = amountOf(c)!;
+          const min = minimumFor(c, mins);
+          const v = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value ?? 0;
+          const met = v >= min;
+          const name = a.kind === "steps" ? "Steps" : categoryName(c.name);
+          return (
+            <li key={c.id} className={met ? "met" : undefined}>
+              <div className="minimum-top">
+                <span className="minimum-name">
+                  <span aria-hidden="true">{categoryEmoji(c.name)} </span>
+                  {name}
+                </span>
+                <span className="minimum-check" aria-hidden="true">
+                  {met ? "✅" : ""}
+                </span>
+              </div>
+              <p className="minimum-number">
+                <strong>{v.toLocaleString()}</strong> of {min.toLocaleString()} {a.unit}
+                <span className="visually-hidden">{met ? ", minimum reached" : ", not reached yet"}</span>
+              </p>
+              <span className="minimum-bar" aria-hidden="true">
+                <span style={{ width: `${Math.min(100, Math.round((v / min) * 100))}%` }} />
+              </span>
+              {editing === c.id ? (
+                <form
+                  className="minimum-edit"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const n = Number(draft);
+                    if (!(n > 0) || n > a.max) return setError(`Enter a minimum from 1 to ${a.max.toLocaleString()}.`);
+                    setError(null);
+                    setEditing(null);
+                    await onChange(c, Math.round(n));
+                  }}
+                >
+                  <label htmlFor={`${uid}-${c.id}`}>Daily minimum ({a.unit})</label>
+                  <input
+                    id={`${uid}-${c.id}`}
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    step={a.step}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    autoFocus
+                  />
+                  <button type="submit" className="primary-button">
+                    Save
+                  </button>
+                  <button type="button" className="text-button" onClick={() => setEditing(null)}>
+                    Cancel
+                  </button>
+                  {error && <p className="error">{error}</p>}
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="minimum-change"
+                  onClick={() => {
+                    setEditing(c.id);
+                    setDraft(String(min));
+                    setError(null);
+                  }}
+                >
+                  Change minimum<span className="visually-hidden"> for {name}</span>
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** One tap for yes-or-no items, a small form for workouts and number items. */
 function QuickLog({
   today,
   categories,
   checkIns,
+  mins,
   onLogged,
 }: {
   today: string;
   categories: Category[];
   checkIns: CheckIn[];
+  mins: Minimums;
   onLogged: () => void;
 }) {
   const uid = useId();
-  const [open, setOpen] = useState<Form>(null);
+  // "run", "ride", "walk" or a number item's id.
+  const [open, setOpen] = useState<string | null>(null);
   const [a, setA] = useState("");
   const [b, setB] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   const workout = categories.find((c) => isWorkoutCategory(c.name));
-  const steps = categories.find((c) => isStepsCategory(c.name));
-  const meditation = categories.find((c) => isMeditationName(c.name));
-  const ticks = categories.filter((c) => c !== workout && c !== steps && c !== meditation && !isWeightItem(c));
+  const numbers = categories.filter((c) => amountOf(c));
+  const ticks = categories.filter((c) => c !== workout && !amountOf(c) && !isWeightItem(c));
   const todays = (id: string) => checkIns.find((r) => r.date === today && r.categoryId === id);
+  const openItem = numbers.find((c) => c.id === open);
 
-  function show(f: Form) {
+  function show(f: string) {
     setOpen((o) => (o === f ? null : f));
     setA("");
     setB("");
@@ -212,6 +351,15 @@ function QuickLog({
         `Walk logged: ${x} min. Workout is checked off for today.`,
       );
     }
+    if (open === "swim") {
+      if (!workout) return;
+      if (!(x > 0) && !(y > 0)) return setNote("Enter the yards, the minutes or both.");
+      const item = { exerciseId: "swim-pool", unit: "yd" as const, ...(x > 0 ? { distance: x } : {}), ...(y > 0 ? { minutes: y } : {}) };
+      return run(
+        () => workoutApi.log({ date: today, name: "Swim", mode: "manual", items: [item], minutes: y > 0 ? y : null, categoryId: workout.id }),
+        `Swim logged${x > 0 ? `: ${x.toLocaleString()} yd` : ""}${y > 0 ? `${x > 0 ? "," : ":"} ${y} min` : ""}. Workout is checked off for today.`,
+      );
+    }
     if (open === "run" || open === "ride") {
       if (!workout) return;
       if (!(x > 0) && !(y > 0)) return setNote("Enter the miles, the minutes or both.");
@@ -223,14 +371,17 @@ function QuickLog({
         `${name} logged${x > 0 ? `: ${x} mi` : ""}${y > 0 ? `${x > 0 ? "," : ":"} ${y} min` : ""}. Workout is checked off for today.`,
       );
     }
-    if (open === "steps" && steps) {
-      if (!Number.isInteger(x) || x <= 0) return setNote("Enter today's steps as a whole number.");
-      return run(() => api.setSteps(today, steps.id, x), `${x.toLocaleString()} steps saved for today.`);
-    }
-    if (open === "meditation" && meditation) {
-      if (!(x > 0)) return setNote("Enter the minutes you meditated.");
-      const before = todays(meditation.id)?.value ?? 0;
-      return run(() => api.setAmount(today, meditation.id, before + x), `${x} minutes of meditation added. Nice and calm.`);
+    if (openItem) {
+      const am = amountOf(openItem)!;
+      if (!(x > 0)) return setNote(`Enter a number of ${am.unit}.`);
+      const before = todays(openItem.id)?.value ?? 0;
+      const total = am.adds ? before + x : Math.round(x);
+      const min = minimumFor(openItem, mins);
+      const met = total >= min;
+      return run(
+        () => api.setAmount(today, openItem.id, total, met),
+        `${am.adds ? `Added ${x.toLocaleString()} ${am.unit}. ` : ""}Today: ${total.toLocaleString()} of ${min.toLocaleString()} ${am.unit}${met ? ". Minimum reached ✅" : "."}`,
+      );
     }
   }
 
@@ -259,11 +410,16 @@ function QuickLog({
     </form>
   );
 
-  const chip = (f: Form, emoji: string, text: string) => (
-    <button type="button" className="quick-chip" aria-expanded={open === f} onClick={() => show(f)}>
+  const chip = (f: string, emoji: string, text: string) => (
+    <button key={f} type="button" className="quick-chip" aria-expanded={open === f} onClick={() => show(f)}>
       <span aria-hidden="true">{emoji}</span> {text}
     </button>
   );
+
+  const numberLabel = (c: Category) => {
+    const am = amountOf(c)!;
+    return am.kind === "steps" ? "Steps today" : am.kind === "protein" ? "Grams of protein to add" : am.kind === "water" ? "Glasses to add" : "Minutes to add";
+  };
 
   return (
     <section className="activity-card" aria-labelledby="log-heading">
@@ -275,14 +431,14 @@ function QuickLog({
           <>
             {chip("run", "🏃", "Run")}
             {chip("ride", "🚴", "Ride")}
+            {chip("swim", "🏊", "Swim")}
             {chip("walk", "🚶", "Walk")}
             <Link className="quick-chip" href={`/category/?id=${encodeURIComponent(workout.id)}`}>
               <span aria-hidden="true">🏋️</span> Strength
             </Link>
           </>
         )}
-        {steps && chip("steps", "👟", "Steps")}
-        {meditation && chip("meditation", "🧘", "Meditation")}
+        {numbers.map((c) => chip(c.id, categoryEmoji(c.name), amountOf(c)!.kind === "steps" ? "Steps" : categoryName(c.name)))}
         {ticks.map((c) => {
           const done = !!todays(c.id)?.done;
           return (
@@ -306,12 +462,149 @@ function QuickLog({
       </div>
       {open === "run" && form("Log a run", "Miles", "Minutes")}
       {open === "ride" && form("Log a ride", "Miles", "Minutes")}
+      {open === "swim" && form("Log a swim", "Yards", "Minutes")}
       {open === "walk" && form("Log a walk", "Minutes")}
-      {open === "steps" && form("Log today's steps", "Steps today")}
-      {open === "meditation" && form("Log meditation", "Minutes")}
+      {openItem && form(`Log ${categoryName(openItem.name)}`, numberLabel(openItem))}
       <p role="status" className="quick-note">
         {note}
       </p>
     </section>
+  );
+}
+
+/** The ⋯ menu on Your numbers: show or hide numbers, add something to track, edit or remove items. */
+function NumbersMenu({
+  totals: list,
+  hidden,
+  onHidden,
+  onItemsChanged,
+}: {
+  totals: { key: string; emoji: string; label: string }[];
+  hidden: Set<string>;
+  onHidden: (next: Set<string>) => void;
+  onItemsChanged: () => void;
+}) {
+  const uid = useId();
+  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<"hide" | "add" | null>(null);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open && !panel) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setPanel(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, panel]);
+
+  const pick = (p: "hide" | "add") => {
+    setPanel(p);
+    setOpen(false);
+    setError(null);
+  };
+
+  return (
+    <div className="numbers-menu">
+      <button
+        type="button"
+        className="dots"
+        aria-expanded={open}
+        aria-controls={`${uid}-menu`}
+        aria-label="Options for your numbers"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span aria-hidden="true">⋯</span>
+      </button>
+      {open && (
+        <ul id={`${uid}-menu`} className="dots-list">
+          <li>
+            <button type="button" onClick={() => pick("hide")}>
+              <span aria-hidden="true">👁️ </span>Show or hide numbers
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => pick("add")}>
+              <span aria-hidden="true">＋ </span>Add something to track
+            </button>
+          </li>
+          <li>
+            <Link href="/categories/">
+              <span aria-hidden="true">✏️ </span>Edit or remove items
+            </Link>
+          </li>
+        </ul>
+      )}
+      {panel === "hide" && (
+        <div className="dots-panel" role="group" aria-labelledby={`${uid}-hide`}>
+          <p id={`${uid}-hide`} className="dots-panel-title">
+            Show these numbers
+          </p>
+          <ul>
+            {list.map((t) => (
+              <li key={t.key}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!hidden.has(t.key)}
+                    onChange={(e) => {
+                      const next = new Set(hidden);
+                      if (e.target.checked) next.delete(t.key);
+                      else next.add(t.key);
+                      onHidden(next);
+                    }}
+                  />
+                  <span aria-hidden="true">{t.emoji} </span>
+                  {t.label.charAt(0).toUpperCase() + t.label.slice(1)}
+                </label>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="text-button" onClick={() => setPanel(null)}>
+            Done
+          </button>
+        </div>
+      )}
+      {panel === "add" && (
+        <form
+          className="dots-panel"
+          aria-labelledby={`${uid}-add`}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setError(null);
+            try {
+              await api.addCategory(name, true);
+              setName("");
+              setPanel(null);
+              onItemsChanged();
+            } catch (err) {
+              setError((err as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <label id={`${uid}-add`} htmlFor={`${uid}-name`} className="dots-panel-title">
+            What else do you want to track?
+          </label>
+          <input id={`${uid}-name`} type="text" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="For example, Water" autoFocus />
+          {error && <p className="error">{error}</p>}
+          <div className="dots-actions">
+            <button type="submit" className="primary-button" disabled={busy || !name.trim()}>
+              {busy ? "Adding…" : "Add"}
+            </button>
+            <button type="button" className="text-button" onClick={() => setPanel(null)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }

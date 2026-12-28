@@ -70,6 +70,10 @@ export function totals(
       out.push({ key: `${c.id}-workouts`, emoji: "💪", value: whole(count), label: plural(whole(count), "workout", "workouts") });
       out.push({ key: `${c.id}-run`, emoji: "🏃", value: oneDecimal(miles.run), label: "miles run" });
       out.push({ key: `${c.id}-ride`, emoji: "🚴", value: oneDecimal(miles.ride), label: "miles biked" });
+      out.push({ key: `${c.id}-swim`, emoji: "🏊", value: whole(miles.swim), label: "yards swum" });
+    } else if (/protein/i.test(c.name)) {
+      const grams = mine.reduce((s, r) => s + (typeof r.value === "number" ? r.value : 0), 0);
+      out.push({ key: c.id, emoji: "🥚", value: whole(grams), label: "grams of protein" });
     } else if (isMeditationName(c.name)) {
       const minutes = mine.reduce((s, r) => s + (typeof r.value === "number" ? r.value : 0), 0);
       const hours = minutes / 60;

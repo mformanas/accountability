@@ -248,6 +248,7 @@ export function Tracker() {
           <ActivityDashboard
             today={today}
             categories={categories}
+            onItemsChanged={() => api.categories().then(setCategories, () => {})}
             userName={user?.name ?? ""}
             refreshKey={changes}
             onLogged={() => setReload((n) => n + 1)}
