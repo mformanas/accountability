@@ -232,11 +232,13 @@ function NinjaFigure({ fill, line, scarf, legs = true }: { fill: string; line: s
   );
 }
 
-function Ninja({ ids }: { ids: Ids }) {
+function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
+  const k = hero ? 1 : 0.68;
   return (
     <>
       <ellipse cx="330" cy="188" rx="230" ry="80" fill={`url(#${ids.glow})`} opacity="0.7" />
       <g className="art-streak">{speed(0, 300, 128, 246, 18, 5)}</g>
+      <g transform={`translate(330 186) scale(${k}) translate(-330 -186)`}>
       <line x1="0" y1="243" x2="640" y2="243" stroke={INK} strokeWidth="2" opacity="0.5" />
       {[[244, 236, 14], [222, 230, 10], [204, 238, 8], [262, 240, 9]].map(([x, y, r], i) => (
         <circle key={i} className="art-step" style={{ animationDelay: `${i * 0.12}s`, animationDuration: "0.7s" }} cx={x} cy={y} r={r} fill={PAPER} stroke={INK} strokeWidth="2" />
@@ -252,11 +254,12 @@ function Ninja({ ids }: { ids: Ids }) {
           <path d="M412,128 q8,-2 6,6" fill="none" stroke={PAPER} strokeWidth="2" />
         </g>
       </g>
+      </g>
     </>
   );
 }
 
-export const RUN_ART2: Record<string, { name: string; idea: string; Art: (p: { ids: Ids }) => ReactElement }> = {
+export const RUN_ART2: Record<string, { name: string; idea: string; Art: (p: { ids: Ids; hero?: boolean }) => ReactElement }> = {
   ninja: { name: "Ninja run", idea: "An original character in the classic anime sprint: leaning far forward, arms swept back, scarf streaming, afterimages behind.", Art: Ninja },
   blur: { name: "Dust spirit", idea: "A little ink creature sprinting so fast its legs turn into a blur wheel, the classic comic sign for running. Character, like the swim creature.", Art: Blur },
   road: { name: "Long road", idea: "A road winding over the hills toward a rising sun, with mile posts flicking past. Running as a journey.", Art: Road },

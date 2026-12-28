@@ -294,7 +294,7 @@ export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boo
     <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <Defs ids={ids} />
       {Pick2 ? (
-        <Pick2 ids={ids} />
+        <Pick2 ids={ids} hero={hero} />
       ) : Pick ? (
         <g className="art-bob" transform={hero ? `translate(130 ${top + 8}) scale(1.1)` : `translate(225 ${top}) scale(0.72)`}>
           <Pick />
