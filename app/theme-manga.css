@@ -1265,3 +1265,128 @@
   :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) :is(.total-emoji, .total-top .total-emoji) { left: 26%; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene).met .total-label { box-shadow: inset 4px 0 0 var(--tc), inset 0 -3px 0 var(--m-gold); }
 }
+
+/* ==========================================================================
+   Version 9: ink close-ups, steeper cuts, a title row.
+   Feedback on version 8: the emoji close-ups looked like emoji, not anime art; he wants more slanted cuts,
+   the Day/Week/Month/Year switch on the same row as his name, and the name styled as a manga title.
+   - Each strip now carries an original ink illustration (components/HabitArt.tsx): heavy black ink, white
+     highlights, screentone, focus and speed lines, steep perspective, the habit color as the one glow.
+   - Steeper cuts between strips, plus a slash cut inside each strip between the words and the art.
+   - The switch and the ⋯ menu are lifted onto the title row (MangaMotion measures where that row is).
+   - The name: white impact lettering with a black outline, a colored drop and a burst of focus lines.
+   ========================================================================== */
+.habit-art { display: none; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 62%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%);
+  mask-image: linear-gradient(to right, transparent, #000 22%);
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) > .habit-art {
+  right: auto;
+  left: 0;
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 22%);
+  mask-image: linear-gradient(to left, transparent, #000 22%);
+}
+:root[data-theme="manga"] .habit-art .art-acc { filter: drop-shadow(0 0 5px var(--tc)) drop-shadow(0 0 12px var(--tc)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) :is(.total-emoji, .total-top .total-emoji) { display: none; }
+
+/* Paper-gray frames so the black ink reads, lighter behind the art. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene)::before {
+  background:
+    radial-gradient(ellipse 34% 95% at 72% 50%, rgba(255, 255, 255, 0.2), transparent 70%),
+    linear-gradient(100deg, #26262b, #6f6f78 46%, #9a9aa3 70%, #55555c);
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even)::before {
+  background:
+    radial-gradient(ellipse 34% 95% at 28% 50%, rgba(255, 255, 255, 0.2), transparent 70%),
+    linear-gradient(280deg, #26262b, #6f6f78 46%, #9a9aa3 70%, #55555c);
+}
+
+/* Steeper cuts, each strip at its own angle. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) { --l: 0px; --r: 60px; margin-top: calc(-66px * var(--k)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 2) { --l: 58px; --r: 6px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 3) { --l: 10px; --r: 64px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 4) { --l: 66px; --r: 0px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 5) { --l: 4px; --r: 52px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n) { --l: 54px; --r: 10px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):first-child { margin-top: 0; --l: 0px; --r: 0px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) { padding-top: calc(34px * var(--k) + 4px); }
+/* A slash cut inside each strip, between the words and the art. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -20%;
+  bottom: -20%;
+  left: 40%;
+  width: 6px;
+  background: #050506;
+  rotate: 17deg;
+  pointer-events: none;
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even)::after { left: 59%; rotate: -21deg; }
+
+/* The switch and the ⋯ menu on the title row. */
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch {
+  position: absolute;
+  z-index: 5;
+  top: var(--hdr-y, -48px);
+  right: calc(var(--hdr-right, 120px) + 52px);
+  translate: 0 -50%;
+  margin: 0;
+}
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .activity-head {
+  position: absolute;
+  z-index: 5;
+  top: var(--hdr-y, -48px);
+  right: var(--hdr-right, 120px);
+  translate: 0 -50%;
+  margin: 0;
+}
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .activity-head .dots-panel { top: calc(100% + 6px); }
+:root[data-theme="manga"] .totals:has(.habit-scene) { margin-top: 0; }
+
+/* The name as a manga title. */
+:root[data-theme="manga"] .app-tabs-name {
+  position: relative;
+  isolation: isolate;
+  padding: 0 0.15em;
+  font-size: clamp(2.2rem, 6.4vw, 3.8rem);
+  letter-spacing: 0.06em;
+  color: #fff;
+  -webkit-text-stroke: 0.09em #141414;
+  paint-order: stroke fill;
+  text-shadow: 0.07em 0.07em 0 var(--m-red), 0.12em 0.12em 0 #141414;
+  transform: skew(-9deg) rotate(-3deg);
+  transform-origin: left center;
+}
+:root[data-theme="manga"] .app-tabs-name::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40% -35% -40% -20%;
+  background: repeating-conic-gradient(from 0deg at 40% 50%, #141414 0deg 1.6deg, transparent 1.6deg 8deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 38%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(closest-side, transparent 38%, #000 60%, transparent 100%);
+  opacity: 0.55;
+}
+:root[data-theme="manga"] .app-tabs { min-height: 64px; }
+
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art { width: 70%; }
+  :root[data-theme="manga"] .app-tabs-name { font-size: clamp(1.6rem, 7.4vw, 2.2rem); }
+  :root[data-theme="manga"] .data-refresh-button { font-size: 0; padding: 4px 8px; min-width: 36px; }
+  :root[data-theme="manga"] .data-refresh-button > * { font-size: 1rem; }
+  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: calc(var(--hdr-right, 60px) + 46px); gap: 0; }
+  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch button { font-size: 1rem; padding: 2px 5px; }
+  :root[data-theme="manga"] .activity-card:has(#totals-heading) .activity-head button { width: 36px; height: 36px; min-height: 36px; }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene)::after { width: 4px; }
+}
