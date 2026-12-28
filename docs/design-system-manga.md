@@ -134,3 +134,14 @@ Feedback on version 6: he liked the stacked bands but they read as too close to 
 - **One screen:** MangaMotion measures where the habit list starts (`--totals-top`) and how many habits there are (`--habit-count`). The list then takes exactly the rest of the screen (`100dvh`), with a floor of 60px per habit. Each stripe is a size container, so the plate, number and sticker scale with its height. The minimums line hides when a stripe is under 110px tall.
 - **Motion:** a stripe slides 10px to the right and deepens its color on hover, and the plate gets a gold underline. No slide with reduced motion.
 - Checked with seven habits at 1440×900 and 500×844, with the demo strip showing: everything fits with no scrolling.
+
+## Version 8: anime close-up strips (Dec 28)
+
+He sent a reference image for the band style: stacked full-bleed strips split by thin black slanted cuts, each a tight close-up, mostly grayscale with one glowing accent color per strip. Only that visual language is used. Nothing comes from the image's series (no characters, eyes or symbols).
+
+- **Cuts:** the list sits on near-black (#050506). Each strip's top edge is slanted at its own angle (`--l`/`--r` per position, cycling every six), and the grayscale frame (`::before`) starts 5px below that edge, so a thin black cut shows between strips. Strips overlap by 30px (16px on phones, via `--k`).
+- **Close-up:** the habit's own emoji, blown up to about 1.5 times the strip's height, grayscale with high contrast at 50% opacity, rotated and cropped by the strip. It sits right of center on odd strips and left on even ones.
+- **One accent:** the scene's ink switches to light (`--m-ink: #f1f1f4` on the strip) so its lines read on the dark frame. The habit color stays only in the hot strokes, the dots behind the number, a soft glow (`--scene-glow: 0.2`, read by HabitSceneRunner) and the plate's edge and number.
+- **Plate:** near-black with a 4px accent edge on the left, a colored "#01" and light Bangers text. On hover the frame brightens and the plate gets an accent underline.
+- Hidden through his habits menu (not deleted): Days cooked at home, so his Home shows six strips.
+- Checked on his real data at 1440×900 and 500×844: everything fits on one screen, all scenes run, no errors.
