@@ -896,3 +896,93 @@
   :root[data-theme="manga"] body { background: Canvas; }
   :root[data-theme="manga"] :is(.trend-bar, .bar, .row-bar) { background: CanvasText; }
 }
+
+/* ==========================================================================
+   Version 4: living habit scenes.
+   Feedback: "don't think in the traditional way of boxes, text. Imagine each habit as a way of visualization...
+   dots, lines, text itself as interactive element... there should be awe feeling."
+   Each habit card on Home, and a large panel on top of each habit's page, is a canvas scene drawn from the habit's
+   number (lib/mangaScenes.ts, components/HabitScene.tsx): running is speed lines and a dashing streak, steps
+   a dot field rippling under footfalls, swimming waves that wake behind the pointer, biking a wheel you can
+   spin, workouts impact strikes with focus lines. The number itself is drawn as dots that fly in, dodge the
+   pointer, scatter on a tap and snap back. The real number stays in the page as text for screen readers.
+   Scenes are dark arenas, so every word on them is white or light gray (at least 12:1).
+   ========================================================================== */
+.habit-scene { display: none; }
+.m-trail { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 998; pointer-events: none; }
+
+:root[data-theme="manga"] .habit-scene { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+
+/* Cards become dark, slanted panels with the scene behind the words. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) {
+  min-height: 158px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0f0f16;
+  border: 0;
+  box-shadow: none;
+  clip-path: polygon(0 8px, 100% 0, 100% calc(100% - 8px), 0 100%);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) { clip-path: polygon(0 0, 100% 8px, 100% 100%, 0 calc(100% - 8px)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene)::after { content: none; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene).met { box-shadow: inset 0 0 0 3px var(--m-green); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):hover { transform: scale(1.025); box-shadow: none; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) > :not(.habit-scene) { position: relative; z-index: 1; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) > .total-link { position: static; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) strong {
+  color: transparent;
+  text-shadow: none;
+  font-size: 2.7rem;
+  user-select: none;
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene) :is(.total-label, .total-chevron) { color: #ffffff; text-shadow: 0 1px 2px #000; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-min { color: #d6d6e0; text-shadow: 0 1px 2px #000; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-emoji { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35)); }
+
+/* The big panel on top of a habit's page. */
+.habit-hero { display: none; }
+:root[data-theme="manga"] .habit-hero {
+  display: block;
+  position: relative;
+  height: clamp(230px, 40vw, 360px);
+  overflow: hidden;
+  background: #0f0f16;
+  border: 3px solid var(--m-ink);
+  box-shadow: 6px 6px 0 var(--m-ink), 12px 12px 0 var(--hc);
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:root[data-theme="manga"] .habit-hero-text {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 26px;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  pointer-events: none;
+}
+:root[data-theme="manga"] .habit-hero-label { color: #ffffff; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.95rem; text-shadow: 0 1px 3px #000; }
+:root[data-theme="manga"] .habit-hero-num {
+  justify-self: start;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(3.4rem, 12vw, 7rem);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: transparent;
+}
+:root[data-theme="manga"] .habit-hero-hint { color: #d6d6e0; font-size: 0.82rem; font-weight: 700; text-shadow: 0 1px 3px #000; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="manga"] .habit-hero-hint { display: none; }
+}
+@media (forced-colors: active) {
+  :root[data-theme="manga"] .habit-scene { display: none; }
+  :root[data-theme="manga"] :is(.totals li:has(> .habit-scene) strong, .habit-hero-num) { color: CanvasText; }
+}

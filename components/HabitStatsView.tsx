@@ -1,6 +1,7 @@
 "use client";
 
 import { habitKind } from "@/lib/habitKind";
+import { HabitHero } from "@/components/HabitScene";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -236,6 +237,7 @@ export function HabitStatsView() {
         ))}
       </div>
       <div className="habit-stats" data-kind={habitKind(emoji)}>
+        {category && <HabitHero kind={habitKind(emoji)} />}
         {body}
       </div>
     </>

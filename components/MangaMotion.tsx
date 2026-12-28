@@ -70,6 +70,8 @@ export function MangaMotion() {
 
     const countUp = (el: Element) => {
       if (el.childNodes.length !== 1 || el.firstChild?.nodeType !== Node.TEXT_NODE) return;
+      // A number drawn by a habit scene flies in as dots instead (lib/mangaScenes.ts).
+      if (el.parentElement?.querySelector(":scope > .habit-scene")) return;
       const original = el.textContent ?? "";
       const text = original.trim();
       const running = counts.get(el);
@@ -174,9 +176,58 @@ export function MangaMotion() {
     };
     document.addEventListener("click", onClick, true);
 
+    // An ink trail: the pointer leaves a fading brush stroke, like a sword swing in a panel.
+    const trail = document.createElement("canvas");
+    trail.className = "m-trail";
+    trail.setAttribute("aria-hidden", "true");
+    document.body.appendChild(trail);
+    const tctx = trail.getContext("2d")!;
+    const pts: { x: number; y: number; t: number }[] = [];
+    let trailRaf = 0;
+    const sizeTrail = () => {
+      const d = Math.min(2, window.devicePixelRatio || 1);
+      trail.width = Math.round(window.innerWidth * d);
+      trail.height = Math.round(window.innerHeight * d);
+      tctx.setTransform(d, 0, 0, d, 0, 0);
+    };
+    sizeTrail();
+    const drawTrail = () => {
+      const now = performance.now();
+      while (pts.length && now - pts[0].t > 260) pts.shift();
+      tctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const ink = getComputedStyle(document.documentElement).getPropertyValue("--m-red").trim() || "#c8102e";
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        const life = 1 - (now - b.t) / 260;
+        tctx.strokeStyle = i % 3 ? ink : "#ffc400";
+        tctx.globalAlpha = Math.max(0, life) * 0.85;
+        tctx.lineWidth = 1 + (i / pts.length) * 7 * life;
+        tctx.lineCap = "round";
+        tctx.beginPath();
+        tctx.moveTo(a.x, a.y);
+        tctx.lineTo(b.x, b.y);
+        tctx.stroke();
+      }
+      tctx.globalAlpha = 1;
+      trailRaf = pts.length ? requestAnimationFrame(drawTrail) : 0;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch" && e.buttons === 0) return;
+      pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      if (pts.length > 24) pts.shift();
+      if (!trailRaf) trailRaf = requestAnimationFrame(drawTrail);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("resize", sizeTrail);
+
     return () => {
       observer.disconnect();
       document.removeEventListener("click", onClick, true);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("resize", sizeTrail);
+      if (trailRaf) cancelAnimationFrame(trailRaf);
+      trail.remove();
     };
   }, []);
 

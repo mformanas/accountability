@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { currentTheme } from "@/lib/theme";
+import { HabitSceneRunner, intensityFrom, startScene, stopScene } from "@/lib/mangaScenes";
+
+/**
+ * The manga theme's living habit scenes (lib/mangaScenes.ts). Nothing renders unless the manga theme is on,
+ * so the current look is untouched. Both pieces are decoration only (aria-hidden); the real numbers stay in
+ * the page as text.
+ */
+
+const useManga = () => {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(currentTheme() === "manga"), []);
+  return on;
+};
+
+const stillWanted = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Runs a scene on a canvas once its text element exists, only while it is on screen. */
+function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null, hitEl: HTMLElement | null, kind: string, hero: boolean) {
+  useEffect(() => {
+    if (!canvas || !textEl || !hitEl) return;
+    let runner: HabitSceneRunner | null = null;
+    let alive = true;
+    const still = stillWanted();
+    const build = () => {
+      if (!alive) return;
+      runner?.destroy();
+      if (runner) stopScene(runner);
+      runner = new HabitSceneRunner(canvas, { textEl, hitEl, kind, hero, still, intensity: () => intensityFrom(kind, textEl.textContent ?? "") });
+      if (!still) startScene(runner);
+    };
+    // Glyph shapes need the lettering font, so wait for fonts before laying out the number.
+    document.fonts.ready.then(build);
+    const ro = new ResizeObserver(() => runner?.resize());
+    ro.observe(canvas);
+    const io = new IntersectionObserver(([e]) => {
+      if (runner) runner.visible = e.isIntersecting;
+    });
+    io.observe(canvas);
+    // A still frame needs drawing again when the number changes.
+    const mo = still ? new MutationObserver(() => runner?.resize()) : null;
+    mo?.observe(textEl, { childList: true, characterData: true, subtree: true });
+    return () => {
+      alive = false;
+      ro.disconnect();
+      io.disconnect();
+      mo?.disconnect();
+      if (runner) {
+        runner.destroy();
+        stopScene(runner);
+      }
+    };
+  }, [canvas, textEl, hitEl, kind, hero]);
+}
+
+/** A scene behind a habit card on Home. The card's own number is drawn by the scene as dots. */
+export function HabitScene({ kind }: { kind: string }) {
+  const on = useManga();
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const card = canvas?.parentElement ?? null;
+  const text = (card?.querySelector(":scope > strong") as HTMLElement | null) ?? null;
+  useRunner(canvas, text, card, kind, false);
+  if (!on) return null;
+  return <canvas ref={setCanvas} className="habit-scene" aria-hidden="true" />;
+}
+
+/**
+ * The big scene at the top of a habit's own page. It shows the page's first stat (its label and number),
+ * read from the tiles below, as a scene you can tap and drag.
+ */
+export function HabitHero({ kind }: { kind: string }) {
+  const on = useManga();
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const [num, setNum] = useState<HTMLElement | null>(null);
+  const [stat, setStat] = useState<{ label: string; value: string } | null>(null);
+
+  useEffect(() => {
+    if (!on || !panel) return;
+    const root = panel.parentElement;
+    if (!root) return;
+    const read = () => {
+      const first = root.querySelector(".stats > div");
+      const label = first?.querySelector("dt")?.textContent?.trim();
+      const value = first?.querySelector("dd")?.textContent?.trim();
+      setStat((s) => (label && value && (s?.label !== label || s?.value !== value) ? { label, value } : s));
+    };
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => mo.disconnect();
+  }, [on, panel]);
+
+  useRunner(canvas, stat ? num : null, panel, kind, true);
+  if (!on) return null;
+  return (
+    <div ref={setPanel} className="habit-hero" aria-hidden="true">
+      <canvas ref={setCanvas} className="habit-scene" />
+      {stat && (
+        <div className="habit-hero-text">
+          <span className="habit-hero-label">{stat.label}</span>
+          <strong ref={setNum} className="habit-hero-num">
+            {stat.value}
+          </strong>
+          <span className="habit-hero-hint">Tap it. Drag through it.</span>
+        </div>
+      )}
+    </div>
+  );
+}
