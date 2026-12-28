@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   { href: "/", label: "Home", icon: "🏠" },
+  { href: "/stats/", label: "Workout stats", icon: "📊" },
   { href: "/health/", label: "Apple Health", icon: "❤️" },
   { href: "/people/", label: "People", icon: "👋" },
 ];
@@ -20,7 +21,7 @@ export function AppTabs() {
         {TABS.map((t) => (
           <li key={t.href}>
             <Link href={t.href} className="app-tab" aria-current={current(t.href) ? "page" : undefined}>
-              <span aria-hidden="true">{t.icon}</span> {t.label}
+              <span className="app-tab-icon" aria-hidden="true">{t.icon}</span> {t.label}
             </Link>
           </li>
         ))}

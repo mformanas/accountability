@@ -1986,7 +1986,9 @@ p.ex-history.hint { margin: 0 0 8px; }
 .app-tab[aria-current="page"] { background: var(--accent); color: var(--accent-text); }
 .app-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .app-tabs + main { padding-top: 16px; }
-@media (max-width: 520px) { .app-tab { padding: 0 12px; font-size: 0.95rem; } }
+@media (max-width: 520px) { .app-tabs { padding: 12px 8px 0; } .app-tabs ul { gap: 2px; } .app-tab { padding: 0 10px; font-size: 0.9rem; gap: 4px; } }
+/* Four tabs fit a phone's width without scrolling once the icons go. */
+@media (max-width: 440px) { .app-tab-icon { display: none; } }
 @media (forced-colors: active) { .app-tab[aria-current="page"] { border: 2px solid Highlight; } }
 
 /* Apple Health data by date (HealthDataView) */
