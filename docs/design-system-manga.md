@@ -241,3 +241,10 @@ Sources:
 - Garmin heart rate color zones: https://www8.garmin.com/manuals/webhelp/forerunner225/EN-US/GUID-DA94D501-8DA7-46A4-93D4-34504337272C.html
 - Material Design duration and easing: https://m1.material.io/motion/duration-easing.html
 - **Running drawing tryouts (Dec 28, ~20:55):** in the comic preview, ?run=spike|serpent|watch puts that drawing (components/RunArt.tsx) on the run Home strip and the running page's top panel. The choice is kept in localStorage and carried in the URL; ?run=current goes back to the current art.
+
+## Running art: ninja run (Dec 28, preview only, ?run=ninja)
+- An original character (no existing anime IP): spiky hair, scarf streaming back, body leaning far forward, arms swept straight back.
+- Two afterimages behind it (accent color and paper), speed lines, dust puffs at the feet, a ground line and an accent glow.
+- Motion: the two leg poses swap every 0.18 s (art-legA / art-legB), the scarf flutters (art-flutter), the body bobs fast, dust pulses.
+- Placement: full size on the running page hero; on the Home strip the scene is drawn at 0.62 and moved up, because that strip only shows about y 120 to 195 of the 600-wide drawing space.
+- Code: components/RunArt2.tsx (Ninja), picked through RUN_ART2 like the other tryouts. The six wider directions in that file are kept but not offered.
