@@ -16,7 +16,7 @@ export const RANGES: { id: Range; label: string }[] = [
 
 export const isCookingName = (name: string) => /cook/i.test(name);
 /** Items that stay on the checklist but get no total (Manas, Dec 27: remove these from the numbers). */
-const NO_TOTAL = /^\s*(healthy eating|books|sleep|water)\s*$/i;
+const NO_TOTAL = /^\s*(healthy eating|books|sleep)\s*$/i;
 export const isMeditationName = (name: string) => /meditat/i.test(name);
 
 /** First day of the range holding today (weeks start on Sunday). */
@@ -55,7 +55,7 @@ export function totals(
   const out: Total[] = [];
   // Steps, workouts, meditation and cooking first, then the rest in the person's order.
   const rank = (c: Category) =>
-    isStepsCategory(c.name) ? 0 : isWorkoutCategory(c.name) ? 1 : isMeditationName(c.name) ? 2 : isCookingName(c.name) ? 3 : 4;
+    isStepsCategory(c.name) ? 0 : isWorkoutCategory(c.name) ? 1 : /protein|water|hydrat/i.test(c.name) ? 2 : isMeditationName(c.name) ? 3 : isCookingName(c.name) ? 4 : 5;
   for (const c of [...categories].sort((a, b) => rank(a) - rank(b))) {
     if (isWeightItem(c) || NO_TOTAL.test(c.name)) continue;
     const mine = rows.filter((r) => r.categoryId === c.id);
@@ -74,6 +74,9 @@ export function totals(
     } else if (/protein/i.test(c.name)) {
       const grams = mine.reduce((s, r) => s + (typeof r.value === "number" ? r.value : 0), 0);
       out.push({ key: c.id, emoji: "🥚", value: whole(grams), label: "grams of protein" });
+    } else if (/water|hydrat/i.test(c.name)) {
+      const glasses = mine.reduce((s, r) => s + (typeof r.value === "number" ? r.value : 0), 0);
+      out.push({ key: c.id, emoji: "💧", value: whole(glasses), label: `${plural(whole(glasses), "glass", "glasses")} of water` });
     } else if (isMeditationName(c.name)) {
       const minutes = mine.reduce((s, r) => s + (typeof r.value === "number" ? r.value : 0), 0);
       const hours = minutes / 60;

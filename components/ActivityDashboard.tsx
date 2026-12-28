@@ -76,25 +76,23 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
 
   return (
     <div className="activity">
-      <MinimumsCard
-        today={today}
-        categories={categories}
-        checkIns={checkIns}
-        mins={mins}
-        onChange={async (c, min) => {
-          const next = { ...mins, [c.id]: min };
-          setMins(next);
-          await saveMinimums(next);
-          // Today's check mark follows the new minimum.
-          const v = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value;
-          if (typeof v === "number") await api.setAmount(today, c.id, v, v >= min);
-          logged();
-        }}
-      />
       <section className="activity-card" aria-labelledby="totals-heading">
         <div className="activity-head">
           <h2 id="totals-heading">Your numbers</h2>
           <NumbersMenu
+            categories={categories}
+            mins={mins}
+            onMins={async (next) => {
+              setMins(next);
+              await saveMinimums(next);
+              // Today's tick follows each item's minimum.
+              for (const c of categories) {
+                if (!amountOf(c)) continue;
+                const v = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value;
+                if (typeof v === "number") await api.setAmount(today, c.id, v, v >= minimumFor(c, next));
+              }
+              logged();
+            }}
             totals={all ?? []}
             hidden={hidden}
             onHidden={(next) => {
@@ -117,15 +115,44 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
           <p className="hint">All your numbers are hidden. Use the ⋯ menu to show them again.</p>
         ) : (
           <ul className="totals">
-            {list.map((t) => (
-              <li key={t.key}>
-                <span className="total-emoji" aria-hidden="true">
-                  {t.emoji}
-                </span>
-                <strong>{t.value}</strong>
-                <span>{t.label}</span>
-              </li>
-            ))}
+            {list.map((t) => {
+              const c = categories.find((x) => x.id === t.key);
+              const am = c ? amountOf(c) : null;
+              if (!c || !am) {
+                return (
+                  <li key={t.key}>
+                    <span className="total-emoji" aria-hidden="true">
+                      {t.emoji}
+                    </span>
+                    <strong>{t.value}</strong>
+                    <span>{t.label}</span>
+                  </li>
+                );
+              }
+              const min = minimumFor(c, mins);
+              const todayValue = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value ?? 0;
+              const met = todayValue >= min;
+              return (
+                <li key={t.key} className={met ? "met" : undefined}>
+                  <span className="total-top">
+                    <span className="total-emoji" aria-hidden="true">
+                      {t.emoji}
+                    </span>
+                    {met && (
+                      <span className="total-done">
+                        <span aria-hidden="true">✅</span> Done today
+                      </span>
+                    )}
+                  </span>
+                  <strong>{t.value}</strong>
+                  <span>{t.label}</span>
+                  <span className="total-min">
+                    Min {min.toLocaleString()} {am.unit} a day
+                    {range !== "day" && !met ? `, ${todayValue.toLocaleString()} today` : ""}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -184,109 +211,6 @@ function Board({ board }: { board: ReturnType<typeof leaderboard> }) {
         {cheered ? `You cheered ${cheered} on. 🎉` : ""}
       </p>
     </>
-  );
-}
-
-/** Today's number for each number item against its daily minimum, with a check mark once it's reached. */
-function MinimumsCard({
-  today,
-  categories,
-  checkIns,
-  mins,
-  onChange,
-}: {
-  today: string;
-  categories: Category[];
-  checkIns: CheckIn[] | null;
-  mins: Minimums;
-  onChange: (c: Category, min: number) => Promise<void>;
-}) {
-  const uid = useId();
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const items = categories.filter((c) => amountOf(c));
-  if (items.length === 0) return null;
-
-  return (
-    <section className="activity-card" aria-labelledby={`${uid}-h`}>
-      <div className="activity-head">
-        <h2 id={`${uid}-h`}>Today&apos;s minimums</h2>
-      </div>
-      <ul className="minimums">
-        {items.map((c) => {
-          const a = amountOf(c)!;
-          const min = minimumFor(c, mins);
-          const v = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value ?? 0;
-          const met = v >= min;
-          const name = a.kind === "steps" ? "Steps" : categoryName(c.name);
-          return (
-            <li key={c.id} className={met ? "met" : undefined}>
-              <div className="minimum-top">
-                <span className="minimum-name">
-                  <span aria-hidden="true">{categoryEmoji(c.name)} </span>
-                  {name}
-                </span>
-                <span className="minimum-check" aria-hidden="true">
-                  {met ? "✅" : ""}
-                </span>
-              </div>
-              <p className="minimum-number">
-                <strong>{v.toLocaleString()}</strong> of {min.toLocaleString()} {a.unit}
-                <span className="visually-hidden">{met ? ", minimum reached" : ", not reached yet"}</span>
-              </p>
-              <span className="minimum-bar" aria-hidden="true">
-                <span style={{ width: `${Math.min(100, Math.round((v / min) * 100))}%` }} />
-              </span>
-              {editing === c.id ? (
-                <form
-                  className="minimum-edit"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const n = Number(draft);
-                    if (!(n > 0) || n > a.max) return setError(`Enter a minimum from 1 to ${a.max.toLocaleString()}.`);
-                    setError(null);
-                    setEditing(null);
-                    await onChange(c, Math.round(n));
-                  }}
-                >
-                  <label htmlFor={`${uid}-${c.id}`}>Daily minimum ({a.unit})</label>
-                  <input
-                    id={`${uid}-${c.id}`}
-                    type="number"
-                    inputMode="numeric"
-                    min="1"
-                    step={a.step}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    autoFocus
-                  />
-                  <button type="submit" className="primary-button">
-                    Save
-                  </button>
-                  <button type="button" className="text-button" onClick={() => setEditing(null)}>
-                    Cancel
-                  </button>
-                  {error && <p className="error">{error}</p>}
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  className="minimum-change"
-                  onClick={() => {
-                    setEditing(c.id);
-                    setDraft(String(min));
-                    setError(null);
-                  }}
-                >
-                  Change minimum<span className="visually-hidden"> for {name}</span>
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }
 
@@ -474,11 +398,17 @@ function QuickLog({
 
 /** The ⋯ menu on Your numbers: show or hide numbers, add something to track, edit or remove items. */
 function NumbersMenu({
+  categories,
+  mins,
+  onMins,
   totals: list,
   hidden,
   onHidden,
   onItemsChanged,
 }: {
+  categories: Category[];
+  mins: Minimums;
+  onMins: (next: Minimums) => Promise<void>;
   totals: { key: string; emoji: string; label: string }[];
   hidden: Set<string>;
   onHidden: (next: Set<string>) => void;
@@ -486,7 +416,9 @@ function NumbersMenu({
 }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
-  const [panel, setPanel] = useState<"hide" | "add" | null>(null);
+  const [panel, setPanel] = useState<"hide" | "add" | "edit" | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [note, setNote] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -503,11 +435,14 @@ function NumbersMenu({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, panel]);
 
-  const pick = (p: "hide" | "add") => {
+  const pick = (p: "hide" | "add" | "edit") => {
     setPanel(p);
     setOpen(false);
     setError(null);
+    setNote(null);
+    if (p === "edit") setDrafts(Object.fromEntries(categories.filter((c) => amountOf(c)).map((c) => [c.id, String(minimumFor(c, mins))])));
   };
+  const items = categories.filter((c) => !isWeightItem(c));
 
   return (
     <div className="numbers-menu">
@@ -534,9 +469,9 @@ function NumbersMenu({
             </button>
           </li>
           <li>
-            <Link href="/categories/">
-              <span aria-hidden="true">✏️ </span>Edit or remove items
-            </Link>
+            <button type="button" onClick={() => pick("edit")}>
+              <span aria-hidden="true">✏️ </span>Edit items and minimums
+            </button>
           </li>
         </ul>
       )}
@@ -569,6 +504,97 @@ function NumbersMenu({
             Done
           </button>
         </div>
+      )}
+      {panel === "edit" && (
+        <form
+          className="dots-panel dots-edit"
+          aria-labelledby={`${uid}-edit`}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const next: Minimums = { ...mins };
+            for (const c of items) {
+              const am = amountOf(c);
+              if (!am) continue;
+              const n = Number(drafts[c.id]);
+              if (!(n > 0) || n > am.max) return setError(`Enter a minimum for ${categoryName(c.name)} from 1 to ${am.max.toLocaleString()}.`);
+              next[c.id] = Math.round(n);
+            }
+            setError(null);
+            setBusy(true);
+            try {
+              await onMins(next);
+              setPanel(null);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <p id={`${uid}-edit`} className="dots-panel-title">
+            Your items
+          </p>
+          <ul>
+            {items.map((c) => {
+              const am = amountOf(c);
+              const name = am?.kind === "steps" ? "Steps" : categoryName(c.name);
+              return (
+                <li key={c.id} className="edit-row">
+                  <span className="edit-name">
+                    <span aria-hidden="true">{categoryEmoji(c.name)} </span>
+                    {name}
+                  </span>
+                  {am && (
+                    <label className="edit-min">
+                      <span>Min a day ({am.unit})</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="1"
+                        value={drafts[c.id] ?? ""}
+                        onChange={(e) => setDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
+                      />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    className="edit-remove"
+                    disabled={busy}
+                    aria-label={`Remove ${name}`}
+                    onClick={async () => {
+                      setBusy(true);
+                      setError(null);
+                      try {
+                        await api.removeCategory(c.id);
+                        setNote(`Removed ${name}. Add it again any time from this menu.`);
+                        onItemsChanged();
+                      } catch (err) {
+                        setError((err as Error).message);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Remove
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {error && <p className="error">{error}</p>}
+          <p role="status" className="quick-note">
+            {note}
+          </p>
+          <div className="dots-actions">
+            <button type="submit" className="primary-button" disabled={busy}>
+              Save
+            </button>
+            <button type="button" className="text-button" onClick={() => setPanel(null)}>
+              Close
+            </button>
+          </div>
+          <Link href="/categories/" className="edit-more">
+            More item settings
+          </Link>
+        </form>
       )}
       {panel === "add" && (
         <form
