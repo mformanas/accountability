@@ -214,7 +214,7 @@ function limbW(ax: number, ay: number, bx: number, by: number, wa: number, wb: n
  *  purple with light from above, so the definition is the picture. At rest it hangs and sways a little; on hover or
  *  tap it pulls up, the back flares and the muscles light up harder, with strain lines in the habit's color. */
 function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
-  const place = hero ? "translate(400 76) scale(0.78)" : "translate(362 70) scale(0.55)";
+  const place = hero ? "translate(400 76) scale(0.78)" : "translate(362 30) scale(0.78)";
   const g = `${ids.glow}-mu`;
   const M = `url(#${g})`; // muscle: purple-gray shaded, lit from above
   const H = `url(#${g}-hot)`; // the same muscle flexed: brighter

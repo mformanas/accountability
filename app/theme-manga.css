@@ -2031,3 +2031,11 @@
 @keyframes ink-step { 0% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes ink-dust { from { opacity: 0.8; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(-14px, -6px) scale(1.6); } }
 @keyframes ink-flutter { from { transform: scaleY(1); } to { transform: scaleY(0.8) skewX(-6deg); } }
+
+/* Dec 28: with the Refresh button gone, Set goals sits at the header's right end and Week / Month / Year to its left. */
+:root[data-theme="manga"] .activity-card:has(#totals-heading) { --hdr-right: 0px; }
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 132px; }
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 104px; }
+  :root[data-theme="manga"]:not([data-anime]) .dots.dots-goals { font-size: 0.9rem; padding: 2px 8px; height: 36px; min-height: 36px; }
+}
