@@ -354,7 +354,7 @@ export class HabitSceneRunner {
       if (!this.o.still) {
         d.vx += (d.tx - d.x) * 0.055 * f;
         d.vy += (d.ty - d.y) * 0.055 * f;
-        if (p.inside) {
+        if (p.inside && p.down) {
           const dx = d.x - p.x;
           const dy = d.y - p.y;
           const dist = Math.hypot(dx, dy);
@@ -375,7 +375,7 @@ export class HabitSceneRunner {
     // them again. Settled = the dots are home and nothing is pushing them.
     let off = 0;
     for (const d of pts) off += Math.abs(d.x - d.tx) + Math.abs(d.y - d.ty);
-    const settled = !p.inside && pts.length > 0 && off / pts.length < 1.2;
+    const settled = !(p.inside && p.down) && pts.length > 0 && off / pts.length < 1.2;
     const goal = this.o.still || settled ? 1 : 0;
     this.solid += (goal - this.solid) * Math.min(1, (goal ? 0.12 : 0.45) * f);
     const dotA = 1 - this.solid;

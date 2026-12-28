@@ -1826,17 +1826,6 @@
   --h1: #a9d4f5; --h2: #5b9be6; --h3: #7a5fd0; --h4: #c9302f; --h5: #8e0b24;
   --best: #f2b705; --met: #1f9d55; --strip-gray: #4b4b53;
 }
-/* A habit's strip, its page, and that page's tiles take this period's step, not a color per habit. */
-:root[data-theme="manga"]:not([data-anime]) :is(.totals li, .habit-stats)[data-heat="1"],
-:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-heat="1"] :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--h1); --hc: var(--h1); }
-:root[data-theme="manga"]:not([data-anime]) :is(.totals li, .habit-stats)[data-heat="2"],
-:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-heat="2"] :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--h2); --hc: var(--h2); }
-:root[data-theme="manga"]:not([data-anime]) :is(.totals li, .habit-stats)[data-heat="3"],
-:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-heat="3"] :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--h3); --hc: var(--h3); }
-:root[data-theme="manga"]:not([data-anime]) :is(.totals li, .habit-stats)[data-heat="4"],
-:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-heat="4"] :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--h4); --hc: var(--h4); }
-:root[data-theme="manga"]:not([data-anime]) :is(.totals li, .habit-stats)[data-heat="5"],
-:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-heat="5"] :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--h5); --hc: var(--h5); }
 /* Tiles everywhere else (Workout stats) carry no intensity of their own: ink and gray, no rotating hues. */
 :root[data-theme="manga"]:not([data-anime]) :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--strip-gray); }
 
@@ -1892,3 +1881,46 @@
 }
 /* On a habit's page the ink drawing is the picture, so the scene only adds motion over it (no second wheel). */
 :root[data-theme="manga"]:not([data-anime]) .habit-hero.habit-hero-strip { --scene-art: 1; }
+
+/* Dec 28, his call: each habit keeps its own identity color on Home and in its page's framing (strip accent,
+   plate stripe, drawing glow, number drop, title, tiles). Data inside charts and bars keeps the heat scale.
+   The identity hues stay apart from the heat steps: running is a bright vermilion (heat's hot end is deep
+   crimson), swimming a cyan (heat's cool end is sky and cornflower blue), workouts a magenta (heat's middle is a
+   dull violet). Identity colors never appear inside a chart. */
+:root[data-theme="manga"]:not([data-anime]) {
+  --id-steps: #ff8a1f; --id-workouts: #d6409f; --id-run: #ff5a36; --id-ride: #1fb89a; --id-swim: #12b5d8; --id-protein: #f2c200;
+}
+:root[data-theme="manga"]:not([data-anime]) .totals li[data-kind="steps"],
+:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-kind="steps"] :is(.stats div, .detail-rows div, .record-list li),
+:root[data-theme="manga"]:not([data-anime]):has(.habit-stats[data-kind="steps"]) { --tc: var(--id-steps); --hc: var(--id-steps); }
+:root[data-theme="manga"]:not([data-anime]) .totals li[data-kind="workouts"],
+:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-kind="workouts"] :is(.stats div, .detail-rows div, .record-list li),
+:root[data-theme="manga"]:not([data-anime]):has(.habit-stats[data-kind="workouts"]) { --tc: var(--id-workouts); --hc: var(--id-workouts); }
+:root[data-theme="manga"]:not([data-anime]) .totals li[data-kind="run"],
+:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-kind="run"] :is(.stats div, .detail-rows div, .record-list li),
+:root[data-theme="manga"]:not([data-anime]):has(.habit-stats[data-kind="run"]) { --tc: var(--id-run); --hc: var(--id-run); }
+:root[data-theme="manga"]:not([data-anime]) .totals li[data-kind="ride"],
+:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-kind="ride"] :is(.stats div, .detail-rows div, .record-list li),
+:root[data-theme="manga"]:not([data-anime]):has(.habit-stats[data-kind="ride"]) { --tc: var(--id-ride); --hc: var(--id-ride); }
+:root[data-theme="manga"]:not([data-anime]) .totals li[data-kind="swim"],
+:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-kind="swim"] :is(.stats div, .detail-rows div, .record-list li),
+:root[data-theme="manga"]:not([data-anime]):has(.habit-stats[data-kind="swim"]) { --tc: var(--id-swim); --hc: var(--id-swim); }
+:root[data-theme="manga"]:not([data-anime]) .totals li[data-kind="protein"],
+:root[data-theme="manga"]:not([data-anime]) .habit-stats[data-kind="protein"] :is(.stats div, .detail-rows div, .record-list li),
+:root[data-theme="manga"]:not([data-anime]):has(.habit-stats[data-kind="protein"]) { --tc: var(--id-protein); --hc: var(--id-protein); }
+
+/* Detail pages: the back button and the habit's name take the place of his name in the header, the emoji
+   goes, and Week / Month / Year sit at the top right as on Home. */
+:root[data-theme="manga"]:not([data-anime]) body:has(.habit-range) .app-tabs-name { visibility: hidden; }
+:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) {
+  position: absolute; top: 12px; left: max(16px, calc(50vw - 550px)); z-index: 6; margin: 0; align-items: center; gap: 14px;
+}
+:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) .cat-emoji { display: none; }
+:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1 { font-size: clamp(1.7rem, 4.4vw, 2.7rem); margin: 0; padding: 0; }
+:root[data-theme="manga"]:not([data-anime]) .habit-range {
+  position: absolute; top: 22px; right: calc(max(16px, calc(50vw - 550px)) + 104px); z-index: 6; margin: 0; flex-wrap: nowrap; white-space: nowrap;
+}
+@media (max-width: 759px) {
+  :root[data-theme="manga"]:not([data-anime]) .habit-range { position: static; margin: 4px 0 8px auto; justify-content: flex-end; }
+  :root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1 { font-size: clamp(1.4rem, 6.4vw, 2rem); }
+}
