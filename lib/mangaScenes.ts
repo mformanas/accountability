@@ -152,13 +152,11 @@ export class HabitSceneRunner {
     c.textBaseline = "alphabetic";
     c.fillStyle = "#000";
     const shown = cs.textTransform === "uppercase" ? text.toUpperCase() : text;
-    // Put the baseline where the page puts it: half the leading above the font's ascent.
+    // Center the glyphs' ink on the first line of the text's box, whatever the font's own metrics say.
     const m = c.measureText(shown);
-    const asc = m.fontBoundingBoxAscent || m.actualBoundingBoxAscent;
-    const desc = m.fontBoundingBoxDescent || m.actualBoundingBoxDescent;
-    const lh = parseFloat(cs.lineHeight) || er.height;
+    const lh = Math.min(er.height, parseFloat(cs.lineHeight) || er.height);
     const x = er.left - cr.left;
-    const y = er.top - cr.top + (lh - (asc + desc)) / 2 + asc;
+    const y = er.top - cr.top + lh / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
     c.fillText(shown, x, y);
     const img = c.getImageData(0, 0, off.width, off.height).data;
     let g = this.grid;
