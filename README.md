@@ -71,6 +71,8 @@ total, so steps taken after the last run that day aren't counted unless it runs 
 The link uses the same script the website already uses, so it adds no new way in; anyone with that
 link could already write to the Sheet (see Names).
 
+There's also a small iPhone app, **Step Sync**, in `ios/` that sends the same counts without the Shortcut. See `ios/README.md` for what it does and how to install it from Xcode.
+
 ## Exercise library and videos
 
 The exercises and guided routines live in data files, not in code, so you can change them without touching components:
