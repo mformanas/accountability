@@ -1659,3 +1659,5 @@
 }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) :is(strong, .total-min) { justify-self: start; text-align: start; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.anime-art { top: 0; height: 100%; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) { clip-path: polygon(0 calc(var(--l) * var(--k)), 100% calc(var(--r) * var(--k)), 100% 100%, 0 100%); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):first-child { clip-path: none; }
