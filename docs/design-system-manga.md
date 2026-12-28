@@ -145,3 +145,16 @@ He sent a reference image for the band style: stacked full-bleed strips split by
 - **Plate:** near-black with a 4px accent edge on the left, a colored "#01" and light Bangers text. On hover the frame brightens and the plate gets an accent underline.
 - Hidden through his habits menu (not deleted): Days cooked at home, so his Home shows six strips.
 - Checked on his real data at 1440×900 and 500×844: everything fits on one screen, all scenes run, no errors.
+
+## Version 9: ink art, steeper cuts, title row (Dec 28)
+
+Feedback on version 8: the emoji close-ups read as emoji, not anime art. He also wanted more slanted cuts, the Day/Week/Month/Year switch on the same row as his name, and the name styled as a manga title.
+
+- **Ink art (components/HabitArt.tsx):** each strip now has an original inline SVG drawing, made the way a manga panel is drawn: heavy black ink, white highlights, screentone dot patterns, focus and speed lines, and steep perspective, with the habit color (--tc) as the single glow (`.art-acc` with drop-shadows).
+  - **Drawings:** steps is a trail of shoe prints receding into the distance. Running is a track rushing toward you, with the finish tape snapping. Riding is a tilted wheel close-up. Swimming is a curling wave with foam claws and spray. Workouts is a weight plate with the bar driving toward you. Protein is an egg cracking open with a glowing yolk. Anything else gets a brush circle.
+  - **Framing:** each drawing has a 600×150 crop of its 600×300 page (the second value in `ART`), fitted with `slice` into the visible band of its strip (top 22px, bottom 52px × --k).
+- **Motion moves into the art:** the wheel spins, the speed lines streak, the wave bobs, the prints light up in turn, the egg cap wobbles, and the focus lines pulse. Hovering speeds up the wheel and the streaks. With `--scene-plain: 1` the canvas scene skips its own drawings and keeps the dot number and the tap sparks. Reduced motion stops all of it.
+- **Cuts:** steeper, from 0 to 52px per strip edge (--l/--r), with a 52px overlap.
+- **Title row:** the range switch and the ⋯ menu are absolute inside the habits panel. MangaMotion measures the title row's middle (--hdr-y) and the Refresh button's left edge (--hdr-right) so they sit on that row. On phones, Refresh shows only its icon and the switch is compact.
+- **Name:** white impact lettering with a 0.09em black outline (paint-order stroke), red and black offset drops, a skew of -9° and a rotation of -3°, over a burst of black focus lines (repeating-conic-gradient, masked to a ring).
+- **Limit worth saying:** the drawings are hand-written vector art in code. They're stylized panel art, not painted anime illustration. Real illustrated art would need image files drawn by an artist.
