@@ -67,7 +67,7 @@ export class HabitSceneRunner {
 
     const local = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top];
+      return [((e.clientX - r.left) * this.w) / (r.width || 1), ((e.clientY - r.top) * this.h) / (r.height || 1)];
     };
     const move = (e: PointerEvent) => {
       const [x, y] = local(e);
@@ -115,10 +115,10 @@ export class HabitSceneRunner {
 
   /** Size the canvas to its box and lay the number out again. */
   resize() {
-    const r = this.canvas.getBoundingClientRect();
+    // Layout size, not the on-screen box: a card that is mid-animation (scaled) would report the wrong size.
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.w = Math.max(1, r.width);
-    this.h = Math.max(1, r.height);
+    this.w = Math.max(1, this.canvas.clientWidth);
+    this.h = Math.max(1, this.canvas.clientHeight);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.hc = getComputedStyle(this.canvas).getPropertyValue("--hc").trim() || "#1a5fb4";
@@ -154,9 +154,12 @@ export class HabitSceneRunner {
     const shown = cs.textTransform === "uppercase" ? text.toUpperCase() : text;
     // Center the glyphs' ink on the first line of the text's box, whatever the font's own metrics say.
     const m = c.measureText(shown);
-    const lh = Math.min(er.height, parseFloat(cs.lineHeight) || er.height);
-    const x = er.left - cr.left;
-    const y = er.top - cr.top + lh / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    const lh = parseFloat(cs.lineHeight) || el.clientHeight;
+    // Undo any scale the card is under right now, so the number lands where it sits once the card settles.
+    const sx = cr.width ? this.w / cr.width : 1;
+    const sy = cr.height ? this.h / cr.height : 1;
+    const x = (er.left - cr.left) * sx;
+    const y = (er.top - cr.top) * sy + lh / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
     c.fillText(shown, x, y);
     const img = c.getImageData(0, 0, off.width, off.height).data;
     let g = this.grid;
