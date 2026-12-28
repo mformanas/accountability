@@ -8,6 +8,7 @@ import { HabitArt } from "./HabitArt";
 import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
+import { currentTheme, isAnime } from "@/lib/theme";
 import { api } from "@/lib/api";
 import { workoutApi } from "@/lib/workoutApi";
 import {
@@ -498,6 +499,9 @@ function NumbersMenu({
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Comic preview (Dec 28, his call): the habits stay fixed, so the menu is just "Set goals" (the daily minimums).
+  const [goalsOnly, setGoalsOnly] = useState(false);
+  useEffect(() => setGoalsOnly(currentTheme() === "manga" && !isAnime()), []);
 
   useEffect(() => {
     if (!open && !panel) return;
@@ -518,10 +522,15 @@ function NumbersMenu({
     setNote(null);
     if (p === "edit") setDrafts(Object.fromEntries(categories.filter((c) => amountOf(c)).map((c) => [c.id, String(minimumFor(c, mins))])));
   };
-  const items = categories.filter((c) => !isWeightItem(c));
+  const items = categories.filter((c) => !isWeightItem(c) && (!goalsOnly || amountOf(c)));
 
   return (
     <div className="numbers-menu">
+      {goalsOnly ? (
+        <button type="button" className="dots dots-goals" aria-expanded={panel === "edit"} onClick={() => (panel === "edit" ? setPanel(null) : pick("edit"))}>
+          Set goals
+        </button>
+      ) : (
       <button
         type="button"
         className="dots"
@@ -532,7 +541,8 @@ function NumbersMenu({
       >
         <span aria-hidden="true">⋯</span>
       </button>
-      {open && (
+      )}
+      {open && !goalsOnly && (
         <ul id={`${uid}-menu`} className="dots-list">
           <li>
             <button type="button" onClick={() => pick("hide")}>
@@ -608,7 +618,7 @@ function NumbersMenu({
           }}
         >
           <p id={`${uid}-edit`} className="dots-panel-title">
-            Your items
+            {goalsOnly ? "Your daily goals" : "Your items"}
           </p>
           <ul>
             {items.map((c) => {
@@ -622,7 +632,7 @@ function NumbersMenu({
                   </span>
                   {am && (
                     <label className="edit-min">
-                      <span>Min a day ({am.unit})</span>
+                      <span>{goalsOnly ? "Goal" : "Min"} a day ({am.unit})</span>
                       <input
                         type="number"
                         inputMode="numeric"
@@ -632,7 +642,7 @@ function NumbersMenu({
                       />
                     </label>
                   )}
-                  <button
+                  {!goalsOnly && <button
                     type="button"
                     className="edit-remove"
                     disabled={busy}
@@ -652,7 +662,7 @@ function NumbersMenu({
                     }}
                   >
                     Remove
-                  </button>
+                  </button>}
                 </li>
               );
             })}
@@ -669,9 +679,9 @@ function NumbersMenu({
               Close
             </button>
           </div>
-          <Link href="/categories/" className="edit-more">
+          {!goalsOnly && <Link href="/categories/" className="edit-more">
             More item settings
-          </Link>
+          </Link>}
         </form>
       )}
       {panel === "add" && (

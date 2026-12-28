@@ -193,28 +193,72 @@ function Swim({ ids }: { ids: Ids }) {
 }
 
 /** Workouts: a weight plate up close, the bar driving at the viewer, cracks of impact around it. */
-function Workouts({ ids }: { ids: Ids }) {
+/** Tapered filled limb (no stick lines): a quad between two round joints. */
+function limbW(ax: number, ay: number, bx: number, by: number, wa: number, wb: number) {
+  const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1;
+  const nx = -dy / l, ny = dx / l;
+  const pts = [[ax + (nx * wa) / 2, ay + (ny * wa) / 2], [bx + (nx * wb) / 2, by + (ny * wb) / 2], [bx - (nx * wb) / 2, by - (ny * wb) / 2], [ax - (nx * wa) / 2, ay - (ny * wa) / 2]]
+    .map((q) => q.map((v) => v.toFixed(1)).join(","))
+    .join(" ");
   return (
     <>
-      <g className="art-pulse">{focusLines(360, 150, 40, 190, 520, 2)}</g>
-      <ellipse cx="360" cy="150" rx="210" ry="200" fill={`url(#${ids.glow})`} opacity="0.6" />
-      <g className="art-lift">
-      <ellipse cx="332" cy="152" rx="128" ry="168" fill={INK} />
-      <path d="M332,-16 L362,-18 L362,318 L332,320 Z" fill={INK} />
-      <ellipse cx="362" cy="150" rx="128" ry="168" fill={INK} stroke={PAPER} strokeWidth="3" />
-      <ellipse cx="362" cy="150" rx="104" ry="138" fill={`url(#${ids.tone})`} opacity="0.55" />
-      <ellipse cx="362" cy="150" rx="104" ry="138" fill="none" stroke={PAPER} strokeWidth="1.6" />
-      <ellipse cx="362" cy="150" rx="56" ry="74" fill="none" stroke="var(--tc)" strokeWidth="7" className="art-acc" />
-      <text x="362" y="66" textAnchor="middle" fontFamily="var(--font-display), Impact, sans-serif" fontSize="34" fill={PAPER} transform="rotate(-4 362 66)">
-        20
-      </text>
-      <path d="M362,140 L-60,96 L-60,250 L362,166 Z" fill={INK} />
-      <path d="M362,140 L-60,96 L-60,250 L362,166 Z" fill={`url(#${ids.hatch})`} opacity="0.45" />
-      <path d="M362,140 L-60,96" stroke={PAPER} strokeWidth="3" />
-      <path d="M150,120 L150,191 M110,115 L110,199 M70,110 L70,207" stroke={PAPER} strokeWidth="2" opacity="0.6" />
-      <ellipse cx="362" cy="153" rx="20" ry="16" fill={INK} stroke={PAPER} strokeWidth="2" />
+      <polygon points={pts} fill={INK} />
+      <circle cx={ax} cy={ay} r={wa / 2} fill={INK} />
+      <circle cx={bx} cy={by} r={wb / 2} fill={INK} />
+    </>
+  );
+}
+
+/** Workouts (Dec 28 redraw): an abstract ink lifter in side profile doing an overhead press, in the same fluid
+ *  filled language as the ninja. The bar is seen end-on, so it reads as the weight plate (with the habit's color
+ *  ring) above the head. Two arm poses, locked out and front rack, swap in a steady rep; reps speed up on hover. */
+function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
+  const place = hero ? "translate(392 76) scale(0.74) translate(0 -16)" : "translate(362 70) scale(0.5) translate(0 -16)";
+  const torso = "M-6,86 C8,84 19,92 17,108 C15,124 10,134 8,143 L-11,143 C-15,128 -17,108 -13,94 C-12,89 -9,87 -6,86 Z";
+  return (
+    <>
+      <g className="art-pulse">{focusLines(380, 130, 40, 120, 520, 2)}</g>
+      <g transform={place}>
+        <ellipse cx="0" cy="110" rx="150" ry="120" fill={`url(#${ids.glow})`} opacity="0.65" />
+        <ellipse cx="0" cy="205" rx="60" ry="6" fill={INK} opacity="0.45" />
+        <g className="wk-body">
+          {/* back leg, then front leg: firm stance */}
+          {limbW(-6, 140, -14, 170, 19, 14)}
+          {limbW(-14, 170, -18, 198, 14, 10)}
+          <path d="M-24,194 L-2,199 L-2,204 L-26,204 Z" fill={INK} />
+          {limbW(3, 140, 11, 170, 20, 14)}
+          {limbW(11, 170, 13, 198, 14, 10)}
+          <path d="M7,194 L30,199 L30,204 L6,204 Z" fill={INK} />
+          {/* torso with its halftone shadow and a paper highlight down the back */}
+          <path d={torso} fill={INK} />
+          <path d={torso} fill={`url(#${ids.tone})`} opacity="0.3" transform="translate(4,3)" />
+          <path d="M-12,96 C-15,112 -14,128 -10,140" fill="none" stroke={PAPER} strokeWidth="1.8" strokeLinecap="round" opacity="0.65" />
+          {limbW(2, 87, 6, 80, 9, 9)}
+          {/* head and a headband in the habit's color, its tails streaming back */}
+          <circle cx="8" cy="73" r="11.5" fill={INK} />
+          <path className="art-acc art-flutter" d="M-2,68 C-14,62 -26,66 -38,60 C-28,70 -16,72 -2,74 Z" fill="var(--tc)" />
+          <path d="M-3,67 L19,69 L19,73 L-3,72 Z" fill="var(--tc)" />
+          <path d="M17,72 l5,1" stroke={PAPER} strokeWidth="2.4" strokeLinecap="round" />
+        </g>
+        {/* arms: locked out overhead */}
+        <g className="wk-top">
+          {limbW(4, 92, 11, 70, 13, 10)}
+          {limbW(11, 70, 7, 48, 10, 8)}
+        </g>
+        {/* arms: front rack, elbows forward, bar at the chin */}
+        <g className="wk-bot">
+          {limbW(4, 92, 23, 97, 13, 10)}
+          {limbW(23, 97, 17, 77, 10, 8)}
+        </g>
+        {/* the bar end-on: a plate with the habit's color ring */}
+        <g className="wk-bar">
+          <circle cx="7" cy="42" r="27" fill={INK} stroke={PAPER} strokeWidth="2.4" />
+          <circle cx="7" cy="42" r="21" fill={`url(#${ids.tone})`} opacity="0.55" />
+          <circle cx="7" cy="42" r="13" fill="none" stroke="var(--tc)" strokeWidth="4.5" className="art-acc" />
+          <circle cx="7" cy="42" r="4.5" fill={PAPER} />
+          <path d="M-26,30 l-10,-4 M-27,44 l-12,0 M-24,57 l-10,5" stroke={PAPER} strokeWidth="2" strokeLinecap="round" opacity="0.6" className="wk-lines" />
+        </g>
       </g>
-      <path d="M500,40 L530,70 L516,84 L560,120 M520,250 L552,236 L566,262 L600,252 M486,280 L500,300" fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
     </>
   );
 }
@@ -266,7 +310,7 @@ function Focus({ ids }: { ids: Ids }) {
 }
 
 /** Each drawing and the band of it that a strip shows (a 600 by 150 crop of its 600 by 300 page). */
-const ART: Record<string, [(p: { ids: Ids }) => ReactElement, number]> = {
+const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, number]> = {
   steps: [Steps, 108],
   run: [Run, 112],
   ride: [Ride, 24],
@@ -298,7 +342,7 @@ export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boo
           <Pick />
         </g>
       ) : (
-        <Art ids={ids} />
+        <Art ids={ids} hero={hero} />
       )}
     </svg>
   );

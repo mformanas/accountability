@@ -1947,17 +1947,24 @@
   :root[data-theme="manga"]:not([data-anime]) .totals li:has(> .habit-scene) { transition: filter 100ms linear; }
 }
 
-/* Dec 28 (call): Workouts reacts to hover like the others. The bar and plate do short, quick reps (a small
-   lift and settle with a slight strain tilt), at Quick timing, while the pointer is on the strip. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :root[data-theme="manga"]:not([data-anime]) .totals li:hover .art-lift,
-  :root[data-theme="manga"]:not([data-anime]) .habit-hero:hover .art-lift {
-    transform-box: view-box; transform-origin: 362px 150px;
-    animation: m-rep 0.56s cubic-bezier(0.2, 0.9, 0.3, 1) infinite alternate;
-  }
+/* Dec 28 (call, redraw): the workout lifter does an overhead press. The arms swap between locked out and front
+   rack while the plate rides up and down; a steady rep at rest, quicker on hover or tap (--boost). */
+:root[data-theme="manga"]:not([data-anime]) .habit-art { --wk-d: calc(1.1s / var(--boost, 1)); }
+:root[data-theme="manga"]:not([data-anime]) .totals li:hover .habit-art,
+:root[data-theme="manga"]:not([data-anime]) .habit-hero:hover .habit-art { --wk-d: calc(0.45s / var(--boost, 1)); }
+.habit-art .wk-bot { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="manga"]:not([data-anime]) .habit-art .wk-top { animation: wk-top var(--wk-d) ease-in-out infinite alternate; }
+  :root[data-theme="manga"]:not([data-anime]) .habit-art .wk-bot { animation: wk-bot var(--wk-d) ease-in-out infinite alternate; }
+  :root[data-theme="manga"]:not([data-anime]) .habit-art .wk-bar { animation: wk-bar var(--wk-d) cubic-bezier(0.2, 0.9, 0.3, 1) infinite alternate; }
+  :root[data-theme="manga"]:not([data-anime]) .habit-art .wk-body { animation: wk-body var(--wk-d) ease-in-out infinite alternate; }
 }
-@keyframes m-rep {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  70% { transform: translate(0, -9px) rotate(-1.4deg); }
-  100% { transform: translate(0, -10px) rotate(-1deg); }
+@keyframes wk-top { 0%, 42% { opacity: 1; } 58%, 100% { opacity: 0; } }
+@keyframes wk-bot { 0%, 42% { opacity: 0; } 58%, 100% { opacity: 1; } }
+@keyframes wk-bar { 0%, 30% { transform: translate(0, 0); } 70%, 100% { transform: translate(10px, 30px); } }
+@keyframes wk-body { 0%, 30% { transform: translate(0, 0); } 70%, 100% { transform: translate(0, 2px); } }
+
+/* Dec 28 (call): Home's ⋯ menu is a "Set goals" button in the comic preview; habits stay fixed. */
+:root[data-theme="manga"]:not([data-anime]) .dots.dots-goals {
+  width: auto; padding: 4px 12px; font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; white-space: nowrap;
 }
