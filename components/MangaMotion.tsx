@@ -71,7 +71,7 @@ export function MangaMotion() {
     const countUp = (el: Element) => {
       if (el.childNodes.length !== 1 || el.firstChild?.nodeType !== Node.TEXT_NODE) return;
       // A number drawn by a habit scene flies in as dots instead (lib/mangaScenes.ts).
-      if (el.parentElement?.querySelector(":scope > .habit-scene")) return;
+      if (el.matches(".totals li > strong")) return;
       const original = el.textContent ?? "";
       const text = original.trim();
       const running = counts.get(el);

@@ -135,10 +135,10 @@ export class HabitSceneRunner {
   }
 
   /** Read the number from the page and turn its glyphs into dot targets. New dots fly in; a changed number morphs. */
-  layoutText(entrance = false) {
+  layoutText(entrance = false, force = false) {
     const el = this.o.textEl;
     const text = (el.textContent ?? "").trim();
-    if (text === this.text && !entrance) return;
+    if (text === this.text && !entrance && !force) return;
     this.text = text;
     const cs = getComputedStyle(el);
     const cr = this.canvas.getBoundingClientRect();
@@ -173,6 +173,18 @@ export class HabitSceneRunner {
       return { x: entrance ? rand(-this.w * 0.6, -10) : rand(0, this.w), y: ty + rand(-18, 18), tx, ty, vx: entrance ? rand(10, 26) : 0, vy: 0 };
     });
     this.dots = next;
+  }
+
+  /** Lay the number out again where it now sits (after the card's entrance animation has settled). */
+  relayout() {
+    this.layoutText(false, true);
+    if (this.o.still) {
+      for (const d of this.dots) {
+        d.x = d.tx;
+        d.y = d.ty;
+      }
+      this.frame(0);
+    }
   }
 
   /** A tap: the number scatters and comes back, and the scene does its own big move. */
@@ -561,7 +573,7 @@ export class HabitSceneRunner {
         ctx.strokeStyle = `rgba(255,220,80,${a})`;
         ctx.lineWidth = 3 * a;
         ctx.beginPath();
-        ctx.arc(b.x, b.y, r0 * 0.7, 0, TAU);
+        ctx.arc(b.x, b.y, Math.max(0, r0 * 0.7), 0, TAU);
         ctx.stroke();
       }
       if (b.cracks) {
@@ -576,10 +588,12 @@ export class HabitSceneRunner {
           for (let j = 2; j < m; j += 2) ctx.lineTo(c[j], c[j + 1]);
           ctx.stroke();
         }
-        ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - age / 0.2)})`;
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, 14 * b.big * (1 - age / 0.2), 0, TAU);
-        if (age < 0.2) ctx.fill();
+        if (age < 0.2) {
+          ctx.fillStyle = `rgba(255,255,255,${1 - age / 0.2})`;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 14 * b.big * (1 - age / 0.2), 0, TAU);
+          ctx.fill();
+        }
       }
     }
   }
@@ -611,7 +625,12 @@ const loop = (now: number) => {
   running.forEach((s) => {
     if (!s.visible) return;
     any = true;
-    s.frame(dt);
+    try {
+      s.frame(dt);
+    } catch {
+      // One broken scene must not stop the others.
+      running.delete(s);
+    }
   });
   raf = any || running.size ? requestAnimationFrame(loop) : 0;
   if (!raf) last = 0;

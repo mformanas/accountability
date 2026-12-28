@@ -31,6 +31,8 @@ function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null,
       if (runner) stopScene(runner);
       runner = new HabitSceneRunner(canvas, { textEl, hitEl, kind, hero, still, intensity: () => intensityFrom(kind, textEl.textContent ?? "") });
       if (!still) startScene(runner);
+      // Cards pop in with a little scale; lay the number out again once they have landed.
+      window.setTimeout(() => alive && runner?.relayout(), 900);
     };
     // Glyph shapes need the lettering font, so wait for fonts before laying out the number.
     document.fonts.ready.then(build);
