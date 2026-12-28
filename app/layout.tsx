@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AppTabs } from "@/components/AppTabs";
 import { DemoBanner } from "@/components/DemoBanner";
 import { ThemePreview } from "@/components/ThemePreview";
+import { PosterDefs } from "@/components/PosterDefs";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 import "./theme-poster.css";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <ThemePreview />
+        <PosterDefs />
         <DemoBanner />
         <AppTabs />
         <main id="main" tabIndex={-1}>
