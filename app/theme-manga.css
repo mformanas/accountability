@@ -1390,3 +1390,35 @@
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .activity-head button { width: 36px; height: 36px; min-height: 36px; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene)::after { width: 4px; }
 }
+
+/* Version 9, second pass: the art moves instead of the canvas scene, and words sit in each strip's visible part. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) { --scene-plain: 1; --scene-glow: 0.12; padding-top: calc(26px * var(--k)); padding-bottom: calc(52px * var(--k)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) { margin-top: calc(-52px * var(--k)); --r: 48px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 2) { --l: 46px; --r: 4px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 3) { --l: 8px; --r: 50px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 4) { --l: 52px; --r: 0px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 5) { --l: 2px; --r: 42px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n) { --l: 44px; --r: 8px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):first-child { --l: 0px; --r: 0px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):last-child { padding-bottom: calc(16px * var(--k)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art { top: calc(14px * var(--k)); height: auto; bottom: calc(46px * var(--k)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):last-child > .habit-art { bottom: 0; }
+
+:root[data-theme="manga"] .habit-art :is(.art-spin, .art-pulse, .art-wobble, .art-breathe) { transform-box: fill-box; transform-origin: center; }
+:root[data-theme="manga"] .habit-art .art-spin { animation: art-spin 1.4s linear infinite; }
+:root[data-theme="manga"] .habit-art .art-streak { animation: art-streak 0.7s linear infinite; }
+:root[data-theme="manga"] .habit-art .art-bob { animation: art-bob 1.3s ease-in-out infinite alternate; }
+:root[data-theme="manga"] .habit-art .art-step { animation: art-step 1.6s ease-in-out infinite; }
+:root[data-theme="manga"] .habit-art .art-wobble { animation: art-wobble 1.5s ease-in-out infinite alternate; }
+:root[data-theme="manga"] .habit-art .art-pulse { animation: art-pulse 0.8s ease-in-out infinite alternate; }
+:root[data-theme="manga"] .habit-art .art-breathe { animation: art-pulse 3s ease-in-out infinite alternate; }
+@keyframes art-spin { to { rotate: 360deg; } }
+@keyframes art-streak { from { translate: 70px 2px; opacity: 0.35; } 40% { opacity: 1; } to { translate: -70px -2px; opacity: 0.35; } }
+@keyframes art-bob { from { translate: 0 3px; } to { translate: 6px -7px; } }
+@keyframes art-step { 0%, 100% { opacity: 0.45; } 40% { opacity: 1; } }
+@keyframes art-wobble { from { rotate: -3deg; translate: 0 2px; } to { rotate: 4deg; translate: 4px -6px; } }
+@keyframes art-pulse { from { scale: 0.96; } to { scale: 1.05; } }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):hover .habit-art :is(.art-spin, .art-streak) { animation-duration: 0.45s; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="manga"] .habit-art * { animation: none !important; }
+}

@@ -68,12 +68,14 @@ function Steps({ ids }: { ids: Ids }) {
     const y = 58 + t * 205;
     const near = i === n - 1;
     prints.push(
-      <g key={i} transform={`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(-58 + (i % 2 ? 6 : -6)).toFixed(1)}) scale(${s.toFixed(2)},${(s * 0.62).toFixed(2)})`}>
+      <g key={i} className="art-step" style={{ animationDelay: `${(i * 0.22).toFixed(2)}s` }}>
+      <g transform={`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(-58 + (i % 2 ? 6 : -6)).toFixed(1)}) scale(${s.toFixed(2)},${(s * 0.62).toFixed(2)})`}>
         {near && <ellipse rx="70" ry="80" fill={`url(#${ids.glow})`} />}
         <path d={sole} fill={INK} />
         <path d={sole} fill={`url(#${ids.hatch})`} opacity="0.5" transform="scale(0.78)" />
         <path d="M-10,-30 L10,-30 M-12,-18 L12,-18 M-11,-6 L11,-6 M-6,14 L8,14 M-6,26 L6,26" stroke={near ? "var(--tc)" : PAPER} strokeWidth="2.6" strokeLinecap="round" />
         {near && <path d={sole} fill="none" stroke="var(--tc)" strokeWidth="2.5" className="art-acc" />}
+      </g>
       </g>,
     );
   }
@@ -105,11 +107,13 @@ function Run({ ids }: { ids: Ids }) {
         const w = 1.2 + i * 0.9;
         return <path key={i} d={`M${vx},${vy} L${bx - w},320 L${bx + w},320 Z`} fill={PAPER} />;
       })}
+      <g className="art-streak">
       {Array.from({ length: 26 }, (_, i) => {
         const y = 12 + i * 11;
         const x = 30 + ((i * 97) % 260);
         return <line key={`s${i}`} x1={x} y1={y} x2={x + 90 + ((i * 53) % 180)} y2={y - 4} stroke={i % 5 === 0 ? "var(--tc)" : INK} strokeWidth={i % 3 === 0 ? 2.4 : 1.1} strokeLinecap="round" opacity={i % 5 === 0 ? 0.9 : 0.6} />;
       })}
+      </g>
       <ellipse cx="300" cy="182" rx="140" ry="60" fill={`url(#${ids.glow})`} />
       <path d="M-20,200 C80,186 180,196 262,176 L300,168 M318,172 C380,186 450,156 520,170 C560,178 600,160 640,166" fill="none" stroke="var(--tc)" strokeWidth="7" strokeLinecap="round" className="art-acc" />
       <path d="M262,176 L284,150 L290,170 L300,168 M318,172 L304,196 L314,194" fill="none" stroke={PAPER} strokeWidth="3" strokeLinejoin="round" />
@@ -131,12 +135,17 @@ function Ride({ ids }: { ids: Ids }) {
       <g transform="translate(330,160) rotate(-18) scale(1,0.78)">
         <circle r="200" fill={`url(#${ids.glow})`} opacity="0.6" />
         <circle r="168" fill={`url(#${ids.fine})`} opacity="0.35" />
-        <g opacity="0.85">{spokes}</g>
-        {[40, 75, 110, 140].map((r, i) => (
-          <circle key={r} r={r} fill="none" stroke={PAPER} strokeWidth="1" strokeDasharray={`${18 + i * 6} ${30 + i * 10}`} opacity="0.7" />
-        ))}
+        <g className="art-spin">
+          <g opacity="0.85">{spokes}</g>
+          {[40, 75, 110, 140].map((r, i) => (
+            <circle key={r} r={r} fill="none" stroke={PAPER} strokeWidth="1" strokeDasharray={`${18 + i * 6} ${30 + i * 10}`} opacity="0.7" />
+          ))}
+          <circle r="182" fill="none" stroke="transparent" />
+        </g>
         <circle r="182" fill="none" stroke={INK} strokeWidth="30" />
-        <circle r="182" fill="none" stroke={PAPER} strokeWidth="3" strokeDasharray="10 14" opacity="0.55" />
+        <g className="art-spin">
+          <circle r="182" fill="none" stroke={PAPER} strokeWidth="3" strokeDasharray="10 14" opacity="0.55" />
+        </g>
         <circle r="164" fill="none" stroke={PAPER} strokeWidth="3" />
         <path d="M-150,-95 A178,178 0 0 1 60,-170" fill="none" stroke="var(--tc)" strokeWidth="8" strokeLinecap="round" className="art-acc" />
         <circle r="24" fill={INK} />
@@ -171,10 +180,12 @@ function Swim({ ids }: { ids: Ids }) {
         <path key={i} d={`M${60 + i * 46},${300 - i * 6} C${150 + i * 34},${250 - i * 18} ${230 + i * 22},${180 - i * 22} ${320 + i * 16},${118 - i * 10}`} fill="none" stroke={i === 2 ? "var(--tc)" : PAPER} strokeWidth={i === 2 ? 5 : 2} strokeLinecap="round" className={i === 2 ? "art-acc" : undefined} opacity={i === 2 ? 1 : 0.75} />
       ))}
       <path d="M474,116 C470,132 480,146 494,146" fill="none" stroke={PAPER} strokeWidth="3" strokeLinecap="round" />
+      <g className="art-bob">
       {claws}
       {Array.from({ length: 34 }, (_, i) => (
         <circle key={i} cx={(380 + Math.cos(i * 2.4) * (40 + (i % 7) * 18)).toFixed(1)} cy={(40 + Math.sin(i * 1.9) * (20 + (i % 5) * 10) - 10).toFixed(1)} r={(1 + (i % 3) * 1.2).toFixed(1)} fill={i % 4 === 0 ? "var(--tc)" : PAPER} />
       ))}
+      </g>
     </>
   );
 }
@@ -183,7 +194,7 @@ function Swim({ ids }: { ids: Ids }) {
 function Workouts({ ids }: { ids: Ids }) {
   return (
     <>
-      {focusLines(360, 150, 40, 190, 520, 2)}
+      <g className="art-pulse">{focusLines(360, 150, 40, 190, 520, 2)}</g>
       <ellipse cx="360" cy="150" rx="210" ry="200" fill={`url(#${ids.glow})`} opacity="0.6" />
       <ellipse cx="332" cy="152" rx="128" ry="168" fill={INK} />
       <path d="M332,-16 L362,-18 L362,318 L332,320 Z" fill={INK} />
@@ -209,15 +220,17 @@ function Protein({ ids }: { ids: Ids }) {
   const crack = "L228,150 L246,136 L262,158 L282,132 L300,156 L320,130 L338,154 L356,132 L374,152 L392,140";
   return (
     <>
-      {focusLines(310, 150, 44, 150, 520, 6)}
+      <g className="art-pulse">{focusLines(310, 150, 44, 150, 520, 6)}</g>
       <ellipse cx="310" cy="150" rx="170" ry="150" fill={`url(#${ids.glow})`} />
       <path d={`M210,150 ${crack} C400,170 404,198 404,212 C404,268 360,300 306,300 C252,300 208,268 208,212 C208,196 208,172 210,150 Z`} fill={PAPER} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
       <path d="M330,300 C380,292 404,256 404,212 C404,196 401,178 396,164 C380,220 360,262 330,300 Z" fill={`url(#${ids.tone})`} />
       <ellipse cx="306" cy="150" rx="46" ry="12" fill="var(--tc)" className="art-acc" />
+      <g className="art-wobble">
       <g transform="translate(40,-58) rotate(-24 300 120)">
         <path d={`M210,150 ${crack} C390,120 380,62 306,40 C238,42 214,100 210,150 Z`} fill={PAPER} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
         <path d="M352,58 C376,80 386,110 390,140 L374,152 C372,120 366,90 352,58 Z" fill={`url(#${ids.tone})`} />
         <path d="M250,70 C262,56 276,50 290,48" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+      </g>
       </g>
       {[
         [196, 96, 18],
@@ -238,9 +251,11 @@ function Focus({ ids }: { ids: Ids }) {
     <>
       {focusLines(310, 150, 52, 160, 520, 11)}
       <circle cx="310" cy="150" r="150" fill={`url(#${ids.glow})`} />
+      <g className="art-breathe">
       <path d="M392,72 C340,30 250,40 214,100 C176,164 210,250 292,262 C370,274 420,214 412,152" fill="none" stroke={INK} strokeWidth="30" strokeLinecap="round" />
       <path d="M392,72 C340,30 250,40 214,100 C176,164 210,250 292,262" fill="none" stroke={PAPER} strokeWidth="1.6" strokeDasharray="30 9 4 12" opacity="0.6" />
       <path d="M412,152 C416,176 410,196 404,206" fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
+      </g>
       <circle cx="310" cy="156" r="14" fill="var(--tc)" className="art-acc" />
     </>
   );

@@ -48,6 +48,7 @@ export class HabitSceneRunner {
   private shake = 0;
   private hc = "#1a5fb4";
   private glowA = 0.28;
+  private plain = false;
   private ink = [255, 255, 255];
   private bursts: Burst[] = [];
   private bits: Bit[] = [];
@@ -128,6 +129,8 @@ export class HabitSceneRunner {
     const cs = getComputedStyle(this.canvas);
     this.hc = cs.getPropertyValue("--hc").trim() || "#1a5fb4";
     this.glowA = parseFloat(cs.getPropertyValue("--scene-glow")) || 0.28;
+    // Where an ink illustration already shows the habit (Home's strips), draw only the number and the sparks.
+    this.plain = cs.getPropertyValue("--scene-plain").trim() === "1";
     // Lines are white on a dark panel, and the page's ink when drawn straight onto the page.
     const inkHex = this.o.open ? cs.getPropertyValue("--m-ink").trim() : "#ffffff";
     const im = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(inkHex);
@@ -284,7 +287,7 @@ export class HabitSceneRunner {
     if (this.shake > 0.02) ctx.translate(rand(-1, 1) * this.shake * 5, rand(-1, 1) * this.shake * 5);
 
     const I = Math.max(0, Math.min(1, this.o.intensity()));
-    switch (this.o.kind) {
+    if (!this.plain) switch (this.o.kind) {
       case "run":
         this.drawRun(I, f);
         break;
