@@ -240,3 +240,4 @@ Sources:
 - ColorBrewer scheme types: https://colorbrewer2.org/learnmore/schemes_full.html
 - Garmin heart rate color zones: https://www8.garmin.com/manuals/webhelp/forerunner225/EN-US/GUID-DA94D501-8DA7-46A4-93D4-34504337272C.html
 - Material Design duration and easing: https://m1.material.io/motion/duration-easing.html
+- **Running drawing tryouts (Dec 28, ~20:55):** in the comic preview, ?run=spike|serpent|watch puts that drawing (components/RunArt.tsx) on the run Home strip and the running page's top panel. The choice is kept in localStorage and carried in the URL; ?run=current goes back to the current art.
