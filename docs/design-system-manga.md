@@ -179,3 +179,16 @@ On a call he said the anime strips were a good exploration with too much going o
   - far limbs in a lighter tone for depth.
 
   Anime effects: the runner has a headband with fluttering tails, speed lines and flicking sweat. The lifter squats with spiked hair, front-view eyes, an impact flash at lockout and sweat at the bottom. The swimmer and the rider wear caps, the swimmer's hand entry throws spray, and the rider has speed lines. Pose trails are cut to four, at 22% opacity. These are still drawn in code from shapes, not illustrated.
+- **Manga preview, version 10 (Dec 28, ~19:50): from comic to TV anime.** He set the motion preview aside ("I do not like this motion one") and said the manga preview looked like a comic, not like Japanese animation. Changes:
+  - Each strip is now a painted anime background (components/AnimeArt.tsx, replacing HabitArt on Home):
+    - steps: a hill road at golden hour, with utility poles and falling petals;
+    - workouts: a gym at dusk, with light shafts onto a barbell;
+    - run: a stadium track at sunset, with a flaring sun and speed streaks;
+    - ride: a coast road under cumulus clouds, with a rail rushing past a bicycle whose wheels spin;
+    - swim: a pool from above, with caustics and a bobbing lane rope;
+    - protein: an anime food shot of a glossy egg, with steam and sparkles.
+  - The page is a sky gradient, and cuts between strips are lines of light.
+  - Numbers and the name use Dela Gothic One with a white-to-tint fill, a deep outline and a glow. Labels sit on glass pills, and the switch, ⋯ and Refresh are glass.
+  - The page opens on a white bloom. Taps no longer show comic sound words.
+  - The dot-number canvas is hidden on Home. All numbers sit on the left.
+  - Detail pages still carry much of the comic styling, which is the next pass if he likes this.
