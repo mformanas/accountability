@@ -49,6 +49,8 @@ Values are written as plain text (never evaluated as formulas). Writes go throug
 
 ## Apple Health (Health Sync iPhone app)
 
+The app has main tabs at the top (Home, Apple Health, People). The Apple Health page has **Your Health data by date**: a month calendar with a dot on each date that has Health rows (a second dot for workouts), and the picked date's metrics, sleep and workouts exactly as Health Sync sent them (`components/HealthDataView.tsx`, labels and units in `lib/healthMetrics.ts`).
+
 Apple Health has no web link, so a small iPhone app, **Health Sync** (in `ios/`, install steps in
 `ios/README.md`), reads it and sends it to the Sheet's script.
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppTabs } from "@/components/AppTabs";
 import { DemoBanner } from "@/components/DemoBanner";
 import "./globals.css";
 
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <DemoBanner />
+        <AppTabs />
         <main id="main" tabIndex={-1}>
           {children}
         </main>

@@ -191,6 +191,10 @@ export function browserStore(keep: Keep): Store {
     return [];
   },
 
+  async listHealthRows() {
+    return { daily: [], workouts: [], sleep: [] };
+  },
+
   async listWeights(userId, from, to) {
     return db().weights
       .filter((w) => w.userId === userId && w.date >= from && w.date <= to)

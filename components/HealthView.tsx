@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { isDemo } from "@/lib/demo";
 import { useCurrentUser } from "@/lib/session";
+import { HealthDataView } from "./HealthDataView";
 import { STEPS_GOAL, type HealthSteps } from "@/lib/steps";
 
 const dayName = (d: string) => fromISO(d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -116,6 +117,8 @@ export function HealthView() {
           </>
         )}
       </section>
+
+      <HealthDataView />
 
       <section className="card">
         <details className="health-setup" open={rows !== null && !connected}>

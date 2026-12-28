@@ -2,6 +2,13 @@ import type { FavoriteWorkout, WorkoutLog } from "../workouts";
 import { WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 import type { HealthSteps } from "../steps";
 
+/** Rows Health Sync wrote, one record per row, keyed by the tab's column names (see SCHEMA in sheets.ts). */
+export type HealthRows = {
+  daily: Record<string, string>[];
+  workouts: Record<string, string>[];
+  sleep: Record<string, string>[];
+};
+
 export type Category = {
   id: string;
   name: string;
@@ -72,6 +79,11 @@ export interface Store {
 
   /** Step counts sent from Apple Health by the person's Health Sync iPhone app, oldest first. Private. */
   listHealthSteps(userId: string, from: string, to: string): Promise<HealthSteps[]>;
+  /**
+   * Everything Health Sync sent for these dates (health_daily, health_workouts, health_sleep), as each tab's
+   * columns after user_id, keyed by column name. Private. Empty outside the Sheet.
+   */
+  listHealthRows(userId: string, from: string, to: string): Promise<HealthRows>;
 
   // People this person added to watch on their calendar. Each person keeps their own list.
   /** The people this person added, oldest first. */

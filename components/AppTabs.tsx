@@ -1,0 +1,30 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const TABS = [
+  { href: "/", label: "Home", icon: "🏠" },
+  { href: "/health/", label: "Apple Health", icon: "❤️" },
+  { href: "/people/", label: "People", icon: "👋" },
+];
+
+/** The app's main tabs, on every page but sign-in. */
+export function AppTabs() {
+  const path = usePathname() || "/";
+  if (path.startsWith("/signin")) return null;
+  const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  return (
+    <nav className="app-tabs" aria-label="Main">
+      <ul>
+        {TABS.map((t) => (
+          <li key={t.href}>
+            <Link href={t.href} className="app-tab" aria-current={current(t.href) ? "page" : undefined}>
+              <span aria-hidden="true">{t.icon}</span> {t.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

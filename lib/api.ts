@@ -132,6 +132,12 @@ export const api = {
     return getStore().listHealthSteps(requireUser().id, from, to);
   },
 
+  /** Everything Health Sync sent for these dates, for the Apple Health page's day view. Never shared. */
+  healthRows(from: string, to: string) {
+    if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
+    return getStore().listHealthRows(requireUser().id, from, to);
+  },
+
   /** Saves the day's step count. null clears it. */
   /** Saves a number for the day on an item (such as minutes of meditation); the day counts as done when it's above 0. */
   async setAmount(date: string, categoryId: string, amount: number, done?: boolean): Promise<{ checkIn: CheckIn }> {

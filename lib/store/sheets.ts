@@ -477,6 +477,26 @@ export const sheetsStore: Store = {
     return [...byDate].map(([date, s]) => ({ date, ...s })).sort((a, b) => a.date.localeCompare(b.date));
   },
 
+  async listHealthRows(userId, from, to) {
+    const read = async (tab: "health_daily" | "health_workouts" | "health_sleep", dateCol: string) => {
+      try {
+        const cols = SCHEMA[tab] as readonly string[];
+        const at = cols.indexOf(dateCol);
+        return (await readTab(tab))
+          .filter(({ cells }) => cells[0].toLowerCase() === userId && cells[at] >= from && cells[at] <= to)
+          .map(({ cells }) => Object.fromEntries(cols.slice(1).map((c, i) => [c, cells[i + 1]])));
+      } catch {
+        return [];
+      }
+    };
+    const [daily, workouts, sleep] = await Promise.all([
+      read("health_daily", "date"),
+      read("health_workouts", "date"),
+      read("health_sleep", "night"),
+    ]);
+    return { daily, workouts, sleep };
+  },
+
   async listWeights(userId, from, to) {
     const out: WeightEntry[] = [];
     for (const { cells } of await readTab("checkins")) {
