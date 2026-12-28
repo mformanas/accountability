@@ -1876,3 +1876,10 @@
 :root[data-theme="manga"]:not([data-anime]) .activity-card:has(#totals-heading) .range-switch button[aria-pressed="true"],
 :root[data-theme="manga"]:not([data-anime]) .habit-range button[aria-pressed="true"],
 :root[data-theme="manga"]:not([data-anime]) :is(.type-switch button.on, .type-switch button[aria-pressed="true"]) { background: var(--m-ink); color: #fff; }
+/* Panels no longer cycle red, blue, purple, orange by position: ink shadows and black title plates. */
+:root[data-theme="manga"]:not([data-anime]) :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: #fff; }
+:root[data-theme="manga"]:not([data-anime]) h1 { background-image: linear-gradient(90deg, var(--m-ink), var(--m-ink)); }
+:root[data-theme="manga"]:not([data-anime]) .tc-legend-key { background: var(--h3); border: 1px solid var(--m-ink); }
+:root[data-theme="manga"]:not([data-anime]) .tc-legend-key.is-dot { background: var(--h3); }
+:root[data-theme="manga"]:not([data-anime]) .tc-legend-key.is-line { background: var(--m-ink); border: 0; }
+:root[data-theme="manga"]:not([data-anime]) .board-bar span { background: var(--h3); }
