@@ -1925,3 +1925,7 @@
   :root[data-theme="manga"]:not([data-anime]) .habit-range { position: static; margin: 4px 0 8px auto; justify-content: flex-end; }
   :root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1 { font-size: clamp(1.4rem, 6.4vw, 2rem); }
 }
+
+/* Dec 28 (call): plates name the habit only; no #01, #02 order numbers on Home strips or page tiles. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label::before,
+:root[data-theme="manga"] .habit-tiles dt::before { content: none; }

@@ -261,3 +261,4 @@ Sources:
 - The picked range tab is a black plate with white letters (gold is kept for personal bests).
 - All scoped to :root[data-theme="manga"]:not([data-anime]), so the anime preview and the live look are untouched.
 - Dec 28 (call): identity colors back on Home strips and habit-page framing (steps orange #ff8a1f, running vermilion #ff5a36, biking green #1fb89a, swimming cyan #12b5d8, workouts magenta #d6409f, protein yellow #f2c200); charts and bars keep the heat scale. Numbers stay solid on hover; dots only while pressed or dragged. Detail pages: back button and title in the header in place of his name, emoji hidden, range switch top right (below the title on phones). Biking page: the scene no longer draws a second wheel over the ink wheel. Ninja stride, bob, streaks and scarf speed up with a tap (--boost from the scene).
+- Dec 28 (call): no #01/#02 order numbers on plates (Home strips and page tiles); plates show the name only.

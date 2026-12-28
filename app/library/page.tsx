@@ -197,7 +197,7 @@ const FIXES = [
   ["Gold means four things", "Selected tab, tile numbering, protein and goal met. Gold now means only a personal best; the selected tab becomes a black plate."],
   ["Red means three things", "Run's color, the theme's warning and shadow color. Red now means only the hot end of the heat scale."],
   ["Hard-to-read dot numbers", "Done: the dot numbers on Home and the top strip settle into solid outlined lettering at rest and only turn to dots while you touch them."],
-  ["Counters that mean nothing", "#01, #02 on plates is just the order on screen. Removed, plates show the name only."],
+  ["Counters that mean nothing", "Done: plates on Home and page tiles show the habit name only, with no #01, #02 order numbers."],
   ["Mixed button styles", "Back and Refresh are square ink buttons with drop shadows; the rest are slanted plates. All controls become plates."],
   ["Spacing by eye", "Gaps of 6, 10, 14, 22 px sit side by side. Only the steps of the spacing scale are used."],
   ["Three fonts in play", "Bangers, M PLUS Rounded and the app's Nunito on Refresh, Back and loading text, plus small labels at 11, 12, 13 and 14 px. Two fonts and the seven sizes above."],
@@ -211,7 +211,7 @@ export default function LibraryPage() {
       <header className="vl-head">
         <p className="vl-kicker">Comic theme</p>
         <h1 className="vl-h1">Visual library</h1>
-        <p className="vl-lede">One rule for each color, shape, size and space, so every screen reads the same way and nothing on a chart is random. These rules are applied to the comic preview: colors, numbers and illustration. Some layout rules (one slant, plates without counters, spacing steps) are still to come.</p>
+        <p className="vl-lede">One rule for each color, shape, size and space, so every screen reads the same way and nothing on a chart is random. These rules are applied to the comic preview: colors, numbers and illustration. Plates show the name only, with no order numbers. Some layout rules (one slant, spacing steps) are still to come.</p>
       </header>
 
       <section className="vl-sec" aria-labelledby="vl-c">
