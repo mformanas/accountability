@@ -196,3 +196,4 @@ On a call he said the anime strips were a good exploration with too much going o
   - The comic version is the manga theme as it was at 12:29, opened with ?theme=comic (or ?theme=manga).
   - The anime version is ?theme=anime. It sets data-theme="manga" plus data-anime, and every version 10 rule is scoped to `[data-anime]`.
   - HabitArt renders only in the comic version, and AnimeArt only in the anime version.
+- **Previews without the strip (Dec 28, ~20:10):** the top 'You're previewing' strip is hidden (ThemePreview SHOW_STRIP=false). While a preview is on, the boot script keeps ?theme=comic or ?theme=anime on every address the app moves to, so the address bar always matches the look on screen. ?theme=classic goes back to the current look.
