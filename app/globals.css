@@ -2042,3 +2042,35 @@ p.ex-history.hint { margin: 0 0 8px; }
 .hd-workouts li { padding: 10px 12px; border-radius: 12px; background: var(--bg); }
 .hd-workouts p { margin: 2px 0; }
 @media (forced-colors: active) { .hd-dot { forced-color-adjust: none; background: CanvasText; } .hd-day.picked { border-color: Highlight; } }
+
+/* Home: each habit card opens its own stats page (the whole card is the link). */
+.totals li.has-link { position: relative; padding-right: 26px; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.totals li.has-link:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
+.totals li.met.has-link:hover { box-shadow: inset 0 0 0 2px var(--done), 0 3px 10px rgba(0, 0, 0, 0.08); }
+.total-link { position: static; color: inherit; text-decoration: none; }
+.total-link::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
+.total-link:focus-visible { outline: none; }
+.total-link:focus-visible::before { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
+.total-chevron { position: absolute; right: 10px; bottom: 8px; font-size: 1.4rem; font-weight: 900; line-height: 1; color: var(--muted); }
+.totals li.has-link:hover .total-chevron { color: var(--accent-deep); }
+@media (prefers-reduced-motion: reduce) { .totals li.has-link, .totals li.has-link:hover { transition: none; transform: none; } }
+
+/* A habit's own stats page. */
+.habit-range { margin: 4px 0 14px; }
+.habit-stats { display: grid; gap: 16px; }
+.habit-stats > section > .stats { margin: 0; }
+.habit-stats .stat-chart:not(.card) { margin: 0; }
+.habit-compare { margin: -4px 0 0; font-weight: 700; }
+.habit-compare.up span { color: var(--done); }
+.habit-compare.down span { color: var(--muted); }
+.habit-stats .record-list { margin-top: 8px; }
+.habit-stats .card > .hint:last-child { margin-top: 12px; }
+.habit-sessions { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.habit-sessions button {
+  width: 100%; display: grid; gap: 2px; text-align: left; padding: 10px 12px; min-height: 44px;
+  border: 0; border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; cursor: pointer;
+}
+.habit-sessions button:hover { background: var(--accent-soft); }
+.habit-sessions button:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 1px; }
+.habit-session-title { font-weight: 800; }
+.habit-session-meta { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }

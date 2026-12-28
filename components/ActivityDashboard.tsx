@@ -23,6 +23,7 @@ import {
 import { categoryEmoji } from "@/lib/fun";
 import { categoryName, isWeightItem, type Category, type CheckIn, type Finisher, type User } from "@/lib/store/types";
 import { isDemo } from "@/lib/demo";
+import { habitHref } from "@/lib/habitStats";
 import { amountOf, loadHidden, minimumFor, saveHidden, saveMinimums, type Minimums } from "@/lib/minimums";
 import { isWorkoutCategory, type WorkoutLog } from "@/lib/workouts";
 
@@ -93,6 +94,22 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
 
   const all = checkIns && logs ? totals(categories, checkIns, logs, rangeStart(range, today), today) : null;
   const list = all?.filter((t) => !hidden.has(t.key)) ?? null;
+  // Each card opens that habit's own stats page, in the range picked here.
+  const statsHref = (key: string) => {
+    if (categories.some((c) => c.id === key)) return habitHref(key, null, range);
+    const m = key.match(/^(.*)-(workouts|run|ride|swim)$/);
+    return m ? habitHref(m[1], m[2] as "workouts" | "run" | "ride" | "swim", range) : habitHref(key, null, range);
+  };
+  const cardLink = (t: { key: string; value: string; label: string }) => (
+    <Link className="total-link" href={statsHref(t.key)}>
+      <span className="visually-hidden">
+        {t.value} {t.label}: see all stats
+      </span>
+      <span className="total-chevron" aria-hidden="true">
+        ›
+      </span>
+    </Link>
+  );
   const demo = isDemo();
   const board = !checkIns
     ? null
@@ -149,12 +166,13 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
               const am = c ? amountOf(c) : null;
               if (!c || !am) {
                 return (
-                  <li key={t.key}>
+                  <li key={t.key} className="has-link">
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}
                     </span>
                     <strong>{t.value}</strong>
                     <span className="total-label">{t.label}</span>
+                    {cardLink(t)}
                   </li>
                 );
               }
@@ -162,7 +180,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
               const todayValue = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value ?? 0;
               const met = todayValue >= min;
               return (
-                <li key={t.key} className={met ? "met" : undefined}>
+                <li key={t.key} className={met ? "met has-link" : "has-link"}>
                   <span className="total-top">
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}
@@ -179,6 +197,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                     Min {min.toLocaleString()} {am.unit} a day
                     {range !== "day" && !met ? `, ${todayValue.toLocaleString()} today` : ""}
                   </span>
+                  {cardLink(t)}
                 </li>
               );
             })}

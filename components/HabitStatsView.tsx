@@ -1,0 +1,982 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { BackToCalendar } from "@/components/BackToCalendar";
+import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
+import { TrendChart } from "@/components/workout/TrendChart";
+import { api } from "@/lib/api";
+import { addDays, fromISO, todayISO } from "@/lib/dates";
+import { categoryEmoji } from "@/lib/fun";
+import { mergedForStats } from "@/lib/healthLink";
+import {
+  amountTotals,
+  type Bucket,
+  bucketsFor,
+  byWeekday,
+  change,
+  type HabitView,
+  type Outing,
+  outingRecords,
+  outings,
+  outingTotals,
+  STATS_RANGES,
+  type StatsRange,
+  WEEKDAYS,
+  type Window,
+  windowFor,
+  workoutCalories,
+  workoutKind,
+  workoutTotals,
+} from "@/lib/habitStats";
+import { readCached } from "@/lib/localCache";
+import { amountOf, loadMinimums, minimumFor, type Amount, type Minimums } from "@/lib/minimums";
+import { categoryName, isStepsCategory, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
+import { workoutApi } from "@/lib/workoutApi";
+import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
+import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, type WorkoutLog } from "@/lib/workouts";
+
+// ---------------------------------------------------------------------------------------------------------
+// Words and numbers.
+
+const whole = (n: number) => Math.round(n).toLocaleString();
+const one = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
+const plural = (n: number, word: string, many = `${word}s`) => `${whole(n)} ${Math.round(n) === 1 ? word : many}`;
+const dayDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+const mediumDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const longDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+function hoursMinutes(min: number) {
+  const m = Math.round(min);
+  const h = Math.floor(m / 60);
+  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`;
+}
+/** A duration as a race time: "52:10", "1:58:03". */
+function raceTime(min: number) {
+  const total = Math.round(min * 60);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
+const clock = (min: number) => mmss(min * 60);
+
+const SPORT: Record<Sport, { title: string; noun: string; plural: string; emoji: string }> = {
+  run: { title: "Running", noun: "run", plural: "runs", emoji: "🏃" },
+  ride: { title: "Biking", noun: "ride", plural: "rides", emoji: "🚴" },
+  swim: { title: "Swimming", noun: "swim", plural: "swims", emoji: "🏊" },
+};
+const distText = (sport: Sport, v: number) => (sport === "swim" ? `${whole(v)} yd` : `${one(v)} mi`);
+const distUnit = (sport: Sport) => (sport === "swim" ? "yd" : "mi");
+const paceText = (sport: Sport, v: number) => (sport === "ride" ? `${one(v)} mph` : `${clock(v)} ${sport === "swim" ? "/100 yd" : "/mi"}`);
+
+/** What the page shows for an item's numbers: the unit in words, and how a total reads. */
+function amountWords(a: Amount) {
+  if (a.kind === "steps") return { noun: "steps", show: (v: number) => whole(v), axis: (v: number) => (v >= 1000 ? `${one(v / 1000)}k` : whole(v)), total: (v: number) => whole(v) };
+  if (a.kind === "protein") return { noun: "grams", show: (v: number) => `${whole(v)} g`, axis: whole, total: (v: number) => `${whole(v)} g` };
+  if (a.kind === "water") return { noun: "glasses", show: (v: number) => plural(v, "glass", "glasses"), axis: whole, total: (v: number) => plural(v, "glass", "glasses") };
+  return { noun: "minutes", show: (v: number) => `${whole(v)} min`, axis: whole, total: hoursMinutes };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Loading.
+
+type Data = { categories: Category[] | null; checkIns: CheckIn[] | null; logs: WorkoutLog[] | null; mins: Minimums | null; health: HealthRows | null };
+
+/** Everything a habit page reads, loaded once when the page opens. */
+function useData(withHealth: boolean, attempt: number) {
+  const today = todayISO();
+  const [data, setData] = useState<Data>(() => ({
+    categories: readCached<Category[]>("categories") ?? null,
+    checkIns: null,
+    logs: null,
+    mins: null,
+    health: null,
+  }));
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const set = (patch: Partial<Data>) => live && setData((d) => ({ ...d, ...patch }));
+    const fail = (e: Error) => live && setError(e.message);
+    setError(null);
+    api.categories().then((categories) => set({ categories }), fail);
+    // Three years back covers Apple Health's history and the All range.
+    api.checkIns(addDays(today, -1100), today).then((checkIns) => set({ checkIns }), fail);
+    workoutApi
+      .history()
+      .then((ls) => set({ logs: mergedForStats(ls.filter((l) => l.items.length > 0 && !l.open)) }), fail);
+    loadMinimums().then((mins) => set({ mins }), () => set({ mins: {} }));
+    return () => {
+      live = false;
+    };
+  }, [today, attempt]);
+  useEffect(() => {
+    if (!withHealth) return;
+    let live = true;
+    // Extra numbers for steps; the page works without them.
+    api.healthRows(addDays(today, -1100), today).then(
+      (health) => live && setData((d) => ({ ...d, health })),
+      () => live && setData((d) => ({ ...d, health: { daily: [], workouts: [], sleep: [] } })),
+    );
+    return () => {
+      live = false;
+    };
+  }, [withHealth, today, attempt]);
+  return { data, error, today };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The page.
+
+/** One habit's stats, picked by ?id= (the item), &view= (run, ride, swim or workouts for Workout) and &range=. */
+export function HabitStatsView() {
+  const params = useSearchParams();
+  const id = params.get("id") ?? "";
+  const viewParam = params.get("view");
+  const rangeParam = params.get("range");
+  const [range, setRange] = useState<StatsRange>(() => (STATS_RANGES.some((r) => r.id === rangeParam) ? (rangeParam as StatsRange) : "month"));
+  const [attempt, setAttempt] = useState(0);
+  const cached = readCached<Category[]>("categories")?.find((c) => c.id === id);
+  const { data, error, today } = useData(!!cached && isStepsCategory(cached.name), attempt);
+  const category = data.categories?.find((c) => c.id === id) ?? null;
+
+  const view: HabitView | null = !category
+    ? null
+    : (viewParam === "run" || viewParam === "ride" || viewParam === "swim" || viewParam === "workouts") && /^\s*workout\s*$/i.test(category.name)
+      ? viewParam
+      : /^\s*workout\s*$/i.test(category.name)
+        ? "workouts"
+        : amountOf(category)
+          ? "amount"
+          : "days";
+
+  const title = !category
+    ? "Habit stats"
+    : view === "run" || view === "ride" || view === "swim"
+      ? SPORT[view].title
+      : view === "workouts"
+        ? "Workouts"
+        : categoryName(category.name).replace(/^7k steps$/i, "Steps");
+  const emoji = !category ? "📊" : view === "run" || view === "ride" || view === "swim" ? SPORT[view].emoji : view === "workouts" ? "💪" : categoryEmoji(category.name);
+
+  useEffect(() => {
+    document.title = `${title} stats · Accountability`;
+  }, [title]);
+
+  // Keep the range in the address, so Back and a refresh land on the same view.
+  const pick = (r: StatsRange) => {
+    setRange(r);
+    const u = new URL(window.location.href);
+    u.searchParams.set("range", r);
+    window.history.replaceState(window.history.state, "", u.toString());
+  };
+
+  let body: ReactNode;
+  if (error && !(data.checkIns && data.logs && data.categories))
+    body = (
+      <>
+        <p role="alert" className="error">
+          Couldn&apos;t load your stats. {error}
+        </p>
+        <button type="button" className="primary-button" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </button>
+      </>
+    );
+  else if (data.categories && !category)
+    body = (
+      <p>
+        That habit isn&apos;t on your list. <Link href="/">Go home</Link>.
+      </p>
+    );
+  else if (!category || !data.checkIns || !data.logs || !data.mins) body = <p role="status">Loading your stats…</p>;
+  else {
+    const common = { today, range };
+    body =
+      view === "run" || view === "ride" || view === "swim" ? (
+        <SportStats sport={view} logs={data.logs} {...common} />
+      ) : view === "workouts" ? (
+        <WorkoutStats logs={data.logs} categoryId={category.id} {...common} />
+      ) : view === "amount" ? (
+        <AmountStats category={category} checkIns={data.checkIns} mins={data.mins} health={data.health} {...common} />
+      ) : (
+        <DayStats category={category} checkIns={data.checkIns} {...common} />
+      );
+  }
+
+  return (
+    <>
+      <div className="title-row">
+        <BackToCalendar />
+        <h1>
+          <span className="cat-emoji big" aria-hidden="true">
+            {emoji}
+          </span>
+          {title}
+        </h1>
+      </div>
+      <div className="range-switch habit-range" role="group" aria-label="Show stats for">
+        {STATS_RANGES.map((r) => (
+          <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => pick(r.id)}>
+            {r.label}
+          </button>
+        ))}
+      </div>
+      <div className="habit-stats">{body}</div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Pieces shared by every page.
+
+type Tile = { label: string; value: string; sub?: string };
+
+function Tiles({ tiles, label }: { tiles: Tile[]; label: string }) {
+  return (
+    <section aria-label={label}>
+      <dl className="stats habit-tiles">
+        {tiles.map((t) => (
+          <div key={t.label}>
+            <dt>{t.label}</dt>
+            <dd>{t.value}</dd>
+            {t.sub && <dd className="stat-sub">{t.sub}</dd>}
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** "Up 12% on the same days last month (40.2 mi)." */
+function Compare({ w, now, before, show, what }: { w: Window; now: number; before: number; show: (v: number) => string; what: string }) {
+  if (!w.prev) return null;
+  const c = change(now, before);
+  if (!c) return before <= 0 && now > 0 ? <p className="habit-compare">Nothing logged {w.prev.words}, so this is all new.</p> : null;
+  return (
+    <p className={`habit-compare${c.up === true ? " up" : c.up === false ? " down" : ""}`}>
+      <span aria-hidden="true">{c.up === true ? "▲ " : c.up === false ? "▼ " : "● "}</span>
+      {cap(what)} is {c.text} on {w.prev.words} ({show(before)}).
+    </p>
+  );
+}
+
+/** A real table whose number cells also draw a bar, so it reads the same with or without sight. */
+function Bars({ caption, rows }: { caption: string; rows: { label: string; value: number; shown: string; tag?: string }[] }) {
+  const top = Math.max(1e-9, ...rows.map((r) => r.value));
+  return (
+    <table className="row-bars">
+      <caption className="visually-hidden">{caption}</caption>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.label}>
+            <th scope="row">
+              {r.label}
+              {r.tag && <span className="row-tag"> · {r.tag}</span>}
+            </th>
+            <td>
+              <span className="row-bar-wrap">
+                <span className="row-bar" style={{ width: `${(r.value / top) * 100}%` }} aria-hidden="true" />
+                <span className="row-value">{r.shown}</span>
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Card({ title, children, id }: { title: string; children: ReactNode; id: string }) {
+  return (
+    <section className="card stat-card" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+const bucketWord = (b: Bucket[], w: Window) => (w.range === "week" || (w.range === "month" && b.length > 6) ? "day" : w.range === "month" ? "week" : b[0] && b[0].label.length === 4 ? "year" : "month");
+
+/** A newest-first list of sessions that opens each one in the details panel, ten at a time. */
+function SessionList<T>({
+  items,
+  title,
+  empty,
+  row,
+  detail,
+}: {
+  items: T[];
+  title: string;
+  empty: string;
+  row: (t: T) => { title: string; meta: string };
+  detail: (t: T) => ChartDetail;
+}) {
+  const [shown, setShown] = useState(10);
+  const [open, setOpen] = useState<T | null>(null);
+  return (
+    <>
+      {items.length === 0 ? (
+        <p className="hint">{empty}</p>
+      ) : (
+        <ul className="habit-sessions" aria-label={title}>
+          {items.slice(0, shown).map((t, i) => {
+            const r = row(t);
+            return (
+              <li key={i}>
+                <button type="button" onClick={() => setOpen(t)}>
+                  <span className="habit-session-title">{r.title}</span>
+                  <span className="habit-session-meta">{r.meta}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {items.length > shown && (
+        <button type="button" className="text-button" onClick={() => setShown((n) => n + 20)}>
+          Show more ({items.length - shown} left)
+        </button>
+      )}
+      <DetailPanel detail={open ? detail(open) : null} onClose={() => setOpen(null)} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Running, biking, swimming.
+
+function SportStats({ sport, logs, today, range }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange }) {
+  const all = useMemo(() => outings(logs, sport), [logs, sport]);
+  const names = SPORT[sport];
+  if (!all.length)
+    return (
+      <div className="card stats-empty">
+        <h2>No {names.plural} yet</h2>
+        <p>
+          {cap(names.plural)} you log on Home, and the ones Health Sync brings in from your Apple Watch, show up here with their distance,
+          pace, heart rate and more.
+        </p>
+      </div>
+    );
+
+  const w = windowFor(range, today, all[0].date);
+  const inW = all.filter((o) => o.date >= w.start && o.date <= w.end);
+  const t = outingTotals(sport, inW);
+  const before = w.prev ? outingTotals(sport, all.filter((o) => o.date >= w.prev!.start && o.date <= w.prev!.end)) : null;
+  const buckets = bucketsFor(w, today);
+  const per = bucketWord(buckets, w);
+  const speed = sport === "ride";
+  const paced = inW.filter((o) => o.pace > 0);
+  const withHr = inW.filter((o) => o.hr > 0);
+  const zoned = inW.filter((o) => o.zones);
+  const rec = outingRecords(sport, all);
+  const allTime = outingTotals(sport, all);
+
+  const tiles: Tile[] = [
+    { label: "Distance", value: distText(sport, t.distance) },
+    { label: cap(names.plural), value: whole(t.count) },
+    ...(t.minutes ? [{ label: "Time", value: hoursMinutes(t.minutes) }] : []),
+    ...(t.pace ? [{ label: speed ? "Average speed" : "Average pace", value: paceText(sport, t.pace) }] : []),
+    ...(t.hr ? [{ label: "Avg heart rate", value: `${t.hr} bpm` }] : []),
+    ...(t.longest ? [{ label: `Longest ${names.noun}`, value: distText(sport, t.longest.distance), sub: dayDate(t.longest.date) }] : []),
+    ...(t.climb >= 1 ? [{ label: "Climb", value: `${whole(t.climb)} ft` }] : []),
+    ...(t.calories ? [{ label: "Active calories", value: `${whole(t.calories)} kcal` }] : []),
+  ];
+
+  const detailFor = (o: Outing): ChartDetail => {
+    const i = o.item;
+    const rows = [
+      { label: "Type", value: getExercise(i.exerciseId)?.name ?? names.title },
+      ...(o.distance ? [{ label: "Distance", value: distText(sport, o.distance) }] : []),
+      ...(o.minutes ? [{ label: "Time", value: raceTime(o.minutes) }] : []),
+      ...(o.pace ? [{ label: speed ? "Speed" : "Pace", value: paceText(sport, o.pace) }] : []),
+      ...(o.hr ? [{ label: "Avg heart rate", value: `${o.hr} bpm` }] : []),
+      ...(o.hrMax ? [{ label: "Max heart rate", value: `${o.hrMax} bpm` }] : []),
+      ...(o.climb >= 1 ? [{ label: "Climb", value: `${whole(o.climb)} ft` }] : []),
+      ...(o.calories ? [{ label: "Active calories", value: `${whole(o.calories)} kcal` }] : []),
+      ...(i.cadence ? [{ label: "Cadence", value: `${whole(i.cadence)} ${sport === "ride" ? "rpm" : sport === "run" ? "spm" : ""}`.trim() }] : []),
+      ...(i.powerAvg ? [{ label: "Avg power", value: `${whole(i.powerAvg)} W` }] : []),
+      ...(i.strokeRate ? [{ label: "Stroke rate", value: `${one(i.strokeRate)} a min` }] : []),
+      ...(i.swolf ? [{ label: "SWOLF", value: String(i.swolf) }] : []),
+      ...(o.zones ? [{ label: "Heart rate zones", value: o.zones.map((s, k) => `Z${k + 1} ${mmss(s)}`).join(", ") }] : []),
+    ];
+    const extras = watchExtras(i).filter((x) => !/^(Heart rate zones|Mile splits)/.test(x));
+    if (extras.length) rows.push({ label: "Also recorded", value: extras.join(", ") });
+    if (i.note) rows.push({ label: "Note", value: i.note });
+    const splits = i.splits ?? [];
+    const fastest = splits.length ? Math.min(...splits) : 0;
+    return {
+      title: `${longDate(o.date)}: ${o.logName}`,
+      rows,
+      ...(splits.length
+        ? {
+            listTitle: "Mile splits",
+            items: splits.map((s, k) => ({ title: `Mile ${k + 1}: ${mmss(s)}`, meta: s === fastest && splits.length > 1 ? "Fastest mile" : undefined })),
+          }
+        : {}),
+    };
+  };
+
+  const distances = buckets.map((b) => (b.future ? null : inW.filter((o) => o.date >= b.start && o.date <= b.end).reduce((n, o) => n + o.distance, 0)));
+  const busiest = distances.reduce<number>((k, v, i) => ((v ?? 0) > (distances[k] ?? 0) ? i : k), 0);
+
+  return (
+    <>
+      <Tiles tiles={tiles} label={`${names.title} ${w.within}`} />
+      {before && <Compare w={w} now={t.distance} before={before.distance} show={(v) => distText(sport, v)} what="distance" />}
+      {inW.length === 0 && <p className="hint">No {names.plural} {w.within}. Pick a longer range above to see older ones.</p>}
+
+      {inW.length > 0 && (
+        <TrendChart
+          title={`Distance per ${per}`}
+          summary={`${distText(sport, t.distance)} ${w.within} over ${plural(t.count, names.noun, names.plural)}. Most in one ${per}: ${distText(sport, distances[busiest] ?? 0)}, ${buckets[busiest].full}.`}
+          kind="columns"
+          points={buckets.map((b, k) => {
+            const list = inW.filter((o) => o.date >= b.start && o.date <= b.end);
+            return {
+              key: b.start,
+              label: b.label,
+              fullLabel: b.full,
+              value: distances[k] == null ? null : Math.round(distances[k]! * 100) / 100,
+              detail: {
+                rows: [{ label: cap(names.plural), value: String(list.length) }],
+                listTitle: cap(names.plural),
+                items: list.map((o) => ({ title: `${distText(sport, o.distance)}, ${dayDate(o.date)}`, meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : ""].filter(Boolean).join(" · ") })),
+                empty: `No ${names.plural}.`,
+              },
+            };
+          })}
+          format={(v) => distText(sport, v)}
+          axisFormat={(v) => (sport === "swim" ? whole(v) : String(v))}
+          columnLabel={cap(per)}
+          valueLabel={`Distance (${distUnit(sport)})`}
+        />
+      )}
+
+      {paced.length > 1 && (
+        <TrendChart
+          title={speed ? "Speed per ride" : `Pace per ${names.noun}`}
+          summary={`Average ${speed ? "speed" : "pace"} ${w.within}: ${paceText(sport, t.pace)}.${rec.fastest ? ` Your best ever is ${paceText(sport, rec.fastest.pace)} on ${longDate(rec.fastest.date)}.` : ""}`}
+          kind="dots"
+          domain={[w.start, today]}
+          points={paced.map((o) => ({ key: o.key, label: dayDate(o.date), fullLabel: `${longDate(o.date)}, ${distText(sport, o.distance)}`, date: o.date, value: o.pace, detail: detailFor(o) }))}
+          format={(v) => paceText(sport, v)}
+          axisFormat={(v) => (speed ? one(v) : clock(v))}
+          invert={!speed}
+          average={rollingAverage(paced.map((o) => o.pace), 5)}
+          seriesLabel={`Each ${names.noun}`}
+          averageLabel={`Last 5 ${names.plural}`}
+          legendNote={speed ? "Higher is faster" : "Higher is faster"}
+          columnLabel={cap(names.noun)}
+          valueLabel={speed ? "Speed (mph)" : "Pace"}
+        />
+      )}
+
+      {withHr.length > 1 && (
+        <TrendChart
+          title={`Heart rate per ${names.noun}`}
+          summary={`Average heart rate ${w.within}: ${t.hr} bpm over ${plural(withHr.length, names.noun, names.plural)}.`}
+          kind="dots"
+          domain={[w.start, today]}
+          zeroBased={false}
+          wholeNumbers
+          points={withHr.map((o) => ({ key: o.key, label: dayDate(o.date), fullLabel: `${longDate(o.date)}, ${distText(sport, o.distance)}`, date: o.date, value: o.hr, detail: detailFor(o) }))}
+          format={(v) => `${whole(v)} bpm`}
+          average={rollingAverage(withHr.map((o) => o.hr), 5)}
+          seriesLabel={`Each ${names.noun}`}
+          averageLabel={`Last 5 ${names.plural}`}
+          columnLabel={cap(names.noun)}
+          valueLabel="Avg heart rate (bpm)"
+        />
+      )}
+
+      {zoned.length > 0 && (
+        <Card title="Time in heart rate zones" id="habit-zones">
+          {(() => {
+            const totals = [0, 1, 2, 3, 4].map((k) => zoned.reduce((n, o) => n + (o.zones?.[k] ?? 0), 0));
+            const sum = totals.reduce((a, b) => a + b, 0) || 1;
+            return (
+              <>
+                <p className="stat-summary">
+                  {hoursMinutes(sum / 60)} in zones over {plural(zoned.length, names.noun, names.plural)} {w.within}: {Math.round(((totals[0] + totals[1]) / sum) * 100)}% easy (zones 1 and
+                  2), {Math.round(((totals[3] + totals[4]) / sum) * 100)}% hard (zones 4 and 5).
+                </p>
+                <Bars
+                  caption="Time in each heart rate zone"
+                  rows={totals.map((s, k) => ({ label: `Zone ${k + 1}`, tag: HR_ZONES[k], value: s, shown: `${hoursMinutes(s / 60)} · ${Math.round((s / sum) * 100)}%` }))}
+                />
+              </>
+            );
+          })()}
+        </Card>
+      )}
+
+      {sport === "run" && inW.some((o) => o.distance > 0) && (
+        <Card title="Runs by distance" id="habit-bands">
+          <Bars
+            caption="Runs by distance"
+            rows={[
+              { label: "Under 3 mi", min: 0, max: 3 },
+              { label: "3 to 5 mi", tag: "5K", min: 3, max: 5 },
+              { label: "5 to 9 mi", tag: "10K", min: 5, max: 9 },
+              { label: "9 to 20 mi", tag: "Half", min: 9, max: 20 },
+              { label: "20 mi and up", tag: "Marathon", min: 20, max: Infinity },
+            ]
+              .map((b) => {
+                const n = inW.filter((o) => o.distance > 0 && o.distance >= b.min && o.distance < b.max).length;
+                return { label: b.label, tag: b.tag, value: n, shown: plural(n, "run") };
+              })
+              .filter((r) => r.value > 0)}
+          />
+        </Card>
+      )}
+
+      <Card title="Your bests" id="habit-records">
+        <p className="hint">All time: {distText(sport, allTime.distance)} over {plural(allTime.count, names.noun, names.plural)} since {mediumDate(all[0].date)}.</p>
+        <ul className="record-list">
+          {rec.longest && (
+            <li>
+              <span>Longest {names.noun}</span>
+              <strong>{distText(sport, rec.longest.distance)}</strong>
+              <span className="hint-inline">{mediumDate(rec.longest.date)}</span>
+            </li>
+          )}
+          {rec.fastest && (
+            <li>
+              <span>{speed ? "Fastest ride" : "Best pace"}</span>
+              <strong>{paceText(sport, rec.fastest.pace)}</strong>
+              <span className="hint-inline">
+                {distText(sport, rec.fastest.distance)}, {mediumDate(rec.fastest.date)}
+              </span>
+            </li>
+          )}
+          {rec.mile && (
+            <li>
+              <span>Fastest mile</span>
+              <strong>{mmss(rec.mile.seconds)}</strong>
+              <span className="hint-inline">{mediumDate(rec.mile.date)}</span>
+            </li>
+          )}
+          {rec.longestTime && rec.longestTime.minutes > 0 && (
+            <li>
+              <span>Longest time</span>
+              <strong>{raceTime(rec.longestTime.minutes)}</strong>
+              <span className="hint-inline">{mediumDate(rec.longestTime.date)}</span>
+            </li>
+          )}
+          {rec.mostClimb && rec.mostClimb.climb >= 1 && (
+            <li>
+              <span>Most climb</span>
+              <strong>{whole(rec.mostClimb.climb)} ft</strong>
+              <span className="hint-inline">{mediumDate(rec.mostClimb.date)}</span>
+            </li>
+          )}
+          {rec.bestWeek && rec.bestWeek[1] > 0 && (
+            <li>
+              <span>Biggest week</span>
+              <strong>{distText(sport, rec.bestWeek[1])}</strong>
+              <span className="hint-inline">week of {mediumDate(rec.bestWeek[0])}</span>
+            </li>
+          )}
+          {rec.bestMonth && rec.bestMonth[1] > 0 && (
+            <li>
+              <span>Biggest month</span>
+              <strong>{distText(sport, rec.bestMonth[1])}</strong>
+              <span className="hint-inline">{fromISO(`${rec.bestMonth[0]}-01`).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</span>
+            </li>
+          )}
+        </ul>
+      </Card>
+
+      <Card title={`Your ${names.plural} ${w.within}`} id="habit-list">
+        <SessionList
+          items={[...inW].reverse()}
+          title={`${cap(names.plural)} ${w.within}, newest first`}
+          empty={`No ${names.plural} ${w.within}.`}
+          row={(o) => ({
+            title: `${o.distance ? distText(sport, o.distance) : names.title}, ${dayDate(o.date)}`,
+            meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : "", o.climb >= 1 ? `${whole(o.climb)} ft climb` : ""].filter(Boolean).join(" · "),
+          })}
+          detail={detailFor}
+        />
+      </Card>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Workouts of every kind.
+
+function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; categoryId: string; today: string; range: StatsRange }) {
+  const sorted = useMemo(() => [...logs].sort((a, b) => a.date.localeCompare(b.date)), [logs]);
+  if (!sorted.length)
+    return (
+      <div className="card stats-empty">
+        <h2>No workouts yet</h2>
+        <p>
+          Log a workout on Home, or let Health Sync bring them in from your Apple Watch, and your numbers show up here.{" "}
+          <Link href={`/category/?id=${encodeURIComponent(categoryId)}&tab=exercises`}>Log or start a workout</Link>.
+        </p>
+      </div>
+    );
+  const w = windowFor(range, today, sorted[0].date);
+  const inW = sorted.filter((l) => l.date >= w.start && l.date <= w.end);
+  const t = workoutTotals(inW);
+  const before = w.prev ? workoutTotals(sorted.filter((l) => l.date >= w.prev!.start && l.date <= w.prev!.end)) : null;
+  const allDays = new Set(sorted.map((l) => l.date));
+  const st = streaks(allDays, today);
+  const weeks = Math.max(1, w.days / 7);
+  const buckets = bucketsFor(w, today);
+  const per = bucketWord(buckets, w);
+
+  const kinds = new Map<string, { n: number; min: number }>();
+  for (const l of inW) {
+    const k = workoutKind(l);
+    const v = kinds.get(k) ?? { n: 0, min: 0 };
+    v.n++;
+    v.min += workoutMinutes(l) ?? 0;
+    kinds.set(k, v);
+  }
+  const perWeekday = [0, 0, 0, 0, 0, 0, 0];
+  for (const l of inW) perWeekday[fromISO(l.date).getDay()]++;
+
+  const detailFor = (l: WorkoutLog): ChartDetail => {
+    const m = workoutMinutes(l);
+    const cal = workoutCalories(l);
+    const hr = l.items.find((i) => i.hrAvg)?.hrAvg;
+    return {
+      title: `${longDate(l.date)}: ${l.name}`,
+      rows: [
+        { label: "Kind", value: workoutKind(l) },
+        ...(m ? [{ label: "Time", value: hoursMinutes(m) }] : []),
+        ...(cal ? [{ label: "Active calories", value: `${whole(cal)} kcal` }] : []),
+        ...(hr ? [{ label: "Avg heart rate", value: `${hr} bpm` }] : []),
+      ],
+      listTitle: "What you did",
+      items: l.items.map((i) => ({ title: describeItem(i), meta: cardioExtras(i).join(" · ") || undefined })),
+    };
+  };
+
+  return (
+    <>
+      <Tiles
+        label={`Workouts ${w.within}`}
+        tiles={[
+          { label: "Workouts", value: whole(t.count) },
+          { label: "Active days", value: whole(t.days), sub: `of ${plural(w.days, "day")}` },
+          ...(t.minutes ? [{ label: "Time", value: hoursMinutes(t.minutes) }] : []),
+          ...(t.calories ? [{ label: "Active calories", value: `${whole(t.calories)} kcal` }] : []),
+          ...(w.range !== "week" ? [{ label: "Per week", value: one(t.count / weeks), sub: "workouts on average" }] : []),
+          { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
+        ]}
+      />
+      {before && <Compare w={w} now={t.count} before={before.count} show={(v) => plural(v, "workout")} what="workouts" />}
+      {inW.length === 0 && <p className="hint">No workouts {w.within}. Pick a longer range above to see older ones.</p>}
+
+      {inW.length > 0 && (
+        <TrendChart
+          title={`Workouts per ${per}`}
+          summary={`${plural(t.count, "workout")} ${w.within} on ${plural(t.days, "day")}${t.minutes ? `, ${hoursMinutes(t.minutes)} in all` : ""}.`}
+          kind="columns"
+          wholeNumbers
+          points={buckets.map((b) => {
+            const list = inW.filter((l) => l.date >= b.start && l.date <= b.end);
+            const min = list.reduce((n, l) => n + (workoutMinutes(l) ?? 0), 0);
+            return {
+              key: b.start,
+              label: b.label,
+              fullLabel: b.full,
+              value: b.future ? null : list.length,
+              detail: {
+                rows: min ? [{ label: "Time", value: hoursMinutes(min) }] : [],
+                listTitle: "Workouts",
+                items: list.map((l) => ({ title: l.name, meta: [dayDate(l.date), workoutMinutes(l) ? hoursMinutes(workoutMinutes(l)!) : ""].filter(Boolean).join(" · ") })),
+                empty: "No workouts.",
+              },
+            };
+          })}
+          format={(v) => plural(v, "workout")}
+          columnLabel={cap(per)}
+          valueLabel="Workouts"
+        />
+      )}
+
+      {kinds.size > 0 && (
+        <Card title="What you did" id="habit-kinds">
+          <Bars
+            caption={`Workouts by kind ${w.within}`}
+            rows={[...kinds]
+              .sort((a, b) => b[1].n - a[1].n)
+              .map(([k, v]) => ({ label: k, tag: v.min ? hoursMinutes(v.min) : undefined, value: v.n, shown: whole(v.n) }))}
+          />
+        </Card>
+      )}
+
+      {inW.length > 2 && (
+        <Card title="Busiest days of the week" id="habit-weekdays">
+          <Bars caption={`Workouts by weekday ${w.within}`} rows={WEEKDAYS.map((d, k) => ({ label: d, value: perWeekday[k], shown: whole(perWeekday[k]) }))} />
+        </Card>
+      )}
+
+      <Card title={`Your workouts ${w.within}`} id="habit-list">
+        <SessionList
+          items={[...inW].reverse()}
+          title={`Workouts ${w.within}, newest first`}
+          empty={`No workouts ${w.within}.`}
+          row={(l) => ({
+            title: `${l.name}, ${dayDate(l.date)}`,
+            meta: [workoutKind(l), workoutMinutes(l) ? hoursMinutes(workoutMinutes(l)!) : "", workoutCalories(l) ? `${whole(workoutCalories(l))} kcal` : ""].filter(Boolean).join(" · "),
+          })}
+          detail={detailFor}
+        />
+        <p className="hint">
+          <Link href="/stats/">See every workout chart on Workout stats</Link>
+        </p>
+      </Card>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Numbers per day: steps, protein, water, meditation.
+
+const healthSum = (rows: HealthRows | null, metric: string, from: string, to: string) => {
+  if (!rows) return null;
+  let n = 0;
+  let any = false;
+  for (const r of rows.daily) {
+    if (r.metric !== metric || !r.date || r.date < from || r.date > to) continue;
+    const v = Number(r.value);
+    if (Number.isFinite(v)) {
+      n += v;
+      any = true;
+    }
+  }
+  return any ? n : null;
+};
+
+function AmountStats({
+  category,
+  checkIns,
+  mins,
+  health,
+  today,
+  range,
+}: {
+  category: Category;
+  checkIns: CheckIn[];
+  mins: Minimums;
+  health: HealthRows | null;
+  today: string;
+  range: StatsRange;
+}) {
+  const a = amountOf(category)!;
+  const words = amountWords(a);
+  const min = minimumFor(category, mins);
+  const values = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of checkIns) if (r.categoryId === category.id && typeof r.value === "number" && r.value > 0) m.set(r.date, r.value);
+    return m;
+  }, [checkIns, category.id]);
+  const dates = [...values.keys()].sort();
+  const name = a.kind === "steps" ? "steps" : categoryName(category.name).toLowerCase();
+  if (!dates.length)
+    return (
+      <div className="card stats-empty">
+        <h2>Nothing logged yet</h2>
+        <p>
+          {a.kind === "steps"
+            ? "Your daily steps show up here once Health Sync sends them from your iPhone, or once you log them on Home."
+            : `Log ${name} on Home and your totals, averages and best days show up here.`}
+        </p>
+      </div>
+    );
+
+  const w = windowFor(range, today, dates[0]);
+  const t = amountTotals(values, w.start, w.end, min);
+  const before = w.prev ? amountTotals(values, w.prev.start, w.prev.end, min) : null;
+  const metDays = new Set([...values].filter(([, v]) => v >= min).map(([d]) => d));
+  const st = streaks(metDays, today);
+  const buckets = bucketsFor(w, today);
+  const daily = buckets[0] && buckets[0].start === buckets[0].end;
+  const per = bucketWord(buckets, w);
+  const points = buckets.map((b) => {
+    const s = amountTotals(values, b.start, b.end, min);
+    const value = b.future ? null : daily ? s.total : s.logged ? Math.round(s.average) : 0;
+    return {
+      key: b.start,
+      label: b.label,
+      fullLabel: daily ? b.full : `${b.full}, average a day`,
+      value,
+      detail: daily
+        ? { rows: [{ label: "Minimum", value: words.show(min) }, { label: "Reached it", value: s.atMin ? "Yes" : "No" }] }
+        : {
+            rows: [
+              { label: "Total", value: words.total(s.total) },
+              { label: "Days logged", value: whole(s.logged) },
+              { label: "Days at your minimum", value: whole(s.atMin) },
+              ...(s.best ? [{ label: "Best day", value: `${words.show(s.best.value)}, ${dayDate(s.best.date)}` }] : []),
+            ],
+          },
+    };
+  });
+  const wd = byWeekday(values, w.start, w.end, "average");
+  const top = [...values].filter(([d]) => d >= w.start && d <= w.end).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  const walk = a.kind === "steps" ? healthSum(health, "walk_run_distance", w.start, w.end) : null;
+  const flights = a.kind === "steps" ? healthSum(health, "flights_climbed", w.start, w.end) : null;
+  const best = amountTotals(values, dates[0], today, min).best;
+
+  return (
+    <>
+      <Tiles
+        label={`${cap(name)} ${w.within}`}
+        tiles={[
+          { label: "Total", value: words.total(t.total) },
+          { label: "Daily average", value: words.show(t.average), sub: `over ${plural(t.logged, "day")} logged` },
+          { label: "Days at your minimum", value: `${whole(t.atMin)} of ${whole(w.days)}`, sub: `Minimum ${words.show(min)} a day` },
+          ...(t.best ? [{ label: "Best day", value: words.show(t.best.value), sub: dayDate(t.best.date) }] : []),
+          { label: "Streak at minimum", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
+          ...(walk != null ? [{ label: "Walking and running", value: `${one(walk / 1609.344)} mi` }] : []),
+          ...(flights != null ? [{ label: "Flights climbed", value: whole(flights) }] : []),
+        ]}
+      />
+      {before && <Compare w={w} now={t.total} before={before.total} show={words.total} what={`total ${words.noun}`} />}
+      {t.logged === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
+
+      {t.logged > 0 && (
+        <TrendChart
+          title={daily ? `${cap(words.noun)} each day` : `Daily average per ${per}`}
+          summary={`${words.total(t.total)} ${w.within}, ${words.show(t.average)} a day on average. You reached your minimum of ${words.show(min)} on ${plural(t.atMin, "day")}.`}
+          kind="columns"
+          points={points}
+          average={points.map((p) => (p.value == null ? null : min))}
+          seriesLabel={daily ? cap(words.noun) : "Daily average"}
+          averageLabel="Your daily minimum"
+          format={words.show}
+          axisFormat={words.axis}
+          columnLabel={daily ? "Day" : cap(per)}
+          valueLabel={cap(words.noun)}
+        />
+      )}
+
+      {t.logged > 2 && (
+        <Card title="By day of the week" id="habit-weekdays">
+          <p className="stat-summary">Your average on each day of the week, {w.within}.</p>
+          <Bars caption={`Average ${words.noun} by weekday`} rows={WEEKDAYS.map((d, k) => ({ label: d, value: wd[k], shown: wd[k] ? words.show(Math.round(wd[k] * 10) / 10) : "None" }))} />
+        </Card>
+      )}
+
+      {top.length > 0 && (
+        <Card title={`Best days ${w.within}`} id="habit-best">
+          <ul className="record-list">
+            {top.map(([d, v]) => (
+              <li key={d}>
+                <span>{dayDate(d)}</span>
+                <strong>{words.show(v)}</strong>
+                {best && best.date === d && <span className="hint-inline">Best ever</span>}
+              </li>
+            ))}
+          </ul>
+          {best && !top.some(([d]) => d === best.date) && (
+            <p className="hint">
+              Best day ever: {words.show(best.value)} on {longDate(best.date)}.
+            </p>
+          )}
+        </Card>
+      )}
+
+      <Card title={`Every day ${w.within}`} id="habit-list">
+        <SessionList
+          items={[...values].filter(([d]) => d >= w.start && d <= w.end).sort((x, y) => y[0].localeCompare(x[0]))}
+          title={`${cap(words.noun)} each day ${w.within}, newest first`}
+          empty={`Nothing logged ${w.within}.`}
+          row={([d, v]) => ({ title: `${words.show(v)}, ${dayDate(d)}`, meta: v >= min ? "✅ Reached your minimum" : `${words.show(min - v)} under your minimum` })}
+          detail={([d, v]) => ({
+            title: longDate(d),
+            rows: [
+              { label: cap(words.noun), value: words.show(v) },
+              { label: "Your minimum", value: words.show(min) },
+              { label: "Reached it", value: v >= min ? "Yes" : "No" },
+            ],
+          })}
+        />
+      </Card>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Yes-or-no days: home-cooked days and anything else.
+
+function DayStats({ category, checkIns, today, range }: { category: Category; checkIns: CheckIn[]; today: string; range: StatsRange }) {
+  const done = useMemo(() => new Set(checkIns.filter((r) => r.categoryId === category.id && r.done).map((r) => r.date)), [checkIns, category.id]);
+  const dates = [...done].sort();
+  const cooking = /cook/i.test(category.name);
+  const noun = cooking ? "home-cooked day" : `day of ${category.name}`;
+  const nouns = cooking ? "home-cooked days" : `days of ${category.name}`;
+  if (!dates.length)
+    return (
+      <div className="card stats-empty">
+        <h2>Nothing logged yet</h2>
+        <p>Tick {category.name} on Home and your days, streaks and favorite days of the week show up here.</p>
+      </div>
+    );
+  const w = windowFor(range, today, dates[0]);
+  const inW = dates.filter((d) => d >= w.start && d <= w.end);
+  const before = w.prev ? dates.filter((d) => d >= w.prev!.start && d <= w.prev!.end).length : 0;
+  const st = streaks(done, today);
+  const buckets = bucketsFor(w, today, true);
+  const per = bucketWord(buckets, w);
+  const wd = byWeekday(
+    inW.map((d) => [d, 1] as [string, number]),
+    w.start,
+    w.end,
+    "count",
+  );
+
+  return (
+    <>
+      <Tiles
+        label={`${category.name} ${w.within}`}
+        tiles={[
+          { label: cap(nouns.replace(` of ${category.name}`, "")), value: whole(inW.length), sub: `of ${plural(w.days, "day")}` },
+          { label: "Share of days", value: `${Math.round((inW.length / w.days) * 100)}%` },
+          { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
+          { label: "All time", value: whole(dates.length), sub: `since ${mediumDate(dates[0])}` },
+        ]}
+      />
+      {w.prev && <Compare w={w} now={inW.length} before={before} show={(v) => plural(v, "day")} what={nouns} />}
+      <TrendChart
+        title={`${cap(nouns)} per ${per}`}
+        summary={`${plural(inW.length, noun, nouns)} ${w.within}.`}
+        kind="columns"
+        wholeNumbers
+        points={buckets.map((b) => {
+          const list = inW.filter((d) => d >= b.start && d <= b.end);
+          return {
+            key: b.start,
+            label: b.label,
+            fullLabel: b.full,
+            value: b.future ? null : list.length,
+            detail: { listTitle: "Days", items: list.map((d) => ({ title: dayDate(d) })), empty: "None." },
+          };
+        })}
+        format={(v) => plural(v, "day")}
+        columnLabel={cap(per)}
+        valueLabel="Days"
+      />
+      {inW.length > 2 && (
+        <Card title="By day of the week" id="habit-weekdays">
+          <Bars caption={`${cap(nouns)} by weekday`} rows={WEEKDAYS.map((d, k) => ({ label: d, value: wd[k], shown: whole(wd[k]) }))} />
+        </Card>
+      )}
+      <p className="hint">
+        <Link href={`/category/?id=${encodeURIComponent(category.id)}`}>See the longer trend for {category.name}</Link>
+      </p>
+    </>
+  );
+}

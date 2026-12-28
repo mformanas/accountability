@@ -17,7 +17,7 @@ import {
 
 const METRES: Record<DistanceUnit, number> = { mi: 1609.344, km: 1000, yd: 0.9144, m: 1 };
 /** A distance from one unit to another (both of the same sport's units). */
-const convert = (n: number, from: DistanceUnit, to: DistanceUnit) => (from === to ? n : (n * METRES[from]) / METRES[to]);
+export const convert = (n: number, from: DistanceUnit, to: DistanceUnit) => (from === to ? n : (n * METRES[from]) / METRES[to]);
 /** Elevation follows the distance unit: feet with mi or yd, metres with km or m. */
 const convertElevation = (n: number, from: DistanceUnit, to: DistanceUnit) => {
   const a = elevationUnit(from);
@@ -402,7 +402,7 @@ export const higherIsBetter = (sport: Sport) => sport === "ride";
 /** Shortest outing that counts for a fastest-pace record, so a 0.2 mi jog doesn't set one. */
 const PACE_RECORD_MIN: Record<Sport, number> = { run: 1, ride: 3, swim: 200 };
 
-function paceOf(sport: Sport, distance: number, minutes: number) {
+export function paceOf(sport: Sport, distance: number, minutes: number) {
   if (!distance || !minutes) return 0;
   if (sport === "ride") {
     const mph = distance / (minutes / 60);

@@ -571,3 +571,9 @@
   70% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1); }
   100% { opacity: 0; transform: rotate(var(--tilt, 0deg)) translateY(-18px) scale(0.9); }
 }
+
+/* Habit stats pages: session rows as small ink panels; the card chevron in ink. */
+:root[data-theme="manga"] .habit-sessions button { background: var(--m-paper); border: 2px solid var(--m-ink); border-radius: var(--radius-sm); box-shadow: 3px 3px 0 var(--m-ink); }
+:root[data-theme="manga"] .habit-sessions button:hover { background: var(--m-paper); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--m-ink); }
+:root[data-theme="manga"] .total-chevron { color: var(--m-ink); }
+:root[data-theme="manga"] .totals li.has-link:hover { box-shadow: 4px 4px 0 var(--m-ink); }
