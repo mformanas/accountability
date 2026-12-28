@@ -1800,3 +1800,19 @@
 }
 :root[data-theme="manga"]:not([data-anime]) .habit-stats .stat-card h2::before,
 :root[data-theme="manga"]:not([data-anime]) .habit-stats .stat-card h2::after { content: none; }
+
+/* Running art tryouts: the stride line races along its path. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="manga"] .habit-art .art-trace { animation: art-trace 1.6s linear infinite; }
+}
+@keyframes art-trace { from { stroke-dashoffset: 1020; } to { stroke-dashoffset: 0; } }
+/* Ninja run: two leg poses swap, the scarf flutters. */
+:root[data-theme="manga"] .habit-art .art-legB { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="manga"] .habit-art .art-legA { animation: art-legA 0.36s steps(1) infinite; }
+  :root[data-theme="manga"] .habit-art .art-legB { animation: art-legB 0.36s steps(1) infinite; }
+  :root[data-theme="manga"] .habit-art .art-flutter { animation: art-flutter 0.3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: right center; }
+}
+@keyframes art-legA { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes art-legB { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes art-flutter { from { transform: skewY(-4deg) scaleY(0.9); } to { transform: skewY(5deg) scaleY(1.15); } }

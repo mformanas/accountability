@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactElement } from "react";
 import { currentTheme, isAnime, RUN_ART_KEY } from "@/lib/theme";
 import { RUN_ART } from "./RunArt";
+import { RUN_ART2 } from "./RunArt2";
 
 /**
  * Ink close-ups for the manga theme's Home strips: one original illustration per kind of habit, drawn as
@@ -272,7 +273,7 @@ const ART: Record<string, [(p: { ids: Ids }) => ReactElement, number]> = {
   protein: [Protein, 92],
 };
 
-export function HabitArt({ kind, hero = false }: { kind: string; hero?: boolean }) {
+export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boolean; run?: string }) {
   const [on, setOn] = useState(false);
   const [runArt, setRunArt] = useState<string | null>(null);
   useEffect(() => {
@@ -286,11 +287,15 @@ export function HabitArt({ kind, hero = false }: { kind: string; hero?: boolean 
   const ids: Ids = { tone: `${base}t`, fine: `${base}f`, hatch: `${base}h`, glow: `${base}g` };
   const [Art, top] = ART[kind] ?? [Focus, 75];
   // While he compares running drawings (?run=spike|serpent|watch), the chosen one replaces the run art.
-  const Pick = kind === "run" && runArt ? RUN_ART[runArt] : undefined;
+  const runPick = kind === "run" ? (run ?? runArt) : null;
+  const Pick = runPick ? RUN_ART[runPick] : undefined;
+  const Pick2 = runPick ? RUN_ART2[runPick]?.Art : undefined;
   return (
     <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <Defs ids={ids} />
-      {Pick ? (
+      {Pick2 ? (
+        <Pick2 ids={ids} />
+      ) : Pick ? (
         <g className="art-bob" transform={hero ? `translate(130 ${top + 8}) scale(1.1)` : `translate(225 ${top}) scale(0.72)`}>
           <Pick />
         </g>
