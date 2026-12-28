@@ -1138,3 +1138,10 @@
   :root[data-theme="manga"] .totals li:has(> .habit-scene) { transition: none; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene):hover { translate: none; }
 }
+/* A met goal's burst sits beside the sticker, so the pair starts further in to stay inside the tab. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top { left: calc(48% - 150px); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) .total-top { left: calc(90% - 150px); }
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top { left: calc(70% - 120px); }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) .total-top { left: calc(93% - 120px); }
+}
