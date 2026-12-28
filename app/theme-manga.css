@@ -1932,3 +1932,17 @@
 :root[data-theme="manga"][data-anime] .totals li:has(> .habit-scene) .total-label::before,
 :root[data-theme="manga"]:not([data-anime]) .habit-tiles dt::before,
 :root[data-theme="manga"] .habit-tiles dt::before { content: none; }
+
+/* Dec 28 (call): hovering one Home strip tones the others down a little (less color, a touch darker) so the
+   one under the pointer stands out. Quick timing: 200 ms, Glide. Back to normal when the pointer leaves. */
+:root[data-theme="manga"]:not([data-anime]) .totals li:has(> .habit-scene) {
+  transition: filter 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@media (hover: hover) {
+  :root[data-theme="manga"]:not([data-anime]) .totals:has(> li:has(> .habit-scene):hover) > li:has(> .habit-scene):not(:hover) {
+    filter: saturate(0.4) brightness(0.72);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="manga"]:not([data-anime]) .totals li:has(> .habit-scene) { transition: filter 100ms linear; }
+}
