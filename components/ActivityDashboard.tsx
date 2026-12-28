@@ -78,7 +78,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
     <div className="activity">
       <section className="activity-card" aria-labelledby="totals-heading">
         <div className="activity-head">
-          <h2 id="totals-heading">Your numbers</h2>
+          <h2 id="totals-heading">Your habits</h2>
           <NumbersMenu
             categories={categories}
             mins={mins}
@@ -110,9 +110,9 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
           ))}
         </div>
         {list === null ? (
-          <p role="status">Adding up your numbers…</p>
+          <p role="status">Adding up your habits…</p>
         ) : list.length === 0 ? (
-          <p className="hint">All your numbers are hidden. Use the ⋯ menu to show them again.</p>
+          <p className="hint">All your habits are hidden. Use the ⋯ menu to show them again.</p>
         ) : (
           <ul className="totals">
             {list.map((t) => {
@@ -451,7 +451,7 @@ function NumbersMenu({
         className="dots"
         aria-expanded={open}
         aria-controls={`${uid}-menu`}
-        aria-label="Options for your numbers"
+        aria-label="Options for your habits"
         onClick={() => setOpen((o) => !o)}
       >
         <span aria-hidden="true">⋯</span>
