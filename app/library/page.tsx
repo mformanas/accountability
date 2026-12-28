@@ -208,7 +208,7 @@ export default function LibraryPage() {
       <header className="vl-head">
         <p className="vl-kicker">Comic theme</p>
         <h1 className="vl-h1">Visual library</h1>
-        <p className="vl-lede">One rule for each color, shape, size and space, so every screen reads the same way and nothing on a chart is random. This page is a proposal to review; nothing has been applied yet.</p>
+        <p className="vl-lede">One rule for each color, shape, size and space, so every screen reads the same way and nothing on a chart is random. These rules are applied to the comic preview: colors, numbers and illustration. Some layout rules (one slant, plates without counters, spacing steps) are still to come.</p>
       </header>
 
       <section className="vl-sec" aria-labelledby="vl-c">
