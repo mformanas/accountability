@@ -233,12 +233,13 @@ function NinjaFigure({ fill, line, scarf, legs = true }: { fill: string; line: s
 }
 
 function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
-  const k = hero ? 1 : 0.68;
+  // The Home strip only shows about y 118 to 173, so there the whole scene is drawn smaller and higher.
+  const place = hero ? "" : "translate(340 146) scale(0.46) translate(-330 -178)";
   return (
     <>
       <ellipse cx="330" cy="188" rx="230" ry="80" fill={`url(#${ids.glow})`} opacity="0.7" />
       <g className="art-streak">{speed(0, 300, 128, 246, 18, 5)}</g>
-      <g transform={`translate(330 186) scale(${k}) translate(-330 -186)`}>
+      <g transform={place}>
       <line x1="0" y1="243" x2="640" y2="243" stroke={INK} strokeWidth="2" opacity="0.5" />
       {[[244, 236, 14], [222, 230, 10], [204, 238, 8], [262, 240, 9]].map(([x, y, r], i) => (
         <circle key={i} className="art-step" style={{ animationDelay: `${i * 0.12}s`, animationDuration: "0.7s" }} cx={x} cy={y} r={r} fill={PAPER} stroke={INK} strokeWidth="2" />
