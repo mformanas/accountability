@@ -149,11 +149,17 @@ export class HabitSceneRunner {
     const c = off.getContext("2d", { willReadFrequently: true })!;
     c.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     if ("letterSpacing" in c) (c as unknown as { letterSpacing: string }).letterSpacing = cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing;
-    c.textBaseline = "middle";
+    c.textBaseline = "alphabetic";
     c.fillStyle = "#000";
+    const shown = cs.textTransform === "uppercase" ? text.toUpperCase() : text;
+    // Put the baseline where the page puts it: half the leading above the font's ascent.
+    const m = c.measureText(shown);
+    const asc = m.fontBoundingBoxAscent || m.actualBoundingBoxAscent;
+    const desc = m.fontBoundingBoxDescent || m.actualBoundingBoxDescent;
+    const lh = parseFloat(cs.lineHeight) || er.height;
     const x = er.left - cr.left;
-    const y = er.top - cr.top + er.height / 2;
-    c.fillText(cs.textTransform === "uppercase" ? text.toUpperCase() : text, x, y);
+    const y = er.top - cr.top + (lh - (asc + desc)) / 2 + asc;
+    c.fillText(shown, x, y);
     const img = c.getImageData(0, 0, off.width, off.height).data;
     let g = this.grid;
     let targets: [number, number][] = [];
