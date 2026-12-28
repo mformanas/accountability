@@ -1180,3 +1180,86 @@
   :root[data-theme="manga"] .totals li:has(> .habit-scene) { transition: none; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene):hover { translate: none; }
 }
+
+/* ==========================================================================
+   Version 8: anime close-up strips.
+   He sent a reference for the band style: stacked full-bleed strips split by thin black slanted cuts, each a
+   tight close-up, mostly grayscale with one glowing accent color per strip. Only that visual language is taken
+   (no characters or symbols from it). Each habit strip is a grayscale close-up of its own action: the habit's
+   emoji blown up past the strip's edges and drained of color, the scene's ink lines drawn light, and the
+   habit's color as the one glowing accent (the dots behind the number, the scene's hot strokes, a stronger
+   glow). The cuts between strips change angle strip by strip, like cut film frames. Still one screen.
+   ========================================================================== */
+:root[data-theme="manga"] .totals:has(.habit-scene) { --k: 1; background: #050506; padding-bottom: 0; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) {
+  --l: 0px;
+  --r: 28px;
+  --m-ink: #f1f1f4;
+  --scene-glow: 0.5;
+  margin: calc(-30px * var(--k)) 0 0;
+  padding-top: calc(16px * var(--k) + 4px);
+  background: #050506;
+  clip-path: polygon(0 calc(var(--l) * var(--k)), 100% calc(var(--r) * var(--k)), 100% 100%, 0 100%);
+  translate: none;
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 2) { --l: 26px; --r: 4px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 3) { --l: 6px; --r: 30px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 4) { --l: 30px; --r: 0px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n + 5) { --l: 2px; --r: 24px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(6n) { --l: 24px; --r: 8px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):first-child { margin-top: 0; --l: 0px; --r: 0px; }
+/* The grayscale frame, inset below the cut so a thin black line shows above it. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 60% 120% at 70% 50%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 70%),
+    linear-gradient(100deg, #1b1b20, #4b4b53 48%, #26262c);
+  clip-path: polygon(0 calc(var(--l) * var(--k) + 5px), 100% calc(var(--r) * var(--k) + 5px), 100% 100%, 0 100%);
+  transition: filter 0.2s ease;
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even)::before {
+  background:
+    radial-gradient(ellipse 60% 120% at 32% 50%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 70%),
+    linear-gradient(280deg, #1b1b20, #4b4b53 48%, #26262c);
+}
+/* The close-up: the habit's emoji, huge, drained of color and cropped by the strip. */
+:root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene)::after {
+  content: attr(data-emoji);
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 66%;
+  translate: -50% -50%;
+  rotate: -14deg;
+  font-size: min(190cqh, 46cqw);
+  line-height: 1;
+  filter: grayscale(1) contrast(1.35) brightness(0.8);
+  opacity: 0.42;
+  pointer-events: none;
+}
+:root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene):nth-child(even)::after { left: 34%; rotate: 12deg; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):hover { translate: none; background: #050506; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):hover::before { filter: brightness(1.25); }
+
+/* Words on the dark strips: a small plate with the accent number and a colored edge, light minimums. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label {
+  background: rgba(5, 5, 6, 0.82);
+  color: #f1f1f4;
+  box-shadow: inset 4px 0 0 var(--tc);
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label::before { color: var(--tc); filter: brightness(1.35) saturate(1.2); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):hover .total-label { background: #050506; box-shadow: inset 4px 0 0 var(--tc), inset 0 -3px 0 var(--tc); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-min { color: #e4e4ea; text-shadow: 0 1px 3px #000; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-emoji { display: none; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top { min-width: 1px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-link:focus-visible::before { outline-color: #fff; }
+
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .totals:has(.habit-scene) { --k: 0.55; }
+  :root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene)::after { font-size: min(170cqh, 52cqw); left: 74%; }
+  :root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene):nth-child(even)::after { left: 30%; }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene).met .total-label { box-shadow: inset 4px 0 0 var(--tc), inset 0 -3px 0 var(--m-gold); }
+}

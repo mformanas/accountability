@@ -47,6 +47,7 @@ export class HabitSceneRunner {
   private boost = 0;
   private shake = 0;
   private hc = "#1a5fb4";
+  private glowA = 0.28;
   private ink = [255, 255, 255];
   private bursts: Burst[] = [];
   private bits: Bit[] = [];
@@ -126,6 +127,7 @@ export class HabitSceneRunner {
     this.canvas.height = Math.round(this.h * this.dpr);
     const cs = getComputedStyle(this.canvas);
     this.hc = cs.getPropertyValue("--hc").trim() || "#1a5fb4";
+    this.glowA = parseFloat(cs.getPropertyValue("--scene-glow")) || 0.28;
     // Lines are white on a dark panel, and the page's ink when drawn straight onto the page.
     const inkHex = this.o.open ? cs.getPropertyValue("--m-ink").trim() : "#ffffff";
     const im = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(inkHex);
@@ -268,7 +270,7 @@ export class HabitSceneRunner {
       ctx.clearRect(0, 0, w, h);
       // A soft glow of the habit's color, no panel.
       const glow = ctx.createRadialGradient(w * 0.62, h * 0.45, 0, w * 0.62, h * 0.45, Math.max(w, h) * 0.6);
-      glow.addColorStop(0, this.mix(0.28));
+      glow.addColorStop(0, this.mix(this.glowA));
       glow.addColorStop(1, this.mix(0));
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
