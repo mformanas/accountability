@@ -1232,6 +1232,7 @@
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top .total-emoji {
   display: block;
   position: absolute;
+  grid-area: auto;
   z-index: -1;
   top: 50%;
   left: 66%;
