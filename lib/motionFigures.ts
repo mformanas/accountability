@@ -8,16 +8,17 @@
  */
 
 type P = { x: number; y: number };
+type Tone = "ink" | "far" | "acc" | "paper";
 type Prim =
-  | { k: "seg"; a: P; b: P; w: number; acc: boolean; al: number; ghost: boolean }
-  | { k: "circ"; c: P; r: number; fill: boolean; w: number; acc: boolean; al: number; ghost: boolean }
-  | { k: "poly"; pts: P[]; w: number; fill: boolean; acc: boolean; al: number; ghost: boolean; col?: string };
+  | { k: "seg"; a: P; b: P; w: number; acc: boolean; al: number; ghost: boolean; tone?: Tone }
+  | { k: "circ"; c: P; r: number; fill: boolean; w: number; acc: boolean; al: number; ghost: boolean; tone?: Tone }
+  | { k: "poly"; pts: P[]; w: number; fill: boolean; acc: boolean; al: number; ghost: boolean; col?: string; tone?: Tone };
 
 const rad = (d: number) => (d * Math.PI) / 180;
 /** A point len away from o at angle d degrees, where 0 points straight down and positive leans forward (+x). */
 const off = (o: P, d: number, len: number): P => ({ x: o.x + Math.sin(rad(d)) * len, y: o.y + Math.cos(rad(d)) * len });
 
-type Opt = { w?: number; acc?: boolean; al?: number; ghost?: boolean };
+type Opt = { w?: number; acc?: boolean; al?: number; ghost?: boolean; tone?: Tone };
 
 class Pose {
   prims: Prim[] = [];
@@ -25,14 +26,14 @@ class Pose {
   emit: P[] = [];
   seg(a: P, b: P, o: Opt = {}) {
     const ghost = o.ghost ?? true;
-    this.prims.push({ k: "seg", a, b, w: o.w ?? 3.2, acc: !!o.acc, al: o.al ?? 1, ghost });
+    this.prims.push({ k: "seg", a, b, w: o.w ?? 3.2, acc: !!o.acc, al: o.al ?? 1, ghost, tone: o.tone });
     if (ghost) this.emit.push(a, b, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   }
   circ(c: P, r: number, o: Opt & { fill?: boolean } = {}) {
-    this.prims.push({ k: "circ", c, r, fill: o.fill ?? false, w: o.w ?? 3, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? true });
+    this.prims.push({ k: "circ", c, r, fill: o.fill ?? false, w: o.w ?? 3, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? true, tone: o.tone });
   }
   poly(pts: P[], o: Opt & { fill?: boolean; col?: string } = {}) {
-    this.prims.push({ k: "poly", pts, w: o.w ?? 3, fill: o.fill ?? false, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? false, col: o.col });
+    this.prims.push({ k: "poly", pts, w: o.w ?? 3, fill: o.fill ?? false, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? false, col: o.col, tone: o.tone });
   }
   limb(o: P, d1: number, l1: number, d2: number, l2: number, w1 = 5.4, w2 = 4.2, acc = false) {
     const j = off(o, d1, l1);
@@ -61,6 +62,100 @@ class Pose {
     this.seg(j, end, { w: w2 });
     if (acc) this.circ(end, w2 * 0.62, { fill: true, acc: true });
   }
+  /** A tapered limb part: a shape from a round end of radius ra to one of radius rb. */
+  cap(a: P, b: P, ra: number, rb: number, o: { tone?: Tone; ghost?: boolean; al?: number } = {}) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const L = Math.hypot(dx, dy) || 1;
+    const nx = -dy / L;
+    const ny = dx / L;
+    const ghost = o.ghost ?? true;
+    const tone = o.tone ?? "ink";
+    this.poly(
+      [
+        { x: a.x + nx * ra, y: a.y + ny * ra },
+        { x: b.x + nx * rb, y: b.y + ny * rb },
+        { x: b.x - nx * rb, y: b.y - ny * rb },
+        { x: a.x - nx * ra, y: a.y - ny * ra },
+      ],
+      { fill: true, tone, ghost, al: o.al },
+    );
+    this.circ(a, ra, { fill: true, tone, ghost, al: o.al });
+    this.circ(b, rb, { fill: true, tone, ghost, al: o.al });
+    if (ghost) this.emit.push(a, b);
+  }
+  /** Where a two-part limb from o reaching for e bends (bend 1 bends toward +x). */
+  joint(o: P, e: P, l1: number, l2: number, bend = 1): [P, P] {
+    let dx = e.x - o.x;
+    let dy = e.y - o.y;
+    let d = Math.hypot(dx, dy);
+    const max = l1 + l2 - 0.01;
+    if (d > max) {
+      dx *= max / d;
+      dy *= max / d;
+      d = max;
+    }
+    const base = Math.atan2(dy, dx);
+    const a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+    return [{ x: o.x + Math.cos(base - a * bend) * l1, y: o.y + Math.sin(base - a * bend) * l1 }, { x: o.x + dx, y: o.y + dy }];
+  }
+  /** A leg with thigh, calf and shoe, as filled shapes. */
+  leg(hip: P, knee: P, ankle: P, tone: Tone, shoe: Tone, toeAngle: number) {
+    this.cap(hip, knee, 4.6, 3.1, { tone });
+    this.cap(knee, ankle, 3.1, 1.9, { tone });
+    this.cap(off(ankle, toeAngle + 180, 1.5), off(ankle, toeAngle, 6.2), 2.3, 1.7, { tone: shoe });
+  }
+  /** An arm with upper arm, forearm and fist. */
+  arm(sh: P, el: P, wr: P, tone: Tone) {
+    this.cap(sh, el, 2.8, 2.1, { tone });
+    this.cap(el, wr, 2.1, 1.6, { tone });
+    this.circ(wr, 2.3, { fill: true, tone });
+  }
+  /** Spiky anime hair streaming back, an eye glint and an optional headband with tails. */
+  head(c: P, t: number, o: { band?: boolean; front?: boolean; cap?: boolean } = {}) {
+    this.circ(c, 6.6, { fill: true });
+    if (o.cap) {
+      this.cap({ x: c.x - 5.5, y: c.y - 1.5 }, { x: c.x + 3.5, y: c.y - 3.2 }, 4.2, 3.4, { tone: "acc" });
+    } else {
+      const spikes = o.front ? [60, 78, 96, 114, 132, 48] : [92, 118, 140, 160, 182, 200];
+      spikes.forEach((deg, i) => {
+        const a = (deg * Math.PI) / 180;
+        const flutter = Math.sin(t * 13 + i * 1.7) * 1.4;
+        const len = 6.5 + (i % 2) * 2.5 + flutter;
+        const sweep = o.front ? 0 : -3.5;
+        const tip = { x: c.x + Math.cos(a) * (6 + len) + sweep, y: c.y - Math.sin(a) * (6 + len) };
+        const b1 = { x: c.x + Math.cos(a - 0.32) * 5.6, y: c.y - Math.sin(a - 0.32) * 5.6 };
+        const b2 = { x: c.x + Math.cos(a + 0.32) * 5.6, y: c.y - Math.sin(a + 0.32) * 5.6 };
+        this.poly([b1, tip, b2], { fill: true, ghost: true });
+      });
+    }
+    if (o.front) {
+      this.seg({ x: c.x - 3.6, y: c.y + 0.4 }, { x: c.x - 1.4, y: c.y + 1 }, { w: 1.3, tone: "paper", ghost: false });
+      this.seg({ x: c.x + 3.6, y: c.y + 0.4 }, { x: c.x + 1.4, y: c.y + 1 }, { w: 1.3, tone: "paper", ghost: false });
+    } else {
+      this.seg({ x: c.x + 2.6, y: c.y - 0.2 }, { x: c.x + 5, y: c.y - 1.2 }, { w: 1.4, tone: "paper", ghost: false });
+    }
+    if (o.band) {
+      this.seg({ x: c.x - 6.4, y: c.y - 2.6 }, { x: c.x + 6.2, y: c.y - 3.6 }, { w: 2.2, tone: "acc", ghost: false });
+      for (const k of [0, 1]) {
+        const pts: P[] = [];
+        for (let i = 0; i <= 5; i++) {
+          const u = i / 5;
+          pts.push({ x: c.x - 6 - u * (15 + k * 3), y: c.y - 2.6 + k * 1.6 + Math.sin(t * 16 - u * 4 + k) * 2.4 * u });
+        }
+        this.poly(pts, { w: 1.8, tone: "acc" });
+      }
+    }
+  }
+  /** Anime speed lines streaming left behind a moving figure. */
+  speed(t: number, rows: number[], tone: Tone = "far") {
+    rows.forEach((y, i) => {
+      const u = (t * 1.7 + i * 0.37) % 1;
+      const x = 100 - u * 130;
+      const len = 14 + (i % 3) * 10;
+      this.seg({ x, y }, { x: x + len, y }, { w: 0.9 + (i % 2) * 0.6, tone, al: 0.45 * edgeFade(u), ghost: false });
+    });
+  }
   /** Torso and head from the hip, leaning lean degrees forward. Returns the shoulder. */
   body(hip: P, lean: number) {
     const sh = off(hip, 180 - lean, 21);
@@ -77,72 +172,112 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 
 type PoseFn = (g: Pose, ph: number, t: number) => void;
 
-const walk: PoseFn = (g, ph) => {
+const walk: PoseFn = (g, ph, t) => {
   const hip = { x: 50, y: 51 - 1.8 * Math.abs(Math.cos(ph)) };
-  const sh = off(hip, 176, 21);
-  const legs: Array<[number, boolean]> = [
-    [ph + Math.PI, false],
-    [ph, true],
-  ];
-  // The far arm and leg first, so the near ones sit on top.
-  for (const [q] of legs) {
-    const up = -22 * Math.sin(q);
-    g.limb(sh, up, 12, up + 24, 11, 3.6, 3.1);
-  }
-  for (const [q, near] of legs) {
+  const lean = 5;
+  const sh = off(hip, 180 - lean, 20);
+  const legAt = (q: number) => {
     const thigh = 25 * Math.sin(q);
-    const flex = 40 * Math.max(0, Math.cos(q));
-    g.limb(hip, thigh, 19, thigh - flex, 19, 5.6, 4.4, near);
-  }
-  g.body(hip, 4);
+    const shin = thigh - 40 * Math.max(0, Math.cos(q));
+    const knee = off(hip, thigh, 19);
+    return { knee, ankle: off(knee, shin, 18.5), toe: 90 + shin * 0.4 };
+  };
+  const armAt = (q: number) => {
+    const up = -24 * Math.sin(q);
+    const el = off(sh, up, 11);
+    return { el, wr: off(el, up + 26, 10) };
+  };
+  const far = legAt(ph + Math.PI);
+  const near = legAt(ph);
+  const fa = armAt(ph + Math.PI);
+  const na = armAt(ph);
+  g.arm(sh, fa.el, fa.wr, "far");
+  g.leg(hip, far.knee, far.ankle, "far", "far", far.toe);
+  g.cap(hip, sh, 5.4, 6.4, { tone: "acc" });
+  g.circ(hip, 5.6, { fill: true });
+  g.leg(hip, near.knee, near.ankle, "ink", "acc", near.toe);
+  g.head(off(hip, 180 - lean, 29), t);
+  g.arm(sh, na.el, na.wr, "ink");
   const u = ph / Math.PI;
   for (let k = 0; k < 5; k++) {
     const age = (u % 1) + k;
     const x = 56 - age * 15.5;
-    const y = 91 + (Math.floor(u - k) % 2 === 0 ? 0 : 2.5);
+    const y = 92 + (Math.floor(u - k) % 2 === 0 ? 0 : 2.5);
     g.poly(ellipse({ x, y }, 3.6, 1.4), { fill: true, acc: true, al: edgeFade((x - 2) / 54) * 0.8 });
   }
 };
 
-const run: PoseFn = (g, ph) => {
-  const hip = { x: 52, y: 48 - 3.4 * Math.abs(Math.sin(ph)) };
-  const sh = off(hip, 180 - 16, 21);
-  const sides: Array<[number, boolean]> = [
-    [ph + Math.PI, false],
-    [ph, true],
-  ];
-  for (const [q] of sides) {
-    const up = -48 * Math.sin(q) + 8;
-    g.limb(sh, up, 12, up + 92, 11, 3.6, 3.1);
+const run: PoseFn = (g, ph, t) => {
+  g.speed(t * 1.6, [18, 30, 44, 58, 70, 82]);
+  const hip = { x: 55, y: 47 - 3.6 * Math.abs(Math.sin(ph)) };
+  const lean = 24;
+  const sh = off(hip, 180 - lean, 20);
+  const legAt = (q: number) => {
+    const thigh = 14 + 52 * Math.sin(q);
+    const shin = thigh - (14 + 88 * Math.max(0, Math.cos(q)));
+    const knee = off(hip, thigh, 19);
+    return { knee, ankle: off(knee, shin, 18.5), toe: 90 + shin * 0.5 };
+  };
+  const armAt = (q: number) => {
+    const up = -58 * Math.sin(q) + 14;
+    const el = off(sh, up, 11);
+    return { el, wr: off(el, up + 100, 10) };
+  };
+  const far = legAt(ph + Math.PI);
+  const near = legAt(ph);
+  const fa = armAt(ph + Math.PI);
+  const na = armAt(ph);
+  g.arm(sh, fa.el, fa.wr, "far");
+  g.leg(hip, far.knee, far.ankle, "far", "far", far.toe);
+  g.cap(hip, sh, 5.4, 6.4, { tone: "acc" });
+  g.circ(hip, 5.6, { fill: true });
+  g.leg(hip, near.knee, near.ankle, "ink", "acc", near.toe);
+  g.head(off(hip, 180 - lean, 29), t, { band: true });
+  g.arm(sh, na.el, na.wr, "ink");
+  // A bead of sweat flicks off now and then.
+  const f = (t * 0.9) % 1;
+  if (f < 0.45) {
+    const h = off(hip, 180 - lean, 29);
+    const d = { x: h.x - 8 - f * 30, y: h.y - 6 + f * f * 40 };
+    g.poly(ellipse(d, 1.4, 2.2), { fill: true, tone: "far", al: 1 - f * 2 });
   }
-  for (const [q, near] of sides) {
-    const thigh = 12 + 46 * Math.sin(q);
-    const flex = 16 + 78 * Math.max(0, Math.cos(q));
-    g.limb(hip, thigh, 19, thigh - flex, 19, 5.8, 4.4, near);
-  }
-  g.body(hip, 16);
 };
 
 const swim: PoseFn = (g, ph, t) => {
   const bob = Math.sin(ph * 2) * 1.3;
   const sh = { x: 38, y: 55 + bob };
-  const hip = { x: 64, y: 58 + bob };
-  for (const s of [1, -1]) {
+  const hip = { x: 63, y: 58 + bob };
+  for (const [s, tone] of [
+    [-1, "far"],
+    [1, "ink"],
+  ] as const) {
     const kick = 12 * Math.sin(ph * 4) * s;
-    g.limb(hip, 90 - 8 + kick, 15, 90 + kick * 1.4, 14, 5, 4);
+    const knee = off(hip, 90 - 6 + kick, 15);
+    const ankle = off(knee, 90 + kick * 1.5, 14);
+    g.cap(hip, knee, 4.4, 3, { tone });
+    g.cap(knee, ankle, 3, 1.9, { tone });
   }
-  g.seg(sh, hip, { w: 8 });
-  g.circ({ x: 29, y: 53 + bob }, 6.2, { fill: true });
-  for (const q of [ph + Math.PI, ph]) {
-    const elbow = { x: sh.x - Math.cos(q) * 12, y: sh.y - Math.sin(q) * 12 };
-    const hand = { x: sh.x - Math.cos(q - 0.35) * 23, y: sh.y - Math.sin(q - 0.35) * 23 };
-    g.seg(sh, elbow, { w: 4 });
-    g.seg(elbow, hand, { w: 3.4 });
+  const armAt = (q: number) => {
+    const el = { x: sh.x - Math.cos(q) * 11, y: sh.y - Math.sin(q) * 11 };
+    const wr = { x: sh.x - Math.cos(q - 0.4) * 21, y: sh.y - Math.sin(q - 0.4) * 21 };
+    return { el, wr };
+  };
+  const fa = armAt(ph + Math.PI);
+  g.arm(sh, fa.el, fa.wr, "far");
+  g.cap(hip, sh, 5.4, 6.2);
+  g.head({ x: 29, y: 53 + bob }, t, { cap: true });
+  const na = armAt(ph);
+  g.arm(sh, na.el, na.wr, "ink");
+  // Spray where the hand enters the water.
+  const entry = (Math.sin(ph) + 1) / 2;
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i - 2.5) * 0.32;
+    const r = 3 + entry * 9 + (i % 2) * 2;
+    g.poly(ellipse({ x: na.wr.x + Math.cos(a) * r, y: 60 + Math.sin(a) * r }, 1.1, 1.6), { fill: true, acc: true, al: entry });
   }
-  // Water in three layers, the near one over the swimmer's lower half.
   for (const [y, al, w, amp, sp] of [
-    [66, 0.35, 2.2, 2, 2.4],
-    [62, 0.9, 3.4, 2.6, 3.2],
+    [67, 0.35, 2.2, 2, 2.4],
+    [62, 0.95, 3.6, 2.6, 3.2],
   ] as const) {
     const pts: P[] = [];
     for (let i = 0; i <= 50; i++) {
@@ -153,7 +288,8 @@ const swim: PoseFn = (g, ph, t) => {
   }
 };
 
-const ride: PoseFn = (g, ph) => {
+const ride: PoseFn = (g, ph, t) => {
+  g.speed(t * 1.4, [16, 28, 40, 88]);
   const back = { x: 24, y: 72 };
   const front = { x: 77, y: 72 };
   const crank = { x: 48, y: 72 };
@@ -163,48 +299,81 @@ const ride: PoseFn = (g, ph) => {
       const th = -ph * 1.4 + (s * Math.PI) / 8;
       g.seg({ x: c.x - Math.cos(th) * 13.5, y: c.y - Math.sin(th) * 13.5 }, { x: c.x + Math.cos(th) * 13.5, y: c.y + Math.sin(th) * 13.5 }, { w: 0.9, al: 0.35, acc: true, ghost: false });
     }
-    g.circ(c, 18, { w: 1.2, acc: true, al: 0.35, ghost: false });
+    g.circ(c, 18.5, { w: 1.2, acc: true, al: 0.35, ghost: false });
   }
   const seat = { x: 41, y: 47 };
-  const head = { x: 69, y: 45 };
+  const headTube = { x: 69, y: 45 };
   for (const [a, b] of [
     [back, crank],
     [crank, seat],
     [seat, back],
-    [seat, head],
-    [crank, head],
-    [head, front],
+    [seat, headTube],
+    [crank, headTube],
+    [headTube, front],
   ] as const)
     g.seg(a, b, { w: 2.6, ghost: false });
   const hip = { x: 41, y: 43 };
-  const sh = { x: 60, y: 29 };
-  g.ik(hip, { x: crank.x + Math.cos(ph + Math.PI) * 8, y: crank.y + Math.sin(ph + Math.PI) * 8 }, 17, 17, 5, 4);
-  g.seg(hip, sh, { w: 7.5 });
-  g.circ({ x: 66, y: 21.5 }, 6.2, { fill: true });
-  g.ik(sh, { x: 71, y: 41 }, 9, 9, 3.6, 3.1);
-  g.ik(hip, { x: crank.x + Math.cos(ph) * 8, y: crank.y + Math.sin(ph) * 8 }, 17, 17, 5.6, 4.4, 1, true);
+  const sh = { x: 61, y: 31 };
+  const pedal = (q: number) => ({ x: crank.x + Math.cos(q) * 8, y: crank.y + Math.sin(q) * 8 });
+  const [fk, fa] = g.joint(hip, pedal(ph + Math.PI), 17.5, 17.5);
+  g.leg(hip, fk, fa, "far", "far", 90);
+  const [fel, fwr] = g.joint(sh, { x: 71, y: 42 }, 9, 9);
+  g.arm(sh, fel, fwr, "far");
+  g.cap(hip, sh, 5.2, 6.2, { tone: "acc" });
+  g.circ(hip, 5.4, { fill: true });
+  g.head({ x: 67, y: 23.5 }, t, { cap: true });
+  const [nk, na] = g.joint(hip, pedal(ph), 17.5, 17.5);
+  g.leg(hip, nk, na, "ink", "acc", 90);
+  g.arm(sh, fel, fwr, "ink");
 };
 
-const lift: PoseFn = (g, ph) => {
+const lift: PoseFn = (g, ph, t) => {
   const e = smooth((1 - Math.cos(ph)) / 2);
   const hipY = 52 + 14 * e;
-  const shY = hipY - 22;
-  g.ik({ x: 45, y: hipY }, { x: 38, y: 90 }, 20, 20, 5.8, 4.6, -1);
-  g.ik({ x: 55, y: hipY }, { x: 62, y: 90 }, 20, 20, 5.8, 4.6, 1);
-  g.seg({ x: 44, y: hipY }, { x: 56, y: hipY }, { w: 6 });
-  g.seg({ x: 50, y: hipY }, { x: 50, y: shY }, { w: 9 });
-  g.circ({ x: 50, y: shY - 9 }, 6.2, { fill: true });
+  const shY = hipY - 21;
+  // A flash of impact lines as the bar locks out at the top.
+  const top = Math.max(0, 1 - e / 0.06);
+  if (top > 0) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const c = { x: 50, y: shY - 4 };
+      g.seg({ x: c.x + Math.cos(a) * 30, y: c.y + Math.sin(a) * 30 }, { x: c.x + Math.cos(a) * 42, y: c.y + Math.sin(a) * 42 }, { w: 1.6, tone: "far", al: top * 0.8, ghost: false });
+    }
+  }
+  for (const [x, fx, bend] of [
+    [45, 37, -1],
+    [55, 63, 1],
+  ] as const) {
+    const hip = { x, y: hipY };
+    const [k, a] = g.joint(hip, { x: fx, y: 89 }, 20, 20, bend);
+    g.leg(hip, k, a, "ink", "acc", bend > 0 ? 90 : -90);
+  }
+  g.cap({ x: 44, y: hipY }, { x: 56, y: hipY }, 5.4, 5.4);
+  g.cap({ x: 50, y: hipY - 2 }, { x: 50, y: shY }, 7, 9, { tone: "acc" });
+  g.head({ x: 50, y: shY - 9 }, t, { front: true });
   const barY = shY - 1;
-  g.seg({ x: 14, y: barY }, { x: 86, y: barY }, { w: 2.4 });
+  g.seg({ x: 12, y: barY }, { x: 88, y: barY }, { w: 2.6 });
   for (const [x, h] of [
-    [19, 9],
-    [24, 7],
-    [76, 7],
-    [81, 9],
+    [17, 10],
+    [23, 8],
+    [77, 8],
+    [83, 10],
   ] as const)
-    g.seg({ x, y: barY - h }, { x, y: barY + h }, { w: 4.2, acc: true });
-  g.ik({ x: 43, y: shY + 1 }, { x: 36, y: barY }, 9, 9, 3.6, 3.1, -1);
-  g.ik({ x: 57, y: shY + 1 }, { x: 64, y: barY }, 9, 9, 3.6, 3.1, 1);
+    g.cap({ x, y: barY - h }, { x, y: barY + h }, 2.4, 2.4, { tone: "acc" });
+  for (const [sx, hx, bend] of [
+    [42, 35, -1],
+    [58, 65, 1],
+  ] as const) {
+    const sh = { x: sx, y: shY + 1 };
+    const [el, wr] = g.joint(sh, { x: hx, y: barY }, 9, 9, bend);
+    g.arm(sh, el, wr, "ink");
+  }
+  // Sweat drops at the bottom of the squat.
+  const deep = Math.max(0, (e - 0.7) / 0.3);
+  for (const s of [-1, 1]) {
+    const f = (t * 1.3 + (s > 0 ? 0.5 : 0)) % 1;
+    g.poly(ellipse({ x: 50 + s * (8 + f * 10), y: shY - 12 + f * 14 }, 1.2, 1.9), { fill: true, tone: "far", al: deep * (1 - f) });
+  }
 };
 
 const cook: PoseFn = (g, ph, t) => {
@@ -423,7 +592,7 @@ export class DotFigure {
     if (this.ghostClock > 0.075) {
       this.ghostClock = 0;
       this.ghosts.unshift(g.prims.filter((p) => p.ghost));
-      this.ghosts.length = Math.min(this.ghosts.length, 6);
+      this.ghosts.length = Math.min(this.ghosts.length, 4);
     }
 
     // Particles drift off the figure, carried back by its motion and a gentle swirl.
@@ -533,7 +702,7 @@ export class DotFigure {
 
     // The poses just passed, fading back in the habit's color.
     for (let i = this.ghosts.length - 1; i >= 0; i--) {
-      const alpha = 0.32 * (1 - i / this.ghosts.length);
+      const alpha = 0.22 * (1 - i / this.ghosts.length);
       const dx = -drift * (i + 1) * 3.2 * s;
       for (const p of this.ghosts[i]) this.stroke(p, this.acc, alpha, dx);
     }
@@ -547,8 +716,16 @@ export class DotFigure {
       ctx.fill();
     }
 
-    for (const p of prims) this.stroke(p, p.k === "poly" && p.col ? p.col : p.acc ? this.acc : this.ink, 1, 0);
+    for (const p of prims) this.stroke(p, this.color(p), 1, 0);
     ctx.globalAlpha = 1;
+  }
+
+  private color(p: Prim) {
+    if (p.k === "poly" && p.col) return p.col;
+    if (p.tone === "acc" || (!p.tone && p.acc)) return this.acc;
+    if (p.tone === "far") return "#77778a";
+    if (p.tone === "paper") return "#fffaf2";
+    return this.ink;
   }
 
   private mix(a: number) {
