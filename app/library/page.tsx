@@ -166,7 +166,22 @@ const ART_GALLERY: { kind: string; run?: string; name: string; tc: string; why: 
   { kind: "run", run: "ninja", name: "Running", tc: "#c9302f", why: "An abstract ninja: one flowing body sweeping back into a tail, arms swept back, legs in a sprint stride, a glowing scarf." },
   { kind: "swim", name: "Swimming", tc: "#3a8fd8", why: "The benchmark: a wave that rises into a sea creature with claws, spray flying off it." },
   { kind: "ride", name: "Biking", tc: "#1fb89a", why: "One huge wheel in motion, close up, with a glowing rim and speed marks." },
-  { kind: "workouts", name: "Workouts", tc: "#d6409f", why: "A muscular back and arms seen from behind on a pull-up bar, shaded in black, gray and purple so the muscles are the picture; grip tape and headband in the habit's pink. Hover and it pulls up while the muscles light up harder." }
+  { kind: "workouts", name: "Workouts", tc: "#d6409f", why: "A muscular back and arms seen from behind on a pull-up bar, shaded in black, gray and purple so the muscles are the picture; grip tape and headband in the habit's pink. Hover and it pulls up while the muscles light up harder." },
+];
+
+const ART_RULES = [
+  ["Filled, fluid shapes", "Big ink masses with volume and curves. Never stick figures or thin lines for arms and legs."],
+  ["Abstract, with character", "Suggest the habit rather than draw it literally, like the wave creature for swimming or the flowing ninja for running."],
+  ["Side on, moving right", "Figures run, ride and swim to the right, the way the strips read."],
+  ["Dot shading and highlights", "Dot shading sits a few pixels behind the main shape; thin paper-white lines follow its form."],
+  ["One accent color", "The habit's color glows on one part only, like the scarf or the wave's line. Everything else is ink and paper."],
+  ["Motion that fits the body", "Loops at the Loop speed. Limbs swap between poses; no spinning circles near legs, because they read as wheels."],
+  ["Reads small and large", "Clear at the Home strip size, about 60 px tall, and full size on the habit's page."],
+  ["Original only", "No existing characters, symbols or outfits, even when a reference inspires the mood."],
+];
+
+const TYPE = [
+  { role: "Name and page titles", sample: "MANAS!", cls: "vl-t-title", spec: "Bangers, 56 to 60 px, white with ink outline and a drop in the habit's color, slanted 9°." },
   { role: "Hero number", sample: "6.4 MI", cls: "vl-t-hero", spec: "Bangers, 96 px, on the top strip. At rest it is solid white lettering with a dark outline and a drop in the habit's color; hovering, tapping or dragging on the digits themselves scatters it into dots, and it melts back to solid when you move off." },
   { role: "Strip number", sample: "107,071", cls: "vl-t-strip", spec: "Bangers, 56 px. Solid white with a dark outline and a drop in the habit's color whenever it is at rest; it turns to dots only while the pointer is on the digits themselves, then settles back." },
   { role: "Tile number", sample: "13:57 /MI", cls: "vl-t-tile", spec: "Bangers, 32 px, same treatment as the strip number." },
