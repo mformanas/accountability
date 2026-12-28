@@ -68,14 +68,14 @@ final class HealthReader {
 
     // MARK: Everything
 
-    /// Reads every enabled category for the days from `start` to now.
-    func batch(from start: Date, categories: Set<HealthCategory>) async throws -> (HealthBatch, [WorkoutSummary]) {
+    /// Reads every enabled category for the days from `start` up to `end` (now by default).
+    func batch(from start: Date, to end: Date = Date(), categories: Set<HealthCategory>) async throws -> (HealthBatch, [WorkoutSummary]) {
         var batch = HealthBatch()
         var recent: [WorkoutSummary] = []
 
         for def in HealthCatalog.metrics where categories.contains(def.category) {
             do {
-                for row in try await dailyValues(def, from: start) {
+                for row in try await dailyValues(def, from: start, to: end) {
                     if let v = row.value { batch.daily.append([row.date, row.key, Self.number(v * def.scale), def.unitLabel]) }
                 }
             } catch HealthReaderError.locked {
@@ -85,14 +85,14 @@ final class HealthReader {
             }
         }
         if categories.contains(.mindfulness) {
-            batch.daily += try await mindfulMinutes(from: start)
+            batch.daily += try await mindfulMinutes(from: start, to: end)
         }
         if categories.contains(.sleep) {
-            batch.sleep = try await sleepNights(from: start)
+            batch.sleep = try await sleepNights(from: start, to: end)
         }
         if categories.contains(.workouts) {
             let reader = WorkoutReader(store: store)
-            let found = try await reader.workouts(from: start)
+            let found = try await reader.workouts(from: start, to: end)
             batch.workouts = found.map(\.row)
             recent = found.map(\.summary)
         }
@@ -108,7 +108,7 @@ final class HealthReader {
     }
 
     /// One value per day (or three for average/low/high) for a metric.
-    private func dailyValues(_ def: MetricDef, from start: Date) async throws -> [DayValue] {
+    private func dailyValues(_ def: MetricDef, from start: Date, to end: Date = Date()) async throws -> [DayValue] {
         let type = HKQuantityType(def.type)
         let options: HKStatisticsOptions
         switch def.kind {
@@ -118,7 +118,7 @@ final class HealthReader {
         case .latest: options = .mostRecent
         }
         let startDay = Calendar.current.startOfDay(for: start)
-        let predicate = HKQuery.predicateForSamples(withStart: startDay, end: nil, options: .strictStartDate)
+        let predicate = HKQuery.predicateForSamples(withStart: startDay, end: end, options: .strictStartDate)
         let descriptor = HKStatisticsCollectionQueryDescriptor(
             predicate: HKSamplePredicate.quantitySample(type: type, predicate: predicate),
             options: options,
@@ -133,7 +133,7 @@ final class HealthReader {
         }
 
         var out: [DayValue] = []
-        collection.enumerateStatistics(from: startDay, to: Date()) { stats, _ in
+        collection.enumerateStatistics(from: startDay, to: end.addingTimeInterval(-1)) { stats, _ in
             let day = Self.dayString(stats.startDate)
             switch def.kind {
             case .sum:
@@ -153,8 +153,8 @@ final class HealthReader {
 
     // MARK: Mindful minutes
 
-    private func mindfulMinutes(from start: Date) async throws -> [[String]] {
-        let samples = try await categorySamples(.mindfulSession, from: Calendar.current.startOfDay(for: start))
+    private func mindfulMinutes(from start: Date, to end: Date) async throws -> [[String]] {
+        let samples = try await categorySamples(.mindfulSession, from: Calendar.current.startOfDay(for: start), to: end)
         var minutes: [String: Double] = [:]
         for s in samples {
             minutes[Self.dayString(s.startDate), default: 0] += s.endDate.timeIntervalSince(s.startDate) / 60
@@ -168,16 +168,17 @@ final class HealthReader {
     /// A night is filed under the date it ends on; anything ending after 6 PM counts toward the next date.
     /// When several sources (iPhone, Apple Watch, a sleep app) recorded the same night, the one with the most
     /// sleep is used, so nothing is counted twice.
-    private func sleepNights(from start: Date) async throws -> [[String]] {
-        let from = Calendar.current.startOfDay(for: start).addingTimeInterval(-12 * 3600)
-        let samples = try await categorySamples(.sleepAnalysis, from: from)
+    private func sleepNights(from start: Date, to end: Date) async throws -> [[String]] {
+        let from = Calendar.current.startOfDay(for: start).addingTimeInterval(-24 * 3600)
+        let samples = try await categorySamples(.sleepAnalysis, from: from, to: end)
         let firstNight = Self.dayString(start)
+        let lastNight = Self.dayString(end.addingTimeInterval(-1))
 
         // night -> source -> samples
         var nights: [String: [String: [HKCategorySample]]] = [:]
         for s in samples {
             let night = Self.dayString(s.endDate.addingTimeInterval(6 * 3600))
-            guard night >= firstNight else { continue }
+            guard night >= firstNight, night <= lastNight else { continue }
             nights[night, default: [:]][s.sourceRevision.source.name, default: []].append(s)
         }
 
@@ -229,8 +230,8 @@ final class HealthReader {
 
     // MARK: Helpers
 
-    private func categorySamples(_ id: HKCategoryTypeIdentifier, from start: Date) async throws -> [HKCategorySample] {
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: nil, options: [])
+    private func categorySamples(_ id: HKCategoryTypeIdentifier, from start: Date, to end: Date) async throws -> [HKCategorySample] {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.categorySample(type: HKCategoryType(id), predicate: predicate)],
             sortDescriptors: [SortDescriptor(\.startDate)]

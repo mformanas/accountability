@@ -19,8 +19,8 @@ struct WorkoutReader {
     ]
     private static let metersPerMile = 1609.344
 
-    func workouts(from start: Date) async throws -> [Found] {
-        let predicate = HKQuery.predicateForSamples(withStart: Calendar.current.startOfDay(for: start), end: nil, options: [])
+    func workouts(from start: Date, to end: Date = Date()) async throws -> [Found] {
+        let predicate = HKQuery.predicateForSamples(withStart: Calendar.current.startOfDay(for: start), end: end, options: .strictStartDate)
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.workout(predicate)],
             sortDescriptors: [SortDescriptor(\.startDate)]

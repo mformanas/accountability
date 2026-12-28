@@ -193,6 +193,23 @@ async function upsertRow(tab: Tab, keyColumns: number[], row: Cell[]) {
 
 const bool = (v: string) => v.toUpperCase() === "TRUE";
 
+/**
+ * Daily step totals from health_daily (Health Sync), by date. Empty when the tab doesn't exist yet or the script
+ * predates it, so steps still come from checkins alone.
+ */
+async function healthSteps(userId: string, from: string, to: string): Promise<Map<string, SyncedSteps>> {
+  const out = new Map<string, SyncedSteps>();
+  try {
+    for (const { cells } of await readTab("health_daily")) {
+      const [rowUser, date, metric, value, , updatedAt] = cells;
+      if (metric !== "steps" || rowUser.toLowerCase() !== userId || date < from || date > to) continue;
+      const steps = readStepsCell(value);
+      if (steps !== null) out.set(date, { steps, updatedAt });
+    }
+  } catch {}
+  return out;
+}
+
 /*
  * Apple Health workouts (health_workouts, from the Health Sync iPhone app) become workout logs the first time
  * the logs are read after they arrive (see healthImport.ts). At most one check every HEALTH_CHECK_MS per person.
@@ -430,9 +447,11 @@ export const sheetsStore: Store = {
   },
 
   async listCheckIns(userId, from, to) {
-    const [rows, mine] = await Promise.all([readTab("checkins"), userCategories(userId)]);
+    const [rows, mine, health] = await Promise.all([readTab("checkins"), userCategories(userId), healthSteps(userId, from, to)]);
     const list: CheckIn[] = [];
-    const synced = new Map<string, SyncedSteps>();
+    // Steps from Health Sync's health_daily tab first (it holds the full history), then the checkins rows
+    // (the last week, also sent by Health Sync, or older Shortcut rows) on top.
+    const synced = new Map<string, SyncedSteps>(health);
     for (const { cells } of rows) {
       const [rowUser, date, categoryId, done, updatedAt] = cells;
       if (rowUser.toLowerCase() !== userId || date < from || date > to || categoryId === WEIGHT_ROW_ID) continue;
@@ -448,14 +467,14 @@ export const sheetsStore: Store = {
   },
 
   async listHealthSteps(userId, from, to) {
-    const out = [];
+    const byDate = await healthSteps(userId, from, to);
     for (const { cells } of await readTab("checkins")) {
       const [rowUser, date, categoryId, cell, updatedAt] = cells;
       if (categoryId !== STEPS_ROW_ID || rowUser.toLowerCase() !== userId || date < from || date > to) continue;
       const steps = readStepsCell(cell);
-      if (steps !== null) out.push({ date, steps, updatedAt });
+      if (steps !== null) byDate.set(date, { steps, updatedAt });
     }
-    return out.sort((a, b) => a.date.localeCompare(b.date));
+    return [...byDate].map(([date, s]) => ({ date, ...s })).sort((a, b) => a.date.localeCompare(b.date));
   },
 
   async listWeights(userId, from, to) {

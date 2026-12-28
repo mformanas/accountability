@@ -93,14 +93,25 @@ final class HealthSyncService: ObservableObject {
         await run(from: start, reason: reason, history: false)
     }
 
-    /// Sends older data once, e.g. the last year.
+    /// Sends older data once, e.g. the last year, a month at a time (oldest first), so each request stays small
+    /// and what's sent is kept even if the app is closed partway. Waits for a sync that's already running.
     func sendHistory(days: Int) async {
-        let start = Calendar.current.date(byAdding: .day, value: -(days - 1), to: Date()) ?? Date()
+        var waited = 0
+        while isSyncing && waited < 240 {
+            progress = "Waiting for the current sync to finish…"
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            waited += 1
+        }
+        let today = Calendar.current.startOfDay(for: Date())
+        let start = Calendar.current.date(byAdding: .day, value: -(days - 1), to: today) ?? today
         await run(from: start, reason: .manual, history: true)
     }
 
     private func run(from start: Date, reason: Reason, history: Bool) async {
-        guard !isSyncing else { return }
+        guard !isSyncing else {
+            if reason == .manual { setMessage("A sync is already running. Try again in a moment.", error: true) }
+            return
+        }
         guard isConfigured, let endpoint else {
             setMessage("Add your sync link in Settings to start.", error: reason == .manual)
             return
@@ -128,20 +139,29 @@ final class HealthSyncService: ObservableObject {
             sentSteps = sentSteps.filter { keep.contains($0.key) }
             defaults.set(sentSteps, forKey: Keys.sent)
 
-            // 2. Everything else.
-            let (batch, workouts) = try await reader.batch(from: start, categories: categories)
-            if !history { updateScreen(batch: batch, workouts: workouts, todayKey: todayKey) }
+            // 2. Everything else: the whole range for an everyday sync, a month at a time for history.
             var changed = 0
-            let chunks = Self.chunks(batch)
-            for (i, chunk) in chunks.enumerated() {
-                if chunks.count > 1 { progress = "Sending part \(i + 1) of \(chunks.count)…" }
-                changed += try await sendHealth(chunk, to: endpoint)
+            var totals = (daily: 0, workouts: 0, sleep: 0)
+            let windows = history ? Self.windows(from: start, days: 30) : [(start, Date())]
+            for (w, window) in windows.enumerated() {
+                if history {
+                    let label = window.0.formatted(.dateTime.month(.abbreviated).day().year())
+                    progress = "Sending from \(label) (\(w + 1) of \(windows.count))…"
+                }
+                let (batch, workouts) = try await reader.batch(from: window.0, to: window.1, categories: categories)
+                if !history { updateScreen(batch: batch, workouts: workouts, todayKey: todayKey) }
+                totals.daily += batch.daily.count
+                totals.workouts += batch.workouts.count
+                totals.sleep += batch.sleep.count
+                for chunk in Self.chunks(batch) {
+                    changed += try await sendHealth(chunk, to: endpoint)
+                }
             }
 
             lastSync = Date()
             defaults.set(lastSync, forKey: Keys.lastSync)
             if history {
-                setMessage("Sent \(batch.daily.count) daily values, \(batch.workouts.count) workouts and \(batch.sleep.count) nights. \(changed) rows were new or changed.", error: false)
+                setMessage("Done: \(totals.daily) daily values, \(totals.workouts) workouts and \(totals.sleep) nights read from Apple Health; \(changed) rows were new or changed in your Sheet.", error: false)
             } else {
                 setMessage(changed == 0 ? "Up to date." : "Sent \(changed) new or changed rows.", error: false)
             }
@@ -167,6 +187,20 @@ final class HealthSyncService: ObservableObject {
         }
         today = figures
         recentWorkouts = workouts.sorted { $0.start > $1.start }
+    }
+
+    /// Day-aligned ranges of `days` days from `start` up to now, oldest first.
+    private static func windows(from start: Date, days: Int) -> [(Date, Date)] {
+        let cal = Calendar.current
+        var out: [(Date, Date)] = []
+        var from = cal.startOfDay(for: start)
+        let now = Date()
+        while from < now {
+            let to = min(cal.date(byAdding: .day, value: days, to: from) ?? now, now)
+            out.append((from, to))
+            from = to
+        }
+        return out
     }
 
     private static func chunks(_ batch: HealthBatch) -> [HealthBatch] {
