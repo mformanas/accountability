@@ -197,3 +197,11 @@ On a call he said the anime strips were a good exploration with too much going o
   - The anime version is ?theme=anime. It sets data-theme="manga" plus data-anime, and every version 10 rule is scoped to `[data-anime]`.
   - HabitArt renders only in the comic version, and AnimeArt only in the anime version.
 - **Previews without the strip (Dec 28, ~20:10):** the top 'You're previewing' strip is hidden (ThemePreview SHOW_STRIP=false). While a preview is on, the boot script keeps ?theme=comic or ?theme=anime on every address the app moves to, so the address bar always matches the look on screen. ?theme=classic goes back to the current look.
+- **Comic detail pages (Dec 28, ~20:20):** a habit's page now carries the comic Home's look:
+  - the top panel is a Home strip (gray ink frame, the habit's HabitArt drawing, a slanted cut), with the scene's motion and the tap-and-drag dot number drawn over it (open mode);
+  - the title is lettered like the name;
+  - the range switch matches Home;
+  - the tiles are small dark strips with #01 jersey plates and lettered numbers in the habit's color;
+  - section titles are plates.
+
+  This applies to the comic preview only.
