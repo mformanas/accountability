@@ -29,6 +29,8 @@ export type SceneOptions = {
   intensity: () => number;
   /** Bigger dots and reach for the large panel at the top of a habit's page. */
   hero?: boolean;
+  /** Drawn straight onto the page, like ink on paper, with no dark panel behind it. */
+  open?: boolean;
   still: boolean;
 };
 
@@ -45,6 +47,7 @@ export class HabitSceneRunner {
   private boost = 0;
   private shake = 0;
   private hc = "#1a5fb4";
+  private ink = [255, 255, 255];
   private bursts: Burst[] = [];
   private bits: Bit[] = [];
   private lines: Line[] = [];
@@ -121,7 +124,12 @@ export class HabitSceneRunner {
     this.h = Math.max(1, this.canvas.clientHeight);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
-    this.hc = getComputedStyle(this.canvas).getPropertyValue("--hc").trim() || "#1a5fb4";
+    const cs = getComputedStyle(this.canvas);
+    this.hc = cs.getPropertyValue("--hc").trim() || "#1a5fb4";
+    // Lines are white on a dark panel, and the page's ink when drawn straight onto the page.
+    const inkHex = this.o.open ? cs.getPropertyValue("--m-ink").trim() : "#ffffff";
+    const im = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(inkHex);
+    this.ink = im ? [parseInt(im[1], 16), parseInt(im[2], 16), parseInt(im[3], 16)] : [255, 255, 255];
     this.text = "";
     this.layoutText(true);
     this.lines = [];
@@ -256,11 +264,21 @@ export class HabitSceneRunner {
     const { ctx, w, h } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     // The arena: a dark panel tinted with the habit's color.
-    const bg = ctx.createRadialGradient(w * 0.7, h * 0.4, 0, w * 0.7, h * 0.4, Math.max(w, h));
-    bg.addColorStop(0, this.mix(0.38));
-    bg.addColorStop(1, "#0f0f16");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
+    if (this.o.open) {
+      ctx.clearRect(0, 0, w, h);
+      // A soft glow of the habit's color, no panel.
+      const glow = ctx.createRadialGradient(w * 0.62, h * 0.45, 0, w * 0.62, h * 0.45, Math.max(w, h) * 0.6);
+      glow.addColorStop(0, this.mix(0.28));
+      glow.addColorStop(1, this.mix(0));
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      const bg = ctx.createRadialGradient(w * 0.7, h * 0.4, 0, w * 0.7, h * 0.4, Math.max(w, h));
+      bg.addColorStop(0, this.mix(0.38));
+      bg.addColorStop(1, "#0f0f16");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+    }
     if (this.shake > 0.02) ctx.translate(rand(-1, 1) * this.shake * 5, rand(-1, 1) * this.shake * 5);
 
     const I = Math.max(0, Math.min(1, this.o.intensity()));
@@ -286,12 +304,18 @@ export class HabitSceneRunner {
     this.drawBursts();
     this.drawBits(f);
     // A soft shade under the words so they stay easy to read.
-    const shade = ctx.createLinearGradient(0, h * 0.45, 0, h);
-    shade.addColorStop(0, "rgba(15,15,22,0)");
-    shade.addColorStop(1, "rgba(15,15,22,0.72)");
-    ctx.fillStyle = shade;
-    ctx.fillRect(-10, h * 0.45, w + 20, h * 0.6);
+    if (!this.o.open) {
+      const shade = ctx.createLinearGradient(0, h * 0.45, 0, h);
+      shade.addColorStop(0, "rgba(15,15,22,0)");
+      shade.addColorStop(1, "rgba(15,15,22,0.72)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(-10, h * 0.45, w + 20, h * 0.6);
+    }
     this.drawNumber(f);
+  }
+
+  private line(a: number) {
+    return `rgba(${this.ink[0]},${this.ink[1]},${this.ink[2]},${Math.max(0, Math.min(1, a))})`;
   }
 
   private mix(a: number) {
@@ -329,7 +353,7 @@ export class HabitSceneRunner {
       }
       ctx.fillRect(d.x + 2, d.y + 2, s, s);
     }
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = this.line(1);
     for (const d of pts) ctx.fillRect(d.x, d.y, s, s);
   }
 
@@ -352,7 +376,7 @@ export class HabitSceneRunner {
         const ad = Math.abs(dy);
         if (ad < 46 && l.x < p.x + 60 && l.x + l.len > p.x - 120) y += Math.sign(dy || 1) * (46 - ad) * 0.7;
       }
-      ctx.strokeStyle = l.hot ? this.mix(0.85) : `rgba(255,255,255,${0.18 + l.w * 0.12})`;
+      ctx.strokeStyle = l.hot ? this.mix(0.85) : this.line(0.18 + l.w * 0.12);
       ctx.lineWidth = l.w;
       ctx.beginPath();
       ctx.moveTo(l.x, y);
@@ -376,13 +400,13 @@ export class HabitSceneRunner {
     ctx.lineTo(hx, hy);
     ctx.stroke();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.strokeStyle = this.line(0.9);
     ctx.beginPath();
     ctx.moveTo(hx - tail * 0.7, hy);
     ctx.lineTo(hx, hy);
     ctx.stroke();
     ctx.lineCap = "butt";
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = this.line(1);
     ctx.shadowColor = this.hc;
     ctx.shadowBlur = 14;
     ctx.beginPath();
@@ -429,7 +453,7 @@ export class HabitSceneRunner {
             hot += (64 - d) / 64;
           }
         }
-        ctx.fillStyle = hot > 0.25 ? this.mix(Math.min(1, 0.5 + hot)) : "rgba(255,255,255,0.28)";
+        ctx.fillStyle = hot > 0.25 ? this.mix(Math.min(1, 0.5 + hot)) : this.line(0.28);
         ctx.beginPath();
         ctx.arc(x + ox, y + oy, r, 0, TAU);
         ctx.fill();
@@ -444,7 +468,7 @@ export class HabitSceneRunner {
     this.wakes = this.wakes.filter((k) => this.t - k.t0 < 2);
     for (let i = 0; i < L; i++) {
       const base = h * (0.18 + (0.72 * i) / (L - 1));
-      ctx.strokeStyle = i % 2 ? this.mix(0.8) : "rgba(255,255,255,0.55)";
+      ctx.strokeStyle = i % 2 ? this.mix(0.8) : this.line(0.55);
       ctx.lineWidth = i % 3 === 0 ? 2.4 : 1.4;
       ctx.beginPath();
       for (let x = 0; x <= w + 6; x += 6) {
@@ -476,7 +500,7 @@ export class HabitSceneRunner {
     for (const l of this.lines) {
       l.x -= l.spd * this.omega * 0.25 * f;
       if (l.x + l.len < 0) l.x = w + rand(0, 60);
-      ctx.strokeStyle = l.hot ? this.mix(0.7) : "rgba(255,255,255,0.22)";
+      ctx.strokeStyle = l.hot ? this.mix(0.7) : this.line(0.22);
       ctx.lineWidth = l.w;
       ctx.beginPath();
       ctx.moveTo(l.x, l.y);
@@ -492,7 +516,7 @@ export class HabitSceneRunner {
     ctx.stroke();
     // Spokes.
     ctx.lineWidth = 1.4;
-    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.strokeStyle = this.line(0.75);
     for (let i = 0; i < 14; i++) {
       const a = this.angle + (i * TAU) / 14;
       ctx.beginPath();
@@ -502,7 +526,7 @@ export class HabitSceneRunner {
     }
     // Rim and tread.
     ctx.lineWidth = 5;
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = this.line(1);
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, TAU);
     ctx.stroke();
@@ -551,7 +575,7 @@ export class HabitSceneRunner {
       const a = (i / n) * TAU + r() * 0.05;
       const r0 = inner + r() * 26;
       const wd = 0.4 + r() * 2.2;
-      ctx.strokeStyle = i % 5 === 0 ? this.mix(alpha + 0.3) : `rgba(255,255,255,${alpha})`;
+      ctx.strokeStyle = i % 5 === 0 ? this.mix(alpha + 0.3) : this.line(alpha);
       ctx.lineWidth = wd;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
@@ -571,7 +595,7 @@ export class HabitSceneRunner {
         ctx.lineWidth = 2;
         for (let i = 0; i < 16; i++) {
           const ang = (i / 16) * TAU + b.t0;
-          ctx.strokeStyle = i % 2 ? this.mix(a) : `rgba(255,255,255,${a})`;
+          ctx.strokeStyle = i % 2 ? this.mix(a) : this.line(a);
           ctx.beginPath();
           ctx.moveTo(b.x + Math.cos(ang) * r0, b.y + Math.sin(ang) * r0);
           ctx.lineTo(b.x + Math.cos(ang) * (r0 + 26 * b.big * a), b.y + Math.sin(ang) * (r0 + 26 * b.big * a));
@@ -585,7 +609,7 @@ export class HabitSceneRunner {
       }
       if (b.cracks) {
         const ca = Math.max(0, 1 - age / 1.3);
-        ctx.strokeStyle = `rgba(255,255,255,${ca})`;
+        ctx.strokeStyle = this.line(ca);
         ctx.lineWidth = 1.6;
         for (const c of b.cracks) {
           ctx.beginPath();
@@ -596,7 +620,7 @@ export class HabitSceneRunner {
           ctx.stroke();
         }
         if (age < 0.2) {
-          ctx.fillStyle = `rgba(255,255,255,${1 - age / 0.2})`;
+          ctx.fillStyle = this.line(1 - age / 0.2);
           ctx.beginPath();
           ctx.arc(b.x, b.y, 14 * b.big * (1 - age / 0.2), 0, TAU);
           ctx.fill();

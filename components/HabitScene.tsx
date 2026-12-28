@@ -20,6 +20,7 @@ const stillWanted = () => window.matchMedia("(prefers-reduced-motion: reduce)").
 
 /** Runs a scene on a canvas once its text element exists, only while it is on screen. */
 function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null, hitEl: HTMLElement | null, kind: string, hero: boolean) {
+  const open = !hero;
   useEffect(() => {
     if (!canvas || !textEl || !hitEl) return;
     let runner: HabitSceneRunner | null = null;
@@ -29,7 +30,7 @@ function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null,
       if (!alive) return;
       runner?.destroy();
       if (runner) stopScene(runner);
-      runner = new HabitSceneRunner(canvas, { textEl, hitEl, kind, hero, still, intensity: () => intensityFrom(kind, textEl.textContent ?? "") });
+      runner = new HabitSceneRunner(canvas, { textEl, hitEl, kind, hero, open, still, intensity: () => intensityFrom(kind, textEl.textContent ?? "") });
       if (!still) startScene(runner);
       // Cards and panels fly in with a little scale and slide; lay the number out again once they have landed.
       window.setTimeout(() => alive && runner?.relayout(), 900);
@@ -66,7 +67,7 @@ function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null,
         stopScene(runner);
       }
     };
-  }, [canvas, textEl, hitEl, kind, hero]);
+  }, [canvas, textEl, hitEl, kind, hero, open]);
 }
 
 /** A scene behind a habit card on Home. The card's own number is drawn by the scene as dots. */
