@@ -31,9 +31,18 @@ function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null,
       if (runner) stopScene(runner);
       runner = new HabitSceneRunner(canvas, { textEl, hitEl, kind, hero, still, intensity: () => intensityFrom(kind, textEl.textContent ?? "") });
       if (!still) startScene(runner);
-      // Cards pop in with a little scale; lay the number out again once they have landed.
+      // Cards and panels fly in with a little scale and slide; lay the number out again once they have landed.
       window.setTimeout(() => alive && runner?.relayout(), 900);
     };
+    let pending = 0;
+    const landed = () => {
+      if (pending) return;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        runner?.relayout();
+      });
+    };
+    document.addEventListener("animationend", landed);
     // Glyph shapes need the lettering font, so wait for fonts before laying out the number.
     document.fonts.ready.then(build);
     const ro = new ResizeObserver(() => runner?.resize());
@@ -47,6 +56,8 @@ function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null,
     mo?.observe(textEl, { childList: true, characterData: true, subtree: true });
     return () => {
       alive = false;
+      document.removeEventListener("animationend", landed);
+      if (pending) cancelAnimationFrame(pending);
       ro.disconnect();
       io.disconnect();
       mo?.disconnect();
