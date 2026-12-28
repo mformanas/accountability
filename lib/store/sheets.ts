@@ -16,6 +16,7 @@ import { HEALTH_WORKOUT_COLUMNS, planHealthImport } from "../healthImport";
 import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../healthLink";
 import { cleanMinutes } from "../duration";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
+import { onRefresh, trackRead } from "../dataRefresh";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
 
 /**
@@ -111,13 +112,13 @@ async function callScript(body: Record<string, unknown>) {
 let call: Caller = callScript;
 
 /*
- * Reads of a tab are shared. The script handles one call at a time (it locks the Sheet for each), so
- * a page that asked for the same tab three times waited for three calls in a row. Now calls for a tab
- * made close together share one read, and that read is reused for READ_REUSE_MS. Any write to a tab
- * drops its copy, before and after the write, so the next read is fresh.
+ * Reads of a tab are shared and kept. The script handles one call at a time (it locks the Sheet for each),
+ * and each call takes a second or more, so a tab read once is kept for as long as the page stays open:
+ * moving between pages reuses it with no new call. Any write to a tab drops its copy, before and after
+ * the write, so the person's own changes show at once. Fresh data otherwise comes only when they press
+ * Refresh (lib/dataRefresh.ts), which drops every copy, or reload the page.
  */
-const READ_REUSE_MS = 30_000;
-const tabReads = new Map<string, { at: number; rows: Promise<unknown[][]> }>();
+const tabReads = new Map<string, { rows: Promise<unknown[][]> }>();
 
 function forgetTab(tab: unknown) {
   if (typeof tab === "string") tabReads.delete(tab);
@@ -136,10 +137,9 @@ async function send(body: Record<string, unknown>) {
 
 function readRows(tab: Tab): Promise<unknown[][]> {
   const hit = tabReads.get(tab);
-  if (hit && Date.now() - hit.at < READ_REUSE_MS) return hit.rows;
+  if (hit) return hit.rows;
   const entry = {
-    at: Date.now(),
-    rows: call({ action: "read", tab }).then(({ rows }) => (rows as unknown[][]) ?? []),
+    rows: trackRead(call({ action: "read", tab }).then(({ rows }) => (rows as unknown[][]) ?? [])),
   };
   tabReads.set(tab, entry);
   // A failed read isn't kept, so the next one tries again.
@@ -159,6 +159,7 @@ export const scriptCall = (body: Record<string, unknown>) => send(body);
 export function __setScriptForTests(fake: Caller | null) {
   call = fake ?? callScript;
   tabReads.clear();
+  healthChecks.clear();
 }
 
 type Row = { rowNumber: number; cells: string[] };
@@ -213,26 +214,20 @@ async function healthSteps(userId: string, from: string, to: string): Promise<Ma
 
 /*
  * Apple Health workouts (health_workouts, from the Health Sync iPhone app) become workout logs the first time
- * the logs are read after they arrive (see healthImport.ts). At most one check every HEALTH_CHECK_MS per person.
+ * the logs are read after they arrive (see healthImport.ts): once per page load per person, and again after
+ * Refresh. Its reads share the kept tab copies, so it adds no calls of its own unless it has rows to save.
  * A script deployed before the Health tabs existed answers "Unknown tab"; the logs then load as before.
  */
-const HEALTH_CHECK_MS = 60_000;
-const healthChecks = new Map<string, { at: number; run: Promise<void> }>();
+const healthChecks = new Map<string, Promise<void>>();
 
 function importHealthWorkouts(userId: string): Promise<void> {
   const last = healthChecks.get(userId);
-  if (last && Date.now() - last.at < HEALTH_CHECK_MS) return last.run;
+  if (last) return last;
   const run = (async () => {
-    const rowsOf = (data: Record<string, unknown>) =>
-      ((data.rows as unknown[][]) ?? []).map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "")) : []));
-    const healthRows = rowsOf(await call({ action: "read", tab: "health_workouts" })).filter(
-      (r) => String(r[0]).toLowerCase() === userId,
-    );
+    const rowsOf = (rows: unknown[][]) => rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "")) : []));
+    const healthRows = rowsOf(await readRows("health_workouts")).filter((r) => String(r[0]).toLowerCase() === userId);
     if (!healthRows.length) return;
-    const [logs, cats] = await Promise.all([
-      call({ action: "read", tab: "workout_logs" }),
-      call({ action: "read", tab: "categories" }),
-    ]);
+    const [logs, cats] = await Promise.all([readRows("workout_logs"), readRows("categories")]);
     const { writes } = planHealthImport({
       healthRows,
       logRows: rowsOf(logs),
@@ -241,9 +236,14 @@ function importHealthWorkouts(userId: string): Promise<void> {
     });
     await saveWrites(writes);
   })().catch(() => {});
-  healthChecks.set(userId, { at: Date.now(), run });
+  healthChecks.set(userId, run);
   return run;
 }
+
+onRefresh(() => {
+  tabReads.clear();
+  healthChecks.clear();
+});
 
 /**
  * Saves the import's upserts: one upsertMany call per tab (a year of workouts takes a few seconds). A script

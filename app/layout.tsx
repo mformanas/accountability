@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppTabs } from "@/components/AppTabs";
 import { DemoBanner } from "@/components/DemoBanner";
+import { DataGeneration } from "@/lib/dataRefresh";
 import { ThemePreview } from "@/components/ThemePreview";
 import { MangaDefs } from "@/components/MangaDefs";
 import { MangaMotion } from "@/components/MangaMotion";
@@ -39,7 +40,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <DemoBanner />
         <AppTabs />
         <main id="main" tabIndex={-1}>
-          {children}
+          {/* Refresh (in the tabs) draws the page again from scratch so it loads fresh data. */}
+          <DataGeneration>{children}</DataGeneration>
         </main>
       </body>
     </html>

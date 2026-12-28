@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { DataRefresh } from "./DataRefresh";
 
 const TABS = [
   { href: "/", label: "Home", icon: "🏠" },
@@ -17,15 +18,18 @@ export function AppTabs() {
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
     <nav className="app-tabs" aria-label="Main">
-      <ul>
-        {TABS.map((t) => (
-          <li key={t.href}>
-            <Link href={t.href} className="app-tab" aria-current={current(t.href) ? "page" : undefined}>
-              <span className="app-tab-icon" aria-hidden="true">{t.icon}</span> {t.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="app-tabs-row">
+        <ul>
+          {TABS.map((t) => (
+            <li key={t.href}>
+              <Link href={t.href} className="app-tab" aria-current={current(t.href) ? "page" : undefined}>
+                <span className="app-tab-icon" aria-hidden="true">{t.icon}</span> {t.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <DataRefresh />
+      </div>
     </nav>
   );
 }

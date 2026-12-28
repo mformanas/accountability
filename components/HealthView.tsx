@@ -41,10 +41,6 @@ export function HealthView() {
   useEffect(() => {
     load();
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
-    // Coming back to this tab (say, after opening Health Sync) shows the new count without a reload.
-    const onShow = () => document.visibilityState === "visible" && load();
-    document.addEventListener("visibilitychange", onShow);
-    return () => document.removeEventListener("visibilitychange", onShow);
   }, [load]);
 
   const connected = !!rows && rows.length > 0;
@@ -140,8 +136,8 @@ export function HealthView() {
               <strong>Done</strong>.
             </li>
             <li>
-              When Apple Health asks, tap <strong>Turn On All</strong>, then <strong>Sync now</strong>. Come back here
-              and today&apos;s steps show at the top. To fill in older days, use <strong>History</strong> in its Settings.
+              When Apple Health asks, tap <strong>Turn On All</strong>, then <strong>Sync now</strong>. Come back here,
+              press <strong>Refresh</strong> at the top, and today&apos;s steps show. To fill in older days, use <strong>History</strong> in its Settings.
             </li>
             <li>
               For syncs on its own, keep <strong>Background App Refresh</strong> on in iPhone Settings, and don&apos;t
