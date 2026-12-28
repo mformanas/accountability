@@ -1226,22 +1226,24 @@
     radial-gradient(ellipse 38% 90% at 32% 50%, color-mix(in srgb, var(--tc) 30%, transparent), transparent 70%),
     linear-gradient(280deg, #1b1b20, #4b4b53 48%, #26262c);
 }
-/* The close-up: the habit's emoji, huge, drained of color and cropped by the strip. */
-:root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene)::after {
-  content: attr(data-emoji);
+/* The close-up: the habit's own emoji, huge, drained of color and cropped by the strip. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top { position: static; z-index: auto; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-emoji,
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top .total-emoji {
+  display: block;
   position: absolute;
   z-index: -1;
   top: 50%;
   left: 66%;
   translate: -50% -50%;
   rotate: -14deg;
-  font-size: min(190cqh, 46cqw);
+  font-size: min(150cqh, 40cqw);
   line-height: 1;
-  filter: grayscale(1) contrast(1.5) brightness(1.15);
-  opacity: 0.55;
+  filter: grayscale(1) contrast(1.5) brightness(1.1);
+  opacity: 0.5;
   pointer-events: none;
 }
-:root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene):nth-child(even)::after { left: 34%; rotate: 12deg; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) :is(.total-emoji, .total-top .total-emoji) { left: 34%; rotate: 12deg; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):hover { translate: none; background: #050506; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):hover::before { filter: brightness(1.25); }
 
@@ -1254,13 +1256,11 @@
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label::before { color: var(--tc); filter: brightness(1.35) saturate(1.2); }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):hover .total-label { background: #050506; box-shadow: inset 4px 0 0 var(--tc), inset 0 -3px 0 var(--tc); }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-min { color: #e4e4ea; text-shadow: 0 1px 3px #000; }
-:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-emoji { display: none; }
-:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-top { min-width: 1px; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-link:focus-visible::before { outline-color: #fff; }
 
 @media (max-width: 759px) {
   :root[data-theme="manga"] .totals:has(.habit-scene) { --k: 0.55; }
-  :root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene)::after { font-size: min(170cqh, 52cqw); left: 74%; }
-  :root[data-theme="manga"] .totals li[data-emoji]:has(> .habit-scene):nth-child(even)::after { left: 30%; }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) :is(.total-emoji, .total-top .total-emoji) { font-size: min(150cqh, 46cqw); left: 76%; }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) :is(.total-emoji, .total-top .total-emoji) { left: 26%; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene).met .total-label { box-shadow: inset 4px 0 0 var(--tc), inset 0 -3px 0 var(--m-gold); }
 }
