@@ -158,3 +158,11 @@ Feedback on version 8: the emoji close-ups read as emoji, not anime art. He also
 - **Title row:** the range switch and the ⋯ menu are absolute inside the habits panel. MangaMotion measures the title row's middle (--hdr-y) and the Refresh button's left edge (--hdr-right) so they sit on that row. On phones, Refresh shows only its icon and the switch is compact.
 - **Name:** white impact lettering with a 0.09em black outline (paint-order stroke), red and black offset drops, a skew of -9° and a rotation of -3°, over a burst of black focus lines (repeating-conic-gradient, masked to a ring).
 - **Limit worth saying:** the drawings are hand-written vector art in code. They're stylized panel art, not painted anime illustration. Real illustrated art would need image files drawn by an artist.
+
+## A separate look: "motion" (Dec 28, evening)
+
+On a call he said the anime strips were a good exploration with too much going on, and asked for a simple Home in a separate exploration, with the anime one kept as it was. That look is its own preview at `?theme=motion` (lib/theme.ts, app/theme-motion.css). The manga preview is unchanged.
+
+- **Home holds only three things:** his name, the Day/Week/Month/Year switch on the same row, and the habits. Each habit is a small figure made of dots that does the habit on a loop, with only its number beside it. There are no labels; the label stays for screen readers. Tapping a habit opens its stats page.
+- **Figures (lib/motionFigures.ts):** steps is a walker leaving footprints, run is a runner with speed lines, swim is a swimmer wheeling its arms through a line of water, ride is a rider pedaling with the wheels turning, workouts is a front squat with a barbell, cooking is a pancake flipping over a flame, protein is a bouncing egg, water is a drop and ripples, and anything else is a figure sitting and breathing. The pose is worked out every frame and the dots spring toward it.
+- **Interaction:** pointing at a figure pushes its dots aside and speeds it up, and a press bursts them apart. With reduced motion, each figure is drawn once.
