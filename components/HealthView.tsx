@@ -154,7 +154,7 @@ export function HealthView() {
       </section>
 
       <p className="hint strava-link">
-        Workouts come from Strava instead: <Link href="/strava/">see Strava workouts</Link>.
+        Strava workouts keep syncing too: <Link href="/strava/">see Strava workouts</Link>.
       </p>
     </div>
   );
