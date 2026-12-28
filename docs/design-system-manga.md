@@ -103,3 +103,12 @@ Feedback: think beyond boxes and text; make each habit its own visualization, wi
 - **Ink trail:** the pointer leaves a short fading brush stroke anywhere on the page.
 - **Performance and access:** one shared animation loop, only for scenes on screen; dot count capped; reduced motion draws one still frame with the number settled and no listeners; forced colors hides the scenes and shows the number as text.
 - **Checking:** add `scenedebug=1` to the address for a one-line readout of the loop.
+
+## Version 5: Home as one illustrated spread (Dec 28)
+
+Feedback: hide the menu, Log something, Friends this week and Today for now; no box or heading around Your habits and no box per habit; more illustration, not a web page structure.
+
+- In the manga preview only, the top menu, Log something, Friends this week, Today and Add a person are hidden (not removed). Refresh stays as a small, faint button.
+- Habits are drawn straight onto the page (HabitSceneRunner `open` mode): ink lines plus a glow of the habit's color, edges fading into the page, no panel.
+- The spread mixes sizes (the first habit large, two wide, the rest small), staggers every other one down, and right-aligns every third. On phones it is two columns with some habits full width.
+- Tapping a habit opens its page, which keeps its large dark panel.
