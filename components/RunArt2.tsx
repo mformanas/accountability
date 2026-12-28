@@ -221,8 +221,8 @@ function limb(ax: number, ay: number, bx: number, by: number, wa: number, wb: nu
  *  trail to the left. Graphic shapes only, no detailed figure. */
 function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
   const sun = `${ids.glow}-sun`;
-  // The Home strip only shows about y 120 to 195, so there the whole scene is drawn smaller and higher.
-  const place = hero ? "" : "translate(360 163) scale(0.62) translate(-330 -178)";
+  // The Home strip only shows about y 131 to 194, so there the whole scene is drawn smaller and higher.
+  const place = hero ? "" : "translate(372 162) scale(0.46) translate(-330 -176)";
   const arc = (a0: number, a1: number, r: number) => {
     const p = (t: number) => `${(318 + Math.cos(t) * r).toFixed(1)},${(220 + Math.sin(t) * r).toFixed(1)}`;
     return `M${p(a0)} A${r},${r} 0 0 1 ${p(a1)}`;
