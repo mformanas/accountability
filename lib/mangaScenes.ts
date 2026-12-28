@@ -618,7 +618,26 @@ export class HabitSceneRunner {
 const running = new Set<HabitSceneRunner>();
 let raf = 0;
 let last = 0;
+let frames = 0;
+let lastError = "";
+/** With ?scenedebug=1 in the address, a small line shows the loop's state (for checking the preview). */
+const debugLine = () => {
+  if (!location.search.includes("scenedebug=1")) return;
+  let el = document.getElementById("scene-debug");
+  if (!el) {
+    el = document.createElement("p");
+    el.id = "scene-debug";
+    el.setAttribute("role", "status");
+    el.style.cssText = "position:fixed;left:0;bottom:0;z-index:9999;background:#000;color:#fff;font:12px monospace;margin:0;padding:4px";
+    document.body.appendChild(el);
+  }
+  let vis = 0;
+  running.forEach((s) => (vis += s.visible ? 1 : 0));
+  el.textContent = `scene frames ${frames}, scenes ${running.size}, visible ${vis}, error ${lastError || "none"}`;
+};
 const loop = (now: number) => {
+  frames++;
+  if (frames % 20 === 0) debugLine();
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
   last = now;
   let any = false;
@@ -627,8 +646,9 @@ const loop = (now: number) => {
     any = true;
     try {
       s.frame(dt);
-    } catch {
+    } catch (err) {
       // One broken scene must not stop the others.
+      lastError = String(err);
       running.delete(s);
     }
   });
