@@ -263,12 +263,12 @@ function Focus({ ids }: { ids: Ids }) {
 
 /** Each drawing and the band of it that a strip shows (a 600 by 150 crop of its 600 by 300 page). */
 const ART: Record<string, [(p: { ids: Ids }) => ReactElement, number]> = {
-  steps: [Steps, 75],
-  run: [Run, 90],
-  ride: [Ride, 20],
-  swim: [Swim, 25],
-  workouts: [Workouts, 60],
-  protein: [Protein, 70],
+  steps: [Steps, 108],
+  run: [Run, 112],
+  ride: [Ride, 24],
+  swim: [Swim, 50],
+  workouts: [Workouts, 72],
+  protein: [Protein, 92],
 };
 
 export function HabitArt({ kind }: { kind: string }) {
