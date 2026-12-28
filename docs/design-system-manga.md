@@ -166,3 +166,10 @@ On a call he said the anime strips were a good exploration with too much going o
 - **Home holds only three things:** his name, the Day/Week/Month/Year switch on the same row, and the habits. Each habit is a small figure made of dots that does the habit on a loop, with only its number beside it. There are no labels; the label stays for screen readers. Tapping a habit opens its stats page.
 - **Figures (lib/motionFigures.ts):** steps is a walker leaving footprints, run is a runner with speed lines, swim is a swimmer wheeling its arms through a line of water, ride is a rider pedaling with the wheels turning, workouts is a front squat with a barbell, cooking is a pancake flipping over a flame, protein is a bouncing egg, water is a drop and ripples, and anything else is a figure sitting and breathing. The pose is worked out every frame and the dots spring toward it.
 - **Interaction:** pointing at a figure pushes its dots aside and speeds it up, and a press bursts them apart. With reduced motion, each figure is drawn once.
+- **Motion look, second pass (Dec 28, ~18:55):** he found the dot stick figures too simple. Each piece is now drawn like a chronophotograph:
+  - a solid ink figure with real limb thickness, head and torso;
+  - the last six poses fading behind it in the habit's color, shifted back for the moving habits;
+  - fine particles drifting off it, carried back by the motion and a gentle swirl;
+  - a soft disc of the habit's color behind it.
+
+  Props are drawn too: swim water in two layers, wheels with blurred spokes, barbell plates, a flame of three flickering tongues, and a cream egg with a yolk. Hover speeds the piece up and pushes the particles aside, and a press throws a burst of particles off the figure.
