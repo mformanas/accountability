@@ -6,11 +6,12 @@ import { distanceTotals } from "./workoutStats";
 import { isStepsCategory, isWeightItem, type Category, type CheckIn } from "./store/types";
 import { isWorkoutCategory, type WorkoutLog } from "./workouts";
 
-export type Range = "week" | "month" | "year";
+export type Range = "day" | "week" | "month" | "year";
 export const RANGES: { id: Range; label: string }[] = [
-  { id: "week", label: "This week" },
-  { id: "month", label: "This month" },
-  { id: "year", label: "This year" },
+  { id: "day", label: "Day" },
+  { id: "week", label: "Week" },
+  { id: "month", label: "Month" },
+  { id: "year", label: "Year" },
 ];
 
 export const isCookingName = (name: string) => /cook/i.test(name);
@@ -19,6 +20,7 @@ export const isMeditationName = (name: string) => /meditat/i.test(name);
 /** First day of the range holding today (weeks start on Sunday). */
 export function rangeStart(range: Range, today: string) {
   const d = fromISO(today);
+  if (range === "day") return today;
   if (range === "week") return addDays(today, -d.getDay());
   if (range === "month") return toISO(new Date(d.getFullYear(), d.getMonth(), 1));
   return toISO(new Date(d.getFullYear(), 0, 1));
