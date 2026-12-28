@@ -22,7 +22,7 @@ const IDENTITY = [
   ["Biking · green #1fb89a", "Green is on neither the heat scale nor the state colors."],
   ["Swimming · cyan #12b5d8", "Greener than the heat scale's sky and cornflower blues."],
   ["Workouts · magenta #d6409f", "Pinker than the heat scale's violet middle step."],
-  ["Protein · yellow #f2c200", "Only on protein's strip and page; inside charts, gold still means a record."],
+  ["Nutrients · yellow #f2c200", "Called Nutrients (calories, protein, carbs, fat) on its strip and page; inside charts, gold still means a record."],
 ];
 
 const STATES = [
@@ -166,7 +166,7 @@ const ART_GALLERY: { kind: string; run?: string; name: string; tc: string; why: 
   { kind: "run", run: "ninja", name: "Running", tc: "#c9302f", why: "An abstract ninja: one flowing body sweeping back into a tail, arms swept back, legs in a sprint stride, a glowing scarf." },
   { kind: "swim", name: "Swimming", tc: "#3a8fd8", why: "The benchmark: a wave that rises into a sea creature with claws, spray flying off it." },
   { kind: "ride", name: "Biking", tc: "#1fb89a", why: "One huge wheel in motion, close up, with a glowing rim and speed marks." },
-  { kind: "workouts", name: "Workouts", tc: "#7a5fd0", why: "A weight plate seen edge on, with the bar and a glowing ring, mid-lift." },
+  { kind: "workouts", name: "Workouts", tc: "#d6409f", why: "An abstract ink lifter in side profile doing an overhead press, headband in the habit's color; the bar is seen end-on as a plate. Steady reps, quicker on hover." },
 ];
 
 const ART_RULES = [
@@ -353,6 +353,14 @@ export default function LibraryPage() {
           <li>Tiles: 2 per row on a phone, 4 on a computer, all the same height, 8 px apart.</li>
           <li>Sections sit 32 px apart. A plate sits 12 px above what it names.</li>
           <li>Controls are plates: 40 px tall, at least 44 px wide to tap. The selected one is black with white letters.</li>
+          <li>Pages open on Week unless the address names another period.</li>
+        </ul>
+        <h3 className="vl-h3">Goals</h3>
+        <p className="vl-p">Goals are set on one Set goals page, reached from Home&apos;s Set goals button. The habits themselves stay fixed.</p>
+        <ul className="vl-rules">
+          <li>Daily goals (steps, nutrients, push-ups, pull-ups, squats, dead hang) multiply into the week, month and year. Weekly goals (running, biking, swimming, leg, push and pull days) scale to the month and year and do not show on Day.</li>
+          <li>On a Home strip a goal is one short line under the number: &quot;3,200 of 49,000 steps&quot;. A met goal gets a check and the habit&apos;s color. A habit page lists its goals for the period with a slanted bar in the habit&apos;s color.</li>
+          <li>Workout days count as leg, push or pull days from the moves logged in them. Workouts from Apple Health or Strava carry no moves, so they don&apos;t count toward these.</li>
         </ul>
         <div className="vl-anatomy" aria-hidden="true">
           <div className="vl-anat-strip">

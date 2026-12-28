@@ -2188,6 +2188,19 @@
       ]
     },
     {
+      "id": "dead-hang",
+      "name": "Dead hang",
+      "group": "Back",
+      "equipment": "Pull-up bar",
+      "measure": "time",
+      "videoUrl": null,
+      "instructions": [
+        "Grip the bar a little wider than your shoulders, palms facing away.",
+        "Let your body hang with straight arms and relaxed shoulders, feet off the floor.",
+        "Breathe steadily and hold as long as you can keep your grip."
+      ]
+    },
+    {
       "id": "chin-up",
       "name": "Chin-up",
       "group": "Back",

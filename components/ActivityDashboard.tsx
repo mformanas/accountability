@@ -9,6 +9,7 @@ import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { currentTheme, isAnime } from "@/lib/theme";
+import { describeGoal, goalLines, loadGoals, type GoalLine, type Goals, type HabitGoalKind } from "@/lib/goals";
 import { api } from "@/lib/api";
 import { workoutApi } from "@/lib/workoutApi";
 import {
@@ -56,9 +57,27 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
   const [mine, setMine] = useState(0);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [friends, setFriends] = useState<{ people: User[]; finished: Finisher[] } | null>(null);
+  // Comic preview: Week is the default period, and each strip shows its goals (set on the Set goals page).
+  const [comic, setComic] = useState(false);
+  const [goals, setGoals] = useState<Goals | null>(null);
+  const [healthDaily, setHealthDaily] = useState<Record<string, string>[]>([]);
   useEffect(() => {
     loadHidden().then(setHidden, () => {});
+    const c = currentTheme() === "manga" && !isAnime();
+    setComic(c);
+    if (c) {
+      setRange("week");
+      loadGoals().then((g) => setGoals(g.goals), () => setGoals({}));
+    }
   }, []);
+  useEffect(() => {
+    if (!comic) return;
+    let live = true;
+    api.healthRows(rangeStart("year", today), today).then((h) => live && setHealthDaily(h.daily), () => {});
+    return () => {
+      live = false;
+    };
+  }, [comic, today, refreshKey]);
   // The friends board: sample friends in the demo, the people you follow otherwise (their finished days only).
   useEffect(() => {
     if (isDemo()) return;
@@ -100,6 +119,37 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
 
   const all = checkIns && logs ? totals(categories, checkIns, logs, rangeStart(range, today), today) : null;
   const list = all?.filter((t) => !hidden.has(t.key)) ?? null;
+  const goalKind = (t: { key: string; emoji: string }): HabitGoalKind | null => {
+    const k = habitKind(t.emoji);
+    return k === "steps" || k === "workouts" || k === "run" || k === "ride" || k === "swim" || k === "protein" ? k : null;
+  };
+  const goalsFor = (t: { key: string; emoji: string }): GoalLine[] => {
+    const k = goalKind(t);
+    if (!comic || !goals || !k || !checkIns || !logs) return [];
+    return goalLines(k, goals, range, rangeStart(range, today), today, { categories, checkIns, logs, healthDaily });
+  };
+  const goalStrip = (t: { key: string; emoji: string }) => {
+    const lines = goalsFor(t);
+    if (!lines.length) return null;
+    return (
+      <span className="total-goal">
+        {lines.map((l) => (
+          <span key={l.key} className={l.met ? "goal-chip met" : "goal-chip"}>
+            {l.met && <span aria-hidden="true">✓ </span>}
+            {lines.length > 1 ? `${l.label} ` : ""}
+            {describeGoal(l)}
+          </span>
+        ))}
+      </span>
+    );
+  };
+  // Comic preview: protein becomes Nutrients, with calories as its number (from Apple Health).
+  const shown = (t: { key: string; emoji: string; value: string; label: string }) => {
+    if (!comic || goalKind(t) !== "protein") return t;
+    const from = rangeStart(range, today);
+    const kcal = healthDaily.filter((r) => r.metric === "dietary_energy" && r.date >= from && r.date <= today).reduce((s, r) => s + (Number(r.value) || 0), 0);
+    return { ...t, value: Math.round(kcal).toLocaleString("en-US"), label: "Nutrients · kcal" };
+  };
   // Comic theme: each strip's color is this period's intensity against the habit's own usual.
   const heat = checkIns && logs ? habitHeat(categories, checkIns, logs, range, today) : {};
   // Each card opens that habit's own stats page, in the range picked here.
@@ -181,15 +231,16 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}
                     </span>
-                    <strong>{t.value}</strong>
-                    <span className="total-label">{t.label}</span>
+                    <strong>{shown(t).value}</strong>
+                    <span className="total-label">{shown(t).label}</span>
+                    {goalStrip(t)}
                     {cardLink(t)}
                   </li>
                 );
               }
               const min = minimumFor(c, mins);
               const todayValue = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value ?? 0;
-              const met = todayValue >= min;
+              const met = !comic && todayValue >= min;
               return (
                 <li key={t.key} className={met ? "met has-link" : "has-link"} data-kind={habitKind(t.emoji)} data-emoji={t.emoji} data-heat={heat[t.key] ?? 3}>
                   <HabitScene kind={habitKind(t.emoji)} />
@@ -205,8 +256,9 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                       </span>
                     )}
                   </span>
-                  <strong>{t.value}</strong>
-                  <span className="total-label">{t.label}</span>
+                  <strong>{shown(t).value}</strong>
+                  <span className="total-label">{shown(t).label}</span>
+                  {goalStrip(t)}
                   <span className="total-min">
                     Min {min.toLocaleString()} {am.unit} a day
                     {range !== "day" && !met ? `, ${todayValue.toLocaleString()} today` : ""}
@@ -527,9 +579,9 @@ function NumbersMenu({
   return (
     <div className="numbers-menu">
       {goalsOnly ? (
-        <button type="button" className="dots dots-goals" aria-expanded={panel === "edit"} onClick={() => (panel === "edit" ? setPanel(null) : pick("edit"))}>
+        <Link href="/goals/" className="dots dots-goals">
           Set goals
-        </button>
+        </Link>
       ) : (
       <button
         type="button"

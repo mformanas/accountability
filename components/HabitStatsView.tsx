@@ -3,6 +3,8 @@
 import { habitHeat, heatOf } from "@/lib/heat";
 import { habitKind } from "@/lib/habitKind";
 import { HabitHero } from "@/components/HabitScene";
+import { GoalPanel } from "@/components/GoalPanel";
+import { currentTheme, isAnime } from "@/lib/theme";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -144,6 +146,13 @@ export function HabitStatsView() {
   const rangeParam = params.get("range");
   const [range, setRange] = useState<StatsRange>(() => (STATS_RANGES.some((r) => r.id === rangeParam) ? (rangeParam as StatsRange) : "month"));
   const [attempt, setAttempt] = useState(0);
+  // Comic preview: a page opened with no period in its address starts on Week; protein reads as Nutrients.
+  const [comic, setComic] = useState(false);
+  useEffect(() => {
+    const c = currentTheme() === "manga" && !isAnime();
+    setComic(c);
+    if (c && !STATS_RANGES.some((r) => r.id === rangeParam)) setRange("week");
+  }, [rangeParam]);
   const [isSteps, setIsSteps] = useState(() => {
     const cached = readCached<Category[]>("categories")?.find((c) => c.id === id);
     return !!cached && isStepsCategory(cached.name);
@@ -171,7 +180,9 @@ export function HabitStatsView() {
       ? SPORT[view].title
       : view === "workouts"
         ? "Workouts"
-        : categoryName(category.name).replace(/^7k steps$/i, "Steps");
+        : comic && /protein/i.test(category.name)
+          ? "Nutrients"
+          : categoryName(category.name).replace(/^7k steps$/i, "Steps");
   const emoji = !category ? "📊" : view === "run" || view === "ride" || view === "swim" ? SPORT[view].emoji : view === "workouts" ? "💪" : categoryEmoji(category.name);
 
   useEffect(() => {
@@ -243,6 +254,9 @@ export function HabitStatsView() {
       </div>
       <div className="habit-stats" data-kind={habitKind(emoji)} data-heat={pageHeat}>
         {category && <HabitHero kind={habitKind(emoji)} />}
+        {category && data.checkIns && data.logs && data.categories && (
+          <GoalPanel kind={habitKind(emoji)} range={range} today={today} categories={data.categories} checkIns={data.checkIns} logs={data.logs} />
+        )}
         {body}
       </div>
     </>

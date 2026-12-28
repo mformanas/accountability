@@ -1,0 +1,19 @@
+import { BackToCalendar } from "@/components/BackToCalendar";
+import { RequireUser } from "@/components/RequireUser";
+import { GoalsView } from "@/components/GoalsView";
+
+export const metadata = { title: "Set goals · Accountability" };
+
+export default function GoalsPage() {
+  return (
+    <div className="narrow">
+      <div className="title-row">
+        <BackToCalendar />
+        <h1>Set goals</h1>
+      </div>
+      <RequireUser>
+        <GoalsView />
+      </RequireUser>
+    </div>
+  );
+}
