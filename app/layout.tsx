@@ -3,6 +3,7 @@ import { AppTabs } from "@/components/AppTabs";
 import { DemoBanner } from "@/components/DemoBanner";
 import { ThemePreview } from "@/components/ThemePreview";
 import { MangaDefs } from "@/components/MangaDefs";
+import { MangaMotion } from "@/components/MangaMotion";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 import "./theme-manga.css";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <ThemePreview />
         <MangaDefs />
+        <MangaMotion />
         <DemoBanner />
         <AppTabs />
         <main id="main" tabIndex={-1}>

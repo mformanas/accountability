@@ -1,0 +1,135 @@
+"use client";
+
+import { useEffect } from "react";
+import { currentTheme } from "@/lib/theme";
+
+/**
+ * Anime-style motion for the manga theme: big numbers count up and land with a punch, and taps on the main
+ * controls throw a small sound-effect burst. Does nothing unless the manga theme is on and the person allows
+ * motion. The CSS side (panels, lettering, charts) lives in app/theme-manga.css.
+ */
+
+const NUMBER_SELECTOR =
+  ".totals strong, .stats dd:not(.stat-sub), .record-list strong, .health-big strong, .detail-rows dd, .trend-value, .bar-value";
+const TAP_SELECTOR =
+  ".primary-button, .quick-chip, .range-switch button, .type-switch button, .app-tab, .checklist input, .cheer, .text-button, .zone-row";
+const SFX = ["POW!", "BAM!", "WHAM!", "ZOOM!", "SMASH!", "BOOM!"];
+/** A single number, then optional words with no more digits: "215,950", "36.8", "144 bpm avg". */
+const SIMPLE_NUMBER = /^([\d,]*\d)(\.\d+)?(\D*)$/;
+const COUNT_MS = 650;
+
+type Count = { written: string; frame: number };
+
+export function MangaMotion() {
+  useEffect(() => {
+    if (currentTheme() !== "manga") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const counts = new WeakMap<Element, Count>();
+    const settled = new WeakMap<Element, string>();
+
+    const countUp = (el: Element) => {
+      if (el.childNodes.length !== 1 || el.firstChild?.nodeType !== Node.TEXT_NODE) return;
+      const original = el.textContent ?? "";
+      const text = original.trim();
+      const running = counts.get(el);
+      if (running && running.written === el.textContent) return; // our own write
+      if (!running && settled.get(el) === text) return; // already shown, unchanged
+      const m = SIMPLE_NUMBER.exec(text);
+      if (!m) return;
+      const whole = m[1];
+      const decimals = m[2] ? m[2].length - 1 : 0;
+      const grouped = whole.includes(",");
+      const target = Number(whole.replace(/,/g, "") + (m[2] ?? ""));
+      if (!Number.isFinite(target) || target === 0) {
+        settled.set(el, text);
+        return;
+      }
+      const suffix = m[3];
+      const node = el.firstChild as Text;
+      const format = (v: number) =>
+        (grouped
+          ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+          : v.toFixed(decimals)) + suffix;
+      if (running) cancelAnimationFrame(running.frame);
+      const start = performance.now();
+      const state: Count = { written: "", frame: 0 };
+      counts.set(el, state);
+      const step = (now: number) => {
+        // Someone else (the app) changed the text: let it win.
+        if (state.written && node.nodeValue !== state.written) {
+          counts.delete(el);
+          countUp(el);
+          return;
+        }
+        const t = Math.min(1, (now - start) / COUNT_MS);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const value = t < 1 ? target * eased : target;
+        state.written = t < 1 ? format(value) : original;
+        node.nodeValue = state.written;
+        if (t < 1) {
+          state.frame = requestAnimationFrame(step);
+        } else {
+          counts.delete(el);
+          settled.set(el, text);
+          el.classList.remove("m-punch");
+          void (el as HTMLElement).offsetWidth;
+          el.classList.add("m-punch");
+        }
+      };
+      state.frame = requestAnimationFrame(step);
+    };
+
+    const scan = (root: ParentNode) => {
+      if (root instanceof Element && root.matches(NUMBER_SELECTOR)) countUp(root);
+      root.querySelectorAll?.(NUMBER_SELECTOR).forEach(countUp);
+    };
+    scan(document);
+
+    const observer = new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === "characterData") {
+          const el = r.target.parentElement;
+          if (el?.matches(NUMBER_SELECTOR)) countUp(el);
+        } else {
+          r.addedNodes.forEach((n) => {
+            if (n.nodeType === Node.ELEMENT_NODE) scan(n as Element);
+            else if (n.parentElement?.matches(NUMBER_SELECTOR)) countUp(n.parentElement);
+          });
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    const onClick = (e: MouseEvent) => {
+      const target = (e.target as Element | null)?.closest(TAP_SELECTOR);
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      const x = e.clientX || rect.left + rect.width / 2;
+      const y = e.clientY || rect.top + rect.height / 2;
+      const word =
+        target instanceof HTMLInputElement && target.type === "checkbox"
+          ? target.checked
+            ? "DONE!"
+            : "UNDO!"
+          : SFX[Math.floor(Math.random() * SFX.length)];
+      const sfx = document.createElement("span");
+      sfx.className = "m-sfx";
+      sfx.setAttribute("aria-hidden", "true");
+      sfx.textContent = word;
+      sfx.style.left = `${x}px`;
+      sfx.style.top = `${y}px`;
+      sfx.style.setProperty("--tilt", `${Math.round(Math.random() * 24 - 12)}deg`);
+      document.body.appendChild(sfx);
+      window.setTimeout(() => sfx.remove(), 650);
+    };
+    document.addEventListener("click", onClick, true);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("click", onClick, true);
+    };
+  }, []);
+
+  return null;
+}

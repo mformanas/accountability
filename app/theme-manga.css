@@ -451,3 +451,123 @@
   :root[data-theme="manga"] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-area) { fill: CanvasText; }
   :root[data-theme="manga"] :is(.trend-bar, .zone-fill, .row-bar, .bar) { background: CanvasText; }
 }
+
+/* ==========================================================================
+   Motion: anime-style entrances, count-ups, charts that shoot up, and punches on taps.
+   Short and snappy so the app stays quick to use. Nothing moves for people who ask for less motion.
+   Numbers counting up and the tap bursts are in components/MangaMotion.tsx.
+   ========================================================================== */
+.m-sfx { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The title banner slams in and shakes. */
+  :root[data-theme="manga"] .app-tabs::before { animation: m-slam 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, m-shake 0.3s 0.45s linear both; }
+
+  /* Page titles and the greeting letter in, like text being inked panel by panel. */
+  :root[data-theme="manga"] :is(h1, .hello-line) { animation: m-type 0.55s steps(14, end) 0.1s both; }
+
+  /* Pages slide in like turning to the next panel. */
+  :root[data-theme="manga"] main > * { animation: m-page 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.05) both; }
+
+  /* Panels drop in one after another, with a little overshoot. */
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding) { animation: m-panel 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(2) { animation-delay: 0.06s; }
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(3) { animation-delay: 0.12s; }
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(4) { animation-delay: 0.18s; }
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(n+5) { animation-delay: 0.22s; }
+  /* Caption boxes swipe in from the left. */
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel) h2:not(.visually-hidden) { animation: m-caption 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) 0.15s both; }
+
+  /* Tiles pop in, staggered. */
+  :root[data-theme="manga"] :is(.totals li, .stats div, .record-list li) { animation: m-pop 0.38s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.totals li, .stats div, .record-list li):nth-child(2) { animation-delay: 0.05s; }
+  :root[data-theme="manga"] :is(.totals li, .stats div, .record-list li):nth-child(3) { animation-delay: 0.1s; }
+  :root[data-theme="manga"] :is(.totals li, .stats div, .record-list li):nth-child(4) { animation-delay: 0.15s; }
+  :root[data-theme="manga"] :is(.totals li, .stats div, .record-list li):nth-child(5) { animation-delay: 0.2s; }
+  :root[data-theme="manga"] :is(.totals li, .stats div, .record-list li):nth-child(n+6) { animation-delay: 0.25s; }
+  /* A finished count lands with a punch. */
+  :root[data-theme="manga"] .m-punch { animation: m-punch 0.32s cubic-bezier(0.2, 2, 0.4, 1); }
+  /* A goal met: the burst spins in and keeps a slow throb. */
+  :root[data-theme="manga"] .total-done { animation: m-burst 0.5s cubic-bezier(0.2, 1.8, 0.4, 1) 0.5s both, m-throb 1.6s ease-in-out 1.1s 3; }
+  :root[data-theme="manga"] .totals li.met { animation: m-pop 0.38s cubic-bezier(0.2, 1.7, 0.4, 1) both, m-shake 0.28s 0.75s linear; }
+
+  /* Charts shoot up. Speed lines flash across as they do. */
+  :root[data-theme="manga"] .trend-chart { isolation: isolate; }
+  :root[data-theme="manga"] .trend-chart::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent 0 9px, var(--m-tone) 9px 10px, transparent 10px 17px, var(--m-tone) 17px 18px);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+    opacity: 0;
+    animation: m-speed 0.7s ease-out 0.15s both;
+  }
+  :root[data-theme="manga"] .tc-chart-col { transform-box: fill-box; transform-origin: 50% 100%; animation: m-shoot 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  :root[data-theme="manga"] .tc-chart-col:nth-of-type(2n) { animation-delay: 0.04s; }
+  :root[data-theme="manga"] .tc-chart-col:nth-of-type(3n) { animation-delay: 0.08s; }
+  :root[data-theme="manga"] .tc-chart-col:nth-of-type(5n) { animation-delay: 0.12s; }
+  :root[data-theme="manga"] :is(.tc-chart-line, .chart-trend) { stroke-dasharray: 4000; stroke-dashoffset: 4000; animation: m-draw 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.1s forwards; }
+  :root[data-theme="manga"] .tc-chart-area { transform-box: fill-box; transform-origin: 50% 100%; animation: m-rise 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.tc-chart-point, .tc-chart-dot, .chart-dot) { transform-box: fill-box; transform-origin: center; animation: m-dot 0.3s cubic-bezier(0.2, 2, 0.4, 1) 0.5s both; }
+  :root[data-theme="manga"] .tc-chart-average { animation: m-fade 0.4s ease-out 0.7s both; }
+  :root[data-theme="manga"] :is(.trend-bar, .bar) { transform-origin: 50% 100%; animation: m-shoot 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.row-bar, .zone-fill, .board-bar span) { transform-origin: 0 50%; animation: m-dash 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.zone-bars li, .row-bars tr, .board li):nth-child(2) :is(.zone-fill, .row-bar, .board-bar span) { animation-delay: 0.05s; }
+  :root[data-theme="manga"] :is(.zone-bars li, .row-bars tr, .board li):nth-child(3) :is(.zone-fill, .row-bar, .board-bar span) { animation-delay: 0.1s; }
+  :root[data-theme="manga"] :is(.zone-bars li, .row-bars tr, .board li):nth-child(4) :is(.zone-fill, .row-bar, .board-bar span) { animation-delay: 0.15s; }
+  :root[data-theme="manga"] :is(.zone-bars li, .row-bars tr, .board li):nth-child(n+5) :is(.zone-fill, .row-bar, .board-bar span) { animation-delay: 0.2s; }
+  /* Speech bubbles pop open. */
+  :root[data-theme="manga"] :is(.tc-chart-tip, .chart-tip) { animation: m-bubble 0.18s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+  :root[data-theme="manga"] .quote { animation: m-bubble-plain 0.35s cubic-bezier(0.2, 1.8, 0.4, 1) 0.3s both; }
+
+  /* Pressing a control is a punch: it squashes, then snaps back. */
+  :root[data-theme="manga"] :is(.primary-button, .quick-chip, .text-button, .icon-button, .app-tab, .range-switch button, .type-switch button):active:not(:disabled) { transform: translate(2px, 2px) scale(0.94); }
+  :root[data-theme="manga"] .checklist input:checked { animation: m-punch 0.3s cubic-bezier(0.2, 2, 0.4, 1); }
+
+  /* The sound-effect burst a tap throws. */
+  :root[data-theme="manga"] .m-sfx {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    z-index: 1000;
+    width: 84px;
+    height: 64px;
+    margin: -32px 0 0 -42px;
+    pointer-events: none;
+    background: var(--burst) center / 100% 100% no-repeat;
+    color: #141414;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    letter-spacing: 0.05em;
+    animation: m-sfx 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) forwards;
+  }
+}
+
+@keyframes m-slam { from { transform: rotate(-1.5deg) scale(1.8); opacity: 0; } to { transform: rotate(-1.5deg) scale(1); opacity: 1; } }
+@keyframes m-shake { 0%, 100% { translate: 0 0; } 25% { translate: -3px 1px; } 50% { translate: 3px -1px; } 75% { translate: -2px 0; } }
+@keyframes m-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -10% 0 0); } }
+@keyframes m-page { from { opacity: 0; transform: translateX(28px) skewX(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes m-panel { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes m-caption { from { transform: translateX(-110%); } to { transform: none; } }
+@keyframes m-pop { from { opacity: 0; transform: scale(0.6) rotate(-3deg); } to { opacity: 1; transform: none; } }
+@keyframes m-punch { 0% { transform: scale(1); } 35% { transform: scale(1.35) rotate(-4deg); } 100% { transform: scale(1); } }
+@keyframes m-burst { from { opacity: 0; transform: rotate(-200deg) scale(0); } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
+@keyframes m-throb { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(-8deg) scale(1.1); } }
+@keyframes m-speed { 0% { opacity: 0; transform: translateX(-30px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateX(30px); } }
+@keyframes m-shoot { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes m-rise { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes m-dash { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes m-draw { to { stroke-dashoffset: 0; } }
+@keyframes m-dot { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-bubble { from { opacity: 0; transform: translateX(-50%) scale(0.5); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+@keyframes m-bubble-plain { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
+@keyframes m-sfx {
+  0% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(0.2); }
+  30% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1.15); }
+  70% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--tilt, 0deg)) translateY(-18px) scale(0.9); }
+}
