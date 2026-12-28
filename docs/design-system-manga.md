@@ -112,3 +112,14 @@ Feedback: hide the menu, Log something, Friends this week and Today for now; no 
 - Habits are drawn straight onto the page (HabitSceneRunner `open` mode): ink lines plus a glow of the habit's color, edges fading into the page, no panel.
 - The spread mixes sizes (the first habit large, two wide, the rest small), staggers every other one down, and right-aligns every third. On phones it is two columns with some habits full width.
 - Tapping a habit opens its page, which keeps its large dark panel.
+
+## Version 6: Home as stacked habit bands (Dec 28)
+
+Feedback on version 5: the scattered spread looked odd; the interaction and motion were right. He also asked for his name as the title, no greeting line, and no box while Home loads. Inspiration (not copied): a portfolio home page with stacked full-width color bands and raised tabs.
+
+- **Header:** the person's name plus "!" in Bangers with a gold offset shadow, on a thin ink rule. Refresh sits small on the right. The tab menu stays hidden. The name comes from `.app-tabs-name` in AppTabs.tsx, hidden outside the manga theme.
+- **Hidden on Home:** the greeting (`.hello`), Log something, Friends this week and Today. The Your habits panel has no box from first paint (`:has(#totals-heading)`, which also covers the loading line).
+- **Bands:** each habit is a full-bleed strip tinted with its own color (`--tc` at 30% over the page), overlapping the one above. A slanted manga-panel tab is cut with `clip-path`, left on odd bands, right on even ones. The tab holds a numbered label ("01 STEPS", from a CSS counter) and the emoji as a white-outlined sticker. The number is the interactive dot text, big, under the label. The scene draws over the whole band in ink, with no mask.
+- **Motion:** a band lifts 14px on hover and its label gets an ink underline. No lift with reduced motion.
+- **Phone (under 760px):** wider tabs (about two thirds of the width) and smaller labels and stickers.
+- Open scenes now render at no more than 1.5x pixel density, to keep seven full-width canvases smooth.
