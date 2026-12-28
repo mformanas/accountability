@@ -219,6 +219,19 @@ export const workoutApi = {
     return clean ? { ...rest, minutes: clean } : rest;
   },
 
+  /** Apple Health workouts on a day, for linking one to a logged workout by hand. */
+  healthChoices: (date: string) => getStore().listHealthWorkouts(requireUser().id, date),
+
+  /**
+   * Links (or unlinks) an Apple Health workout and a logged workout, by hand; that always wins over the match by
+   * time. Returns every log as it now reads, since the Health workout's own entry hides or comes back.
+   */
+  async setHealthLink(log: WorkoutLog, healthId: string, link: boolean): Promise<WorkoutLog[]> {
+    const user = requireUser();
+    if (!(await getStore().setHealthLink(user.id, log.id, healthId, link))) throw new Error("That workout was removed, so it can't be linked.");
+    return getStore().listWorkoutLogs(user.id, 5000);
+  },
+
   /** Undo for removeLog: the same log comes back, and the Workout tick too if removing took it off. */
   async restoreLog(log: WorkoutLog, categoryId: string, retick: boolean): Promise<void> {
     const user = requireUser();

@@ -8,6 +8,8 @@ export type LogChange =
   | { type: "restored"; log: WorkoutLog }
   /** A log was edited (its total time); lists that hold it swap in the new copy. */
   | { type: "changed"; log: WorkoutLog }
+  /** Every log read again (after linking an Apple Health workout by hand, which hides or brings back an entry). */
+  | { type: "reload"; logs: WorkoutLog[] }
   /** The day's Workout tick came off (removing the day's last log) or went back on (Undo). */
   | { type: "tick"; date: string; done: boolean };
 
@@ -32,6 +34,8 @@ const newestFirst = (a: WorkoutLog, b: WorkoutLog) => (b.date + b.createdAt).loc
 export function applyLogChange(list: WorkoutLog[], c: LogChange, keep: (l: WorkoutLog) => boolean = () => true) {
   if (c.type === "removed") return list.some((l) => l.id === c.log.id) ? list.filter((l) => l.id !== c.log.id) : list;
   if (c.type === "changed") return list.map((l) => (l.id === c.log.id ? c.log : l));
+  // A list that held only the newest logs keeps about as many (one more, for an entry that came back).
+  if (c.type === "reload") return c.logs.filter(keep).slice(0, list.length + 1);
   if (c.type === "restored") {
     if (!keep(c.log) || list.some((l) => l.id === c.log.id)) return list;
     return [...list, c.log].sort(newestFirst);

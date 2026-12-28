@@ -146,7 +146,25 @@ export type WorkoutLog = {
   reopenedAt?: string;
   /** Exercises logged on their own, outside any workout: one such log per day holds them all. */
   loose?: boolean;
+  /** Apple Health workouts (their Health ids) linked to this log by hand. Always win over the automatic match. */
+  healthLinks?: string[];
+  /** Apple Health workouts unlinked from this log by hand: never matched with it again. */
+  healthOff?: string[];
+  /** The Apple Health workouts joined with this log when the logs were read (see healthLink.ts). Never saved. */
+  health?: LinkedHealth[];
   createdAt: string;
+};
+
+/** An Apple Health workout joined with a typed log: by time (auto) or by hand. */
+export type LinkedHealth = {
+  healthId: string;
+  /** Health's name for the workout type, like "Traditional strength training". */
+  name: string;
+  start?: string;
+  end?: string;
+  /** Its numbers in the app's units: time, calories, heart rate, zones, distance and the rest. */
+  item: WorkoutItem;
+  auto: boolean;
 };
 
 /** The name of the day's log of exercises done outside a workout. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { api } from "@/lib/api";
@@ -71,7 +72,8 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
       ([c, l]) => {
         if (!live) return;
         setCheckIns(c);
-        setLogs(l);
+        // Workouts joined with Apple Health count once, with Health's numbers filled in.
+        setLogs(mergedForStats(l));
       },
       () => {
         if (!live) return;

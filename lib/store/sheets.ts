@@ -13,6 +13,7 @@ import {
 } from "./types";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
 import { HEALTH_WORKOUT_COLUMNS, planHealthImport } from "../healthImport";
+import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../healthLink";
 import { cleanMinutes } from "../duration";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
@@ -267,22 +268,56 @@ async function saveWrites(writes: { action: "upsert"; tab: string; keyColumns: n
   }
 }
 
+/**
+ * This person's logs, newest first, each typed workout joined with the Apple Health workouts recorded at the same
+ * time (healthLink.ts), plus the Health workouts themselves. Without the Health tab, the logs come back as they are.
+ */
+async function linkedLogs(userId: string): Promise<{ logs: WorkoutLog[]; records: HealthRecord[]; owner: Map<string, string> }> {
+  await importHealthWorkouts(userId);
+  const input = (await readTab("workout_logs"))
+    .filter(({ cells }) => cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]))
+    .map(({ cells: [id, , date, name, mode, itemsJson, createdAt, updatedAt] }) => ({
+      log: {
+        id,
+        date,
+        name,
+        mode: mode === "quick" ? ("quick" as const) : ("manual" as const),
+        ...readLogCell(itemsJson),
+        createdAt,
+      } as WorkoutLog,
+      updatedAt,
+    }))
+    .sort((a, b) => (b.log.date + b.log.createdAt).localeCompare(a.log.date + a.log.createdAt));
+  let records: HealthRecord[] = [];
+  try {
+    records = healthRecords((await readTab("health_workouts")).map((r) => r.cells), userId);
+  } catch {}
+  if (!records.length) return { logs: input.map((i) => i.log), records, owner: new Map() };
+  return { ...linkHealth(input, records), records };
+}
+
 const REMOVED = "REMOVED ";
 const isRemovedLog = (mode: string) => mode.toUpperCase().startsWith(REMOVED);
 const logRow = (userId: string, l: WorkoutLog, updatedAt: string): Cell[] => [
   l.id, userId, l.date, l.name, l.mode, logCell(l.items, l.minutes, l), l.createdAt, updatedAt,
 ];
 
-type LogMeta = { open?: boolean; startedAt?: string; reopenedAt?: string; loose?: boolean };
+type LogMeta = { open?: boolean; startedAt?: string; reopenedAt?: string; loose?: boolean; healthLinks?: string[]; healthOff?: string[] };
+
+const idList = (v: unknown) =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && x.length > 0))] : [];
 
 /**
  * A log's items_json cell: the plain list of items, or, when the log has a total time or is a workout logged
  * one exercise at a time, {"items":[...],"minutes":45,"open":true,"startedAt":"..."} (only the parts it has).
- * Exercises logged outside a workout are {"items":[...],"loose":true}.
+ * Exercises logged outside a workout are {"items":[...],"loose":true}. Apple Health workouts linked or unlinked by
+ * hand ride along as "healthLinks" and "healthOff" (lists of Health workout ids, see healthLink.ts).
  */
 const logCell = (items: WorkoutItem[], minutes?: number, meta: LogMeta = {}) => {
   const m = cleanMinutes(minutes);
-  if (!m && !meta.open && !meta.startedAt && !meta.loose) return JSON.stringify(items);
+  const links = idList(meta.healthLinks);
+  const off = idList(meta.healthOff);
+  if (!m && !meta.open && !meta.startedAt && !meta.loose && !links.length && !off.length) return JSON.stringify(items);
   // reopenedAt only means something while the workout is open again.
   const reopenedAt = meta.open ? meta.reopenedAt : undefined;
   return JSON.stringify({
@@ -292,6 +327,8 @@ const logCell = (items: WorkoutItem[], minutes?: number, meta: LogMeta = {}) => 
     ...(meta.startedAt ? { startedAt: meta.startedAt } : {}),
     ...(reopenedAt ? { reopenedAt } : {}),
     ...(meta.loose ? { loose: true } : {}),
+    ...(links.length ? { healthLinks: links } : {}),
+    ...(off.length ? { healthOff: off } : {}),
   });
 };
 
@@ -309,6 +346,8 @@ function readLogCell(s: string): { items: WorkoutItem[]; minutes?: number } & Lo
         ...(typeof v.startedAt === "string" && v.startedAt ? { startedAt: v.startedAt } : {}),
         ...(v.open === true && typeof v.reopenedAt === "string" && v.reopenedAt ? { reopenedAt: v.reopenedAt } : {}),
         ...(v.loose === true ? { loose: true } : {}),
+        ...(idList(v.healthLinks).length ? { healthLinks: idList(v.healthLinks) } : {}),
+        ...(idList(v.healthOff).length ? { healthOff: idList(v.healthOff) } : {}),
       };
     }
   } catch {}
@@ -723,19 +762,43 @@ export const sheetsStore: Store = {
   },
 
   async listWorkoutLogs(userId, limit) {
-    await importHealthWorkouts(userId);
-    return (await readTab("workout_logs"))
-      .filter(({ cells }) => cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]))
-      .map(({ cells: [id, , date, name, mode, itemsJson, createdAt] }) => ({
-        id,
-        date,
-        name,
-        mode: mode === "quick" ? ("quick" as const) : ("manual" as const),
-        ...readLogCell(itemsJson),
-        createdAt,
-      }))
-      .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
-      .slice(0, limit);
+    const { logs } = await linkedLogs(userId);
+    return logs.slice(0, limit);
+  },
+
+  async listHealthWorkouts(userId, date) {
+    const { records, owner, logs } = await linkedLogs(userId);
+    const names = new Map(logs.map((l) => [l.id, l.name]));
+    return records
+      .filter((r) => r.date === date)
+      .sort((a, b) => (a.start ?? "").localeCompare(b.start ?? ""))
+      .map((r) => ({ ...r, linkedTo: owner.get(r.healthId), linkedToName: names.get(owner.get(r.healthId) ?? "") }));
+  },
+
+  async setHealthLink(userId, logId, healthId, link) {
+    const rows = (await readTab("workout_logs")).filter(
+      ({ cells }) => cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]) && !isHealthLog({ id: cells[0] }),
+    );
+    const row = rows.find(({ cells }) => cells[0] === logId);
+    if (!row) return false;
+    const saveMeta = async (cells: string[], change: (m: LogMeta) => LogMeta) => {
+      const { items, minutes, ...meta } = readLogCell(cells[5]);
+      const next = [...cells];
+      next[5] = logCell(items, minutes, change(meta));
+      next[7] = nowIso();
+      await saveOwnRow("workout_logs", next);
+    };
+    const without = (list: string[] | undefined) => (list ?? []).filter((x) => x !== healthId);
+    if (link) {
+      // One Health workout joins one log: a link by hand elsewhere comes off first.
+      for (const other of rows)
+        if (other.cells[0] !== logId && readLogCell(other.cells[5]).healthLinks?.includes(healthId))
+          await saveMeta(other.cells, (m) => ({ ...m, healthLinks: without(m.healthLinks) }));
+      await saveMeta(row.cells, (m) => ({ ...m, healthLinks: [...without(m.healthLinks), healthId], healthOff: without(m.healthOff) }));
+    } else {
+      await saveMeta(row.cells, (m) => ({ ...m, healthLinks: without(m.healthLinks), healthOff: [...without(m.healthOff), healthId] }));
+    }
+    return true;
   },
 
   async addWorkoutLog(userId, log) {
@@ -787,8 +850,10 @@ export const sheetsStore: Store = {
     );
     if (!row) return false;
     const cells = [...row.cells];
+    // Links to Apple Health workouts made by hand stay as they were.
+    const { healthLinks, healthOff } = readLogCell(cells[5]);
     cells[3] = log.name;
-    cells[5] = logCell(log.items, log.minutes, log);
+    cells[5] = logCell(log.items, log.minutes, { ...log, healthLinks, healthOff });
     cells[7] = nowIso();
     await saveOwnRow("workout_logs", cells);
     return true;

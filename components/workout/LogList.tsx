@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { fromISO } from "@/lib/dates";
 import { emitLogChange } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
-import { cardioExtras, describeItem, getExercise, WorkoutLog } from "@/lib/workouts";
+import { cardioExtras, describeItem, getExercise, type WorkoutItem, WorkoutLog } from "@/lib/workouts";
+import { healthLabel, isHealthLog } from "@/lib/healthLink";
+import type { HealthChoice } from "@/lib/store";
 import { formatMinutes, parseMinutes } from "@/lib/duration";
 import { IconAction } from "./IconAction";
 import { TIME_ERROR, TotalTime } from "./TotalTime";
@@ -21,6 +23,11 @@ const loggedAt = (createdAt: string) => {
   const t = new Date(createdAt);
   return Number.isNaN(t.getTime()) ? "" : `, logged ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 };
+
+/** A Health workout's numbers: "56 min", heart rate, calories, zones and the rest. */
+const healthNumbers = (item: WorkoutItem) => [describeItem(item), ...cardioExtras(item)].filter(Boolean);
+
+type Picker = { id: string; choices?: HealthChoice[]; error?: string; busy?: string };
 
 type Notice = {
   log: WorkoutLog;
@@ -72,6 +79,34 @@ export function LogList({
   // One entry's total time can be added or changed at a time, in a small form under it.
   const [editing, setEditing] = useState<{ id: string; text: string; error?: string; saving?: boolean } | null>(null);
   const [timeStatus, setTimeStatus] = useState("");
+  // One logged workout's list of that day's Apple Health workouts, to link one by hand.
+  const [picker, setPicker] = useState<Picker | null>(null);
+  const [linkStatus, setLinkStatus] = useState("");
+
+  async function openPicker(log: WorkoutLog) {
+    if (picker?.id === log.id) return setPicker(null);
+    setPicker({ id: log.id });
+    try {
+      const choices = await workoutApi.healthChoices(log.date);
+      setPicker((p) => (p?.id === log.id ? { id: log.id, choices } : p));
+    } catch (e) {
+      setPicker((p) => (p?.id === log.id ? { id: log.id, error: (e as Error).message } : p));
+    }
+  }
+
+  async function setLink(log: WorkoutLog, h: { healthId: string; name: string }, link: boolean) {
+    setPicker((p) => (p?.id === log.id ? { ...p, busy: h.healthId, error: undefined } : p));
+    setLinkStatus(link ? `Linking ${h.name}…` : `Unlinking ${h.name}…`);
+    try {
+      const logs = await workoutApi.setHealthLink(log, h.healthId, link);
+      emitLogChange({ type: "reload", logs });
+      setPicker(null);
+      setLinkStatus(link ? `Linked ${h.name} to ${log.name}.` : `Unlinked ${h.name} from ${log.name}. It shows as its own entry again.`);
+    } catch (e) {
+      setPicker((p) => (p?.id === log.id ? { ...p, busy: undefined, error: (e as Error).message } : p));
+      setLinkStatus(`Couldn't save that. ${(e as Error).message}`);
+    }
+  }
 
   function closeEditor(id: string) {
     setEditing(null);
@@ -183,6 +218,68 @@ export function LogList({
                     </div>
                   );
                 })}
+                {l.health?.map((h) => (
+                  <div key={h.healthId} className="hint log-extras">
+                    <span aria-hidden="true">❤️ </span>
+                    Apple Health: {healthLabel(h)} ({h.auto ? "matched by time" : "linked by you"})
+                    {healthNumbers(h.item).length > 0 && <div>{healthNumbers(h.item).join(" · ")}</div>}
+                    <button type="button" className="text-button" onClick={() => setLink(l, h, false)}>
+                      Unlink<span className="visually-hidden"> {h.name} from {l.name}</span>
+                    </button>
+                  </div>
+                ))}
+                {!isHealthLog(l) && (
+                  <div>
+                    <button
+                      type="button"
+                      className="text-button"
+                      aria-expanded={picker?.id === l.id}
+                      onClick={() => openPicker(l)}
+                    >
+                      Link to Health workout
+                      <span className="visually-hidden">
+                        {" "}
+                        for {l.name}
+                        {showDate ? `, ${dayLabel(l.date)}` : ""}
+                        {loggedAt(l.createdAt)}
+                      </span>
+                    </button>
+                    {picker?.id === l.id && (
+                      <div className="hint">
+                        {!picker.choices && !picker.error && <p role="status">Looking for Apple Health workouts that day…</p>}
+                        {picker.error && <p role="alert" className="error">{picker.error}</p>}
+                        {picker.choices && picker.choices.length === 0 && <p>No Apple Health workouts that day.</p>}
+                        {picker.choices && picker.choices.length > 0 && (
+                          <ul className="log-list">
+                            {picker.choices.map((c) => {
+                              const here = c.linkedTo === l.id;
+                              return (
+                                <li key={c.healthId}>
+                                  {healthLabel(c)}
+                                  {healthNumbers(c.item).length > 0 && <div>{healthNumbers(c.item).join(" · ")}</div>}
+                                  {c.linkedTo && !here && <div>Now with {c.linkedToName ?? "another workout"}.</div>}
+                                  {here ? (
+                                    <div>Linked to this workout.</div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="text-button"
+                                      disabled={Boolean(picker.busy)}
+                                      onClick={() => setLink(l, c, true)}
+                                    >
+                                      {picker.busy === c.healthId ? "Linking…" : "Link"}
+                                      <span className="visually-hidden"> {healthLabel(c)}</span>
+                                    </button>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {editing?.id === l.id ? (
                   <form
                     className="log-time-form"
@@ -257,6 +354,9 @@ export function LogList({
 
       <p role="status" className="visually-hidden">
         {timeStatus}
+      </p>
+      <p role="status" className="visually-hidden">
+        {linkStatus}
       </p>
 
       {/* Same notice as removing a favorite. The status line is always in the page so screen readers pick up each change. */}

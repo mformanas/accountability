@@ -44,6 +44,7 @@ import {
 } from "@/lib/workoutStats";
 import type { Sport } from "@/lib/workouts";
 import { LogList } from "./LogList";
+import { mergedForStats } from "@/lib/healthLink";
 import { ConsistencyCalendar, TrendChart } from "./TrendChart";
 import { DetailPanel } from "./DetailPanel";
 
@@ -97,6 +98,8 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
   );
 
   const days = useMemo(() => new Set([...(logs ?? []).map((l) => l.date), ...ticked]), [logs, ticked]);
+  // Workouts joined with Apple Health count once, with Health's numbers filled in.
+  const statsLogs = useMemo(() => mergedForStats(logs ?? []), [logs]);
 
   if (error)
     return (
@@ -113,7 +116,7 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
 
   return (
     <>
-      <StatsBody logs={logs} days={days} today={today} />
+      <StatsBody logs={statsLogs} days={days} today={today} />
       {/* Kept in one place whatever shows above, so an Undo notice survives the last log going. */}
       <LoggedWorkouts logs={logs} categoryId={categoryId} />
     </>

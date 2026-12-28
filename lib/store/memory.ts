@@ -347,6 +347,26 @@ export function browserStore(keep: Keep): Store {
     return true;
   },
 
+  async listHealthWorkouts() {
+    return [];
+  },
+
+  async setHealthLink(userId, logId, healthId, link) {
+    const l = db().logs.find((x) => x.userId === userId && x.id === logId);
+    if (!l) return false;
+    const without = (list?: string[]) => (list ?? []).filter((x) => x !== healthId);
+    if (link) {
+      for (const o of db().logs) if (o.userId === userId && o.id !== logId) o.healthLinks = without(o.healthLinks);
+      l.healthLinks = [...without(l.healthLinks), healthId];
+      l.healthOff = without(l.healthOff);
+    } else {
+      l.healthLinks = without(l.healthLinks);
+      l.healthOff = [...without(l.healthOff), healthId];
+    }
+    save();
+    return true;
+  },
+
   async getSetting(userId, key) {
     return db().settings.find((r) => r.userId === userId && r.key === key)?.value ?? null;
   },

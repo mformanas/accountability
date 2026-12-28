@@ -7,15 +7,14 @@
 // Per Health workout:
 //   - Its log id is "health-<Health id>". If that id is in workout_logs already (even removed in the app), it's
 //     skipped, so nothing is added twice and a removed one stays removed.
-//   - If a workout already in the log on that day looks like the same one (typed in the app or synced from
-//     the old Strava sync: same kind, about the same time or distance; for strength, yoga and HIIT, any entry of that kind),
-//     nothing is added and the existing entry isn't changed. The Health row stays in health_workouts.
 //   - Otherwise a log is added (mode "health", name ending "· Apple Health") and that day's Workout is ticked.
+//     When a workout typed in the app was done at the same time, the two are joined when the logs are read
+//     (healthLink.ts), so the Health log is hidden there and nothing counts twice.
 // Every Health type gets an entry: running, walking, riding, swimming, rowing, elliptical, stairs and jump rope
 // map to those exercises; strength, HIIT and yoga-type sessions to their session exercises; anything else
 // (tennis, golf, skiing…) to Other workout, with the Health type in the log's name.
 
-import { getExercise, type WorkoutItem } from "./workouts";
+import type { WorkoutItem } from "./workouts";
 
 /** health_workouts columns, in order (see SCHEMA in store/sheets.ts). */
 export const HEALTH_WORKOUT_COLUMNS = [
@@ -186,40 +185,6 @@ export function itemForHealth(row: string[]): { item: WorkoutItem; type: string 
   return { item, type };
 }
 
-const isRemoved = (mode: string) => mode.toUpperCase().startsWith("REMOVED ");
-
-/** Items in a log's items_json cell (a plain list, or {"items": [...] }). */
-function itemsOf(s: string): WorkoutItem[] {
-  try {
-    const v = JSON.parse(s);
-    if (Array.isArray(v)) return v;
-    if (v && typeof v === "object" && Array.isArray(v.items)) return v.items;
-  } catch {}
-  return [];
-}
-
-/** Does an entry already in the log look like this Health workout? */
-function sameWorkout(existing: WorkoutItem, health: WorkoutItem) {
-  const ex = getExercise(existing.exerciseId);
-  // Strength: any strength move logged that day (a move missing from the library counts as one).
-  if (health.exerciseId === "strength-session")
-    return existing.exerciseId === "strength-session" || (ex ? ex.measure !== "cardio" && ex.group !== "Yoga" && ex.group !== "HIIT" : true);
-  if (health.exerciseId === "yoga-session") return existing.exerciseId === "yoga-session" || ex?.group === "Yoga";
-  if (health.exerciseId === "hiit-session") return existing.exerciseId === "hiit-session" || ex?.group === "HIIT";
-  if (health.exerciseId === "other-workout") {
-    if (existing.exerciseId !== "other-workout") return false;
-    return !existing.healthType || existing.healthType === health.healthType;
-  }
-  if (!FAMILY[existing.exerciseId] || FAMILY[existing.exerciseId] !== FAMILY[health.exerciseId]) return false;
-  const em = num(existing.minutes);
-  const hm = num(health.minutes);
-  if (em && hm && Math.abs(em - hm) <= Math.max(5, hm * 0.25)) return true;
-  const ed = num(existing.distance);
-  const hd = num(health.distance);
-  if (ed && hd && existing.unit === health.unit && Math.abs(ed - hd) <= hd * 0.1) return true;
-  return !em && !ed;
-}
-
 export type Write = { action: "upsert"; tab: "workout_logs" | "checkins"; keyColumns: number[]; values: string[] };
 export type HealthImportResult = { added: string[]; already: string[]; writes: Write[] };
 
@@ -245,17 +210,6 @@ export function planHealthImport(opts: {
       String(c[2]).trim().toLowerCase() === "workout" &&
       !["TRUE", "WATCH", "UNWATCH"].includes(String(c[4] ?? "").trim().toUpperCase()),
   );
-  // Entries already in the log, by day; each can stand for one Health workout only.
-  const byDay = new Map<string, { key: string; item: WorkoutItem }[]>();
-  for (const c of mine) {
-    if (isRemoved(String(c[4]))) continue;
-    itemsOf(String(c[5])).forEach((item, i) => {
-      const list = byDay.get(String(c[2])) ?? [];
-      list.push({ key: `${c[0]}:${i}`, item });
-      byDay.set(String(c[2]), list);
-    });
-  }
-  const claimed = new Set<string>();
   const ticked = new Set<string>();
   const result: HealthImportResult = { added: [], already: [], writes: [] };
 
@@ -269,20 +223,10 @@ export function planHealthImport(opts: {
     if (ids.has(id)) continue;
     const { item, type } = itemForHealth(r);
     const label = `${healthTypeName(type)} (${date})`;
-    const match = (byDay.get(date) ?? []).find((e) => !claimed.has(e.key) && sameWorkout(e.item, item));
-    if (match) {
-      claimed.add(match.key);
-      result.already.push(label);
-      continue;
-    }
     const minutes = item.minutes ? Math.max(1, Math.round(item.minutes)) : undefined;
     const cell = JSON.stringify(minutes ? { items: [item], minutes } : [item]);
     result.writes.push({ action: "upsert", tab: "workout_logs", keyColumns: [0, 1], values: [id, userId, date, logName(type), "health", cell, now, now] });
     ids.add(id);
-    const list = byDay.get(date) ?? [];
-    list.push({ key: `${id}:0`, item });
-    claimed.add(`${id}:0`);
-    byDay.set(date, list);
     result.added.push(label);
     if (workoutCat && !ticked.has(date)) {
       ticked.add(date);
