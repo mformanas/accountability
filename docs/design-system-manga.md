@@ -123,3 +123,14 @@ Feedback on version 5: the scattered spread looked odd; the interaction and moti
 - **Motion:** a band lifts 14px on hover and its label gets an ink underline. No lift with reduced motion.
 - **Phone (under 760px):** wider tabs (about two thirds of the width) and smaller labels and stickers.
 - Open scenes now render at no more than 1.5x pixel density, to keep seven full-width canvases smooth.
+
+## Version 7: racing stripes on one screen (Dec 28)
+
+Feedback on version 6: he liked the stacked bands but they read as too close to the example, and every habit has to fit on one screen with no scrolling.
+
+- **Stripes, not tabs:** each habit is a diagonal speed stripe with parallel slanted edges (`clip-path`, `--cut` 26px, 14px on phones), stacked with a thin gap. No raised folder tabs.
+- **Jersey plate:** the label is a black slanted plate with a gold "#01" and white Bangers text.
+- **Layout in a stripe:** plate, then the dot number, then the emoji sticker at the far end. The number swaps to the right on every other stripe. "Done today" stays as the burst on desktop and becomes a gold underline on the plate on phones (the words stay for screen readers).
+- **One screen:** MangaMotion measures where the habit list starts (`--totals-top`) and how many habits there are (`--habit-count`). The list then takes exactly the rest of the screen (`100dvh`), with a floor of 60px per habit. Each stripe is a size container, so the plate, number and sticker scale with its height. The minimums line hides when a stripe is under 110px tall.
+- **Motion:** a stripe slides 10px to the right and deepens its color on hover, and the plate gets a gold underline. No slide with reduced motion.
+- Checked with seven habits at 1440×900 and 500×844, with the demo strip showing: everything fits with no scrolling.
