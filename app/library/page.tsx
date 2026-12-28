@@ -1,5 +1,5 @@
 import "./library.css";
-import { RunSerpent, RunSpike, RunWatch } from "@/components/RunArt";
+import { HabitArt } from "@/components/HabitArt";
 
 export const metadata = { title: "Visual library · Accountability" };
 
@@ -159,38 +159,22 @@ const MOTION = [
   { name: "Loop", cls: "vl-m-loop", spec: "2.4 s · Steady", use: "Drawings that keep moving, like the wheel." },
 ];
 
-const INK = "#141414";
-const RUNS: { name: string; why: string; svg: React.ReactElement }[] = [
-  {
-    name: "A. Winged spike",
-    why: "A sprint spike with wings at the heel, kicking dust off the track. A shoe that wants to fly.",
-    svg: (
-      <svg viewBox="0 0 300 120" aria-hidden="true">
-        <rect width="300" height="120" fill="#8f8f97" />
-        <RunSpike />
-      </svg>
-    ),
-  },
-  {
-    name: "B. Track serpent",
-    why: "The running track curls up into a racing serpent, lane lines down its back, the finish tape in its teeth.",
-    svg: (
-      <svg viewBox="0 0 300 120" aria-hidden="true">
-        <rect width="300" height="120" fill="#9a9aa3" />
-        <RunSerpent />
-      </svg>
-    ),
-  },
-  {
-    name: "C. Stopwatch sprinter",
-    why: "A stopwatch on two legs, mid-sprint and sweating, racing its own clock. Running against time, as a character.",
-    svg: (
-      <svg viewBox="0 0 300 120" aria-hidden="true">
-        <rect width="300" height="120" fill="#8f8f97" />
-        <RunWatch />
-      </svg>
-    ),
-  },
+const ART_GALLERY: { kind: string; run?: string; name: string; tc: string; why: string }[] = [
+  { kind: "run", run: "ninja", name: "Running", tc: "#c9302f", why: "An abstract ninja: one flowing body sweeping back into a tail, arms swept back, legs in a sprint stride, a glowing scarf." },
+  { kind: "swim", name: "Swimming", tc: "#3a8fd8", why: "The benchmark: a wave that rises into a sea creature with claws, spray flying off it." },
+  { kind: "ride", name: "Biking", tc: "#1fb89a", why: "One huge wheel in motion, close up, with a glowing rim and speed marks." },
+  { kind: "workouts", name: "Workouts", tc: "#7a5fd0", why: "A weight plate seen edge on, with the bar and a glowing ring, mid-lift." },
+];
+
+const ART_RULES = [
+  ["Filled, fluid shapes", "Big ink masses with volume and curves. Never stick figures or thin lines for arms and legs."],
+  ["Abstract, with character", "Suggest the habit rather than draw it literally, like the wave creature for swimming or the flowing ninja for running."],
+  ["Side on, moving right", "Figures run, ride and swim to the right, the way the strips read."],
+  ["Dot shading and highlights", "Dot shading sits a few pixels behind the main shape; thin paper-white lines follow its form."],
+  ["One accent color", "The habit's color glows on one part only, like the scarf or the wave's line. Everything else is ink and paper."],
+  ["Motion that fits the body", "Loops at the Loop speed. Limbs swap between poses; no spinning circles near legs, because they read as wheels."],
+  ["Reads small and large", "Clear at the Home strip size, about 60 px tall, and full size on the habit's page."],
+  ["Original only", "No existing characters, symbols or outfits, even when a reference inspires the mood."],
 ];
 
 const TYPE = [
@@ -215,7 +199,7 @@ const FIXES = [
   ["Spacing by eye", "Gaps of 6, 10, 14, 22 px sit side by side. Only the steps of the spacing scale are used."],
   ["Three fonts in play", "Bangers, M PLUS Rounded and the app's Nunito on Refresh, Back and loading text, plus small labels at 11, 12, 13 and 14 px. Two fonts and the seven sizes above."],
   ["Motion timings vary", "Today taps take 320 ms, flashes 420, slashes 340 and 380, hover 250, and loops anywhere from 0.7 to 3 seconds, with several different curves. Six settings, three curves."],
-  ["Running art reads as a flash", "Pick a new drawing in section 8. Swim stays as it is, since it is the benchmark. Steps (plain shoe prints) and protein (a cracked shell) are the next weakest and would get the same playful treatment."],
+  ["Running art read as a flash", "Done: running is now the abstract ninja in section 8, drawn to the illustration rules. Steps (plain shoe prints) and protein (a cracked shell) are the next weakest and would get the same treatment."],
 ];
 
 export default function LibraryPage() {
@@ -399,14 +383,24 @@ export default function LibraryPage() {
       </section>
 
       <section className="vl-sec" aria-labelledby="vl-r">
-        <h2 id="vl-r" className="vl-plate">8. Running art: pick one</h2>
-        <p className="vl-p">The current run drawing reads as a flash. The benchmark is the swim strip&rsquo;s wave creature: playful and imaginative, but you know at a glance it&rsquo;s water. Three options in that spirit, none of them a person, all in the same ink style.</p>
-        <ul className="vl-runs">
-          {RUNS.map((r) => (
-            <li key={r.name}>
-              <div className="vl-run-frame">{r.svg}</div>
-              <strong>{r.name}</strong>
-              <span>{r.why}</span>
+        <h2 id="vl-r" className="vl-plate">8. Illustration</h2>
+        <p className="vl-p">Every habit gets one drawing in the same language, so the strips feel like panels from one comic. Swimming set the standard; running now follows it.</p>
+        <ul className="vl-gallery">
+          {ART_GALLERY.map((a) => (
+            <li key={a.kind}>
+              <div className="vl-art" style={{ ["--tc" as string]: a.tc }}>
+                <HabitArt kind={a.kind} run={a.run} hero />
+              </div>
+              <strong>{a.name}</strong>
+              <span>{a.why}</span>
+            </li>
+          ))}
+        </ul>
+        <ul className="vl-fixes">
+          {ART_RULES.map(([t, d]) => (
+            <li key={t}>
+              <strong>{t}</strong>
+              <span>{d}</span>
             </li>
           ))}
         </ul>

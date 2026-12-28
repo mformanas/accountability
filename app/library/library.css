@@ -104,3 +104,9 @@
 .vl-runs span { font-size: 0.9rem; line-height: 1.4; }
 .vl-src { display: grid; gap: 8px; max-width: 860px; font-size: 0.9rem; line-height: 1.45; }
 .vl-src a { color: #141414; font-weight: 800; }
+.vl-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.vl-gallery li { display: grid; gap: 6px; background: #fffdf7; padding: 12px; }
+.vl-art { position: relative; aspect-ratio: 4 / 1; overflow: hidden; background: linear-gradient(100deg, #2a2a30, #6f6f78 70%, #8a8a93); clip-path: polygon(0 8px, 100% 0, 100% calc(100% - 8px), 0 100%); }
+.vl .vl-art > .habit-art { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; -webkit-mask-image: none; mask-image: none; }
+.vl-gallery strong { font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 1.2rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.vl-gallery span { font-size: 0.9rem; line-height: 1.4; }
