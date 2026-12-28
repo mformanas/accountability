@@ -2057,7 +2057,9 @@ p.ex-history.hint { margin: 0 0 8px; }
 
 /* A habit's own stats page. */
 .habit-range { margin: 4px 0 14px; }
-.habit-stats { display: grid; gap: 16px; }
+.habit-stats { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.habit-stats > * { min-width: 0; }
+.habit-tiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .habit-stats > section > .stats { margin: 0; }
 .habit-stats .stat-chart:not(.card) { margin: 0; }
 .habit-compare { margin: -4px 0 0; font-weight: 700; }

@@ -53,6 +53,8 @@ function hoursMinutes(min: number) {
   const h = Math.floor(m / 60);
   return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`;
 }
+/** Long totals in whole hours: "235 h". */
+const timeTotal = (min: number) => (min >= 600 ? `${whole(min / 60)} h` : hoursMinutes(min));
 /** A duration as a race time: "52:10", "1:58:03". */
 function raceTime(min: number) {
   const total = Math.round(min * 60);
@@ -139,9 +141,16 @@ export function HabitStatsView() {
   const rangeParam = params.get("range");
   const [range, setRange] = useState<StatsRange>(() => (STATS_RANGES.some((r) => r.id === rangeParam) ? (rangeParam as StatsRange) : "month"));
   const [attempt, setAttempt] = useState(0);
-  const cached = readCached<Category[]>("categories")?.find((c) => c.id === id);
-  const { data, error, today } = useData(!!cached && isStepsCategory(cached.name), attempt);
+  const [isSteps, setIsSteps] = useState(() => {
+    const cached = readCached<Category[]>("categories")?.find((c) => c.id === id);
+    return !!cached && isStepsCategory(cached.name);
+  });
+  const { data, error, today } = useData(isSteps, attempt);
   const category = data.categories?.find((c) => c.id === id) ?? null;
+  const stepsNow = !!category && isStepsCategory(category.name);
+  useEffect(() => {
+    if (stepsNow) setIsSteps(true);
+  }, [stepsNow]);
 
   const view: HabitView | null = !category
     ? null
@@ -379,7 +388,7 @@ function SportStats({ sport, logs, today, range }: { sport: Sport; logs: Workout
   const tiles: Tile[] = [
     { label: "Distance", value: distText(sport, t.distance) },
     { label: cap(names.plural), value: whole(t.count) },
-    ...(t.minutes ? [{ label: "Time", value: hoursMinutes(t.minutes) }] : []),
+    ...(t.minutes ? [{ label: "Time", value: timeTotal(t.minutes) }] : []),
     ...(t.pace ? [{ label: speed ? "Average speed" : "Average pace", value: paceText(sport, t.pace) }] : []),
     ...(t.hr ? [{ label: "Avg heart rate", value: `${t.hr} bpm` }] : []),
     ...(t.longest ? [{ label: `Longest ${names.noun}`, value: distText(sport, t.longest.distance), sub: dayDate(t.longest.date) }] : []),
@@ -668,7 +677,7 @@ function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; 
         tiles={[
           { label: "Workouts", value: whole(t.count) },
           { label: "Active days", value: whole(t.days), sub: `of ${plural(w.days, "day")}` },
-          ...(t.minutes ? [{ label: "Time", value: hoursMinutes(t.minutes) }] : []),
+          ...(t.minutes ? [{ label: "Time", value: timeTotal(t.minutes) }] : []),
           ...(t.calories ? [{ label: "Active calories", value: `${whole(t.calories)} kcal` }] : []),
           ...(w.range !== "week" ? [{ label: "Per week", value: one(t.count / weeks), sub: "workouts on average" }] : []),
           { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
@@ -700,6 +709,7 @@ function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; 
             };
           })}
           format={(v) => plural(v, "workout")}
+          axisFormat={whole}
           columnLabel={cap(per)}
           valueLabel="Workouts"
         />
@@ -711,7 +721,7 @@ function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; 
             caption={`Workouts by kind ${w.within}`}
             rows={[...kinds]
               .sort((a, b) => b[1].n - a[1].n)
-              .map(([k, v]) => ({ label: k, tag: v.min ? hoursMinutes(v.min) : undefined, value: v.n, shown: whole(v.n) }))}
+              .map(([k, v]) => ({ label: k, tag: v.min ? timeTotal(v.min) : undefined, value: v.n, shown: whole(v.n) }))}
           />
         </Card>
       )}
@@ -966,6 +976,7 @@ function DayStats({ category, checkIns, today, range }: { category: Category; ch
           };
         })}
         format={(v) => plural(v, "day")}
+        axisFormat={whole}
         columnLabel={cap(per)}
         valueLabel="Days"
       />
