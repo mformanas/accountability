@@ -1,6 +1,6 @@
 /**
  * SVG patterns the manga theme's charts fill with: screentone dots and hatching in the theme's blue and red,
- * and a fade so toned areas thin out toward the baseline. Hidden, and unused unless the manga theme is on
+ * a fade so toned areas thin out toward the baseline, and the energy gradients the charts fill with. Hidden, and unused unless the manga theme is on
  * (app/theme-manga.css refers to them by id). Colors come from the theme's CSS variables.
  */
 const TONES = [
@@ -27,6 +27,21 @@ export function MangaDefs() {
         <linearGradient id="md-fade-grad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" />
           <stop offset="1" stopColor="#fff" stopOpacity="0.1" />
+        </linearGradient>
+        {/* Energy fills: hot at the top, the habit's color below (--hc), and a glow for areas under a line. */}
+        <linearGradient id="md-power" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--m-gold)" }} />
+          <stop offset="0.45" style={{ stopColor: "var(--hc)" }} />
+          <stop offset="1" style={{ stopColor: "var(--hc)" }} />
+        </linearGradient>
+        <linearGradient id="md-power-hot" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--m-gold)" }} />
+          <stop offset="0.5" style={{ stopColor: "var(--m-orange)" }} />
+          <stop offset="1" style={{ stopColor: "var(--m-red)" }} />
+        </linearGradient>
+        <linearGradient id="md-glow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--hc)", stopOpacity: 0.55 }} />
+          <stop offset="1" style={{ stopColor: "var(--hc)", stopOpacity: 0.04 }} />
         </linearGradient>
         <mask id="md-fade" maskContentUnits="objectBoundingBox">
           <rect width="1" height="1" fill="url(#md-fade-grad)" />

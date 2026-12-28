@@ -1,5 +1,6 @@
 "use client";
 
+import { habitKind } from "@/lib/habitKind";
 import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
@@ -166,7 +167,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
               const am = c ? amountOf(c) : null;
               if (!c || !am) {
                 return (
-                  <li key={t.key} className="has-link">
+                  <li key={t.key} className="has-link" data-kind={habitKind(t.emoji)}>
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}
                     </span>
@@ -180,7 +181,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
               const todayValue = checkIns?.find((r) => r.date === today && r.categoryId === c.id)?.value ?? 0;
               const met = todayValue >= min;
               return (
-                <li key={t.key} className={met ? "met has-link" : "has-link"}>
+                <li key={t.key} className={met ? "met has-link" : "has-link"} data-kind={habitKind(t.emoji)}>
                   <span className="total-top">
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}

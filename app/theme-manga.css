@@ -213,11 +213,12 @@
   border-radius: var(--radius-sm);
   box-shadow: none;
   border-top-width: 6px;
+  border-top-color: var(--tc, var(--m-red));
 }
-:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li):nth-child(4n+1) { border-top-color: var(--m-red); }
-:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li):nth-child(4n+2) { border-top-color: var(--m-blue); }
-:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li):nth-child(4n+3) { border-top-color: var(--m-yellow); }
-:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li):nth-child(4n+4) { border-top-color: var(--m-green); }
+:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li):nth-child(4n+1) { --tc: var(--m-red); }
+:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li):nth-child(4n+2) { --tc: var(--m-blue); }
+:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li):nth-child(4n+3) { --tc: var(--m-gold, var(--m-yellow)); }
+:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li):nth-child(4n+4) { --tc: var(--m-teal, var(--m-green)); }
 :root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li)::after {
   content: "";
   position: absolute;
@@ -577,3 +578,321 @@
 :root[data-theme="manga"] .habit-sessions button:hover { background: var(--m-paper); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--m-ink); }
 :root[data-theme="manga"] .total-chevron { color: var(--m-ink); }
 :root[data-theme="manga"] .totals li.has-link:hover { box-shadow: 4px 4px 0 var(--m-ink); }
+
+/* ==========================================================================
+   Version 3: full color and fight-scene action.
+   Feedback on the black-and-white version: "I want more color, more motion and animation. Like there is an
+   action fight going on." Color now has jobs: each habit has its own color (data-kind, set from the habit's
+   emoji in lib/habitKind.ts), each panel has a section color for its caption and its offset shadow, and charts
+   fill with an energy gradient in the color of what they measure. New patterns: none. The page gets a smooth
+   color wash instead, so the screen stays clean.
+   Every text pair keeps at least 4.5:1 contrast. White text sits only on the deep red, blue, purple and magenta;
+   every lighter color carries ink text. In dark mode all colored fills are light and carry ink text.
+   ========================================================================== */
+:root[data-theme="manga"] {
+  --m-orange: #ff7a00;
+  --m-purple: #6c2bd9;
+  --m-magenta: #d6006f;
+  --m-cyan: #00a6e6;
+  --m-lime: #7ac70c;
+  --m-teal: #00b894;
+  --m-gold: #ffc400;
+  --on-red: #ffffff;
+  --on-blue: #ffffff;
+  --on-purple: #ffffff;
+  --on-magenta: #ffffff;
+  --grad-hot: linear-gradient(120deg, #c8102e, #d6006f);
+  --grad-cool: linear-gradient(120deg, #6c2bd9, #1a5fb4);
+  --on-grad: #ffffff;
+  --sky: linear-gradient(165deg, #fff4d6 0%, #ffe3ec 38%, #e9e1ff 68%, #dff1ff 100%);
+  /* The color of what's being shown: blue by default, the habit's own color on its card and its stats page. */
+  --hc: var(--m-blue);
+  --hc-on: var(--on-blue);
+  --tone-fill: url(#md-power);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="manga"] {
+    --m-paper: #1c1c2a;
+    --m-orange: #ffa94d;
+    --m-purple: #b59bff;
+    --m-magenta: #ff7ab8;
+    --m-cyan: #5fd8ff;
+    --m-lime: #9be35a;
+    --m-teal: #4fe0bf;
+    --m-gold: #ffd35c;
+    --on-red: #141414;
+    --on-blue: #141414;
+    --on-purple: #141414;
+    --on-magenta: #141414;
+    --grad-hot: linear-gradient(120deg, #ff8f6b, #ff7ab8);
+    --grad-cool: linear-gradient(120deg, #b59bff, #8fc4ff);
+    --on-grad: #141414;
+    --sky: linear-gradient(165deg, #1d1240 0%, #141a33 50%, #0f1f35 100%);
+  }
+}
+
+/* A color for each kind of habit, on its card and across its stats page. */
+:root[data-theme="manga"] :is(.totals li[data-kind="steps"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="steps"]) { --hc: var(--m-orange); --hc-on: #141414; }
+:root[data-theme="manga"] :is(.totals li[data-kind="workouts"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="workouts"]) { --hc: var(--m-purple); --hc-on: var(--on-purple); }
+:root[data-theme="manga"] :is(.totals li[data-kind="run"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="run"]) { --hc: var(--m-red); --hc-on: var(--on-red); }
+:root[data-theme="manga"] :is(.totals li[data-kind="ride"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="ride"]) { --hc: var(--m-teal); --hc-on: #141414; }
+:root[data-theme="manga"] :is(.totals li[data-kind="swim"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="swim"]) { --hc: var(--m-cyan); --hc-on: #141414; }
+:root[data-theme="manga"] :is(.totals li[data-kind="protein"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="protein"]) { --hc: var(--m-gold); --hc-on: #141414; }
+:root[data-theme="manga"] :is(.totals li[data-kind="water"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="water"]) { --hc: var(--m-blue); --hc-on: var(--on-blue); }
+:root[data-theme="manga"] :is(.totals li[data-kind="meditation"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="meditation"]) { --hc: var(--m-magenta); --hc-on: var(--on-magenta); }
+:root[data-theme="manga"] :is(.totals li[data-kind="cooking"]), :root[data-theme="manga"]:has(.habit-stats[data-kind="cooking"]) { --hc: var(--m-lime); --hc-on: #141414; }
+:root[data-theme="manga"] .totals li[data-kind] { --tc: var(--hc); }
+:root[data-theme="manga"] .habit-stats :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--hc); }
+
+/* ---------- Page: a color wash instead of plain paper ---------- */
+:root[data-theme="manga"] body { background: var(--sky); background-attachment: fixed; }
+
+/* ---------- Header ---------- */
+:root[data-theme="manga"] .app-tabs::before {
+  background-color: #c8102e;
+  background-image:
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.24) 0deg 2deg, transparent 2deg 9deg),
+    linear-gradient(115deg, #ff7a00 0%, #c8102e 42%, #d6006f 68%, #6c2bd9 100%);
+  box-shadow: 4px 4px 0 #141414, 9px 9px 0 var(--m-cyan);
+}
+:root[data-theme="manga"] .app-tabs ul { box-shadow: 4px 4px 0 var(--m-ink), 8px 8px 0 var(--m-gold); }
+:root[data-theme="manga"] .app-tab[aria-current="page"] { background: var(--grad-hot); color: var(--on-grad); box-shadow: inset 0 -4px 0 var(--m-gold); }
+:root[data-theme="manga"] .app-tab:hover:not([aria-current="page"]) { background: var(--m-yellow-soft); }
+
+/* Refresh: a small ink button with a gold shadow; the arrow spins faster while it works. */
+:root[data-theme="manga"] .data-refresh-age { font-weight: 700; }
+:root[data-theme="manga"] .data-refresh-button {
+  background: var(--m-paper);
+  color: var(--m-ink);
+  border: 2px solid var(--m-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: 2px 2px 0 var(--m-ink), 4px 4px 0 var(--m-gold);
+  font-weight: 800;
+}
+:root[data-theme="manga"] .data-refresh-button:hover:not(:disabled) { background: var(--m-yellow-soft); border-color: var(--m-ink); }
+:root[data-theme="manga"] .data-refresh-button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--m-ink); }
+:root[data-theme="manga"] .data-refresh-spin { animation-duration: 0.45s; }
+
+/* ---------- Panels: a section color for the caption and a second, colored shadow ---------- */
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding) {
+  --sec: var(--m-red);
+  --sec-on: var(--on-red);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 9%, var(--m-paper)) 0, var(--m-paper) 140px);
+  box-shadow: 4px 4px 0 var(--m-ink), 9px 9px 0 var(--sec);
+}
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+2) { --sec: var(--m-blue); --sec-on: var(--on-blue); }
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+3) { --sec: var(--m-purple); --sec-on: var(--on-purple); }
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+4) { --sec: var(--m-orange); --sec-on: #141414; }
+/* On a habit's own page every panel takes that habit's color. */
+:root[data-theme="manga"] .habit-stats :is(.card, .activity-card) { --sec: var(--hc); --sec-on: var(--hc-on); }
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel) h2:not(.visually-hidden) {
+  background: var(--sec);
+  color: var(--sec-on);
+  box-shadow: 3px 3px 0 var(--m-ink);
+}
+
+/* Page titles get a colored slash under them. */
+:root[data-theme="manga"] h1 {
+  background: linear-gradient(90deg, var(--hc), var(--m-gold)) left calc(100% - 2px) / min(100%, 240px) 7px no-repeat;
+  padding-bottom: 10px;
+}
+
+/* ---------- Tiles: a wash and a screentone corner in the habit's color ---------- */
+:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 16%, var(--m-paper)) 0, var(--m-paper) 75%);
+}
+:root[data-theme="manga"] :is(.totals li, .stats div, .detail-rows div, .record-list li)::after {
+  background-image: radial-gradient(color-mix(in srgb, var(--tc) 55%, transparent) 1.1px, transparent 1.4px);
+}
+:root[data-theme="manga"] :is(.totals strong, .stats dd:not(.stat-sub), .record-list strong, .health-big strong) { text-shadow: 2px 2px 0 color-mix(in srgb, var(--tc, var(--hc)) 70%, transparent); }
+:root[data-theme="manga"] .totals li.met { background: linear-gradient(180deg, color-mix(in srgb, var(--m-green) 22%, var(--m-paper)) 0, var(--done-soft) 75%); border-top-color: var(--tc); }
+:root[data-theme="manga"] .totals li.has-link:hover { box-shadow: 4px 4px 0 var(--tc); }
+
+/* ---------- Controls ---------- */
+:root[data-theme="manga"] .primary-button { background: var(--grad-hot); color: var(--on-grad); }
+:root[data-theme="manga"] .primary-button:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--m-ink), 0 0 0 3px var(--m-gold); }
+:root[data-theme="manga"] :is(.range-switch button[aria-pressed="true"], .type-switch button.on, .type-switch button[aria-pressed="true"]) { background: var(--grad-cool); color: var(--on-grad); }
+:root[data-theme="manga"] .habit-range button[aria-pressed="true"] { background: var(--hc); color: var(--hc-on); }
+:root[data-theme="manga"] .quick-chip { box-shadow: 2px 2px 0 var(--m-ink), 4px 4px 0 var(--m-cyan); }
+:root[data-theme="manga"] .quick-chip.done { box-shadow: 2px 2px 0 var(--m-ink), 4px 4px 0 var(--m-green); }
+:root[data-theme="manga"] .quote { box-shadow: 4px 4px 0 var(--m-gold); }
+:root[data-theme="manga"] .habit-sessions button { box-shadow: 3px 3px 0 var(--m-ink), 6px 6px 0 var(--hc); }
+:root[data-theme="manga"] .board-bar span { background: var(--grad-cool); }
+:root[data-theme="manga"] .board li.you .board-bar span { background: var(--grad-hot); }
+
+/* ---------- Charts: energy gradients in the color of what they measure ---------- */
+:root[data-theme="manga"] .tc-chart-col { fill: url(#md-power) var(--hc); }
+:root[data-theme="manga"] .tc-chart-col.is-on { fill: url(#md-power-hot) var(--m-red); }
+:root[data-theme="manga"] .tc-chart-area { fill: url(#md-glow) var(--m-blue-tint); mask: none; }
+:root[data-theme="manga"] :is(.tc-chart-line, .chart-trend) { filter: drop-shadow(0 0 3px var(--hc)); }
+:root[data-theme="manga"] :is(.tc-chart-dot, .chart-dot) { fill: var(--hc); }
+:root[data-theme="manga"] :is(.tc-chart-dot.is-on, .chart-dot.is-hover, .tc-chart-focus) { fill: var(--m-gold); }
+:root[data-theme="manga"] .tc-chart-average { stroke: var(--m-magenta); }
+:root[data-theme="manga"] .tc-legend-key { background: linear-gradient(180deg, var(--m-gold), var(--hc)); }
+:root[data-theme="manga"] .tc-legend-key.is-average { background: repeating-linear-gradient(90deg, var(--m-magenta) 0 6px, transparent 6px 9px); }
+:root[data-theme="manga"] :is(.tc-chart-tip, .chart-tip) { box-shadow: 3px 3px 0 var(--hc); }
+:root[data-theme="manga"] :is(.trend-bar, .bar) { background: linear-gradient(0deg, var(--hc) 0%, var(--hc) 45%, var(--m-gold) 100%); }
+:root[data-theme="manga"] .trend-col.is-current .trend-bar { background: linear-gradient(0deg, var(--m-red) 0%, var(--m-orange) 50%, var(--m-gold) 100%); }
+:root[data-theme="manga"] .row-bar { background: linear-gradient(90deg, var(--hc) 0%, var(--hc) 55%, var(--m-gold) 100%); }
+:root[data-theme="manga"] .cal-cell.l1 { background: color-mix(in srgb, var(--hc) 22%, var(--m-paper)); }
+:root[data-theme="manga"] .cal-cell.l2 { background: color-mix(in srgb, var(--hc) 45%, var(--m-paper)); }
+:root[data-theme="manga"] .cal-cell.l3 { background: color-mix(in srgb, var(--hc) 70%, var(--m-paper)); }
+:root[data-theme="manga"] .cal-cell.l4 { background: var(--hc); }
+:root[data-theme="manga"] .hd-dot.workout { background: var(--m-magenta); }
+
+/* ---------- Action: impacts, shakes, slashes and charts that charge up and blast ---------- */
+.m-flash, .m-slash, .m-ring { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A page opens with one impact flash and a slash across the screen (components/MangaMotion.tsx adds it). */
+  :root[data-theme="manga"] .m-flash {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    pointer-events: none;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.9) 0, rgba(255, 214, 92, 0.55) 22%, transparent 55%),
+      repeating-conic-gradient(from 0deg at 50% 38%, rgba(255, 196, 0, 0.35) 0deg 1.5deg, transparent 1.5deg 7deg);
+    animation: m-flash 0.42s ease-out forwards;
+  }
+  :root[data-theme="manga"] .m-flash::after {
+    content: "";
+    position: absolute;
+    left: -20%;
+    top: 42%;
+    width: 140%;
+    height: 9px;
+    background: linear-gradient(90deg, transparent, #ffffff 25%, var(--m-gold) 50%, #ffffff 75%, transparent);
+    transform-origin: 0 50%;
+    animation: m-slash-sweep 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  }
+
+  /* Big moments shake the page: a goal met, the main button, a tick, a refresh. */
+  :root[data-theme="manga"] main.m-quake { animation: m-quake 0.38s linear; }
+
+  /* A tap is a hit: a slash through the spot and an impact ring, with the sound-effect word. */
+  :root[data-theme="manga"] .m-slash {
+    display: block;
+    position: fixed;
+    z-index: 1000;
+    width: 150px;
+    height: 8px;
+    margin: -4px 0 0 -75px;
+    pointer-events: none;
+    border-radius: 50%;
+    background: linear-gradient(90deg, transparent, var(--m-gold) 28%, #ffffff 50%, var(--m-gold) 72%, transparent);
+    box-shadow: 0 0 10px var(--m-orange);
+    animation: m-slash 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  }
+  :root[data-theme="manga"] .m-ring {
+    display: block;
+    position: fixed;
+    z-index: 999;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    pointer-events: none;
+    border-radius: 50%;
+    border: 4px solid var(--m-red);
+    box-shadow: 0 0 0 3px var(--m-gold), inset 0 0 0 2px var(--m-gold);
+    animation: m-ring 0.42s ease-out forwards;
+  }
+  :root[data-theme="manga"] .m-sfx { -webkit-text-stroke: 0.5px #141414; color: #141414; text-shadow: 2px 2px 0 #ffffff; }
+
+  /* Panels fly in from the side with a hit, and their colored shadow lands after them. */
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding) { animation-name: m-panel-hit; animation-duration: 0.5s; }
+
+  /* A met goal glows with an energy aura. */
+  :root[data-theme="manga"] .totals li.met {
+    animation: m-pop 0.38s cubic-bezier(0.2, 1.7, 0.4, 1) both, m-shake 0.28s 0.75s linear, m-aura 1.1s ease-out 0.9s 3;
+  }
+
+  /* Charts charge up, then blast: bars hold low and glow, then shoot past the top and settle. */
+  :root[data-theme="manga"] .tc-chart-col { animation: m-charge 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  :root[data-theme="manga"] :is(.trend-bar, .bar) { animation: m-charge 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  :root[data-theme="manga"] .trend-chart::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 70%;
+    aspect-ratio: 2 / 1;
+    translate: -50% 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, 0.85) 0, color-mix(in srgb, var(--m-gold) 60%, transparent) 30%, transparent 65%);
+    opacity: 0;
+    animation: m-blast 0.5s ease-out 0.42s both;
+  }
+  :root[data-theme="manga"] .trend-chart::before {
+    background: repeating-linear-gradient(0deg, transparent 0 9px, color-mix(in srgb, var(--hc) 45%, transparent) 9px 11px, transparent 11px 17px, color-mix(in srgb, var(--m-gold) 60%, transparent) 17px 18px);
+    animation-duration: 0.8s;
+  }
+  :root[data-theme="manga"] :is(.tc-chart-line, .chart-trend) { animation-duration: 0.7s; animation-delay: 0.35s; }
+
+  /* Numbers land with a colored flash. */
+  :root[data-theme="manga"] .m-punch { animation: m-punch-hit 0.4s cubic-bezier(0.2, 2, 0.4, 1); }
+
+  /* The title's slash swipes in under it. */
+  :root[data-theme="manga"] h1 { animation: m-type 0.55s steps(14, end) 0.1s both, m-underline 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) 0.35s both; }
+  :root[data-theme="manga"] .data-refresh-button:not(:disabled):hover > span { display: inline-block; animation: m-wind 0.6s ease-in-out; }
+}
+
+@keyframes m-flash {
+  0% { opacity: 0; transform: scale(0.6); }
+  25% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+@keyframes m-slash-sweep {
+  0% { transform: rotate(-14deg) scaleX(0); opacity: 1; }
+  60% { transform: rotate(-14deg) scaleX(1); opacity: 1; }
+  100% { transform: rotate(-14deg) scaleX(1) translateY(-6px); opacity: 0; }
+}
+@keyframes m-quake {
+  0%, 100% { transform: none; }
+  15% { transform: translate(-6px, 3px) rotate(-0.4deg); }
+  30% { transform: translate(5px, -4px) rotate(0.4deg); }
+  45% { transform: translate(-4px, 2px); }
+  60% { transform: translate(3px, -1px) rotate(0.2deg); }
+  80% { transform: translate(-1px, 1px); }
+}
+@keyframes m-slash {
+  0% { opacity: 1; transform: rotate(var(--ang, -25deg)) scaleX(0); }
+  55% { opacity: 1; transform: rotate(var(--ang, -25deg)) scaleX(1.1); }
+  100% { opacity: 0; transform: rotate(var(--ang, -25deg)) scaleX(1.25) scaleY(0.3); }
+}
+@keyframes m-ring { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: scale(4); } }
+@keyframes m-panel-hit {
+  0% { opacity: 0; transform: translate(-28px, 16px) rotate(-1.5deg); box-shadow: 4px 4px 0 var(--m-ink), 4px 4px 0 var(--sec); }
+  60% { opacity: 1; transform: translate(4px, -2px) rotate(0.4deg); }
+  100% { opacity: 1; transform: none; box-shadow: 4px 4px 0 var(--m-ink), 9px 9px 0 var(--sec); }
+}
+@keyframes m-aura {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--m-green) 70%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+@keyframes m-charge {
+  0% { transform: scaleY(0.03); filter: brightness(1); }
+  40% { transform: scaleY(0.06); filter: brightness(1.9) saturate(1.4); }
+  72% { transform: scaleY(1.12); filter: brightness(1.35); }
+  86% { transform: scaleY(0.96); }
+  100% { transform: scaleY(1); filter: none; }
+}
+@keyframes m-blast {
+  0% { opacity: 0; transform: scale(0.3); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@keyframes m-punch-hit {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.4) rotate(-4deg); text-shadow: 3px 3px 0 var(--m-gold), -2px -2px 0 var(--m-red); }
+  100% { transform: scale(1); }
+}
+@keyframes m-underline { from { background-size: 0 7px; } }
+@keyframes m-wind { 50% { transform: rotate(-200deg); } }
+
+@media (forced-colors: active) {
+  :root[data-theme="manga"] body { background: Canvas; }
+  :root[data-theme="manga"] :is(.trend-bar, .bar, .row-bar) { background: CanvasText; }
+}
