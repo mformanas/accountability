@@ -216,110 +216,63 @@ function limb(ax: number, ay: number, bx: number, by: number, wa: number, wb: nu
   );
 }
 
-type NinjaInk = { base: string; shade: string; red: string; skin: string };
-
-/** The body of the ninja sprinting straight at the viewer: fist and knee thrust forward (foreshortened, so bigger),
- *  the other arm swung up behind. The head is drawn separately so the body can swap sides each stride. */
-function NinjaBody({ c }: { c: NinjaInk }) {
-  return (
-    <g>
-      {/* far leg, kicking back */}
-      {limb(362, 204, 374, 228, 17, 13, c.shade)}{limb(374, 228, 372, 254, 12, 9, c.shade)}
-      <path d="M366,252 L380,252 L378,260 L364,260 Z" fill={c.shade} />
-      {/* far arm, swung up behind */}
-      {limb(376, 160, 394, 146, 14, 11, c.shade)}{limb(394, 146, 398, 130, 11, 9, c.shade)}
-      <circle cx="398" cy="126" r="6.5" fill={c.shade} />
-      {/* torso, leaning at the viewer: wide shoulders, narrow waist */}
-      <path d="M320,158 Q350,146 382,156 L372,202 Q352,208 332,202 Z" fill={c.base} />
-      <path d="M352,150 L382,156 L372,202 L354,206 Z" fill={c.shade} />
-      {/* red scarf at the neck and red sash with hanging ties */}
-      <path d="M330,154 Q350,168 372,154 L368,164 Q350,178 334,164 Z" fill={c.red} />
-      <path d="M331,196 L373,196 L374,205 Q352,211 330,205 Z" fill={c.red} />
-      <path d="M362,204 L370,220 L364,222 L358,206 Z" fill={c.red} />
-      {/* near leg: knee driven up at the viewer */}
-      {limb(342, 204, 330, 224, 21, 24, c.base)}
-      {limb(330, 226, 334, 246, 17, 13, c.base)}
-      <path d="M326,236 L342,236 M326,242 L341,242" stroke={c.shade} strokeWidth="2" />
-      <ellipse cx="334" cy="250" rx="12" ry="7" fill={c.base} />
-      {/* near arm: fist punched forward, big because it is closest */}
-      {limb(324, 162, 314, 180, 17, 16, c.base)}
-      <circle cx="311" cy="186" r="13" fill={c.base} />
-      <path d="M302,182 Q311,178 320,182 M302,188 Q311,184 320,188" fill="none" stroke={c.shade} strokeWidth="1.8" />
-    </g>
-  );
-}
-
-function NinjaHead({ c }: { c: NinjaInk }) {
-  return (
-    <g>
-      <path d="M332,140 Q332,117 350,115 Q370,116 369,140 Q368,157 350,159 Q333,157 332,140 Z" fill={c.base} />
-      <path d="M350,115 Q370,116 369,140 Q368,157 350,159 Z" fill={c.shade} opacity="0.6" />
-      {/* the eye opening in the mask */}
-      <path d="M336,133 Q350,128 364,133 L363,143 Q350,147 337,143 Z" fill={c.skin} />
-      <path d="M340,136 L348,139 L347,142 L340,141 Z M360,136 L352,139 L353,142 L360,141 Z" fill="#111114" />
-      <path d="M339,133 L348,137 M361,133 L352,137" stroke="#111114" strokeWidth="1.6" />
-      <circle cx="345.5" cy="139.6" r="0.9" fill="#fff" /><circle cx="354.5" cy="139.6" r="0.9" fill="#fff" />
-    </g>
-  );
-}
-
-/** The ninja run: an original masked ninja sprinting straight at the viewer out of a big orange sun disc with a
- *  rough brush-splatter edge, cel-shaded with a warm rim light. Mood and composition only from his reference. */
+/** The ninja run, abstract: a side-on ink stroke sprinting right across a warm sun. The body is one leaning wedge,
+ *  the arms are two blades swept straight back, the legs are a spinning blur wheel, a red scarf and brush streaks
+ *  trail to the left. Graphic shapes only, no detailed figure. */
 function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
   const sun = `${ids.glow}-sun`;
-  const ink: NinjaInk = { base: "#23202e", shade: "#121019", red: "#c9302f", skin: "#e9b28c" };
-  const rim: NinjaInk = { base: "#ff8a4a", shade: "#ff8a4a", red: "#ff8a4a", skin: "#ff8a4a" };
-  const ghost: NinjaInk = { base: "#7a1420", shade: "#7a1420", red: "#7a1420", skin: "#7a1420" };
-  // The Home strip only shows about y 120 to 195, so there it is framed as a close-up from the head to the waist.
-  const place = hero ? "" : "translate(372 124) scale(0.85) translate(-350 -116)";
-  const mirror = "translate(700 0) scale(-1 1)";
-  const rays = Array.from({ length: 22 }, (_, i) => {
-    const t = (i / 22) * Math.PI * 2 + 0.2, r0 = 78, r1 = 118 + (i % 3) * 22;
-    return <line key={i} className="art-step" style={{ animationDelay: `${(i % 5) * 0.08}s`, animationDuration: "0.5s" }} x1={348 + Math.cos(t) * r0} y1={168 + Math.sin(t) * r0} x2={348 + Math.cos(t) * r1} y2={168 + Math.sin(t) * r1} stroke="#111114" strokeWidth={i % 4 === 0 ? 3 : 1.5} opacity="0.7" />;
-  });
+  // The Home strip only shows about y 120 to 195, so there the whole scene is drawn smaller and higher.
+  const place = hero ? "" : "translate(360 163) scale(0.62) translate(-330 -178)";
+  const arc = (a0: number, a1: number, r: number) => {
+    const p = (t: number) => `${(318 + Math.cos(t) * r).toFixed(1)},${(220 + Math.sin(t) * r).toFixed(1)}`;
+    return `M${p(a0)} A${r},${r} 0 0 1 ${p(a1)}`;
+  };
+  const streaks: [number, number, number, string, number][] = [
+    [134, 230, 3, INK, 0.8], [150, 120, 5, "#c9302f", 0.9], [164, 200, 2, INK, 0.6], [176, 150, 6, INK, 0.85],
+    [190, 90, 3, "#c9302f", 0.7], [204, 170, 4, INK, 0.7], [226, 130, 2.5, INK, 0.6],
+  ];
   return (
     <>
       <defs>
-        <radialGradient id={sun} cx="0.55" cy="0.45" r="0.6">
+        <radialGradient id={sun} cx="0.5" cy="0.45" r="0.6">
           <stop offset="0" stopColor="#ffd6a6" />
-          <stop offset="0.55" stopColor="#ffa36a" />
-          <stop offset="1" stopColor="#f0663c" />
+          <stop offset="0.55" stopColor="#ff9a52" />
+          <stop offset="1" stopColor="#e8452c" />
         </radialGradient>
       </defs>
       <g transform={place}>
-        {rays}
-        {/* the sun disc */}
-        <circle className="art-breathe" cx="348" cy="168" r="68" fill={`url(#${sun})`} />
-        {/* rough brush splatter trailing off the left edge */}
-        <g fill="#e8502e">
-          <path d="M300,118 Q286,128 292,140 L262,134 L290,150 L248,156 L288,164 L256,178 L292,182 L270,198 L300,196 L296,214 L312,200 Z" />
-          <path d="M240,140 l16,-3 l1,4 l-15,3 Z M230,166 l14,-1 l0,4 l-14,1 Z M244,192 l12,-5 l2,4 l-12,5 Z M226,150 l6,-1 l0,3 l-6,1 Z M232,182 l7,0 l0,3 l-7,0 Z" />
+        <circle className="art-breathe" cx="372" cy="172" r="70" fill={`url(#${sun})`} />
+        {[214, 226, 236].map((y, i) => <rect key={y} x="290" y={y} width="170" height={2 + i * 1.5} fill="#8e0b24" opacity="0.8" />)}
+        {/* brush streaks trailing left */}
+        <g className="art-streak">
+          {streaks.map(([y, len, w, c, o], i) => (
+            <path key={i} d={`M${312 - i * 4},${y - w} L${312 - i * 4 - len},${y} L${312 - i * 4},${y + w} Z`} fill={c} opacity={o} />
+          ))}
         </g>
-        <path d="M296,130 Q320,150 304,170 Q322,182 306,204 Q290,180 298,166 Q284,150 296,130 Z" fill="#c4381f" opacity="0.7" />
-        {/* afterimages receding into the sun */}
-        <g transform="translate(348 168) scale(0.62) translate(-348 -168)" opacity="0.35"><NinjaBody c={ghost} /><NinjaHead c={ghost} /></g>
-        <g transform="translate(348 168) scale(0.8) translate(-348 -168)" opacity="0.45"><NinjaBody c={ghost} /><NinjaHead c={ghost} /></g>
-        {/* scarf tails streaming back behind the head */}
-        <path className="art-flutter" d="M362,124 C378,112 392,118 410,102 C404,118 392,124 380,130 Z" fill="#c9302f" />
-        <path className="art-flutter" style={{ animationDelay: "0.12s" }} d="M364,130 C384,128 398,138 420,128 C410,142 390,142 374,138 Z" fill="#a3231f" />
-        {/* dust where the feet strike */}
-        {[[318, 258, 7], [388, 260, 6], [306, 254, 4]].map(([x, y, r], i) => (
-          <circle key={i} className="art-step" style={{ animationDelay: `${i * 0.12}s`, animationDuration: "0.36s" }} cx={x} cy={y} r={r} fill="#111114" stroke="#ff8a4a" strokeWidth="1.2" />
+        {/* scarf ribbon */}
+        <path className="art-flutter" d="M398,140 C360,126 330,146 292,130 C266,120 244,128 214,116 C240,140 266,136 292,146 C330,160 362,146 396,152 Z" fill="#c9302f" />
+        {/* dust */}
+        {[[286, 244, 7], [268, 240, 5], [252, 245, 4]].map(([x, y, r], i) => (
+          <circle key={i} className="art-step" style={{ animationDelay: `${i * 0.12}s`, animationDuration: "0.5s" }} cx={x} cy={y} r={r} fill={INK} opacity="0.8" />
         ))}
-        {/* the runner: a rim-light pass, then the body; the two strides swap every 0.18 s */}
-        <g className="art-bob" style={{ animationDuration: "0.36s" }}>
-          <g className="art-legA">
-            <g stroke="#ff8a4a" strokeWidth="5" strokeLinejoin="round"><NinjaBody c={rim} /></g>
-            <NinjaBody c={ink} />
+        <ellipse cx="324" cy="248" rx="40" ry="3" fill={INK} opacity="0.5" />
+        <g className="art-bob" style={{ animationDuration: "0.3s" }}>
+          {/* legs: a blur wheel of brush arcs */}
+          <g className="art-spin" style={{ animationDuration: "0.4s" }}>
+            <path d={arc(0.2, 1.7, 26)} fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
+            <path d={arc(2.3, 3.8, 26)} fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
+            <path d={arc(4.4, 5.9, 26)} fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
+            <circle cx="318" cy="220" r="34" fill="none" stroke={INK} strokeWidth="1.5" opacity="0.35" strokeDasharray="10 8" />
           </g>
-          <g className="art-legB">
-            <g transform={mirror}>
-              <g stroke="#ff8a4a" strokeWidth="5" strokeLinejoin="round"><NinjaBody c={rim} /></g>
-              <NinjaBody c={ink} />
-            </g>
-          </g>
-          <g stroke="#ff8a4a" strokeWidth="4" strokeLinejoin="round"><NinjaHead c={rim} /></g>
-          <NinjaHead c={ink} />
+          {/* body: one leaning wedge */}
+          <path d="M386,124 Q406,130 406,146 L332,206 Q312,206 310,190 Z" fill={INK} />
+          {/* arms: two blades swept straight back */}
+          {limb(392, 138, 290, 120, 13, 3, INK)}
+          {limb(396, 148, 286, 140, 13, 3, INK)}
+          {/* head and one hair spike */}
+          <circle cx="416" cy="122" r="15" fill={INK} />
+          <path d="M406,112 L376,104 L404,126 Z" fill={INK} />
+          <path d="M418,118 l11,2" stroke="#ffd6a6" strokeWidth="3" strokeLinecap="round" />
         </g>
       </g>
     </>
@@ -327,7 +280,7 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
 }
 
 export const RUN_ART2: Record<string, { name: string; idea: string; Art: (p: { ids: Ids; hero?: boolean }) => ReactElement }> = {
-  ninja: { name: "Ninja run", idea: "An original masked ninja sprinting straight at you out of a big orange sun disc with a brush-splatter edge, fist and knee thrust forward.", Art: Ninja },
+  ninja: { name: "Ninja run", idea: "An abstract ink ninja running right across a warm sun: leaning wedge body, arms as blades swept back, legs as a blur wheel, red scarf and streaks trailing left.", Art: Ninja },
   blur: { name: "Dust spirit", idea: "A little ink creature sprinting so fast its legs turn into a blur wheel, the classic comic sign for running. Character, like the swim creature.", Art: Blur },
   road: { name: "Long road", idea: "A road winding over the hills toward a rising sun, with mile posts flicking past. Running as a journey.", Art: Road },
   beat: { name: "Cadence", idea: "Footprints in a left-right rhythm, each kicking a spike into a stride line that races along. Running as rhythm.", Art: Beat },
