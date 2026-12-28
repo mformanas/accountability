@@ -184,6 +184,11 @@
   box-shadow: inset 0 -4px 0 var(--m-red);
 }
 :root[data-theme="manga"] .app-tab:focus-visible { outline-color: var(--m-red); }
+@media (max-width: 560px) {
+  :root[data-theme="manga"] .app-tabs ul { padding: 3px; gap: 2px; border-width: 2px; }
+  :root[data-theme="manga"] .app-tab { padding: 0 8px; font-size: 0.85rem; gap: 4px; }
+}
+@media (max-width: 480px) { :root[data-theme="manga"] .app-tab-icon { display: none; } }
 
 /* ---------- Panels ---------- */
 :root[data-theme="manga"] :is(.card, .day-panel, .calendar, .activity-card, .onboarding) {
