@@ -8,6 +8,7 @@ import { MangaMotion } from "@/components/MangaMotion";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 import "./theme-manga.css";
+import "./theme-motion.css";
 
 export const metadata: Metadata = {
   title: "Accountability",

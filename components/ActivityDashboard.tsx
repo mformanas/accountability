@@ -3,6 +3,7 @@
 import { habitKind } from "@/lib/habitKind";
 import { HabitScene } from "@/components/HabitScene";
 import { HabitArt } from "./HabitArt";
+import { HabitFigure } from "./HabitFigure";
 import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
@@ -172,6 +173,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                   <li key={t.key} className="has-link" data-kind={habitKind(t.emoji)} data-emoji={t.emoji}>
                     <HabitScene kind={habitKind(t.emoji)} />
                     <HabitArt kind={habitKind(t.emoji)} />
+                    <HabitFigure kind={habitKind(t.emoji)} />
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}
                     </span>
@@ -188,6 +190,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                 <li key={t.key} className={met ? "met has-link" : "has-link"} data-kind={habitKind(t.emoji)} data-emoji={t.emoji}>
                   <HabitScene kind={habitKind(t.emoji)} />
                     <HabitArt kind={habitKind(t.emoji)} />
+                    <HabitFigure kind={habitKind(t.emoji)} />
                   <span className="total-top">
                     <span className="total-emoji" aria-hidden="true">
                       {t.emoji}
