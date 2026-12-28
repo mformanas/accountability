@@ -11,7 +11,7 @@ type P = { x: number; y: number };
 type Prim =
   | { k: "seg"; a: P; b: P; w: number; acc: boolean; al: number; ghost: boolean }
   | { k: "circ"; c: P; r: number; fill: boolean; w: number; acc: boolean; al: number; ghost: boolean }
-  | { k: "poly"; pts: P[]; w: number; fill: boolean; acc: boolean; al: number; ghost: boolean };
+  | { k: "poly"; pts: P[]; w: number; fill: boolean; acc: boolean; al: number; ghost: boolean; col?: string };
 
 const rad = (d: number) => (d * Math.PI) / 180;
 /** A point len away from o at angle d degrees, where 0 points straight down and positive leans forward (+x). */
@@ -31,8 +31,8 @@ class Pose {
   circ(c: P, r: number, o: Opt & { fill?: boolean } = {}) {
     this.prims.push({ k: "circ", c, r, fill: o.fill ?? false, w: o.w ?? 3, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? true });
   }
-  poly(pts: P[], o: Opt & { fill?: boolean } = {}) {
-    this.prims.push({ k: "poly", pts, w: o.w ?? 3, fill: o.fill ?? false, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? false });
+  poly(pts: P[], o: Opt & { fill?: boolean; col?: string } = {}) {
+    this.prims.push({ k: "poly", pts, w: o.w ?? 3, fill: o.fill ?? false, acc: !!o.acc, al: o.al ?? 1, ghost: o.ghost ?? false, col: o.col });
   }
   limb(o: P, d1: number, l1: number, d2: number, l2: number, w1 = 5.4, w2 = 4.2, acc = false) {
     const j = off(o, d1, l1);
@@ -268,9 +268,11 @@ const egg: PoseFn = (g, ph) => {
   const base = 88 - h * 22;
   const cy = base - 22 * sy;
   g.poly(ellipse({ x: 50, y: 92 }, 15 * (1 - h * 0.5), 2.2), { fill: true, al: 0.15 });
-  g.poly(ellipse({ x: 50, y: cy }, 17 * sx, 22 * sy, 36, 0.16), { fill: true, ghost: true });
-  g.poly(ellipse({ x: 50, y: cy + 4 }, 7 * sx, 7 * sy), { fill: true, acc: true });
-  g.poly(ellipse({ x: 43, y: cy - 9 }, 2.4, 4.2), { fill: true, al: 0.9, acc: false, w: 0 });
+  const shell = ellipse({ x: 50, y: cy }, 17 * sx, 22 * sy, 36, 0.16);
+  g.poly(shell, { fill: true, ghost: true, col: "#fffaf0" });
+  g.poly(shell, { w: 2.8 });
+  g.poly(ellipse({ x: 50, y: cy + 4 }, 7.5 * sx, 7.5 * sy), { fill: true, acc: true });
+  g.poly(ellipse({ x: 44, y: cy - 10 }, 2, 3.6), { fill: true, al: 0.25 });
   g.emit.push({ x: 50, y: cy - 20 * sy }, { x: 36, y: cy }, { x: 64, y: cy });
 };
 
@@ -545,7 +547,7 @@ export class DotFigure {
       ctx.fill();
     }
 
-    for (const p of prims) this.stroke(p, p.acc ? this.acc : this.ink, 1, 0);
+    for (const p of prims) this.stroke(p, p.k === "poly" && p.col ? p.col : p.acc ? this.acc : this.ink, 1, 0);
     ctx.globalAlpha = 1;
   }
 
