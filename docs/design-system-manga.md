@@ -1,0 +1,67 @@
+# Manga theme ("Shonen") design system
+
+An original look for the whole app inspired by adventure manga and anime in general. It uses no characters, logos, symbols, title lettering or panels from any series.
+
+Status: preview. Off by default. Turn on with `?theme=manga` on any page (kept in the browser), off with `?theme=classic`. Code: `app/theme-manga.css`, `lib/theme.ts`, `components/ThemePreview.tsx`, `components/MangaDefs.tsx`.
+
+## Principles
+
+Lessons from the poster preview, which was dropped as having too much of one color and patterns with no purpose:
+
+- **Paper and ink first.** White panels with thick black lines carry the look. Color is an accent.
+- **Each pattern means something.** Speed lines mark the page title, screentone shades charts and tile corners, a burst marks a goal you met, and speech bubbles hold chart details.
+- **Several colors, each with one job.** Red is for actions, blue for data, yellow for highlights behind black text, and green for goals met.
+
+## Color tokens
+
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--m-ink` | `#141414` | `#f2f2f2` | Lines, text |
+| `--m-paper` | `#fffdf7` | `#1c1c1c` | Panels |
+| `--m-page` | `#f4f1e8` | `#121212` | Page |
+| `--m-red` | `#c8102e` | `#ff6b6b` | Primary buttons, title banner, averages |
+| `--m-blue` | `#1a5fb4` | `#6fb1ff` | Charts, links |
+| `--m-yellow` | `#ffd23f` | `#ffd35c` | Highlights behind ink text, bursts |
+| `--m-green` | `#0b6e55` | `#4fd1a5` | Goals met |
+| `--muted` | `#5a5a5a` | `#b8b8b8` | Secondary text |
+
+Contrast (WCAG AA): ink on paper 18:1, muted on paper 6.8:1, blue on paper 6.2:1, red on paper 5.8:1, white on red 5.9:1, ink on yellow 12.8:1. Dark mode pairs are all 6:1 or more.
+
+## Type
+
+| Role | Font | Where |
+|---|---|---|
+| Display | Bangers | Title banner, page titles, greeting, big numbers, primary buttons, bursts |
+| Body | M PLUS Rounded 1c 400 to 800 | Everything else, chart axes, panel captions |
+
+Both are free under the SIL Open Font License, served by Google Fonts, and load only while the theme is on.
+
+## Shape and depth
+
+- Radius 2 to 3px: panels are rectangles.
+- Panels: 3px ink border and a hard 4px ink shadow. Titles sit in a black caption box in the panel's top-left corner, like manga narration.
+- Tiles: 2px ink border, a 6px color stripe on top (red, blue, yellow, green in turn), and screentone fading into the bottom-right corner.
+- Buttons: 2px ink border and a hard shadow that disappears when pressed.
+
+## Components
+
+- **Title banner**: "Accountability!" in yellow Bangers with an ink outline, on a red banner with speed lines radiating from the center, tilted slightly.
+- **Tabs**: a white strip with an ink frame; the current tab is black with a red underline.
+- **Quote**: a speech bubble with a tail.
+- **Goal met**: an impact burst reading "Done today".
+- **Switches**: a framed strip; the picked option is black.
+
+## Charts
+
+- Bars: blue screentone outlined in ink; the bar you point at fills solid blue; the unfinished period is hatched.
+- Lines: ink, 2.75px, with white points; the point you're on turns yellow.
+- Areas: blue screentone fading toward the baseline.
+- Averages: red, dashed 8/4.
+- Tooltips: speech bubbles with a tail.
+- Heart rate zones: blue, green, yellow, orange, red from easy to hard.
+- Year grid: screentone dots that get bigger with more activity.
+- Confetti uses red, blue, yellow and green.
+
+## Accessibility
+
+AA contrast in both modes, 44px touch targets kept, red focus rings, reduced motion respected as before, forced-colors mode falls back to system colors, and charts keep their tables.

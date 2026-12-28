@@ -232,16 +232,17 @@
 :root[data-theme="manga"] .total-done {
   display: inline-grid;
   place-items: center;
-  width: 84px;
-  height: 58px;
-  margin: -14px -10px -14px 0;
+  width: 88px;
+  height: 66px;
+  padding: 0 22px;
+  margin: -16px -10px -16px 0;
   background: var(--burst) center / 100% 100% no-repeat;
   color: #141414;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   letter-spacing: 0.05em;
-  line-height: 1;
+  line-height: 0.95;
   text-align: center;
   transform: rotate(-8deg);
   white-space: normal;
