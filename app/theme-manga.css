@@ -1009,7 +1009,7 @@
 :root[data-theme="manga"] .app-tabs { padding-top: 10px; border-bottom: 2px solid var(--m-ink); margin-bottom: 8px; padding-bottom: 4px; }
 :root[data-theme="manga"] .app-tabs::before { content: none; }
 :root[data-theme="manga"] .app-tabs ul { display: none; }
-:root[data-theme="manga"] .app-tabs-row { align-items: center; }
+:root[data-theme="manga"] .app-tabs-row { align-items: center; flex-wrap: nowrap; justify-content: space-between; }
 :root[data-theme="manga"] .app-tabs-name {
   display: block;
   margin: 0;
@@ -1172,7 +1172,7 @@
 @media (max-width: 759px) {
   :root[data-theme="manga"] .totals:has(.habit-scene) { --cut: 14px; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label { font-size: clamp(0.8rem, min(16cqh, 4.4cqw), 1.2rem); max-width: 40cqw; }
-  :root[data-theme="manga"] .totals li:has(> .habit-scene) strong { font-size: clamp(1.4rem, min(46cqh, 11cqw), 3rem); }
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) strong { font-size: clamp(1.6rem, min(62cqh, 12cqw), 3.2rem); }
   :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-done { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   :root[data-theme="manga"] .totals li:has(> .habit-scene).met .total-label { box-shadow: inset 0 -3px 0 var(--m-gold); }
 }
