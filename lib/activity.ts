@@ -15,6 +15,8 @@ export const RANGES: { id: Range; label: string }[] = [
 ];
 
 export const isCookingName = (name: string) => /cook/i.test(name);
+/** Items that stay on the checklist but get no total (Manas, Dec 27: remove these from the numbers). */
+const NO_TOTAL = /^\s*(healthy eating|books|sleep|water)\s*$/i;
 export const isMeditationName = (name: string) => /meditat/i.test(name);
 
 /** First day of the range holding today (weeks start on Sunday). */
@@ -55,7 +57,7 @@ export function totals(
   const rank = (c: Category) =>
     isStepsCategory(c.name) ? 0 : isWorkoutCategory(c.name) ? 1 : isMeditationName(c.name) ? 2 : isCookingName(c.name) ? 3 : 4;
   for (const c of [...categories].sort((a, b) => rank(a) - rank(b))) {
-    if (isWeightItem(c)) continue;
+    if (isWeightItem(c) || NO_TOTAL.test(c.name)) continue;
     const mine = rows.filter((r) => r.categoryId === c.id);
     const doneDays = new Set(mine.filter((r) => r.done).map((r) => r.date)).size;
     if (isStepsCategory(c.name)) {
