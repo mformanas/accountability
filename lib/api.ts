@@ -126,7 +126,7 @@ export const api = {
     await getStore().setWeight(requireUser().id, date, null);
   },
 
-  /** This person's step counts from Apple Health (sent by their iPhone Shortcut). Never shared. */
+  /** This person's step counts from Apple Health (sent by the Step Sync iPhone app). Never shared. */
   healthSteps(from: string, to: string) {
     if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
     return getStore().listHealthSteps(requireUser().id, from, to);

@@ -29,7 +29,7 @@ import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedS
  * checkins.done holds TRUE or FALSE for a tick, or a whole number for a number item such as
  * Steps (the day's step count; above 0 counts as done). That keeps the script and columns unchanged.
  *
- * Step counts from Apple Health (an iPhone Shortcut, see README) are kept in checkins too:
+ * Step counts from Apple Health (the Step Sync iPhone app, see README) are kept in checkins too:
  * category_id is "steps" and the done cell holds the day's count. They mark the person's
  * steps item done when the count reaches 7,000, and the count shows beside it.
  *

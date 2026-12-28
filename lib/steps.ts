@@ -1,9 +1,9 @@
-// Step counts sent from Apple Health by an iPhone Shortcut (see README: Apple Health steps).
+// Step counts sent from Apple Health by the Step Sync iPhone app (see README: Apple Health steps).
 import type { CheckIn } from "./store/types";
 
 /**
  * Synced step rows live in the checkins tab with this in the category_id column and the day's
- * step count in the done column. The Shortcut sends them to the script's "steps" link (doGet in
+ * step count in the done column. Step Sync sends them to the script's "steps" link (doGet in
  * apps-script/Code.gs). They never overwrite the 7k steps item's own tick: the app reads both
  * and the item is done if it's ticked or the count reaches the goal.
  */
@@ -15,8 +15,8 @@ export const STEPS_GOAL = 7000;
 const MAX_STEPS = 200000;
 
 /**
- * A synced step count, or null for a blank or unreadable cell. Shortcuts may send "8,123",
- * "8123.0" or "8123 count", so separators, decimals and a trailing word are allowed.
+ * A synced step count, or null for a blank or unreadable cell. Older rows from the retired iPhone
+ * Shortcut may hold "8,123", "8123.0" or "8123 count", so separators, decimals and a trailing word are allowed.
  */
 export function readStepsCell(v: string): number | null {
   const m = /^(\d[\d,]*(\.\d+)?)(\s*[a-z]+)?$/i.exec(v.trim());
@@ -27,11 +27,8 @@ export function readStepsCell(v: string): number | null {
 
 export type SyncedSteps = { steps: number; updatedAt: string };
 
-/** One day's count from Apple Health. updatedAt is when the Shortcut last sent it (UTC). */
+/** One day's count from Apple Health. updatedAt is when it was last sent (UTC). */
 export type HealthSteps = { date: string } & SyncedSteps;
-
-/** The name the iPhone Shortcut must have, so the app's Sync now button can run it. */
-export const SHORTCUT_NAME = "Send steps";
 
 /**
  * Folds synced counts into the steps item's check-ins: the count is shown as the item's value,

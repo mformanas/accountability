@@ -47,31 +47,27 @@ Times: every row has `created_at` (when it was first saved), and rows that can c
 
 Values are written as plain text (never evaluated as formulas). Writes go through one lock in the script, so two people ticking at once don't collide. This is fine for a handful of people; each page load makes a few calls to the script, and each call takes about a second.
 
-## Apple Health steps (iPhone Shortcut)
+## Apple Health steps (Step Sync iPhone app)
 
-Apple Health has no web link, so an iPhone Shortcut reads today's step count and sends it to the
-Sheet's script as a plain link:
-`<script /exec URL>?action=steps&user=<user id>&tz=<time zone>&count=<steps>` (handled by `doGet`
-in `apps-script/Code.gs`, so the script must be redeployed after this was added). It saves one row
-per day in `checkins` with `category_id` `steps` and the count in `done`; running again the same day
-replaces that day's row, and a blank count changes nothing. The app shows the count beside
-**7k steps** and marks it done once the count reaches 7,000. A manual tick still works on short days.
-Synced rows never overwrite the tick, and people who follow you see only finished days, never counts.
+Apple Health has no web link, so a small iPhone app, **Step Sync** (in `ios/`, install steps in
+`ios/README.md`), reads the daily step totals and sends them to the Sheet's script as a plain link:
+`<script /exec URL>?action=steps&user=<user id>&tz=<time zone>&count=<steps>&date=YYYY-MM-DD`
+(handled by `doGet` in `apps-script/Code.gs`). It saves one row per day in `checkins` with
+`category_id` `steps` and the count in `done`; sending again for the same day replaces that day's
+row, and a blank count changes nothing. Step Sync sends the last 7 days each time it syncs (when you
+open it, and a few times a day in the background when iOS allows), so late Apple Watch steps get
+picked up. The app shows the count beside **7k steps** and marks it done once the count reaches
+7,000. A manual tick still works on short days. Synced rows never overwrite the tick, and people who
+follow you see only finished days, never counts.
 
-The app's **Apple Health** page (the ♥ on the 7k steps row) walks through setup and has a
-**Copy my sync link** button that builds the link with your user id and time zone. The Shortcut,
-named Send steps so the page's **Sync now** button can run it, has two actions:
-
-1. **Find Health Samples**: Type is Steps, Start Date is today, Group by Day. (Group by Day adds up
-   iPhone and Apple Watch steps without counting them twice.)
-2. **Get Contents of URL**: the sync link, with the *Health Samples* variable inserted after `count=`.
-
-Then a daily Time of Day automation (Run Immediately) runs it in the evening. It only sends today's
-total, so steps taken after the last run that day aren't counted unless it runs again.
+The app's **Apple Health** page (the ♥ on the 7k steps row) shows the counts that have arrived and
+walks through connecting Step Sync. Its **Copy my sync link** button builds the link with your user
+id and time zone; pasting it into Step Sync's Settings fills in the script link and user id.
 The link uses the same script the website already uses, so it adds no new way in; anyone with that
 link could already write to the Sheet (see Names).
 
-There's also a small iPhone app, **Step Sync**, in `ios/` that sends the same counts without the Shortcut. See `ios/README.md` for what it does and how to install it from Xcode.
+An earlier version used an iPhone Shortcut named Send steps instead. It's retired: the page no
+longer explains it, and a Shortcut that still runs writes the same row harmlessly.
 
 ## Exercise library and videos
 

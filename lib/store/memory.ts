@@ -187,7 +187,7 @@ export function browserStore(keep: Keep): Store {
   },
 
   async listHealthSteps() {
-    // Only the Sheet receives counts from the iPhone Shortcut.
+    // Only the Sheet receives counts from the Step Sync iPhone app.
     return [];
   },
 

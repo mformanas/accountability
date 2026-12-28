@@ -5,9 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { isDemo } from "@/lib/demo";
-import { withBase } from "@/lib/paths";
 import { useCurrentUser } from "@/lib/session";
-import { SHORTCUT_NAME, STEPS_GOAL, type HealthSteps } from "@/lib/steps";
+import { STEPS_GOAL, type HealthSteps } from "@/lib/steps";
 
 const dayName = (d: string) => fromISO(d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 const timeAgo = (iso: string) => {
@@ -22,17 +21,14 @@ const timeAgo = (iso: string) => {
 };
 
 /**
- * Apple Health can't be read by a website, so an iPhone Shortcut reads the steps and sends them to the
- * Sheet. This page shows what has arrived, runs the Shortcut from the iPhone (Sync now), and walks
- * through setting it up once: Find Health Samples, then Get Contents of URL with the count on the end.
+ * Apple Health can't be read by a website, so the Step Sync iPhone app (ios/ in this repo) reads the
+ * steps and sends them to the Sheet. This page shows what has arrived and walks through connecting
+ * Step Sync once: install it, then paste the sync link below into its Settings.
  */
 export function HealthView() {
   const user = useCurrentUser();
   const [rows, setRows] = useState<HealthSteps[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [iPhone, setIPhone] = useState(false);
-  const [back, setBack] = useState("");
-  const [justSynced, setJustSynced] = useState(false);
   const [tz, setTz] = useState("");
   const today = todayISO();
 
@@ -43,11 +39,8 @@ export function HealthView() {
 
   useEffect(() => {
     load();
-    setIPhone(/iPhone|iPod/.test(navigator.userAgent));
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
-    setBack(window.location.origin + withBase("/health/?synced=1"));
-    setJustSynced(new URLSearchParams(window.location.search).get("synced") === "1");
-    // Coming back from the Shortcuts app shows the new count without a manual reload.
+    // Coming back to this tab (say, after opening Step Sync) shows the new count without a reload.
     const onShow = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
@@ -57,15 +50,12 @@ export function HealthView() {
   const latest = rows?.[rows.length - 1];
   const todayRow = rows?.find((r) => r.date === today);
   const week = rows?.filter((r) => r.date > addDays(today, -7)).reverse() ?? [];
-  // The Shortcut pastes Health's step count onto the end of this link (see apps-script/Code.gs doGet).
+  // Step Sync reads the script link and user id from this; it adds count and date itself (see apps-script/Code.gs doGet).
   const syncLink =
-    // No Shortcut link in the demo: it would send real step counts to the Sheet under the demo's name.
+    // No sync link in the demo: it would send real step counts to the Sheet under the demo's name.
     user && process.env.NEXT_PUBLIC_APPS_SCRIPT_URL && tz && !isDemo()
       ? `${process.env.NEXT_PUBLIC_APPS_SCRIPT_URL}?action=steps&user=${encodeURIComponent(user.id)}&tz=${encodeURIComponent(tz)}&count=`
       : "";
-  const runUrl =
-    `shortcuts://x-callback-url/run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}` +
-    (back ? `&x-success=${encodeURIComponent(back)}` : "");
 
   return (
     <div className="health-view">
@@ -81,7 +71,7 @@ export function HealthView() {
         )}
         {rows === null && !error && <p role="status">Checking for steps from your iPhone…</p>}
         {rows !== null && !connected && (
-          <p>Not connected yet. Set up the Shortcut below once on your iPhone, then tap Sync now.</p>
+          <p>Not connected yet. Set up Step Sync on your iPhone below, then open it to send your steps.</p>
         )}
         {connected && latest && (
           <div role="status">
@@ -98,22 +88,14 @@ export function HealthView() {
               )}
             </p>
             <p className="hint">
-              {justSynced && Date.now() - Date.parse(latest.updatedAt) < 3 * 60000 ? "Synced. " : ""}
               Last sent {timeAgo(latest.updatedAt)}. 7k steps ticks itself at {STEPS_GOAL.toLocaleString()}.
             </p>
           </div>
         )}
 
-        {iPhone ? (
-          <p className="health-actions">
-            <a className="primary-button" href={runUrl}>
-              Sync now
-            </a>
-            <span className="hint">Opens Shortcuts, sends your steps, then comes back here.</span>
-          </p>
-        ) : (
-          <p className="hint">Sync now works on your iPhone. Open this page there.</p>
-        )}
+        <p className="hint health-when">
+          Step Sync sends your steps each time you open it on your iPhone, and a few times a day on its own.
+        </p>
 
         {week.length > 0 && (
           <>
@@ -137,56 +119,34 @@ export function HealthView() {
       <section className="card">
         <details className="health-setup" open={rows !== null && !connected}>
           <summary>
-            <h2>Set up on your iPhone (once)</h2>
+            <h2>Set up Step Sync on your iPhone (once)</h2>
           </summary>
-          <p className="hint">Two actions, about two minutes. Do this on your iPhone.</p>
           <ol className="health-steps">
             <li>
-              Copy your sync link:{" "}
+              Install <strong>Step Sync</strong> on your iPhone from Xcode on your Mac. The steps are in{" "}
+              <code>ios/README.md</code> in this app&apos;s code.
+            </li>
+            <li>
+              On your iPhone, copy your sync link:{" "}
               <CopyButton value={syncLink} label="Copy my sync link" />
               <span className="hint"> It&apos;s made for {user?.id ?? "you"}, so don&apos;t share it.</span>
             </li>
             <li>
-              Open the <strong>Shortcuts</strong> app, tap <strong>+</strong>, and name the shortcut{" "}
-              <strong>{SHORTCUT_NAME}</strong>, spelled exactly like that.
+              Open <strong>Step Sync</strong>, tap the gear, paste the link, tap <strong>Use this link</strong>, then{" "}
+              <strong>Done</strong>.
             </li>
             <li>
-              Tap <strong>Add Action</strong>, search for <strong>Find Health Samples</strong> and add it. Set it to:
-              <ul>
-                <li>
-                  <strong>Type</strong> is <strong>Steps</strong>
-                </li>
-                <li>
-                  Tap <strong>Add Filter</strong>, then set <strong>Start Date</strong> to <strong>is today</strong>
-                </li>
-                <li>
-                  <strong>Group by</strong>: <strong>Day</strong>
-                </li>
-              </ul>
+              Allow <strong>Steps</strong> when Apple Health asks, then tap <strong>Sync now</strong>. Come back here
+              and today&apos;s steps show at the top.
             </li>
             <li>
-              Search for <strong>Get Contents of URL</strong> and add it under the first action. Tap the blue{" "}
-              <strong>URL</strong> and paste your sync link.
-            </li>
-            <li>
-              With the cursor still at the very end of the link (right after <code>count=</code>), tap{" "}
-              <strong>Health Samples</strong> in the bar above the keyboard. It joins the end of the link as a blue
-              bubble. Leave the rest of that action as it is.
-            </li>
-            <li>
-              Tap <strong>▶</strong> to run it. Allow anything it asks, like reading Steps and connecting to
-              script.google.com. Come back here and today&apos;s steps show at the top.
-            </li>
-            <li>
-              To send them by itself every day: in Shortcuts, open the <strong>Automation</strong> tab, tap{" "}
-              <strong>+</strong>, choose <strong>Time of Day</strong>, pick an evening time like 9 PM and{" "}
-              <strong>Daily</strong>, choose <strong>Run Immediately</strong>, tap <strong>Next</strong> and pick{" "}
-              <strong>{SHORTCUT_NAME}</strong>.
+              For syncs on its own, keep <strong>Background App Refresh</strong> on in iPhone Settings, and don&apos;t
+              swipe Step Sync away in the app switcher.
             </li>
           </ol>
           <p className="hint">
-            It sends today&apos;s total each time it runs and replaces the earlier one, so running it more often is fine.
-            Tap Sync now whenever you want a fresher count.
+            With a free Apple ID, Step Sync stops opening 7 days after you install it. Plug your iPhone into your
+            Mac and press Run in Xcode again; your settings stay.
           </p>
         </details>
       </section>
