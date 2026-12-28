@@ -175,7 +175,9 @@ export function browserStore(keep: Keep): Store {
     const checkIn: CheckIn = { date, categoryId, done, updatedAt };
     if (typeof value === "number") {
       checkIn.value = value;
-      checkIn.done = value > 0;
+      // A number counts the day done when it's above 0, unless the caller says not done yet (a daily
+      // minimum not reached, in the demo).
+      checkIn.done = done && value > 0;
     }
     const i = db().checkIns.findIndex((c) => c.userId === userId && c.date === date && c.categoryId === categoryId);
     if (i >= 0) db().checkIns[i] = { ...checkIn, userId };
