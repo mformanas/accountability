@@ -179,8 +179,8 @@ const ART_RULES = [
 
 const TYPE = [
   { role: "Name and page titles", sample: "MANAS!", cls: "vl-t-title", spec: "Bangers, 56 to 60 px, white with ink outline and a drop in the habit's color, slanted 9°." },
-  { role: "Hero number", sample: "6.4 MI", cls: "vl-t-hero", spec: "Bangers, 96 px, drawn in dots on the top strip. The only place dots are used." },
-  { role: "Strip number", sample: "107,071", cls: "vl-t-strip", spec: "Bangers, 56 px, solid, white with a drop in the habit's color." },
+  { role: "Hero number", sample: "6.4 MI", cls: "vl-t-hero", spec: "Bangers, 96 px, on the top strip. At rest it is solid white lettering with a dark outline and a drop in the habit's color; a tap or drag scatters it into dots, and it melts back to solid when you let go." },
+  { role: "Strip number", sample: "107,071", cls: "vl-t-strip", spec: "Bangers, 56 px. Solid white with a dark outline and a drop in the habit's color whenever it is at rest; it turns to dots only while you touch it, then settles back." },
   { role: "Tile number", sample: "13:57 /MI", cls: "vl-t-tile", spec: "Bangers, 32 px, same treatment as the strip number." },
   { role: "Plate", sample: "STEPS", cls: "vl-t-plate", spec: "Bangers, 16 px, white on black, uppercase." },
   { role: "Sentence", sample: "Distance is down 86% on the same days last month.", cls: "vl-t-body", spec: "M PLUS Rounded, 16 px, regular, ink." },
@@ -193,7 +193,7 @@ const FIXES = [
   ["Color says nothing today", "Panel shadows cycle red, blue, purple, orange by their position on the page, and each habit has its own hue. Color now only means intensity."],
   ["Gold means four things", "Selected tab, tile numbering, protein and goal met. Gold now means only a personal best; the selected tab becomes a black plate."],
   ["Red means three things", "Run's color, the theme's warning and shadow color. Red now means only the hot end of the heat scale."],
-  ["Two number styles", "Dot numbers on Home, solid numbers in tiles. Dots only on the top strip of a habit's page; solid lettered numbers everywhere else."],
+  ["Hard-to-read dot numbers", "Done: the dot numbers on Home and the top strip settle into solid outlined lettering at rest and only turn to dots while you touch them."],
   ["Counters that mean nothing", "#01, #02 on plates is just the order on screen. Removed, plates show the name only."],
   ["Mixed button styles", "Back and Refresh are square ink buttons with drop shadows; the rest are slanted plates. All controls become plates."],
   ["Spacing by eye", "Gaps of 6, 10, 14, 22 px sit side by side. Only the steps of the spacing scale are used."],
@@ -376,6 +376,7 @@ export default function LibraryPage() {
         </ul>
         <ul className="vl-rules">
           <li>Items arriving together start 60 ms apart, at most 6 in a row; the rest arrive with the sixth.</li>
+          <li>Interactive numbers are readable at rest: solid lettering with a dark outline, never dots. Touching scatters them into dots; letting go melts them back to solid over about half a second. Effects never sit on the digits while they are still.</li>
           <li>Numbers count up over 600 ms with Glide. Charts grow over 600 ms with Glide, bars 30 ms apart.</li>
           <li>Only position, size and fade move, so everything stays at 60 frames a second. Drawings pause when off screen.</li>
           <li>When your phone asks for less motion, nothing moves; things simply fade in over 100 ms.</li>

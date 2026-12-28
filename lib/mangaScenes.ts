@@ -49,6 +49,9 @@ export class HabitSceneRunner {
   private hc = "#1a5fb4";
   private glowA = 0.28;
   private plain = false;
+  /** The number as lettering, for the settled state: dots melt into solid, readable lettering at rest. */
+  private label: { shown: string; x: number; y: number; font: string; ls: string } | null = null;
+  private solid = 0;
   private ink = [255, 255, 255];
   private bursts: Burst[] = [];
   private bits: Bit[] = [];
@@ -174,6 +177,7 @@ export class HabitSceneRunner {
     const x = (er.left - cr.left) * sx;
     const y = (er.top - cr.top) * sy + lh / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
     c.fillText(shown, x, y);
+    this.label = { shown, x, y, font: c.font, ls: cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing };
     const img = c.getImageData(0, 0, off.width, off.height).data;
     let g = this.grid;
     let targets: [number, number][] = [];
@@ -356,10 +360,40 @@ export class HabitSceneRunner {
         d.x += d.vx * f;
         d.y += d.vy * f;
       }
-      ctx.fillRect(d.x + 2, d.y + 2, s, s);
     }
-    ctx.fillStyle = this.line(1);
-    for (const d of pts) ctx.fillRect(d.x, d.y, s, s);
+    // At rest the dots melt into solid lettering so the number reads at a glance; a touch or drag scatters
+    // them again. Settled = the dots are home and nothing is pushing them.
+    let off = 0;
+    for (const d of pts) off += Math.abs(d.x - d.tx) + Math.abs(d.y - d.ty);
+    const settled = !p.inside && pts.length > 0 && off / pts.length < 1.2;
+    const goal = this.o.still || settled ? 1 : 0;
+    this.solid += (goal - this.solid) * Math.min(1, (goal ? 0.12 : 0.45) * f);
+    const dotA = 1 - this.solid;
+    if (dotA > 0.02) {
+      ctx.globalAlpha = dotA;
+      for (const d of pts) ctx.fillRect(d.x + 2, d.y + 2, s, s);
+      ctx.fillStyle = this.line(1);
+      for (const d of pts) ctx.fillRect(d.x, d.y, s, s);
+      ctx.globalAlpha = 1;
+    }
+    const L = this.label;
+    if (L && this.solid > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = this.solid;
+      ctx.font = L.font;
+      if ("letterSpacing" in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = L.ls;
+      ctx.textBaseline = "alphabetic";
+      ctx.lineJoin = "round";
+      // Drop in the habit's color, a dark outline for contrast on any art, then the paper-white face.
+      ctx.fillStyle = this.mix(1);
+      ctx.fillText(L.shown, L.x + 3, L.y + 3);
+      ctx.strokeStyle = "rgba(12,12,16,0.9)";
+      ctx.lineWidth = Math.max(3, this.grid * 1.1);
+      ctx.strokeText(L.shown, L.x, L.y);
+      ctx.fillStyle = "#fbfbfd";
+      ctx.fillText(L.shown, L.x, L.y);
+      ctx.restore();
+    }
   }
 
   private drawRun(I: number, f: number) {
