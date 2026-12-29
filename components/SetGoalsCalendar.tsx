@@ -411,7 +411,6 @@ export function SetGoalsCalendar() {
                       </span>
                       <span className={styles.raceLine}>
                         <b>{r.name.trim() || RACES[r.kind].label}</b>
-                        {r.name.trim() ? <span> · {RACES[r.kind].label}</span> : null}
                         <span> · {distance}</span>
                         <span> · {when}</span>
                       </span>

@@ -268,7 +268,7 @@
 .raceRow[data-priority="B"] { border-left-color: var(--id-steps, #ff8a1f); }
 .raceRow[data-priority="C"] { border-left-color: var(--id-ride, #1fb89a); }
 .prio { flex: none; font-family: var(--font-display), Impact, sans-serif; font-size: 1.1rem; line-height: 1; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; }
-.raceLine { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.raceLine { flex: 1 1 auto; min-width: 0; }
 .raceIcons { flex: none; display: flex; gap: 6px; }
 .iconBtn {
   width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer;
