@@ -115,6 +115,29 @@ export function HabitHero({ kind }: { kind: string }) {
   const [comic, setComic] = useState(false);
   useEffect(() => setComic(on && !isAnime()), [on]);
   useRunner(canvas, stat ? num : null, panel, kind, true, comic);
+  // Dec 29 (his call): on the Swimming banner, taps in a row make the sea monster play up: a wiggle, then a wave,
+  // then a big leap out of the water that settles back.
+  useEffect(() => {
+    if (!panel || kind !== "swim") return;
+    let level = 0;
+    let idle = 0;
+    const tap = () => {
+      level = Math.min(3, level + 1);
+      panel.removeAttribute("data-tap");
+      void panel.offsetWidth;
+      panel.setAttribute("data-tap", String(level));
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        level = 0;
+        panel.removeAttribute("data-tap");
+      }, level === 3 ? 1400 : 1500);
+    };
+    panel.addEventListener("click", tap);
+    return () => {
+      panel.removeEventListener("click", tap);
+      window.clearTimeout(idle);
+    };
+  }, [panel, kind]);
   if (!on) return null;
   return (
     <div ref={setPanel} className={comic ? "habit-hero habit-hero-strip" : "habit-hero"} data-kind={kind} aria-hidden="true">

@@ -516,27 +516,67 @@ export class HabitSceneRunner {
   }
 
   private drawSwim(I: number, f: number) {
+    // Dec 29 (his call): the lanes read as water, not strings. Filled wavy bands of the habit's blue with white
+    // crest flecks; hover and taps send ripple rings across the water from that point.
     const { ctx, w, h } = this;
-    const L = this.o.hero ? 9 : 7;
-    const A = 3 + I * 7;
-    const speed = 1.6 * (1 + this.boost * 2);
-    this.wakes = this.wakes.filter((k) => this.t - k.t0 < 2);
-    for (let i = 0; i < L; i++) {
-      const base = h * (0.18 + (0.72 * i) / (L - 1));
-      ctx.strokeStyle = i % 2 ? this.mix(0.8) : this.line(0.55);
-      ctx.lineWidth = i % 3 === 0 ? 2.4 : 1.4;
+    const L = this.o.hero ? 7 : 5;
+    const A = 3 + I * 6;
+    const speed = 1.4 * (1 + this.boost * 2);
+    this.wakes = this.wakes.filter((k) => this.t - k.t0 < 2.2);
+    const lineY = (i: number, x: number) => {
+      const base = h * (0.1 + (0.86 * i) / (L - 1));
+      let y = base + A * Math.sin(x * 0.026 - this.t * speed * 1.6 + i * 0.9) * (0.65 + 0.35 * Math.sin(i + this.t * 0.4));
+      for (const k of this.wakes) {
+        const age = this.t - k.t0;
+        const d = Math.hypot(x - k.x, (base - k.y) * 1.6);
+        const front = age * 160;
+        y += k.big * 6 * Math.exp(-((d - front) ** 2) / (2 * 26 * 26)) * Math.exp(-age * 1.6) * Math.sin((d - front) * 0.2);
+      }
+      return y;
+    };
+    const step = 8;
+    // Bands of water between the lanes.
+    for (let i = 0; i < L - 1; i++) {
       ctx.beginPath();
-      for (let x = 0; x <= w + 6; x += 6) {
-        let y = base + A * Math.sin(x * 0.03 - this.t * speed * 2 + i * 0.8) * (0.6 + 0.4 * Math.sin(i + this.t * 0.4));
-        for (const k of this.wakes) {
-          const age = this.t - k.t0;
-          const near = Math.exp(-((base - k.y) ** 2) / (2 * 40 * 40));
-          y += k.big * 12 * near * Math.exp(-((x - k.x) ** 2) / (2 * 36 * 36)) * Math.exp(-age * 2) * Math.sin((x - k.x) * 0.16 - age * 12);
-        }
+      for (let x = 0; x <= w + step; x += step) {
+        const y = lineY(i, x);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      for (let x = Math.ceil((w + step) / step) * step; x >= 0; x -= step) ctx.lineTo(x, lineY(i + 1, x));
+      ctx.closePath();
+      ctx.fillStyle = this.mix(i % 2 ? 0.26 : 0.14);
+      ctx.fill();
+    }
+    // Crests: broken white flecks riding each lane, drifting with the current.
+    ctx.lineCap = "round";
+    for (let i = 0; i < L; i++) {
+      ctx.setLineDash([22 + (i % 3) * 8, 26 + (i % 2) * 14]);
+      ctx.lineDashOffset = -this.t * 40 * (1 + this.boost) - i * 17;
+      ctx.lineWidth = i % 3 === 0 ? 3 : 2;
+      ctx.strokeStyle = this.line(i % 2 ? 0.55 : 0.35);
+      ctx.beginPath();
+      for (let x = 0; x <= w + step; x += step) {
+        const y = lineY(i, x) - 1.5;
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    // Ripple rings from the pointer and from taps.
+    for (const k of this.wakes) {
+      const age = this.t - k.t0;
+      const fade = Math.max(0, 1 - age / 2.2);
+      for (let j = 0; j < 3; j++) {
+        const r = (age - j * 0.16) * (70 + k.big * 40);
+        if (r <= 2) continue;
+        ctx.lineWidth = (j === 0 ? 3 : 1.8) * fade + 0.4;
+        ctx.strokeStyle = j === 1 ? this.mix(0.8 * fade) : this.line(0.85 * fade);
+        ctx.beginPath();
+        ctx.ellipse(k.x, k.y, r, r * 0.36, 0, 0, TAU);
+        ctx.stroke();
+      }
     }
     void f;
   }
