@@ -33,11 +33,11 @@
 .colStack { display: grid; gap: 4px; min-width: 0; }
 .strip { position: relative; }
 /* Words and number on one line; the tap target covers the strip without taking room. */
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { display: flex; align-items: center; gap: 14px; padding-inline: 18px 12px; }
+:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { display: flex; align-items: center; gap: 14px; padding-inline: 18px 12px; container-type: normal; flex: none; }
 .strip > :global(.total-label) { order: 0; }
 .strip > strong { order: 1; }
 :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip > :global(.total-link) { position: absolute !important; inset: 0; z-index: 3 !important; min-height: 0; width: auto; height: auto; margin: 0; }
-:global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.4; margin: 0; }
+:global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.4; margin: 0; height: auto; min-height: 0; }
 :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { min-height: 0; padding-top: calc(var(--S) * var(--k) + 6px); padding-bottom: calc(var(--S) * var(--k) + 4px); }
 :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):first-child { padding-top: 8px; }
 :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):last-child { padding-bottom: 8px; }
