@@ -80,6 +80,11 @@ function splitFromGoals(g: Goals): SplitDays {
   return { legs: pick([0, 3, 5], g.legsWeek), push: pick([1, 4], g.pushWeek), pull: pick([2, 4], g.pullWeek), cardio: [] };
 }
 
+// Remembered while the app stays open, so coming back to Goals shows the same tab and month; a browser refresh
+// starts fresh (Dec 29, his call).
+let lastTab: "setup" | "calendar" | null = null;
+let lastMonth: Month | null = null;
+
 /** Saves a moment after the last change. */
 function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>, off = false) {
   const [status, setStatus] = useState("");
@@ -149,7 +154,10 @@ export function SetGoalsCalendar() {
   const [store, setStore] = useState<SavedPlan | null>(null);
   const [goals, setGoals] = useState<Goals | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [month, setMonth] = useState<Month>(monthOf(isoToday()));
+  const [month, setMonth] = useState<Month>(() => lastMonth ?? monthOf(isoToday()));
+  useEffect(() => {
+    lastMonth = month;
+  }, [month]);
   const [picked, setPicked] = useState<string | null>(null);
   // ?preview=empty shows the page as a brand-new person sees it: nothing is read from or saved to his goals.
   const [preview] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "empty");
@@ -170,8 +178,8 @@ export function SetGoalsCalendar() {
   const [tab, setTab] = useState<"setup" | "calendar" | null>(null);
   const switchTab = (t: "setup" | "calendar") => {
     setTab(t);
+    if (!preview) lastTab = t;
     if (t === "setup") setPicked(null);
-    history.replaceState(null, "", `#${t}`);
   };
   // Latest body numbers that Health Sync sent from Apple Health (weight and lean mass in kg, body fat in %).
   const [body, setBody] = useState<Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> | null | undefined>(undefined);
@@ -269,8 +277,14 @@ export function SetGoalsCalendar() {
 
   const split = store.split ?? { legs: [], push: [], pull: [], cardio: [] };
   if (tab === null) {
-    const hash = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
-    const hasPlan = store.races.length > 0 || Object.values(split).some((d) => d.length > 0);
+    // Setup until any goal is saved, then Calendar; within a visit, the tab he last picked.
+    const hash = preview ? "" : lastTab ?? (typeof window !== "undefined" ? window.location.hash.slice(1) : "");
+    const hasPlan =
+      store.races.length > 0 ||
+      Object.values(split).some((d) => d.length > 0) ||
+      !!(store.weight?.target && store.weight?.date) ||
+      (store.custom ?? []).some((c) => c.name.trim()) ||
+      DAILY.some((f) => goals[f.key]);
     setTab(hash === "setup" || hash === "calendar" ? hash : hasPlan ? "calendar" : "setup");
   }
   const today = isoToday();
