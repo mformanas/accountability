@@ -34,13 +34,14 @@ export function EggHero() {
   const nextId = useRef(0);
   const throwVeggies = (x: number, y: number) => {
     const n = 5;
+    const seed = Math.floor(Math.random() * VEG_KINDS.length);
     const fresh: Veg[] = Array.from({ length: n }, (_, i) => {
       const side = (i - (n - 1) / 2) / ((n - 1) / 2); // -1 .. 1
       return {
         id: nextId.current++,
         x,
         y,
-        kind: VEG_KINDS[(nextId.current + i * 3) % VEG_KINDS.length],
+        kind: VEG_KINDS[(seed + i) % VEG_KINDS.length],
         dx: Math.round(side * 70 + (Math.random() - 0.5) * 50),
         up: -Math.round(60 + Math.random() * 70),
         down: Math.round(70 + Math.random() * 70),
