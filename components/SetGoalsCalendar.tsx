@@ -81,7 +81,7 @@ function splitFromGoals(g: Goals): SplitDays {
 }
 
 /** Saves a moment after the last change. */
-function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>) {
+function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>, off = false) {
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState(0);
@@ -99,7 +99,7 @@ function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>) {
       },
     );
   useEffect(() => {
-    if (value === null) return;
+    if (value === null || off) return;
     if (first.current) {
       first.current = false;
       return;
@@ -151,6 +151,8 @@ export function SetGoalsCalendar() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [month, setMonth] = useState<Month>(monthOf(isoToday()));
   const [picked, setPicked] = useState<string | null>(null);
+  // ?preview=empty shows the page as a brand-new person sees it: nothing is read from or saved to his goals.
+  const [preview] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "empty");
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   // Saved races show as one line; the one being edited shows its fields.
   const [editingRace, setEditingRace] = useState<string | null>(null);
@@ -175,6 +177,7 @@ export function SetGoalsCalendar() {
   const [body, setBody] = useState<Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> | null | undefined>(undefined);
   useEffect(() => {
     const to = isoToday();
+    if (new URLSearchParams(window.location.search).get("preview") === "empty") return setBody(null);
     api.healthRows(addDays(to, -365), to).then(
       (h) => {
         const out: Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> = {};
@@ -238,6 +241,11 @@ export function SetGoalsCalendar() {
   }, [drawerOpen]);
 
   useEffect(() => {
+    if (preview) {
+      setGoals({});
+      setStore({ shared: { start: isoToday(), days: 4, level: "some", longDay: 6 }, races: [], edits: {}, split: { legs: [], push: [], pull: [], cardio: [] } });
+      return;
+    }
     Promise.all([loadRacePlan(), loadGoals()]).then(
       ([p, g]) => {
         setGoals(g.goals);
@@ -251,9 +259,9 @@ export function SetGoalsCalendar() {
     );
   }, []);
 
-  const planSave = useAutosave(store, saveRacePlan);
+  const planSave = useAutosave(store, saveRacePlan, preview);
   // His weekly leg, push and pull counts follow the days he picks.
-  const goalsSave = useAutosave(goals, (g) => saveGoals(g));
+  const goalsSave = useAutosave(goals, (g) => saveGoals(g), preview);
 
   const plan = useMemo(() => (store ? buildCalendar(store, store.split) : null), [store]);
 
@@ -563,6 +571,20 @@ export function SetGoalsCalendar() {
 
   return (
     <div className={styles.page}>
+      {preview && (
+        <p className={styles.previewBar} role="note">
+          <b>Preview: empty state.</b> This is how Goals looks for someone new. Nothing here is saved, and your own goals are untouched.{" "}
+          <a
+            href={(() => {
+              const u = new URL(window.location.href);
+              u.searchParams.delete("preview");
+              return u.pathname + u.search + u.hash;
+            })()}
+          >
+            Leave preview
+          </a>
+        </p>
+      )}
       <SaveToast
         saving={saving}
         savedAt={Math.max(planSave.savedAt, goalsSave.savedAt)}
