@@ -228,25 +228,31 @@ function StripsPanel({ day, week, date, today, onPick, weight }: { day: Row[]; w
         </span>
         <DayPicker date={date} today={today} onPick={onPick} />
       </div>
-      {SECTIONS.map((sec) => {
-        const list = rows.filter(({ d }) => sec.groups.includes(d.group));
-        const withWeight = sec.title === "Daily goals" && weight;
-        if (!list.length && !withWeight) return null;
-        return (
-          <section key={sec.title} className={styles.stripSection} aria-label={sec.title}>
-            <h2 className={styles.stripTitle}>{sec.title}</h2>
-            <ul className="totals">
-              {list.map(({ d, w }, i) => (
-                <Fragment key={d.id}>
-                  <Strip r={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} />
-                  {withWeight && i === 0 && <WeightStrip v={weight} />}
-                </Fragment>
-              ))}
-              {withWeight && !list.length && <WeightStrip v={weight} />}
-            </ul>
-          </section>
-        );
-      })}
+      <div className={styles.cols}>
+        {[SECTIONS.slice(0, 2), SECTIONS.slice(2)].map((col, ci) => (
+          <div key={ci} className={styles.colStack}>
+            {col.map((sec) => {
+              const list = rows.filter(({ d }) => sec.groups.includes(d.group));
+              const withWeight = sec.title === "Daily goals" && weight;
+              if (!list.length && !withWeight) return null;
+              return (
+                <section key={sec.title} className={styles.stripSection} aria-label={sec.title}>
+                  <h2 className={styles.stripTitle}>{sec.title}</h2>
+                  <ul className="totals">
+                    {list.map(({ d, w }, i) => (
+                      <Fragment key={d.id}>
+                        <Strip r={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} />
+                        {withWeight && i === 0 && <WeightStrip v={weight} />}
+                      </Fragment>
+                    ))}
+                    {withWeight && !list.length && <WeightStrip v={weight} />}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

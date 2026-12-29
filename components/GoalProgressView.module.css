@@ -20,17 +20,25 @@
 /* Section names: an ink chip, tilted like a comic caption. */
 .stripSection { display: grid; gap: 0; }
 .stripTitle {
-  justify-self: start; margin: 10px 0 4px; padding: 2px 12px; rotate: -2deg;
-  font-family: var(--font-display), Impact, sans-serif; font-size: 1.15rem; letter-spacing: 0.05em; text-transform: uppercase;
+  justify-self: start; margin: 6px 0 3px; padding: 2px 12px; rotate: -2deg;
+  font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase;
   background: var(--m-ink, #111); color: var(--m-page, #fff); box-shadow: 3px 3px 0 var(--m-red, #c8102e);
 }
 .stripSection :global(.totals) { margin: 0; }
 
-/* A strip: compact, so all four sections fit as much as they can on one screen. */
+/* One screen, no scrolling (his Dec 29 call): on a laptop the four sections sit in two columns, Daily + Cardio
+   on the left and Strength + Nutrition on the right; on a phone they stack and the strips get thinner. The strips
+   keep Home's interlocking slants, scaled down with --k. */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; width: min(1240px, calc(100vw - 40px)); position: relative; left: 50%; translate: -50% 0; }
+.colStack { display: grid; gap: 4px; min-width: 0; }
 .strip { position: relative; }
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip { min-height: 92px; padding-block: 10px; }
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip strong { font-size: clamp(1.5rem, 5vw, 2.2rem); margin-bottom: 0; }
-@media (max-width: 520px) { :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip { min-height: 78px; padding-block: 6px; } }
+:global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.4; margin: 0; }
+:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { min-height: 0; padding-top: calc(var(--S) * var(--k) + 6px); padding-bottom: calc(var(--S) * var(--k) + 4px); }
+:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):first-child { padding-top: 8px; }
+:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):last-child { padding-bottom: 8px; }
+:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip :global(.total-label) { font-size: clamp(0.95rem, 1.5vw, 1.25rem); }
+:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip strong { font-size: clamp(1.4rem, 2.6vw, 2rem); margin-bottom: 0; }
+
 .strip > .fill {
   position: absolute !important; z-index: 0 !important; inset: 0 auto 0 0; pointer-events: none;
   background: color-mix(in srgb, var(--tc, #888) 38%, transparent);
@@ -49,7 +57,7 @@
 
 /* Cardio: the week's percent in a tag. */
 .weekTag {
-  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: max(96px, calc(50vw - 480px));
+  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 64px;
   padding: 2px 10px; rotate: -3deg; font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase;
   background: var(--m-paper, #fff); color: var(--m-ink, #111); border: 2px solid var(--m-ink, #111); box-shadow: 2px 2px 0 var(--m-ink, #111);
 }
@@ -57,8 +65,8 @@
 
 /* Done: POW! pops in and wobbles. */
 .pow {
-  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: max(16px, calc(50vw - 560px)); padding: 10px 14px; rotate: 8deg;
-  font-family: var(--font-display), Impact, sans-serif; font-size: 1.15rem; letter-spacing: 0.04em;
+  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 8px; padding: 8px 11px; rotate: 8deg;
+  font-family: var(--font-display), Impact, sans-serif; font-size: 0.95rem; letter-spacing: 0.04em;
   background: var(--m-gold, #ffd23f); color: var(--m-ink, #111);
   clip-path: polygon(50% 0, 61% 18%, 82% 8%, 78% 30%, 100% 36%, 82% 52%, 98% 70%, 74% 70%, 76% 94%, 56% 80%, 44% 100%, 36% 78%, 14% 90%, 20% 66%, 0 58%, 18% 44%, 4% 22%, 28% 26%, 30% 4%);
   animation: pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) 0.7s both, wobble 2.4s ease-in-out 1.4s infinite; pointer-events: none;
@@ -68,7 +76,7 @@
 
 /* Over a limit: words only, in ink, never red (his call). */
 .overTag {
-  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: max(16px, calc(50vw - 560px));
+  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 8px;
   padding: 2px 10px; font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase;
   background: var(--m-ink, #111); color: var(--m-paper, #fff); border: 2px solid var(--m-ink, #111); rotate: 3deg;
 }
@@ -77,14 +85,25 @@
 .strip > :global(.total-link) { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .strip > :global(.total-link)::after { content: none; }
 
+@media (max-width: 759px) {
+  .cols { grid-template-columns: 1fr; width: 100vw; gap: 0; }
+  .colStack { gap: 2px; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.22; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { padding-top: calc(var(--S) * var(--k) + 3px); padding-bottom: calc(var(--S) * var(--k) + 1px); padding-inline: 12px; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):first-child { padding-top: 3px; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):last-child { padding-bottom: 3px; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip :global(.total-label) { font-size: 0.78rem; padding-block: 1px; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip strong { font-size: 1.15rem; line-height: 1.1; }
+}
 @media (max-width: 520px) {
   .col { font-size: 1.15rem; }
   .col small { display: block; margin: 0; }
   .picker button, .picker input { height: 28px; }
   .picker input { width: 118px; font-size: 0.75rem; }
-  .stripTitle { font-size: 0.95rem; margin: 6px 0 2px; }
-  .weekTag { right: 70px; font-size: 0.8rem; padding: 1px 6px; }
-  .pow { font-size: 0.85rem; padding: 7px 10px; right: 8px; }
-  .overTag { font-size: 0.8rem; right: 8px; }
+  .stripTitle { font-size: 0.72rem; margin: 3px 0 1px; padding: 0 8px; box-shadow: 2px 2px 0 var(--m-red, #c8102e); }
+  .dayBar { padding-bottom: 3px; }
+  .weekTag { right: 52px; font-size: 0.68rem; padding: 0 5px; }
+  .pow { font-size: 0.62rem; padding: 5px 7px; right: 6px; }
+  .overTag { font-size: 0.68rem; right: 6px; padding: 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .strip > .fill, .pow { animation: none; } }
