@@ -246,8 +246,9 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
         </radialGradient>
       </defs>
       <g transform={place} className="ninja-run">
-        <circle className="art-breathe" cx="384" cy="168" r="68" fill={`url(#${sun})`} />
-        {[212, 224, 234].map((y, i) => <rect key={y} x="306" y={y} width="160" height={2 + i * 1.5} fill="#8e0b24" opacity="0.8" />)}
+        {/* the sun sits on the horizon behind him (Dec 29: grounded, so he no longer floats) */}
+        <circle className="art-breathe" cx="400" cy="214" r="58" fill={`url(#${sun})`} />
+        {[222, 233, 243].map((y, i) => <rect key={y} x="330" y={y} width="140" height={2 + i * 1.5} fill="#8e0b24" opacity="0.8" />)}
         <ellipse cx="320" cy="176" rx="190" ry="80" fill={`url(#${ids.glow})`} opacity="0.6" />
         <g className="art-streak">
           {[[120, 150, 2], [138, 110, 3], [226, 130, 2.5], [240, 90, 2]].map(([y, len, w], i) => (
@@ -277,9 +278,14 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
           <path d="M370,124 C340,121 310,120 290,121" fill="none" stroke={PAPER} strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
           <path d="M422,119 l10,2" stroke={PAPER} strokeWidth="3" strokeLinecap="round" />
         </g>
-        {/* spray kicked up behind the feet */}
+        {/* the ground: a horizon line he runs on, with a darker band below that hides the sun's lower half */}
+        <rect x="90" y="253" width="460" height="18" fill={INK} opacity="0.92" />
+        <rect x="90" y="253" width="460" height="18" fill={`url(#${ids.tone})`} opacity="0.35" />
+        <path d="M90,253 L550,253" stroke={PAPER} strokeWidth="1.6" opacity="0.55" />
+        <g className="art-streak">{[[150, 70], [300, 50], [470, 60]].map(([x, len], i) => <rect key={i} x={x} y={259 + (i % 2) * 5} width={len} height="1.6" fill={PAPER} opacity="0.35" />)}</g>
+        {/* dust kicked up where the feet strike the ground */}
         {Array.from({ length: 16 }, (_, i) => (
-          <circle key={i} className="art-step" style={{ animationDelay: `${(i % 5) * 0.08}s`, animationDuration: "0.6s" }} cx={(250 - (i % 8) * 14 + Math.sin(i * 2.1) * 6).toFixed(1)} cy={(238 + Math.cos(i * 1.7) * 9).toFixed(1)} r={(1 + (i % 3) * 1.1).toFixed(1)} fill={i % 4 === 0 ? "var(--tc)" : PAPER} />
+          <circle key={i} className="art-step" style={{ animationDelay: `${(i % 5) * 0.08}s`, animationDuration: "0.6s" }} cx={(250 - (i % 8) * 14 + Math.sin(i * 2.1) * 6).toFixed(1)} cy={(246 + Math.cos(i * 1.7) * 6).toFixed(1)} r={(1 + (i % 3) * 1.1).toFixed(1)} fill={i % 4 === 0 ? "var(--tc)" : PAPER} />
         ))}
       </g>
     </>

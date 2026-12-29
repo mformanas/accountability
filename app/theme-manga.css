@@ -2089,3 +2089,26 @@
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(odd) > .habit-art.art-center { left: auto; right: max(0px, calc(50% - 550px)); }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) > .habit-art.art-center { right: auto; left: max(0px, calc(50% - 550px)); }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):last-child > .habit-art.art-center { bottom: auto; }
+
+/* Dec 29 (call, his reference): the rows interlock as trapezoids. Each row is taller on one side and shorter on the
+   other, alternating row by row, and neighbors meet along one slanted line with a thin, even black rule between them
+   (no wedge of black). Row 1 and every odd row are tallest on the right, where their art sits; even rows are tallest
+   on the left, where theirs sits. --S is the slant: each row's top edge drops by --S across the width. */
+:root[data-theme="manga"] .totals:has(.habit-scene) { gap: 0; --S: 40px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene),
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) {
+  margin-top: calc(-1 * var(--S) * var(--k));
+  padding-top: calc(var(--S) * var(--k) + 10px);
+  padding-bottom: calc(var(--S) * var(--k) + 8px);
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) { --l: 0px; --r: var(--S); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(odd) { --l: var(--S); --r: 0px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):first-child { --l: 0px; --r: 0px; margin-top: 0; padding-top: 16px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):last-child { padding-bottom: 14px; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene)::before {
+  clip-path: polygon(0 calc(var(--l) * var(--k) + 4px), 100% calc(var(--r) * var(--k) + 4px), 100% 100%, 0 100%);
+}
+/* The art sits on its row's tall side, so it can use the row's full height there. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.art-center {
+  top: 10px; height: calc(100% - 18px); bottom: auto;
+}
