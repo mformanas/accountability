@@ -162,7 +162,8 @@ type Block = { days: Map<string, { sessions: Session[]; phase: Phase }>; phases:
 
 const article = (label: string) => (/^[aeiou]/i.test(label) ? "an" : "a");
 const lower = (label: string) => (/^(Half marathon|Marathon|Sprint triathlon)$/.test(label) ? label.toLowerCase() : label);
-export const raceTitle = (r: RaceEntry) => r.name.trim() || RACES[r.kind].label;
+const baseTitle = (r: RaceEntry) => r.name.trim() || RACES[r.kind].label;
+export const raceTitle = baseTitle;
 const weeksBetween = (fromMon: string, toMon: string) => Math.round((fromISO(toMon).getTime() - fromISO(fromMon).getTime()) / (7 * 864e5));
 
 /**
@@ -280,6 +281,9 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
   const raceDays = new Map<string, RaceEntry[]>();
 
   const all = [...store.races].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  // Two races with the same name get their dates in messages, so they can be told apart.
+  const dup = (r: RaceEntry) => all.filter((x) => baseTitle(x) === baseTitle(r)).length > 1;
+  const raceTitle = (r: RaceEntry) => (dup(r) ? `${baseTitle(r)} on ${fromISO(r.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : baseTitle(r));
   for (const r of all) raceDays.set(r.date, [...(raceDays.get(r.date) ?? []), r]);
   const early = all.filter((r) => r.date < shared.start);
   if (early.length) warnings.push(`${early.map(raceTitle).join(", ")} ${early.length === 1 ? "is" : "are"} before the plan starts, so only the race day shows.`);

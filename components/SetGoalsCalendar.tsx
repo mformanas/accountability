@@ -184,43 +184,6 @@ export function SetGoalsCalendar() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.panel} aria-labelledby="daily-title">
-        <h2 id="daily-title" className={styles.title}>
-          Every day
-        </h2>
-        <div className={styles.inputs}>
-          {DAILY.map((f) => (
-            <label key={f.key}>
-              <span>
-                {f.label} <small>({f.unit})</small>
-              </span>
-              <input type="number" inputMode="numeric" min="0" value={drafts[f.key] ?? ""} placeholder="No goal" onChange={(e) => setDaily(f.key, e.target.value, f.max)} />
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <section className={styles.panel} aria-labelledby="split-title">
-        <h2 id="split-title" className={styles.title}>
-          Workout days
-        </h2>
-        <p className={styles.note}>Pick the weekdays for each. They repeat every week on the calendar.</p>
-        <div className={styles.splits}>
-          {SPLITS.map((s) => (
-            <div key={s.key} className={styles.splitRow} role="group" aria-label={s.label} data-split={s.key}>
-              <span className={styles.splitName}>{s.label}</span>
-              <div className={styles.dayToggles}>
-                {WEEKDAYS.map((w, i) => (
-                  <button key={w} type="button" aria-pressed={split[s.key].includes(i)} className={styles.dayToggle} onClick={() => toggleDay(s.key, i)}>
-                    {w}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <section className={styles.panel} aria-labelledby="race-title">
         <h2 id="race-title" className={styles.title}>
           Races
@@ -365,7 +328,7 @@ export function SetGoalsCalendar() {
                 {plan.phases.map((p) => (
                   <li key={`${p.race}-${p.from}`} data-phase={p.phase}>
                     <b>{p.phase}</b> {short(p.from)} to {short(p.to)}
-                    {new Set(plan.phases.map((x) => x.race)).size > 1 ? ` · ${p.race}` : ""}
+                    {plan.roles.filter((x) => x.role === "main").length > 1 ? ` · ${p.race}` : ""}
                   </li>
                 ))}
               </ul>
@@ -377,6 +340,43 @@ export function SetGoalsCalendar() {
             ))}
           </>
         )}
+      </section>
+
+      <section className={styles.panel} aria-labelledby="daily-title">
+        <h2 id="daily-title" className={styles.title}>
+          Every day
+        </h2>
+        <div className={styles.inputs}>
+          {DAILY.map((f) => (
+            <label key={f.key}>
+              <span>
+                {f.label} <small>({f.unit})</small>
+              </span>
+              <input type="number" inputMode="numeric" min="0" value={drafts[f.key] ?? ""} placeholder="No goal" onChange={(e) => setDaily(f.key, e.target.value, f.max)} />
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.panel} aria-labelledby="split-title">
+        <h2 id="split-title" className={styles.title}>
+          Workout days
+        </h2>
+        <p className={styles.note}>Pick the weekdays for each. They repeat every week on the calendar.</p>
+        <div className={styles.splits}>
+          {SPLITS.map((s) => (
+            <div key={s.key} className={styles.splitRow} role="group" aria-label={s.label} data-split={s.key}>
+              <span className={styles.splitName}>{s.label}</span>
+              <div className={styles.dayToggles}>
+                {WEEKDAYS.map((w, i) => (
+                  <button key={w} type="button" aria-pressed={split[s.key].includes(i)} className={styles.dayToggle} onClick={() => toggleDay(s.key, i)}>
+                    {w}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className={styles.panel} aria-labelledby="cal-title">
