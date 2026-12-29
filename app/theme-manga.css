@@ -2080,5 +2080,5 @@
 /* Dec 29 (call): the running ninja and the bench press sit whole, centered in their Home row, at any width. */
 :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art.art-center,
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) > .habit-art.art-center {
-  left: 0; right: 0; width: 100%; top: 6px; bottom: 6px; height: auto; -webkit-mask-image: none; mask-image: none;
+  left: 0; right: 0; width: 100%; top: calc(22px * var(--k)); bottom: auto; height: calc(100% - 74px * var(--k)); -webkit-mask-image: none; mask-image: none;
 }
