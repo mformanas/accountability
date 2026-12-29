@@ -2501,3 +2501,17 @@
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 232px; }
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch-menu { right: 232px; }
 }
+
+/* Every page but Home opens with its back arrow and title at the top left: no name banner above it (his standing rule). */
+:root[data-theme="manga"] .app-tabs:not([data-home]) { display: none; }
+
+/* Demo: a small tag in the bottom-right corner instead of a strip across the top, so the page's own top stays its own. */
+.demo-banner {
+  position: fixed; top: auto; bottom: 12px; right: 12px; left: auto; z-index: 60;
+  flex-wrap: nowrap; gap: 6px; padding: 4px 6px 4px 8px; max-width: calc(100vw - 24px);
+  border: 2px solid var(--m-ink, #111); border-radius: 999px; box-shadow: 3px 3px 0 var(--m-ink, #111); font-size: 0.8rem;
+}
+.demo-banner p span { display: none; }
+.demo-banner strong { margin: 0; }
+.demo-banner-actions { flex-wrap: nowrap; gap: 4px; }
+.demo-banner button { min-height: 28px; padding: 0 0.6rem; font-size: 0.75rem; }

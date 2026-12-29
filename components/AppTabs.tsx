@@ -19,7 +19,9 @@ export function AppTabs() {
   if (path.startsWith("/signin")) return null;
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
-    <nav className="app-tabs" aria-label="Main">
+    // Only Home shows the name across the top; every other page opens with its back arrow and title at the top
+    // left (his standing rule, Dec 28 and again Dec 29: "That should be the standard for all of this web app").
+    <nav className="app-tabs" aria-label="Main" data-home={path === "/" || undefined}>
       <div className="app-tabs-row">
         {/* Shown only in the manga theme preview, where it takes the place of the tabs as the page's title. */}
         {user && <p className="app-tabs-name">{user.name}!</p>}
