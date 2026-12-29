@@ -1,3 +1,4 @@
+import Link from "next/link";
 import "./library.css";
 import { HabitArt } from "@/components/HabitArt";
 
@@ -212,6 +213,7 @@ export default function LibraryPage() {
         <p className="vl-kicker">Comic theme</p>
         <h1 className="vl-h1">Visual library</h1>
         <p className="vl-lede">One rule for each color, shape, size and space, so every screen reads the same way and nothing on a chart is random. These rules are applied across the app, which has used the comic look since Dec 28: colors, numbers and illustration. Plates show the name only, with no order numbers. Some layout rules (one slant, spacing steps) are still to come.</p>
+        <p className="vl-lede"><Link href="/library/india/">See Sadak, the India design system →</Link></p>
       </header>
 
       <section className="vl-sec" aria-labelledby="vl-c">
