@@ -160,7 +160,7 @@ export function SetGoalsCalendar() {
   }, [month]);
   const [picked, setPicked] = useState<string | null>(null);
   // ?preview=empty shows the page as a brand-new person sees it: nothing is read from or saved to his goals.
-  const [preview] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "empty");
+  const [preview] = useState(() => typeof window !== "undefined" && ["empty", "blank"].includes(new URLSearchParams(window.location.search).get("preview") ?? ""));
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   // Saved races show as one line; the one being edited shows its fields.
   const [editingRace, setEditingRace] = useState<string | null>(null);
@@ -185,7 +185,7 @@ export function SetGoalsCalendar() {
   const [body, setBody] = useState<Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> | null | undefined>(undefined);
   useEffect(() => {
     const to = isoToday();
-    if (new URLSearchParams(window.location.search).get("preview") === "empty") return setBody(null);
+    if (["empty", "blank"].includes(new URLSearchParams(window.location.search).get("preview") ?? "")) return setBody(null);
     api.healthRows(addDays(to, -365), to).then(
       (h) => {
         const out: Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> = {};
