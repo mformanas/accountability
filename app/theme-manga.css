@@ -1373,7 +1373,7 @@
   position: absolute;
   z-index: -1;
   inset: -40% -35% -40% -20%;
-  background: repeating-conic-gradient(from 0deg at 40% 50%, #141414 0deg 1.6deg, transparent 1.6deg 8deg);
+  background: repeating-conic-gradient(from 0deg at 40% 50%, var(--m-ink) 0deg 1.6deg, transparent 1.6deg 8deg);
   -webkit-mask-image: radial-gradient(closest-side, transparent 38%, #000 60%, transparent 100%);
   mask-image: radial-gradient(closest-side, transparent 38%, #000 60%, transparent 100%);
   opacity: 0.55;
@@ -1864,7 +1864,7 @@
 :root[data-theme="manga"]:not([data-anime]) .range-switch button[aria-pressed="true"],
 :root[data-theme="manga"]:not([data-anime]) .activity-card:has(#totals-heading) .range-switch button[aria-pressed="true"],
 :root[data-theme="manga"]:not([data-anime]) .habit-range button[aria-pressed="true"],
-:root[data-theme="manga"]:not([data-anime]) :is(.type-switch button.on, .type-switch button[aria-pressed="true"]) { background: var(--m-ink); color: #fff; }
+:root[data-theme="manga"]:not([data-anime]) :is(.type-switch button.on, .type-switch button[aria-pressed="true"]) { background: var(--m-ink); color: var(--m-page); }
 /* Panels no longer cycle red, blue, purple, orange by position: ink shadows and black title plates. */
 :root[data-theme="manga"]:not([data-anime]) :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: #fff; }
 :root[data-theme="manga"]:not([data-anime]) h1 { background-image: linear-gradient(90deg, var(--m-ink), var(--m-ink)); }
