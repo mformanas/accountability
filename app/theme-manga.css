@@ -2138,3 +2138,15 @@
     width: 64%; height: auto; top: 50%; translate: 0 -50%;
   }
 }
+
+/* Dec 29 (call): a ⋯ beside Set goals opens Settings, for now the theme: follow the device, light or dark. */
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .numbers-menu { display: flex; gap: 6px; align-items: center; }
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 180px; }
+:root[data-theme="manga"] .dots.dots-more { color: var(--m-ink); background: var(--m-paper); border: 2px solid var(--m-ink); border-radius: 2px; box-shadow: 2px 2px 0 var(--m-ink); font-size: 1.2rem; }
+:root[data-theme="manga"] .theme-menu { min-width: 210px; color: var(--m-ink); }
+:root[data-theme="manga"] .theme-menu-title { margin: 2px 12px 4px; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; font-size: 1.05rem; }
+:root[data-theme="manga"] .theme-menu button { color: var(--m-ink); }
+:root[data-theme="manga"] .theme-menu button[aria-pressed="true"] { background: var(--m-ink); color: var(--m-page); }
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 146px; }
+}

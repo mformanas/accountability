@@ -578,9 +578,22 @@ function NumbersMenu({
   return (
     <div className="numbers-menu">
       {goalsOnly ? (
-        <Link href="/goals/" className="dots dots-goals">
-          Set goals
-        </Link>
+        <>
+          <Link href="/goals/" className="dots dots-goals">
+            Set goals
+          </Link>
+          <button
+            type="button"
+            className="dots dots-more"
+            aria-expanded={open}
+            aria-controls={`${uid}-menu`}
+            aria-label="Settings"
+            onClick={() => setOpen((o) => !o)}
+          >
+            <span aria-hidden="true">⋯</span>
+          </button>
+          {open && <ThemeMenu id={`${uid}-menu`} />}
+        </>
       ) : (
       <button
         type="button"
@@ -770,6 +783,41 @@ function NumbersMenu({
           </div>
         </form>
       )}
+    </div>
+  );
+}
+
+/** Dec 29 (his call): the ⋯ menu's settings. The look follows the device unless he picks Light or Dark here;
+ *  the pick is kept on this device (the boot script in lib/theme.ts applies it before the page paints). */
+const MODE_KEY = "accountability:mode";
+function ThemeMenu({ id }: { id: string }) {
+  const [mode, setMode] = useState<"auto" | "light" | "dark">("auto");
+  useEffect(() => {
+    const m = localStorage.getItem(MODE_KEY);
+    setMode(m === "light" || m === "dark" ? m : "auto");
+  }, []);
+  const choose = (m: "auto" | "light" | "dark") => {
+    if (m === mode) return;
+    if (m === "auto") localStorage.removeItem(MODE_KEY);
+    else localStorage.setItem(MODE_KEY, m);
+    const u = new URL(location.href);
+    u.searchParams.delete("mode");
+    location.replace(u.toString());
+  };
+  const opts: { id: "auto" | "light" | "dark"; label: string }[] = [
+    { id: "auto", label: "Follow my device" },
+    { id: "light", label: "Light" },
+    { id: "dark", label: "Dark" },
+  ];
+  return (
+    <div id={id} className="dots-list theme-menu" role="group" aria-label="Theme">
+      <p className="theme-menu-title">Theme</p>
+      {opts.map((o) => (
+        <button key={o.id} type="button" aria-pressed={mode === o.id} onClick={() => choose(o.id)}>
+          <span aria-hidden="true">{mode === o.id ? "● " : "○ "}</span>
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
