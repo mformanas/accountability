@@ -2221,11 +2221,12 @@
 }
 :root[data-theme="manga"]:not([data-anime]) .habit-stats .habit-tiles dd:not(.stat-sub) {
   margin: 0 0 0 -4px;
-  padding: 0 8px 2px 4px;
+  padding: 0 6px 2px 4px;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
   line-height: 1.05;
+  white-space: nowrap;
   letter-spacing: 0.05em;
   color: var(--m-ink);
   -webkit-text-stroke: 0.6px var(--m-ink);
