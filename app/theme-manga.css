@@ -2494,3 +2494,10 @@
 .over-time-chart .ot-picks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 2px 0 8px; }
 .over-time-chart .ot-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; }
 .over-time-chart .ot-pick select { min-height: 36px; padding: 4px 8px; border: 2px solid currentColor; background: var(--m-paper, #fff); color: inherit; font: inherit; font-weight: 600; box-shadow: 2px 2px 0 currentColor; max-width: 100%; }
+
+/* Dec 29 (call): a Progress button sits beside Goals, so the period switch moves left to make room. */
+:root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 284px; }
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 232px; }
+  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch-menu { right: 232px; }
+}
