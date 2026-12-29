@@ -1,5 +1,6 @@
 "use client";
 
+import { useDismiss } from "@/lib/useDismiss";
 import { KeyboardEvent, useEffect, useRef, useState, ReactNode } from "react";
 
 export type FilterOption = { value: string; label: string };
@@ -119,8 +120,11 @@ export function ExerciseSearch({
     }
   };
 
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDismiss(open, () => setOpen(false), [boxRef]);
+
   return (
-    <div className={`search-box${open ? " is-open" : ""}`}>
+    <div ref={boxRef} className={`search-box${open ? " is-open" : ""}`}>
       <div className="search-row">
         {lead}
         <SearchIcon />

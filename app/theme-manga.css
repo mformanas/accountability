@@ -2358,3 +2358,22 @@
   80% { transform: translate(0, 10px) rotate(-2deg) scale(0.98); }
   100% { transform: translate(0, 0) rotate(0); }
 }
+
+/* Dec 29 (call): on phones the period buttons fold into one filter button at the top right. */
+.period-menu { display: none; position: relative; }
+.period-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 2px solid var(--m-ink, currentColor); background: var(--m-paper, #fff); color: var(--m-ink, currentColor); box-shadow: 2px 2px 0 var(--m-ink, currentColor); font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.period-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; list-style: none; margin: 0; padding: 6px; min-width: 130px; background: var(--m-paper, #fff); border: 2px solid var(--m-ink, currentColor); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
+.period-list button { display: block; width: 100%; text-align: left; padding: 8px 12px; min-height: 40px; border: 0; background: none; color: var(--m-ink, currentColor); font-family: var(--font-display), Impact, sans-serif; font-size: 1.1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.period-list button[aria-pressed="true"] { background: var(--m-ink, #000); color: var(--m-page, #fff); }
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .period-row { display: none !important; }
+  :root[data-theme="manga"] .period-menu { display: block; }
+  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch-menu { position: absolute; z-index: 6; top: var(--hdr-y, -48px); right: 146px; translate: 0 -50%; }
+  :root[data-theme="manga"] main:has(.detail-title, .habit-range) > div { position: relative; }
+  :root[data-theme="manga"] .habit-range-menu { position: absolute; z-index: 6; top: 8px; right: 0; }
+}
+/* The Day view's day stepper. */
+.day-step { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 0 10px; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; }
+.day-step-btn { width: 36px; height: 36px; border: 2px solid var(--m-ink, currentColor); background: var(--m-paper, #fff); color: var(--m-ink, currentColor); box-shadow: 2px 2px 0 var(--m-ink, currentColor); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.day-step-btn:disabled { opacity: 0.35; cursor: default; }
+.day-step-label { font-size: 1.25rem; min-width: 7.5em; text-align: center; }

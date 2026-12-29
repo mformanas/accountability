@@ -4,9 +4,11 @@ import { habitKind } from "@/lib/habitKind";
 import { HabitScene } from "@/components/HabitScene";
 import { habitHeat } from "@/lib/heat";
 import { HabitArt } from "./HabitArt";
+import { PeriodPicker } from "./PeriodPicker";
+import { useDismiss } from "@/lib/useDismiss";
 import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { currentTheme, isAnime } from "@/lib/theme";
 import { describeGoal, goalLines, loadGoals, type GoalLine, type Goals, type HabitGoalKind } from "@/lib/goals";
 import { api } from "@/lib/api";
@@ -206,13 +208,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
             onItemsChanged={onItemsChanged}
           />
         </div>
-        <div className="range-switch" role="group" aria-label="Show totals for">
-          {RANGES.map((r) => (
-            <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => setRange(r.id)}>
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <PeriodPicker className="range-switch" label="Show totals for" options={RANGES} value={range} onPick={setRange} />
         {list === null ? (
           <InkLoader label="Adding up your habits" />
         ) : list.length === 0 ? (
@@ -575,8 +571,14 @@ function NumbersMenu({
   };
   const items = categories.filter((c) => !isWeightItem(c) && (!goalsOnly || amountOf(c)));
 
+  const menuBox = useRef<HTMLDivElement | null>(null);
+  useDismiss(open || !!panel, () => {
+    setOpen(false);
+    setPanel(null);
+  }, [menuBox]);
+
   return (
-    <div className="numbers-menu">
+    <div className="numbers-menu" ref={menuBox}>
       {goalsOnly ? (
         <>
           <Link href="/goals/" className="dots dots-goals">

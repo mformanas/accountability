@@ -6,8 +6,9 @@ import { elevationUnit, getExercise, type Sport, UNITS, unitOf, type WorkoutItem
 /** Which page a card opens: one of the workout cards, or an item's own numbers or days. */
 export type HabitView = "workouts" | Sport | "amount" | "days";
 
-export type StatsRange = "week" | "month" | "year" | "all";
+export type StatsRange = "day" | "week" | "month" | "year" | "all";
 export const STATS_RANGES: { id: StatsRange; label: string }[] = [
+  { id: "day", label: "Day" },
   { id: "week", label: "Week" },
   { id: "month", label: "Month" },
   { id: "year", label: "Year" },
@@ -36,6 +37,11 @@ const daysBetween = (a: string, b: string) => Math.round((fromISO(b).getTime() -
 
 export function windowFor(range: StatsRange, today: string, first: string): Window {
   const t = fromISO(today);
+  // Dec 29 (his call): one day. `today` is the day picked (the page can step back through days).
+  if (range === "day") {
+    const words = fromISO(today).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    return { range, start: today, end: today, within: `on ${words}`, prev: { start: addDays(today, -1), end: addDays(today, -1), words: "the day before" }, days: 1 };
+  }
   if (range === "week") {
     const start = weekStart(today);
     return {
@@ -120,6 +126,7 @@ function weeks(from: string, to: string, today: string): Bucket[] {
  */
 export function bucketsFor(w: Window, today: string, coarse = false): Bucket[] {
   const t = fromISO(today);
+  if (w.range === "day") return days(w.start, w.start, today);
   if (w.range === "week") return days(w.start, addDays(w.start, 6), today);
   if (w.range === "month") {
     const last = toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0));

@@ -41,6 +41,7 @@ import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
 import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
+import { PeriodPicker } from "@/components/PeriodPicker";
 
 // ---------------------------------------------------------------------------------------------------------
 // Words and numbers.
@@ -146,6 +147,9 @@ export function HabitStatsView() {
   const rangeParam = params.get("range");
   const [range, setRange] = useState<StatsRange>(() => (STATS_RANGES.some((r) => r.id === rangeParam) ? (rangeParam as StatsRange) : "month"));
   const [attempt, setAttempt] = useState(0);
+  // Dec 29: the Day view can step back through days; the day sits in the address as &date=.
+  const dateParam = params.get("date");
+  const [day, setDay] = useState<string | null>(() => (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null));
   // Comic preview: a page opened with no period in its address starts on Week; protein reads as Nutrients.
   const [comic, setComic] = useState(false);
   useEffect(() => {
@@ -188,6 +192,16 @@ export function HabitStatsView() {
     document.title = `${title} stats · Accountability`;
   }, [title]);
 
+  const shownDay = day && day < today ? day : today;
+  const stepDay = (n: number) => {
+    const next = addDays(shownDay, n);
+    const d = next >= today ? null : next;
+    setDay(d);
+    const u = new URL(window.location.href);
+    if (d) u.searchParams.set("date", d);
+    else u.searchParams.delete("date");
+    window.history.replaceState(window.history.state, "", u.toString());
+  };
   // Keep the range in the address, so Back and a refresh land on the same view.
   const pick = (r: StatsRange) => {
     setRange(r);
@@ -220,7 +234,7 @@ export function HabitStatsView() {
     );
   else if (!category || !data.checkIns || !data.logs || !data.mins) body = <InkLoader label="Loading your stats" />;
   else {
-    const common = { today, range };
+    const common = { today: range === "day" ? shownDay : today, range };
     body =
       view === "run" || view === "ride" || view === "swim" ? (
         <SportStats sport={view} logs={data.logs} {...common} />
@@ -244,13 +258,18 @@ export function HabitStatsView() {
           {title}
         </h1>
       </div>
-      <div className="range-switch habit-range" role="group" aria-label="Show stats for">
-        {STATS_RANGES.map((r) => (
-          <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => pick(r.id)}>
-            {r.label}
+      <PeriodPicker className="range-switch habit-range" label="Show stats for" options={STATS_RANGES} value={range} onPick={pick} />
+      {range === "day" && (
+        <div className="day-step">
+          <button type="button" className="day-step-btn" onClick={() => stepDay(-1)} aria-label="Day before">
+            ‹
           </button>
-        ))}
-      </div>
+          <span className="day-step-label">{shownDay === today ? "Today" : fromISO(shownDay).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
+          <button type="button" className="day-step-btn" onClick={() => stepDay(1)} disabled={shownDay >= today} aria-label="Next day">
+            ›
+          </button>
+        </div>
+      )}
       <div className="habit-stats" data-kind={habitKind(emoji)} data-heat={pageHeat}>
         {/* Dec 29 (his call): while the numbers load, only the loading animation shows; the banner comes with the data. */}
         {category && data.checkIns && data.logs && data.mins && !(healthNow && !data.health) && <HabitHero kind={habitKind(emoji)} />}
@@ -329,7 +348,7 @@ function Card({ title, children, id }: { title: string; children: ReactNode; id:
   );
 }
 
-const bucketWord = (b: Bucket[], w: Window) => (w.range === "week" || (w.range === "month" && b.length > 6) ? "day" : w.range === "month" ? "week" : b[0] && b[0].label.length === 4 ? "year" : "month");
+const bucketWord = (b: Bucket[], w: Window) => (w.range === "day" || w.range === "week" || (w.range === "month" && b.length > 6) ? "day" : w.range === "month" ? "week" : b[0] && b[0].label.length === 4 ? "year" : "month");
 
 /** A newest-first list of sessions that opens each one in the details panel, ten at a time. */
 function SessionList<T>({
