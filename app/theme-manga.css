@@ -2198,10 +2198,10 @@
   width: 70%;
   height: 85%;
   z-index: -1;
-  background-image: radial-gradient(color-mix(in srgb, var(--hc) 70%, transparent) 1.3px, transparent 1.7px);
+  background-image: radial-gradient(color-mix(in srgb, var(--hc) 45%, transparent) 1.2px, transparent 1.6px);
   background-size: 6px 6px;
-  -webkit-mask-image: linear-gradient(135deg, transparent 35%, #000 100%);
-  mask-image: linear-gradient(135deg, transparent 35%, #000 100%);
+  -webkit-mask-image: linear-gradient(135deg, transparent 55%, #000 100%);
+  mask-image: linear-gradient(135deg, transparent 55%, #000 100%);
 }
 :root[data-theme="manga"]:not([data-anime]) .habit-stats .habit-tiles dt {
   display: inline-block;
@@ -2220,24 +2220,31 @@
   text-transform: uppercase;
 }
 :root[data-theme="manga"]:not([data-anime]) .habit-stats .habit-tiles dd:not(.stat-sub) {
-  margin: 0;
+  margin: 0 0 0 -4px;
+  padding: 0 8px 2px 4px;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(1.7rem, 3.4vw, 2.4rem);
-  line-height: 1;
-  letter-spacing: 0.04em;
+  font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: 0.05em;
   color: var(--m-ink);
-  -webkit-text-stroke: 0;
-  text-shadow: 3px 3px 0 var(--hc);
+  -webkit-text-stroke: 0.6px var(--m-ink);
+  /* A paper gap between the ink and the colored drop, as in comic lettering, so the drop never blurs the digits. */
+  text-shadow: 2px 2px 0 var(--m-paper), 4px 4px 0 var(--hc);
   overflow-wrap: anywhere;
+  transition: background-color 150ms ease;
 }
+/* Dec 29 (his call): the digits stay solid ink on hover. The dots go behind them instead, on a small plate
+   in the habit's color, and the paper gap keeps every digit clear of the dots. */
 :root[data-theme="manga"]:not([data-anime]) .habit-stats .habit-tiles dd:not(.stat-sub):hover {
-  color: transparent;
-  background-image: radial-gradient(var(--m-ink) 1.3px, transparent 1.6px);
-  background-size: 4px 4px;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-stroke: 1.2px var(--m-ink);
+  color: var(--m-ink);
+  -webkit-text-stroke: 0.6px var(--m-ink);
+  background-color: var(--m-paper);
+  background-image: radial-gradient(color-mix(in srgb, var(--hc) 75%, transparent) 1.4px, transparent 1.8px);
+  background-size: 5px 5px;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  text-shadow: 2px 2px 0 var(--m-paper), -1px -1px 0 var(--m-paper), 1px -1px 0 var(--m-paper), -1px 1px 0 var(--m-paper), 4px 4px 0 var(--hc);
 }
 :root[data-theme="manga"]:not([data-anime]) .habit-stats .habit-tiles dd.stat-sub {
   margin: 6px 0 0;
