@@ -257,3 +257,42 @@
 .drawer .editorHead h3 { font-size: 1rem; }
 @keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
 .movePrompt[data-drawer] { left: calc((100vw - var(--drawer-w, 380px)) / 2); }
+
+/* Saved races: one line with three icon buttons (Dec 29, his call). */
+.raceRow {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  border: 2px solid var(--ink); border-left-width: 6px; border-radius: 6px; padding: 6px 8px 6px 10px;
+  background: var(--m-page, transparent);
+}
+.raceRow[data-priority="A"] { border-left-color: var(--m-red, #c8102e); }
+.raceRow[data-priority="B"] { border-left-color: var(--id-steps, #ff8a1f); }
+.raceRow[data-priority="C"] { border-left-color: var(--id-ride, #1fb89a); }
+.prio { flex: none; font-family: var(--font-display), Impact, sans-serif; font-size: 1.1rem; line-height: 1; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; }
+.raceLine { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.raceIcons { flex: none; display: flex; gap: 6px; }
+.iconBtn {
+  width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); color: var(--ink); box-shadow: 2px 2px 0 var(--ink);
+}
+.iconBtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.iconBtn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+.iconBtn:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: 2px; }
+.iconBtn[data-danger] { width: auto; padding: 0 8px; background: var(--m-red, #c8102e); color: #fff; }
+.iconText { font-size: 0.78rem; font-weight: 800; }
+@media (max-width: 640px) {
+  .raceRow { flex-wrap: wrap; }
+  .raceLine { flex-basis: calc(100% - 2.4rem); white-space: normal; }
+  .raceIcons { margin-left: auto; }
+}
+
+/* Clashing workout days: one row per day, with a button that opens it. */
+.clashBox { border: 2px solid var(--m-red, #c8102e); border-left-width: 6px; border-radius: 6px; padding: 10px 12px; display: grid; gap: 6px; background: color-mix(in srgb, var(--m-red, #c8102e) 6%, var(--paper)); }
+.clashList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.clashList li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+.clashList li:first-child { border-top: 0; }
+.clashDate { font-weight: 800; }
+.clashWhy { min-width: 0; }
+@media (max-width: 640px) {
+  .clashList li { grid-template-columns: minmax(0, 1fr) auto; }
+  .clashDate { grid-column: 1 / -1; }
+}

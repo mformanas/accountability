@@ -43,11 +43,12 @@ export type RaceSettings = {
   level: Level;
   goal: RaceGoal;
   /** 5 = Saturday, 6 = Sunday (Monday is 0). */
-  longDay: 5 | 6;
+  /** Weekday of the long session, Monday 0 to Sunday 6. */
+  longDay: number;
 };
 
 export type RaceEntry = { id: string; kind: RaceKind; name: string; date: string; goal: RaceGoal; priority: Priority };
-export type Shared = { start: string; days: number; level: Level; longDay: 5 | 6 };
+export type Shared = { start: string; days: number; level: Level; longDay: number };
 /** "Every week" drags of plan sessions: that sport's sessions on weekday `from` go to weekday `to` (Monday 0). */
 export type DayMove = { sport: Sport; from: number; to: number };
 export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<string, Session[]>; moves?: DayMove[] };
@@ -156,7 +157,8 @@ export type Plan = {
   phases: PhaseSpan[];
   roles: RaceRole[];
   warnings: string[];
-  clashes: { date: string; text: string }[];
+  /** Workout days that sit badly: the date, which workout day, and why. */
+  clashes: { date: string; title: string; why: string }[];
 };
 
 type WeekShape = { phase: Phase; share: number; ramp: number };
@@ -401,10 +403,12 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
     const wd = weekdayOf(date);
     const out: Session[] = [];
     const hardDay = sessions.some((x) => HARD.test(x.title));
-    const raceNear = isRaceDay(addDays(date, 1)) ? "the day before a race" : null;
+    const next = raceDays.get(addDays(date, 1));
+    const raceNear = next ? `the day before ${raceTitle(next[0])}` : null;
     const add = (title: string, legs: boolean) => {
       const hard = sessions.find((x) => HARD.test(x.title));
-      const clash = raceNear ? `On ${raceNear}` : legs && hardDay && hard ? `Same day as your ${hard.title.toLowerCase()}` : undefined;
+      const dist = hard?.distance ? ` (${hard.distance.toLocaleString("en-US")} ${unitOf(hard.sport)})` : "";
+      const clash = raceNear ? `On ${raceNear}` : legs && hardDay && hard ? `Same day as your ${hard.title.toLowerCase()}${dist}` : undefined;
       out.push({ sport: "strength", title, clash });
     };
     if (split.legs.includes(wd)) add("Leg day", true);
@@ -427,7 +431,7 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
   const clashes: Plan["clashes"] = [];
   if (first && last && split)
     for (let d = first; d <= last; d = addDays(d, 1))
-      for (const x of day(d).sessions) if (x.clash) clashes.push({ date: d, text: `${x.title}: ${x.clash.toLowerCase()}` });
+      for (const x of day(d).sessions) if (x.clash) clashes.push({ date: d, title: x.title, why: x.clash });
 
   return { day, first, last, phases, roles, warnings, clashes };
 }
@@ -459,8 +463,9 @@ export function weekTotals(plan: Plan, monday: string) {
 type Vol = { run: number; ride: number; swim: number };
 
 /** Weekday slots after Monday's rest, in the order they are added as days go up. */
-function runSlots(longDay: 5 | 6) {
-  return longDay === 6 ? [1, 3, 5, 2, 4] : [1, 3, 6, 2, 4];
+/** Weekdays after the long day: the next day rests; the key session comes two days after the long one. */
+function runSlots(longDay: number) {
+  return [2, 4, 6, 3, 5].map((k) => (longDay + k) % 7);
 }
 
 function quality(s: RaceSettings, phase: Phase, miles: number, second: boolean): Session {
@@ -512,7 +517,11 @@ function runWeek(s: RaceSettings, phase: Phase, v: Vol): Session[][] {
 function triWeek(s: RaceSettings, phase: Phase, v: Vol): Session[][] {
   const week: Session[][] = Array.from({ length: 7 }, () => [{ sport: "rest", title: "Rest" } as Session]);
   const days = Math.min(6, Math.max(4, s.days));
-  const runDay = s.longDay === 5 ? 6 : 5;
+  // Long ride on his long day and long run next to it (the day before when the long day is Sunday, so the two
+  // stay on a weekend); the rest is laid out from the first free day after the pair, which rests.
+  const runDay = s.longDay === 6 ? 5 : (s.longDay + 1) % 7;
+  const pairEnd = s.longDay === 6 ? 6 : runDay;
+  const free = [1, 2, 3, 4, 5].map((k) => (pairEnd + k) % 7);
   const hard = s.goal === "time" && (phase === "Build" || phase === "Peak");
   const swimNote =
     phase === "Base" ? "Technique drills, then easy laps." : phase === "Taper" || phase === "Race week" ? "Easy, with a few race-pace 100s." : hard ? "Main set 8 × 100 at steady effort, short rests." : "Steady laps with short rests.";
@@ -531,12 +540,12 @@ function triWeek(s: RaceSettings, phase: Phase, v: Vol): Session[][] {
     ...(brick ? [{ sport: "brick", title: "Brick run", distance: r05(Math.max(1, v.run * 0.25)), note: "Run straight off the bike, easy." } as Session] : []),
   ];
   week[runDay] = [{ sport: "run", title: "Long run", distance: r05(v.run), note: "Easy, conversational pace." }];
-  week[1] = [swim(1), midRun(hard ? "Tempo run" : "Easy run", 0.45, hard ? "Middle third comfortably hard." : undefined)];
-  if (days === 4) week[3] = [bikeQ];
+  week[free[1]] = [swim(1), midRun(hard ? "Tempo run" : "Easy run", 0.45, hard ? "Middle third comfortably hard." : undefined)];
+  if (days === 4) week[free[3]] = [bikeQ];
   else {
-    week[2] = [bikeQ];
-    week[4] = [swim(0.8)];
-    if (days >= 6) week[3] = [midRun("Easy run", 0.4)];
+    week[free[2]] = [bikeQ];
+    week[free[4]] = [swim(0.8)];
+    if (days >= 6) week[free[3]] = [midRun("Easy run", 0.4)];
   }
   return week;
 }
@@ -606,7 +615,7 @@ export function cleanStore(raw: unknown): SavedPlan {
       start: isDate(sh.start) ? sh.start : todayISO(),
       days: Math.min(6, Math.max(3, Number(sh.days) || 4)),
       level: LEVEL_KEYS.find((x) => x === sh.level) ?? "some",
-      longDay: sh.longDay === 5 ? 5 : 6,
+      longDay: Number.isInteger(sh.longDay) && (sh.longDay as number) >= 0 && (sh.longDay as number) <= 6 ? (sh.longDay as number) : 6,
     };
   const list = Array.isArray(rec.races) ? rec.races : rec.settings ? [{ ...(rec.settings as object), priority: "A" }] : [];
   out.races = list.map(cleanRace).filter((x): x is RaceEntry => !!x).slice(0, 12);
