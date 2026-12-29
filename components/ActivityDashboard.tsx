@@ -592,6 +592,9 @@ function NumbersMenu({
     <div className="numbers-menu" ref={menuBox}>
       {goalsOnly ? (
         <>
+          <Link href="/progress/" className="dots dots-goals">
+            Progress
+          </Link>
           <Link href="/goals/" className="dots dots-goals">
             Goals
           </Link>
