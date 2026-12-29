@@ -64,7 +64,7 @@ export function OverTime({
       <TrendChart
         title="Week over week"
         summary={line(wv[11], wv[10], "week", `Best of the last 12: ${format(wv[bw])}, week of ${short(weeks[bw])}.`)}
-        kind="columns"
+        kind="line"
         points={weeks.map((s, i) => ({
           key: s,
           label: i === 11 ? "This wk" : short(s),
