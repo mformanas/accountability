@@ -286,7 +286,7 @@ function triWeek(s: RaceSettings, phase: Phase, v: Vol): Session[][] {
 /** Race week: easy sessions shrink, two days before is rest, the day before a short shakeout, then the race. */
 function raceWeek(week: Session[][], raceDay: number, race: Race) {
   for (let d = 0; d < 7; d++) {
-    if (d === raceDay) week[d] = [{ sport: "race", title: race.raceLine.replace(/^Race: /, ""), note: "Race day. Warm up easy and start steady." }];
+    if (d === raceDay) week[d] = [{ sport: "race", title: race.raceLine.replace(/^Race: (.)/, (_, c: string) => c.toUpperCase()), note: "Race day. Warm up easy and start steady." }];
     else if (d > raceDay) week[d] = [{ sport: "rest", title: "Recover", note: "Walk, stretch, rest." }];
     else if (d === raceDay - 1) week[d] = [{ sport: race.tri ? "bike" : "run", title: race.tri ? "Shakeout ride + jog" : "Shakeout run", minutes: 15, note: "Very easy, a few short pickups." }];
     else if (d === raceDay - 2) week[d] = [{ sport: "rest", title: "Rest" }];
