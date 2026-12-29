@@ -256,9 +256,11 @@ export function SetGoalsCalendar() {
     }
     Promise.all([loadRacePlan(), loadGoals()]).then(
       ([p, g]) => {
-        setGoals(g.goals);
-        setDrafts(Object.fromEntries(DAILY.filter((f) => g.goals[f.key]).map((f) => [f.key, String(g.goals[f.key])])));
-        setStore({ ...p, split: p.split ?? splitFromGoals(g.goals) });
+        // Someone who has never saved goals starts with an empty page, not the app's built-in defaults.
+        const mine = g.saved ? g.goals : {};
+        setGoals(mine);
+        setDrafts(Object.fromEntries(DAILY.filter((f) => mine[f.key]).map((f) => [f.key, String(mine[f.key])])));
+        setStore({ ...p, split: p.split ?? (g.saved ? splitFromGoals(mine) : { legs: [], push: [], pull: [], cardio: [] }) });
       },
       () => {
         setGoals({});
