@@ -405,11 +405,11 @@ function QuickLog({
     }
     if (open === "swim") {
       if (!workout) return;
-      if (!(x > 0) && !(y > 0)) return setNote("Enter the yards, the minutes or both.");
-      const item = { exerciseId: "swim-pool", unit: "yd" as const, ...(x > 0 ? { distance: x } : {}), ...(y > 0 ? { minutes: y } : {}) };
+      if (!(x > 0) && !(y > 0)) return setNote("Enter the meters, the minutes or both.");
+      const item = { exerciseId: "swim-pool", unit: "m" as const, ...(x > 0 ? { distance: x } : {}), ...(y > 0 ? { minutes: y } : {}) };
       return run(
         () => workoutApi.log({ date: today, name: "Swim", mode: "manual", items: [item], minutes: y > 0 ? y : null, categoryId: workout.id }),
-        `Swim logged${x > 0 ? `: ${x.toLocaleString()} yd` : ""}${y > 0 ? `${x > 0 ? "," : ":"} ${y} min` : ""}. Workout is checked off for today.`,
+        `Swim logged${x > 0 ? `: ${x.toLocaleString()} m` : ""}${y > 0 ? `${x > 0 ? "," : ":"} ${y} min` : ""}. Workout is checked off for today.`,
       );
     }
     if (open === "run" || open === "ride") {
@@ -514,7 +514,7 @@ function QuickLog({
       </div>
       {open === "run" && form("Log a run", "Miles", "Minutes")}
       {open === "ride" && form("Log a ride", "Miles", "Minutes")}
-      {open === "swim" && form("Log a swim", "Yards", "Minutes")}
+      {open === "swim" && form("Log a swim", "Meters", "Minutes")}
       {open === "walk" && form("Log a walk", "Minutes")}
       {openItem && form(`Log ${categoryName(openItem.name)}`, numberLabel(openItem))}
       <p role="status" className="quick-note">

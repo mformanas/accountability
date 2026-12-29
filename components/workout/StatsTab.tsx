@@ -516,8 +516,8 @@ function clock(min: number) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-const distanceText = (sport: Sport, v: number) => (sport === "swim" ? `${Math.round(v).toLocaleString()} yd` : `${round1(v).toLocaleString()} mi`);
-const paceUnit = (sport: Sport) => (sport === "ride" ? "mph" : sport === "swim" ? "/100 yd" : "/mi");
+const distanceText = (sport: Sport, v: number) => (sport === "swim" ? `${Math.round(v).toLocaleString()} m` : `${round1(v).toLocaleString()} mi`);
+const paceUnit = (sport: Sport) => (sport === "ride" ? "mph" : sport === "swim" ? "/100 m" : "/mi");
 const paceText = (sport: Sport, v: number) => (sport === "ride" ? `${round1(v)} mph` : `${clock(v)} ${paceUnit(sport)}`);
 const paceAxis = (sport: Sport, v: number) => (sport === "ride" ? String(round1(v)) : clock(v));
 
@@ -528,7 +528,7 @@ function paceChange(sport: Sport, recent: number, before: number) {
     return { text: d === 0 ? "Same speed" : `${Math.abs(d)} mph ${d > 0 ? "faster" : "slower"}`, better: d > 0 ? true : d < 0 ? false : null };
   }
   const secs = Math.round((recent - before) * 60);
-  const per = sport === "swim" ? "per 100 yd" : "per mile";
+  const per = sport === "swim" ? "per 100 m" : "per mile";
   return { text: secs === 0 ? "Same pace" : `${Math.abs(secs)} s ${secs < 0 ? "faster" : "slower"} ${per}`, better: secs < 0 ? true : secs > 0 ? false : null };
 }
 
@@ -868,7 +868,7 @@ function CardioProgress({ logs, today, first }: ChartProps) {
               format={(v) => distanceText(sport, v)}
               axisFormat={(v) => (sport === "swim" ? v.toLocaleString() : String(v))}
               columnLabel={daily ? "Day" : monthly ? "Month" : "Week"}
-              valueLabel={`Distance (${sport === "swim" ? "yd" : "mi"})`}
+              valueLabel={`Distance (${sport === "swim" ? "m" : "mi"})`}
             />
           )}
 
@@ -893,7 +893,7 @@ function CardioProgress({ logs, today, first }: ChartProps) {
               average={paceAvg}
               seriesLabel={`Each ${names.noun}`}
               averageLabel={`${ROLLING}-${SPORT_NAME[sport].noun} average`}
-              legendNote={speed ? "Higher is faster" : "Higher is faster (less time per " + (sport === "swim" ? "100 yd" : "mile") + ")"}
+              legendNote={speed ? "Higher is faster" : "Higher is faster (less time per " + (sport === "swim" ? "100 m" : "mile") + ")"}
               columnLabel={names.noun[0].toUpperCase() + names.noun.slice(1)}
               valueLabel={speed ? "Speed (mph)" : `Pace (${paceUnit(sport)})`}
               note={paced.length < acts.length ? `Only ${names.plural} with both a time and a distance have a ${speed ? "speed" : "pace"} (${paced.length} of ${acts.length}).` : undefined}
@@ -928,7 +928,7 @@ function CardioProgress({ logs, today, first }: ChartProps) {
               seriesLabel={`Each ${names.noun}`}
               averageLabel={`${ROLLING}-${SPORT_NAME[sport].noun} average`}
               columnLabel={names.noun[0].toUpperCase() + names.noun.slice(1)}
-              valueLabel={`Distance (${sport === "swim" ? "yd" : "mi"})`}
+              valueLabel={`Distance (${sport === "swim" ? "m" : "mi"})`}
             />
           )}
           {withHr.length > 0 && (

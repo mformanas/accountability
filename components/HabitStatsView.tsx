@@ -76,9 +76,9 @@ const SPORT: Record<Sport, { title: string; noun: string; plural: string; emoji:
   ride: { title: "Biking", noun: "ride", plural: "rides", emoji: "🚴" },
   swim: { title: "Swimming", noun: "swim", plural: "swims", emoji: "🏊" },
 };
-const distText = (sport: Sport, v: number) => (sport === "swim" ? `${whole(v)} yd` : `${one(v)} mi`);
-const distUnit = (sport: Sport) => (sport === "swim" ? "yd" : "mi");
-const paceText = (sport: Sport, v: number) => (sport === "ride" ? `${one(v)} mph` : `${clock(v)} ${sport === "swim" ? "/100 yd" : "/mi"}`);
+const distText = (sport: Sport, v: number) => (sport === "swim" ? `${whole(v)} m` : `${one(v)} mi`);
+const distUnit = (sport: Sport) => (sport === "swim" ? "m" : "mi");
+const paceText = (sport: Sport, v: number) => (sport === "ride" ? `${one(v)} mph` : `${clock(v)} ${sport === "swim" ? "/100 m" : "/mi"}`);
 
 /** What the page shows for an item's numbers: the unit in words, and how a total reads. */
 function amountWords(a: Amount) {

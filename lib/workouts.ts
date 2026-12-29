@@ -214,7 +214,7 @@ export const STRENGTH_EXERCISES = EXERCISES.filter((e) => !isCardio(e));
 export const CARDIO_EXERCISES = EXERCISES.filter(isCardio);
 
 /** Units a sport's distance can be logged in; the first is the default (US units). */
-export const UNITS: Record<Sport, DistanceUnit[]> = { run: ["mi", "km"], ride: ["mi", "km"], swim: ["yd", "m"] };
+export const UNITS: Record<Sport, DistanceUnit[]> = { run: ["mi", "km"], ride: ["mi", "km"], swim: ["m", "yd"] };
 export const UNIT_NAME: Record<DistanceUnit, string> = { mi: "miles", km: "kilometres", yd: "yards", m: "metres" };
 export const sportOf = (exerciseId: string) => getExercise(exerciseId)?.sport;
 export const hasElevation = (sport?: Sport) => sport === "run" || sport === "ride";
