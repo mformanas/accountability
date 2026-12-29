@@ -2009,7 +2009,7 @@
 
 /* Dec 29 (call): the waiting sign. Three quick comic panels on a halftone ground, looping: the ninja running in
    place, a rider biking flat out, a sea monster swimming, with speed lines streaming past. */
-.ink-loader { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none; color: var(--m-ink, #111114); }
+.ink-loader { display: grid; place-items: center; min-height: calc(100vh - 220px); min-height: calc(100dvh - 220px); color: var(--m-ink, #111114); }
 .ink-loader svg { width: min(340px, 84vw); height: auto; }
 .ink-loader .il-scarf { fill: #ff5a36; }
 .ink-loader .il-legB { opacity: 0; }

@@ -307,7 +307,15 @@ function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
           {/* the forearm stays on the bar and stretches when he hangs lower */}
           <g className="pu-fore">{region("fo", PU_FORE, [190, 90, 258, 272], fore, 41)}</g>
           <g className="pu-body">
-            {region("bd", PU_BODY, [0, 164, 202, 372], body, 7)}
+            {/* the far side of the back fades out at the left, like the reference's crop */}
+            <mask id={`${k}-fade`} maskUnits="userSpaceOnUse" x="-20" y="100" width="260" height="300">
+              <linearGradient id={`${k}-fadeg`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#000" />
+                <stop offset="0.32" stopColor="#fff" />
+              </linearGradient>
+              <rect x="-20" y="100" width="260" height="300" fill={`url(#${k}-fadeg)`} />
+            </mask>
+            <g mask={`url(#${k}-fade)`}>{region("bd", PU_BODY, [0, 164, 202, 372], body, 7)}</g>
             {region("ne", PU_NECK, [34, 156, 110, 198], [[72, 176, 20, 14, 0.4]], 13)}
             {region("hd", PU_HEAD, [40, 86, 106, 184], head, 23)}
             {region("ua", PU_UPPER, [146, 178, 258, 280], upper, 31)}
