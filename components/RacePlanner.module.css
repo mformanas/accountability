@@ -27,6 +27,7 @@
 }
 
 .note { margin: 0; opacity: 0.8; font-size: 0.92em; }
+.start { justify-self: start; }
 
 .inputs {
   display: grid;
@@ -81,7 +82,8 @@
 }
 .cell:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: -3px; }
 .cell:hover { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
-.cell[data-out] { opacity: 0.45; }
+.cell[data-out] { background: color-mix(in srgb, var(--ink) 4%, var(--paper)); }
+.cell[data-out] > * { opacity: 0.45; }
 .cell[data-picked] { box-shadow: inset 0 0 0 3px var(--ink); }
 .cell[data-today] .num { background: var(--ink); color: var(--m-page, #fff); }
 .cell[data-race] { background: color-mix(in srgb, var(--m-yellow, #ffd23f) 55%, var(--paper)); }
@@ -100,9 +102,11 @@
   border-left: 3px solid var(--c);
   background: color-mix(in srgb, var(--c) 20%, transparent);
   border-radius: 0 3px 3px 0;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 :is(.chip, .session)[data-sport="bike"] { --c: var(--id-ride, #1fb89a); }
 :is(.chip, .session)[data-sport="swim"] { --c: var(--id-swim, #12b5d8); }
@@ -144,7 +148,7 @@
 @media (max-width: 640px) {
   .panel { padding: 12px 10px 14px; }
   .cell { min-height: 64px; padding: 2px; gap: 2px; }
-  .chip { font-size: 0.62em; padding: 1px 2px; border-left-width: 2px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .chip { font-size: 0.62em; padding: 1px 2px; border-left-width: 2px; -webkit-line-clamp: 3; }
   .num { font-size: 0.75em; padding: 0 3px; }
   .cell[data-race] .num::after { content: ""; }
   .session { grid-template-columns: 1fr 1fr; }

@@ -85,7 +85,9 @@ export const unitOf = (s: Sport) => (s === "swim" ? "yd" : s === "run" || s === 
 export const minDays = (k: RaceKind) => (RACES[k].tri ? 4 : 3);
 
 export function defaultSettings(today = todayISO()): RaceSettings {
-  return { kind: "half", name: "", date: addDays(today, 7 * 12), start: today, days: 4, level: "some", goal: "finish", longDay: 6 };
+  // A Sunday about 12 weeks out.
+  const twelve = addDays(today, 7 * 12);
+  return { kind: "half", name: "", date: addDays(twelve, (7 - weekdayOf(twelve) + 6) % 7), start: today, days: 4, level: "some", goal: "finish", longDay: 6 };
 }
 
 const LEVEL_I: Record<Level, number> = { new: 0, some: 1, experienced: 2 };

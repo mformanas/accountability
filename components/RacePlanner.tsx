@@ -116,7 +116,7 @@ export function RacePlanner() {
         <p className={styles.note}>Pick a race and its date, and a day-by-day training calendar is built for you. You can change any day by hand.</p>
         <button
           type="button"
-          className="primary-button"
+          className={`primary-button ${styles.start}`}
           onClick={() => {
             const d = defaultSettings();
             setStore((st) => ({ edits: st?.edits ?? {}, settings: d }));
@@ -331,7 +331,7 @@ export function RacePlanner() {
 
 function chipText(x: Session) {
   const t = x.title;
-  const n = x.distance ? ` ${x.distance.toLocaleString("en-US")}${unitOf(x.sport) === "yd" ? "yd" : ""}` : x.minutes ? ` ${x.minutes}m` : "";
+  const n = x.distance ? ` ${x.distance.toLocaleString("en-US")} ${unitOf(x.sport)}` : x.minutes ? ` ${x.minutes} min` : "";
   return `${t}${n}`;
 }
 
@@ -350,6 +350,10 @@ function DayEditor({
 }) {
   const [list, setList] = useState<Session[]>(day.sessions.filter((x) => x.sport !== "rest"));
   const [moveTo, setMoveTo] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
   const commit = (next: Session[]) => {
     setList(next);
     onSave(next.length ? next : [{ sport: "rest", title: "Rest" }]);
@@ -357,7 +361,7 @@ function DayEditor({
   const update = (i: number, patch: Partial<Session>) => commit(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   return (
-    <div className={styles.editor} aria-label={`Edit ${formatLong(day.date)}`} role="group">
+    <div ref={box} className={styles.editor} aria-label={`Edit ${formatLong(day.date)}`} role="group">
       <div className={styles.editorHead}>
         <h3>
           {formatLong(day.date)}
@@ -372,7 +376,14 @@ function DayEditor({
         <div key={i} className={styles.session} data-sport={x.sport}>
           <label>
             <span>Type</span>
-            <select value={x.sport} onChange={(e) => update(i, { sport: e.target.value as Sport })}>
+            <select
+              value={x.sport}
+              onChange={(e) => {
+                const sport = e.target.value as Sport;
+                // A new unit (miles vs yards) makes the old number wrong, so it is cleared.
+                update(i, unitOf(sport) === unitOf(x.sport) ? { sport } : { sport, distance: undefined });
+              }}
+            >
               {SPORTS.filter((sp) => sp !== "rest").map((sp) => (
                 <option key={sp} value={sp}>
                   {SPORT_LABEL[sp]}
