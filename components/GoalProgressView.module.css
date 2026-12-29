@@ -1,45 +1,52 @@
-/* Goal progress strips reuse Home's comic banners (.totals li); these add the hue fill, the burst and the score. */
-/* Each view is a bare panel, like Home's habits, and its strips run the full width of the screen. */
-:global(:root[data-theme="manga"]) .view { background: none; border: 0; box-shadow: none; padding: 0; overflow: visible; }
-.view :global(.totals) { margin-inline: calc(50% - 50vw); }
-.view :global(.activity-head) { margin-bottom: 18px; }
-.strip { position: relative; }
-/* The banner fills with its habit's color up to the percent done, with an ink edge where it stops. */
-.strip > .fill {
-  position: absolute !important; z-index: 0 !important; inset: 0 auto 0 0; pointer-events: none;
-  background: color-mix(in srgb, var(--tc, #888) 38%, transparent);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.3px, transparent 1.5px);
-  background-size: 7px 7px;
-  border-right: 4px solid var(--m-ink, #111);
-  animation: fill 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-  transform-origin: left;
-  transition: filter 0.2s ease;
+/* Goal progress: one comic panel, a row per goal, Today and This week side by side (Dec 29, his call). */
+.panel {
+  border: 3px solid var(--m-ink, currentColor); border-radius: 4px; padding: 14px 16px 12px;
+  background: var(--m-paper, var(--surface, transparent)); box-shadow: 5px 5px 0 var(--m-ink, currentColor);
 }
-.strip[data-met] > .fill { border-right: 0; }
-.strip:hover > .fill { filter: saturate(1.6) brightness(1.1); }
+.head, .row { display: grid; grid-template-columns: minmax(84px, 0.8fr) 1fr 1fr; gap: 10px 16px; align-items: center; }
+.head { padding-bottom: 8px; margin-bottom: 4px; border-bottom: 3px solid var(--m-ink, currentColor); }
+.col { font-family: var(--font-display), Impact, sans-serif; font-size: 1.15rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.col small { margin-left: 6px; font-size: 0.85em; opacity: 0.7; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { padding: 7px 0; border-bottom: 1px dashed color-mix(in srgb, var(--m-ink, currentColor) 30%, transparent); --c: #888; }
+.row:last-child { border-bottom: 0; }
+.name {
+  display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left;
+  font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.name:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: 3px; }
+.swatch { width: 12px; height: 12px; flex: none; background: var(--c); border: 2px solid var(--m-ink, currentColor); rotate: 45deg; }
+.cell { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; }
+.bar { height: 14px; border: 2px solid var(--m-ink, currentColor); background: color-mix(in srgb, var(--c) 14%, transparent); overflow: hidden; }
+.bar > span {
+  display: block; height: 100%; background-color: var(--c);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 1.1px, transparent 1.3px); background-size: 5px 5px;
+  transform-origin: left; animation: fill 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.strip > .burst {
-  position: absolute !important; z-index: 2 !important; top: 30%; right: max(16px, calc(50vw - 560px)); padding: 8px 12px; rotate: 8deg;
-  font-family: var(--font-display), Impact, sans-serif; font-size: 1.1rem; letter-spacing: 0.04em;
-  background: var(--m-gold, #ffd23f); color: var(--m-ink, #111);
-  clip-path: polygon(50% 0, 61% 18%, 82% 8%, 78% 30%, 100% 36%, 82% 52%, 98% 70%, 74% 70%, 76% 94%, 56% 80%, 44% 100%, 36% 78%, 14% 90%, 20% 66%, 0 58%, 18% 44%, 4% 22%, 28% 26%, 30% 4%);
-  animation: pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) 0.7s both;
-  pointer-events: none;
-}
+.pct { min-width: 3.4em; text-align: right; font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.03em; }
+.cell[data-met] .pct { padding: 1px 6px; rotate: -4deg; background: var(--m-gold, #ffd23f); color: #111; border: 2px solid var(--m-ink, #111); animation: pop 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) 0.5s both; }
 @keyframes pop { from { scale: 0; } to { scale: 1; } }
-.strip:hover > .burst { animation: wobble 0.45s ease; }
-@keyframes wobble { 50% { rotate: -8deg; scale: 1.2; } }
-.score { font-weight: 800; }
-.note { margin: 10px 0 0; font-size: 0.9rem; opacity: 0.85; }
-@media (prefers-reduced-motion: reduce) { .strip > .fill, .strip > .burst { animation: none; } }
-/* The whole strip is the tap target, with no box of its own. */
-.strip > :global(.total-link) { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
-.strip > :global(.total-link)::after { content: none; }
-/* Today and This week read as page titles above their strips. */
-.view :global(.activity-head) { position: static; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 28px 0 22px; }
-.view :global(.activity-head) h2 {
-  position: static; margin: 0; padding: 4px 14px; rotate: -2deg; transform: none;
-  font-family: var(--font-display), Impact, sans-serif; font-size: 1.9rem; letter-spacing: 0.04em; text-transform: uppercase;
-  background: var(--m-ink, #111); color: var(--m-page, #fff); box-shadow: 4px 4px 0 var(--m-red, #c8102e);
+.nums { grid-column: 1 / -1; font-size: 0.78rem; font-weight: 700; opacity: 0.8; }
+.none { font-size: 0.8rem; opacity: 0.55; font-style: italic; }
+.row:hover .bar > span { filter: saturate(1.5) brightness(1.08); }
+.hint { margin: 8px 0 0; font-size: 0.78rem; opacity: 0.7; }
+.empty { margin: 0; padding: 12px; border: 2px dashed currentColor; }
+.row[data-kind="steps"] { --c: var(--id-steps, #ff8a1f); }
+.row[data-kind="run"] { --c: var(--id-run, #e23b3b); }
+.row[data-kind="ride"] { --c: var(--id-ride, #1fb89a); }
+.row[data-kind="swim"] { --c: var(--id-swim, #2b7de9); }
+.row:is([data-kind="kcal"], [data-kind="protein"], [data-kind="carbs"], [data-kind="fat"]) { --c: var(--id-protein, #e0b000); }
+@media (max-width: 520px) {
+  .panel { padding: 10px 10px 8px; }
+  .head, .row { grid-template-columns: 64px 1fr 1fr; gap: 6px 10px; }
+  .col { font-size: 0.95rem; }
+  .name { font-size: 0.9rem; gap: 6px; }
+  .swatch { width: 9px; height: 9px; }
+  .pct { font-size: 0.9rem; min-width: 2.9em; }
+  .bar { height: 11px; }
 }
-.score { font-family: var(--font-display), Impact, sans-serif; font-size: 1.25rem; letter-spacing: 0.04em; text-transform: uppercase; }
+@media (prefers-reduced-motion: reduce) { .bar > span, .cell[data-met] .pct { animation: none; } }
+.wrap { display: grid; gap: 12px; }
+.previewBar { margin: 0; padding: 8px 12px; border: 2px dashed currentColor; font-size: 0.9rem; }
+.previewBar a { font-weight: 800; }
