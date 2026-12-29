@@ -114,3 +114,78 @@
   .head, .row { grid-template-columns: 74px 1fr auto; }
   .weekPct { font-size: 0.85rem; padding: 0 5px; }
 }
+
+/* Day picker, top right of the panel. */
+.dayBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 3px solid var(--m-ink, currentColor); }
+.picker { display: inline-flex; align-items: center; gap: 4px; }
+.picker button, .picker input {
+  height: 30px; border: 2px solid var(--m-ink, currentColor); border-radius: 3px; background: var(--m-paper, #fff); color: inherit; font: inherit; font-weight: 800;
+  box-shadow: 2px 2px 0 var(--m-ink, currentColor); cursor: pointer;
+}
+.picker button { min-width: 30px; padding: 0 6px; font-size: 1.1rem; line-height: 1; }
+.picker button:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+.picker input { padding: 0 6px; font-size: 0.85rem; }
+.picker .todayBtn { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--m-gold, #ffd23f); color: #111; }
+.picker button:not(:disabled):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
+
+/* A goal done: the row lights up in its color, the bar shines, and a DONE! burst pops in (his Dec 29 call). */
+.row { position: relative; }
+.row[data-met] { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 22%, transparent), color-mix(in srgb, var(--c) 6%, transparent) 70%, transparent); }
+.row[data-met] .swatch { background: var(--m-gold, #ffd23f); scale: 1.35; animation: spin 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.3s both; }
+@keyframes spin { from { rotate: -135deg; scale: 0; } to { rotate: 45deg; scale: 1.35; } }
+.row[data-met] .bar > span {
+  background-image: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 10px, rgba(255, 255, 255, 0.55) 10px 14px, rgba(255, 255, 255, 0) 14px 24px);
+  background-size: 48px 100%; animation: fill 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both, shine 1.2s linear 0.7s infinite;
+}
+@keyframes shine { from { background-position: 0 0; } to { background-position: 48px 0; } }
+.burst {
+  justify-self: end; position: relative; display: grid; place-items: center; width: 76px; height: 40px;
+  animation: burst-in 0.5s cubic-bezier(0.2, 1.8, 0.4, 1) 0.45s both, wobble 2.4s ease-in-out 1s infinite;
+}
+.burst::before {
+  content: ""; position: absolute; inset: -6px -4px; background: repeating-conic-gradient(var(--c) 0 6deg, transparent 6deg 18deg);
+  clip-path: circle(50%); opacity: 0.55; animation: rays 6s linear infinite;
+}
+.burst > span {
+  position: relative; padding: 4px 9px; font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase; color: #111;
+  background: var(--m-gold, #ffd23f);
+  clip-path: polygon(50% 0, 61% 18%, 82% 6%, 78% 30%, 100% 34%, 83% 52%, 98% 72%, 75% 72%, 76% 96%, 58% 82%, 45% 100%, 37% 80%, 15% 92%, 18% 68%, 0 62%, 16% 46%, 3% 26%, 25% 26%, 22% 4%, 40% 18%);
+  filter: drop-shadow(2px 2px 0 var(--m-ink, #111));
+  min-width: 70px; text-align: center; padding: 11px 6px;
+}
+@keyframes burst-in { from { scale: 0; rotate: -30deg; } to { scale: 1; rotate: -6deg; } }
+@keyframes wobble { 0%, 100% { rotate: -6deg; } 50% { rotate: 4deg; } }
+@keyframes rays { to { rotate: 360deg; } }
+
+/* A limit gone over (calories, carbs, fat): red, striped, with how much over. Never a celebration. */
+.row[data-over] { background: linear-gradient(90deg, color-mix(in srgb, var(--m-red, #d62828) 12%, transparent), transparent 70%); }
+.cell[data-over] .bar, .macro[data-over] .vbar { border-color: var(--m-red, #d62828); }
+.cell[data-over] .bar > span, .macro[data-over] .vbar > span {
+  background-color: var(--m-red, #d62828);
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 4px, transparent 4px 8px); background-size: auto;
+}
+.cell[data-over] .nums b, .macro[data-over] .mnum b { color: var(--m-red, #d62828); }
+.overBy { display: block; font-style: normal; font-weight: 900; font-size: 0.75rem; line-height: 1.1; color: var(--m-red, #d62828); }
+.warn {
+  justify-self: end; padding: 2px 8px; font-family: var(--font-display), Impact, sans-serif; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #fff; background: var(--m-red, #d62828); border: 2px solid var(--m-ink, #111); rotate: 3deg; animation: shake 0.5s ease-in-out 0.5s 2;
+}
+@keyframes shake { 0%, 100% { translate: 0; } 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+
+/* Protein, carbs and fat each in their own color. */
+.macro[data-macro="protein"] { --c: var(--id-protein, #f2c200); }
+.macro[data-macro="carbs"] { --c: #7c5cff; }
+.macro[data-macro="fat"] { --c: #2f9e6e; }
+.macro[data-met] .vbar > span { animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; box-shadow: 0 0 0 2px var(--m-gold, #ffd23f) inset; }
+.macro[data-met] .mlabel::after { content: " ★"; color: var(--m-gold, #e0a800); }
+
+@media (max-width: 520px) {
+  .burst { width: 58px; height: 32px; }
+  .burst > span { font-size: 0.8rem; min-width: 54px; padding: 8px 4px; }
+  .warn { font-size: 0.75rem; padding: 1px 5px; }
+  .picker button, .picker input { height: 28px; }
+  .picker input { width: 118px; font-size: 0.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst, .burst::before, .row[data-met] .bar > span, .row[data-met] .swatch, .warn { animation: none; }
+}

@@ -318,6 +318,17 @@ export function buildDemoData(today = todayISO()): MemoryData {
     if (!resting && r() < 0.42) data.weights.push({ userId: uid, date, lb: Math.round(weightLb * 10) / 10, updatedAt: at(date, 7, 30) });
   }
 
+  // Today, so Goal progress shows wins and a slip: a morning push day (push-ups past the goal) and a big step count.
+  if (!data.logs.some((l) => l.date === today && l.name === "Push day")) {
+    const items = PUSH.slice(0, 4).map((m) => strengthItem(m, 1, 1, r));
+    items.push(withSets({ exerciseId: "pushup" } as WorkoutItem, [{ reps: 25 }, { reps: 22 }, { reps: 18 }]));
+    addLog(today, "Push day", items, 42, 6, true);
+  }
+  const stepsToday = data.checkIns.find((c) => c.date === today && c.categoryId === catId(STEPS_CATEGORY));
+  if (stepsToday) Object.assign(stepsToday, { value: 9240, done: true });
+  else data.checkIns.push({ userId: uid, date: today, categoryId: catId(STEPS_CATEGORY), done: true, value: 9240, updatedAt: at(today, 12, 0) });
+  if (!data.checkIns.some((c) => c.date === today && c.categoryId === DEMO_WORKOUT_ID)) data.checkIns.push({ userId: uid, date: today, categoryId: DEMO_WORKOUT_ID, done: true, updatedAt: at(today, 7, 0) });
+
   // Favorites: the three strength days, as last done.
   for (const plan of [STRENGTH.push, STRENGTH.pull, STRENGTH.legs]) {
     const last = [...data.logs].reverse().find((l) => l.name === plan.name);
@@ -431,6 +442,11 @@ async function demoHealthRows(from: string, to: string) {
       ["caffeine", Math.round(80 + r() * 160), "mg"],
       ["mindful_minutes", r() < 0.35 ? Math.round(5 + r() * 15) : 0, "min"],
     ];
+    // Today: protein and water reached, calories under, carbs over their limit (to show the warning).
+    if (isToday) {
+      const fixed: Record<string, number> = { dietary_energy: 1980, protein: 146, carbs: 268, fat: 52, water: 3200 };
+      for (const row of rows) if (row[0] in fixed) row[1] = fixed[row[0]];
+    }
     const stamp = `${date}T21:00:00.000Z`;
     for (const [metric, value, unit] of rows) {
       if (!value && metric !== "steps") continue;
