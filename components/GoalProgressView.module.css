@@ -362,3 +362,102 @@
 .panel[data-look="poster"] .cell[data-over] .mixBar > span { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.18)); }
 .panel[data-look="poster"] .warn { color: var(--p-ink); background: transparent; border-color: var(--p-ink); box-shadow: inset 0 0 0 2px rgba(58, 20, 16, 0.2); }
 .panel[data-look="poster"] .macro[data-over] .mlabel::after { content: " · over"; font-weight: 700; }
+
+/* ------------------------------------------------------------------------------------------------------------
+   Sadak (?demo=1&style=sadak, Dec 29): the India design system from /library/india/ (auto yellow, CNG green,
+   sandstone, rangoli inks; Baloo 2; arch-top cards; auto-canopy buttons; rangoli ring; marigold for done;
+   stepwell dividers). His rules win over its tokens: going over is words only, never orange or red, and each
+   macro keeps its color (protein green, carbs purple, fat yellow).
+   ------------------------------------------------------------------------------------------------------------ */
+.marigold { display: none; }
+.panel[data-look="sadak"] {
+  --y: #f6c400; --g: #1d8a4a; --k: #17140f; --sand: #e0794b; --cream: #f7f0de; --stone: #8a7760;
+  --m-ink: var(--k); --m-gold: var(--y);
+  position: relative; margin-top: 30px; padding: 6px 18px 10px; color: var(--k);
+  font-family: "Baloo 2", system-ui, sans-serif; background: #fffdf7;
+  border: 3px solid var(--k); border-top-width: 0; border-radius: 0 0 10px 10px; box-shadow: inset 0 3px 0 var(--k), 5px 5px 0 var(--k);
+}
+.sadakArch { position: absolute; left: -3px; right: -3px; bottom: 100%; width: calc(100% + 6px); height: 30px; fill: var(--sand, #e0794b); }
+.panel[data-look="sadak"] .dayBar { border-bottom: 0; padding: 4px 0 2px; }
+.panel[data-look="sadak"] .dayBar .col { display: inline-flex; align-items: center; gap: 10px; font-family: inherit; font-weight: 800; font-size: 1.7rem; letter-spacing: 0.01em; text-transform: none; text-shadow: 2px 2px 0 var(--y); line-height: 1; }
+.panel[data-look="sadak"] .dayBar .col small { font-size: 0.55em; font-weight: 600; text-shadow: none; opacity: 0.75; }
+.rangoli { width: 44px; height: 44px; flex: none; animation: spin-in 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes spin-in { from { rotate: -90deg; scale: 0.4; } to { rotate: 0deg; scale: 1; } }
+/* Section names: black chips with yellow letters and a rounded top, over a stepwell edge. */
+.panel[data-look="sadak"] .section {
+  justify-self: start; display: inline-block; margin: 10px 0 3px; padding: 2px 14px 0; border: 0; border-radius: 14px 14px 3px 3px;
+  font-family: inherit; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--y); background: var(--k);
+  position: relative;
+}
+.panel[data-look="sadak"] .section:not([data-first])::before {
+  content: ""; position: absolute; left: 0; bottom: calc(100% + 3px); width: min(860px, 90vw); height: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpath d='M0 8 V4 h8 V0 h8 v4 h8 v4 h8 V4 h8 V0 h8 v8 Z' fill='%238a7760' opacity='.55'/%3E%3C/svg%3E") repeat-x;
+}
+.panel[data-look="sadak"] .rows { display: grid; }
+.panel[data-look="sadak"] .row { border-top: 1px dashed rgba(23, 20, 15, 0.22); padding: 2px 4px; }
+.panel[data-look="sadak"] .section + .row { border-top: 0; }
+.panel[data-look="sadak"] .name { font-family: inherit; font-weight: 800; font-size: 0.86rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--k); }
+.panel[data-look="sadak"] .swatch { rotate: 0deg; border-radius: 6px 6px 2px 2px; width: 12px; height: 12px; border-color: var(--k); }
+.panel[data-look="sadak"] .bar { height: 12px; border: 2.5px solid var(--k); border-radius: 999px; background: var(--cream); }
+.panel[data-look="sadak"] .bar > span { border-radius: 999px; background-image: none; }
+.panel[data-look="sadak"] .nums { font-family: inherit; font-weight: 600; }
+.panel[data-look="sadak"] .nums b, .panel[data-look="sadak"] .mnum b { font-family: inherit; font-weight: 800; font-size: 1.25rem; letter-spacing: 0; }
+/* Done: the number on a CNG-green chip and a marigold that blooms. */
+.panel[data-look="sadak"] .cell[data-met] .nums b, .panel[data-look="sadak"] .macro[data-met] .mnum b {
+  padding: 0 8px; rotate: 0deg; border-radius: 999px; color: #fff; background: var(--g); border: 2px solid var(--k); box-shadow: 2px 2px 0 var(--k);
+}
+.panel[data-look="sadak"] .row[data-met] { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 18%, transparent), transparent 75%); }
+.panel[data-look="sadak"] .row[data-met] .swatch { background: var(--g); scale: 1.2; }
+.panel[data-look="sadak"] .row[data-met] .bar > span { background-image: repeating-linear-gradient(115deg, transparent 0 10px, rgba(255, 255, 255, 0.5) 10px 14px, transparent 14px 24px); background-size: 48px 100%; }
+.panel[data-look="sadak"] .burst { width: 96px; height: 36px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; animation: burst-in 0.5s cubic-bezier(0.2, 1.8, 0.4, 1) 0.45s both; }
+.panel[data-look="sadak"] .burst::before { content: none; }
+.panel[data-look="sadak"] .marigold { display: block; width: 34px; height: 34px; animation: bloom 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both, sway 3s ease-in-out 1.4s infinite; }
+@keyframes bloom { from { rotate: -180deg; scale: 0; } to { rotate: 0deg; scale: 1; } }
+@keyframes sway { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
+.panel[data-look="sadak"] .burst > span {
+  clip-path: none; filter: none; min-width: 0; padding: 1px 9px 0; border-radius: 12px 12px 3px 3px; border: 2px solid var(--k);
+  background: var(--g); color: #fff; font-family: inherit; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.08em;
+}
+/* Over a limit: words only, in ink (his rule). */
+.panel[data-look="sadak"] .warn { rotate: 0deg; padding: 1px 9px 0; border-radius: 12px 12px 3px 3px; font-family: inherit; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.08em; color: var(--k); background: var(--cream); border: 2px solid var(--k); animation: none; }
+.panel[data-look="sadak"] .overBy { font-family: inherit; font-weight: 800; }
+/* Cardio week: an auto-canopy tag in auto yellow, CNG green once the week is done. */
+.panel[data-look="sadak"] .weekPct { rotate: 0deg; border: 2px solid var(--k); border-radius: 14px 14px 3px 3px; background: var(--y); font-family: inherit; font-weight: 800; font-size: 1rem; padding: 0 10px; box-shadow: 2px 2px 0 var(--k); }
+.panel[data-look="sadak"] .week[data-met] .weekPct { background: var(--g); color: #fff; }
+/* Macro columns with arch tops. */
+.panel[data-look="sadak"] .vbar { border: 2.5px solid var(--k); border-radius: 12px 12px 3px 3px; background: var(--cream); }
+.panel[data-look="sadak"] .vbar > span { background-image: none; }
+.panel[data-look="sadak"] .mlabel { font-family: inherit; font-weight: 800; letter-spacing: 0.08em; }
+.panel[data-look="sadak"] .mixBar > span { background-image: none; }
+.panel[data-look="sadak"] .mixBar > span:first-child { border-radius: 999px 0 0 999px; }
+/* Day picker: auto-canopy buttons. */
+.panel[data-look="sadak"] .picker button, .panel[data-look="sadak"] .picker input {
+  height: 34px; border: 3px solid var(--k); border-radius: 17px 17px 5px 5px; background: var(--y); color: var(--k); font-family: inherit; font-weight: 800; box-shadow: 2px 2px 0 var(--k);
+}
+.panel[data-look="sadak"] .picker input { background: #fffdf7; }
+.panel[data-look="sadak"] .picker .todayBtn { background: var(--g); color: #fff; }
+.panel[data-look="sadak"] .hint { font-family: inherit; color: var(--stone); opacity: 1; }
+/* Sadak inks for each goal; macros keep his colors. */
+.panel[data-look="sadak"] .row[data-kind="steps"] { --c: #f6c400; }
+.panel[data-look="sadak"] .row[data-kind="custom"] { --c: #c9832c; }
+.panel[data-look="sadak"] .row[data-kind="weight"] { --c: #8a7760; }
+.panel[data-look="sadak"] .row[data-kind="run"] { --c: #e0794b; }
+.panel[data-look="sadak"] .row[data-kind="ride"] { --c: #7dc242; }
+.panel[data-look="sadak"] .row[data-kind="swim"] { --c: #2e3192; }
+.panel[data-look="sadak"] .row[data-kind="workouts"] { --c: #c2185b; }
+.panel[data-look="sadak"] .macro[data-macro="protein"] { --c: #1d8a4a; }
+.panel[data-look="sadak"] .macro[data-macro="carbs"] { --c: #6a3d9a; }
+.panel[data-look="sadak"] .macro[data-macro="fat"] { --c: #f6c400; }
+.panel[data-look="sadak"] .mixBar { --mp: #1d8a4a; --mc: #6a3d9a; --mf: #f6c400; }
+@media (max-width: 520px) {
+  .panel[data-look="sadak"] { padding: 4px 10px 8px; }
+  .panel[data-look="sadak"] .dayBar .col { font-size: 1.25rem; gap: 6px; }
+  .rangoli { width: 34px; height: 34px; }
+  .panel[data-look="sadak"] .name { font-size: 0.68rem; letter-spacing: 0.06em; }
+  .panel[data-look="sadak"] .nums b { font-size: 0.95rem; }
+  .panel[data-look="sadak"] .burst { width: 64px; height: 28px; }
+  .panel[data-look="sadak"] .marigold { width: 24px; height: 24px; }
+  .panel[data-look="sadak"] .burst > span { font-size: 0.62rem; padding: 0 5px; }
+  .panel[data-look="sadak"] .picker button, .panel[data-look="sadak"] .picker input { height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .rangoli, .panel[data-look="sadak"] .marigold, .panel[data-look="sadak"] .burst { animation: none; } }
