@@ -123,7 +123,7 @@ function SaveToast({ saving, savedAt, error, onRetry }: { saving: boolean; saved
   useEffect(() => {
     if (!savedAt) return;
     setShowSaved(true);
-    const t = setTimeout(() => setShowSaved(false), 2500);
+    const t = setTimeout(() => setShowSaved(false), 3500);
     return () => clearTimeout(t);
   }, [savedAt]);
   if (typeof document === "undefined") return null;
@@ -191,6 +191,30 @@ export function SetGoalsCalendar() {
   // Dragging an item to another day: where it came from, where the pointer is, and the question after the drop.
   const [drag, setDrag] = useState<{ from: string; index: number; label: string; active: boolean; x: number; y: number; over?: string } | null>(null);
   const [pending, setPending] = useState<{ from: string; to: string; index: number; session: Session; kind: "once" | "weekly" | "race" } | null>(null);
+  // A click or tap outside the day panel or the move question closes it, and so does Escape (Dec 29, his call).
+  // Day edits save as he types, so closing loses nothing.
+  useEffect(() => {
+    if (!picked && !pending) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t?.closest) return;
+      if (t.closest(`.${styles.movePrompt}`)) return;
+      if (pending) return setPending(null);
+      if (t.closest(`.${styles.drawer}, .${styles.side}, .${styles.calHead}, [role="gridcell"]`)) return;
+      setPicked(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (pending) setPending(null);
+      else setPicked(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [picked, pending]);
   const [editorRev, setEditorRev] = useState(0);
   const justDragged = useRef(false);
   // Wide screens: the day editor is a drawer at the page's right edge and the whole page narrows to make room.
@@ -1062,41 +1086,6 @@ export function SetGoalsCalendar() {
             {thisWeek.planned && <p className={styles.note}>This week&rsquo;s plan: {weekLine(thisWeek)}</p>}
           </div>
         )}
-        {plan.clashes.length > 0 && (
-          <div className={styles.clashBox} role="note" aria-labelledby="clash-title">
-            <p id="clash-title" className={styles.headline}>
-              {plan.clashes.length} workout {plan.clashes.length === 1 ? "day clashes" : "days clash"} with your race plan
-            </p>
-            <p className={styles.note}>Open a day to move or change it, or pick other weekdays under Workout days.</p>
-            <ul className={styles.clashList}>
-              {(showAllClashes ? plan.clashes : plan.clashes.slice(0, 5)).map((c) => (
-                <li key={`${c.date}-${c.title}`}>
-                  <span className={styles.clashDate}>{fromISO(c.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
-                  <span className={styles.clashWhy}>
-                    <b>{c.title}</b>: {c.why.charAt(0).toLowerCase() + c.why.slice(1)}
-                  </span>
-                  <button
-                    type="button"
-                    className="text-button"
-                    aria-label={`Open ${formatLong(c.date)}`}
-                    onClick={() => {
-                      setMonth(monthOf(c.date));
-                      setPicked(c.date);
-                      document.getElementById("cal-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
-                  >
-                    Open
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {plan.clashes.length > 5 && (
-              <button type="button" className={`text-button ${styles.start}`} onClick={() => setShowAllClashes((v) => !v)}>
-                {showAllClashes ? "Show fewer" : `Show all ${plan.clashes.length}`}
-              </button>
-            )}
-          </div>
-        )}
         <div className={styles.calBody}>
           <div className={styles.calMain}>
             <div className={styles.calHead}>
@@ -1238,6 +1227,41 @@ export function SetGoalsCalendar() {
             )}
         </div>
 
+        {plan.clashes.length > 0 && (
+          <div className={styles.clashBox} role="note" aria-labelledby="clash-title">
+            <p id="clash-title" className={styles.headline}>
+              {plan.clashes.length} workout {plan.clashes.length === 1 ? "day clashes" : "days clash"} with your race plan
+            </p>
+            <p className={styles.note}>Open a day to move or change it, or pick other weekdays under Workout days.</p>
+            <ul className={styles.clashList}>
+              {(showAllClashes ? plan.clashes : plan.clashes.slice(0, 5)).map((c) => (
+                <li key={`${c.date}-${c.title}`}>
+                  <span className={styles.clashDate}>{fromISO(c.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
+                  <span className={styles.clashWhy}>
+                    <b>{c.title}</b>: {c.why.charAt(0).toLowerCase() + c.why.slice(1)}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-label={`Open ${formatLong(c.date)}`}
+                    onClick={() => {
+                      setMonth(monthOf(c.date));
+                      setPicked(c.date);
+                      document.getElementById("cal-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    Open
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {plan.clashes.length > 5 && (
+              <button type="button" className={`text-button ${styles.start}`} onClick={() => setShowAllClashes((v) => !v)}>
+                {showAllClashes ? "Show fewer" : `Show all ${plan.clashes.length}`}
+              </button>
+            )}
+          </div>
+        )}
         {drag?.active && (
           <div className={styles.ghost} style={{ left: drag.x, top: drag.y }} aria-hidden="true">
             {drag.label}
