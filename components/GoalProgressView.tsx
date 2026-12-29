@@ -75,6 +75,21 @@ export function GoalProgressView() {
   // New designs show only in the demo (?demo=1), on its sample data; his own page keeps the version he has.
   const [demo] = useState(() => isDemo());
   const [sample] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "sample");
+  // ?style=poster: an experiment in an old Indian movie poster look, on this page in the demo only (his Dec 29 call).
+  const [poster] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("style") === "poster");
+  useEffect(() => {
+    if (!demo || !poster) return;
+    const root = document.documentElement;
+    root.setAttribute("data-poster-progress", "");
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Rozha+One&family=Yatra+One&display=swap";
+    document.head.appendChild(link);
+    return () => {
+      root.removeAttribute("data-poster-progress");
+      link.remove();
+    };
+  }, [demo, poster]);
   if (!demo) return <GoalProgressLive />;
   return sample ? <SamplePreview /> : <LiveProgress />;
 }
@@ -219,7 +234,7 @@ function ProgressPanel({ day, week, date, today, onPick }: { day: Row[]; week: R
   const ordered = ORDER.filter((g) => g !== "macros").flatMap((g) => rows.filter(({ d }) => d.group === g));
   const macros = rows.filter(({ d }) => d.group === "macros");
   return (
-    <section className={styles.panel} aria-label="Goal progress">
+    <section className={styles.panel} aria-label="Goal progress" data-look={posterLook() ? "poster" : undefined}>
       <div className={styles.dayBar}>
         <span className={styles.col}>
           {!date || date === today ? "Today" : dayLabel(date)} <small>{dayCount.done}/{dayCount.of} done</small>
@@ -231,18 +246,21 @@ function ProgressPanel({ day, week, date, today, onPick }: { day: Row[]; week: R
           const starts = i === 0 || SECTION[ordered[i - 1].d.group] !== SECTION[d.group];
           return (
             <Fragment key={d.id}>
-              {starts && <li className={styles.section} data-first={i === 0 || undefined}>{SECTION[d.group]}</li>}
+              {starts && <li className={styles.section} data-sec={SECTION[d.group]} data-first={i === 0 || undefined}>{SECTION[d.group]}</li>}
               <GoalRow d={d} w={w} gap={false} />
             </Fragment>
           );
         })}
-        {macros.length > 0 && !ordered.some(({ d }) => d.group === "calories") && <li className={styles.section}>Nutrition</li>}
+        {macros.length > 0 && !ordered.some(({ d }) => d.group === "calories") && <li className={styles.section} data-sec="Nutrition">Nutrition</li>}
         {macros.length > 0 && <MacroRow rows={macros} gap={false} />}
       </ul>
       <p className={styles.hint}>Tap a goal to see how much is left. Run, bike and swim targets come from your race plan on Goals.</p>
     </section>
   );
 }
+
+/** The poster experiment: only with ?style=poster, only in the demo. */
+const posterLook = () => typeof window !== "undefined" && isDemo() && new URLSearchParams(window.location.search).get("style") === "poster";
 
 const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
@@ -371,7 +389,7 @@ function GoalRow({ d, w, gap }: { d: Row; w: Row; gap: boolean }) {
         </span>
       ) : dMet ? (
         <span className={styles.burst} aria-hidden="true">
-          <span>Done!</span>
+          <span data-word="Shabash!">Done!</span>
         </span>
       ) : dOver ? (
         <span className={styles.warn} aria-hidden="true">

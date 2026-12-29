@@ -189,3 +189,123 @@
 @media (prefers-reduced-motion: reduce) {
   .burst, .burst::before, .row[data-met] .bar > span, .row[data-met] .swatch, .warn { animation: none; }
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+   Poster experiment (?demo=1&style=poster, Dec 29): an old hand-painted Indian movie poster. Lessons from the Dec 27
+   poster try he dropped ("a lot of same color, unnecessary patterns"): aged paper and a few painted inks, each goal
+   keeps its own color, one sunburst behind the header and nothing else decorative.
+   ------------------------------------------------------------------------------------------------------------ */
+.panel[data-look="poster"] {
+  --p-paper: #f6e7c8; --p-ink: #3a1410; --p-maroon: #8e1b1b; --p-gold: #f2b705; --p-saffron: #f07c1d; --p-teal: #0f6e6e;
+  --m-ink: var(--p-ink); --m-red: #c4161c; --m-gold: var(--p-gold);
+  position: relative; overflow: hidden; color: var(--p-ink);
+  border: 4px solid var(--p-maroon); border-radius: 2px; padding: 14px 18px 10px;
+  box-shadow: 0 0 0 3px var(--p-paper), 0 0 0 6px var(--p-gold), 8px 10px 0 6px rgba(58, 20, 16, 0.55);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 244, 214, 0.9), rgba(246, 231, 200, 0) 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #f8ebcf, #efd9ad);
+}
+/* Painted sunburst behind the day, the one bit of drama. */
+.panel[data-look="poster"]::before {
+  content: ""; position: absolute; left: 50%; top: -260px; width: 900px; height: 520px; translate: -50% 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(240, 124, 29, 0.22) 0 5deg, rgba(242, 183, 5, 0.1) 5deg 10deg);
+  mask-image: radial-gradient(closest-side, #000 30%, transparent 75%);
+}
+.panel[data-look="poster"] > * { position: relative; }
+.panel[data-look="poster"] .dayBar { border-bottom: 0; padding-bottom: 4px; }
+.panel[data-look="poster"] .dayBar .col {
+  font-family: "Rozha One", Georgia, serif; font-size: 1.7rem; letter-spacing: 0.02em; text-transform: none; color: var(--p-maroon);
+  text-shadow: 2px 2px 0 var(--p-gold), 4px 4px 0 rgba(58, 20, 16, 0.35);
+}
+.panel[data-look="poster"] .dayBar .col small { font-family: "Yatra One", Georgia, serif; font-size: 0.6em; color: var(--p-ink); text-shadow: none; opacity: 0.85; }
+/* Section names as painted ribbons with notched ends, each section its own ink. */
+.panel[data-look="poster"] .section {
+  justify-self: start; display: inline-block; margin: 8px 0 3px; padding: 2px 22px 1px; border: 0;
+  font-family: "Yatra One", Georgia, serif; font-size: 0.98rem; letter-spacing: 0.06em; text-transform: none; color: var(--p-paper);
+  background: var(--sec, var(--p-maroon));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3);
+}
+.panel[data-look="poster"] .section[data-first] { margin-top: 2px; }
+.panel[data-look="poster"] .rows { display: grid; }
+.panel[data-look="poster"] .row { border-top: 1px dotted rgba(58, 20, 16, 0.3); padding: 2px 4px; }
+.panel[data-look="poster"] .section + .row { border-top: 0; }
+.panel[data-look="poster"] .name { font-family: "Rozha One", Georgia, serif; font-size: 1.05rem; letter-spacing: 0.01em; text-transform: none; color: var(--p-ink); }
+.panel[data-look="poster"] .swatch { border-radius: 50%; rotate: 0deg; border-width: 2px; border-color: var(--p-ink); }
+/* Bars: thick painted strokes, rounded, lit from above. */
+.panel[data-look="poster"] .bar { height: 12px; border: 2px solid var(--p-ink); border-radius: 8px; background: rgba(58, 20, 16, 0.08); }
+.panel[data-look="poster"] .bar > span {
+  border-radius: 6px; background-color: var(--c);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.18));
+}
+.panel[data-look="poster"] .nums { font-family: Georgia, serif; }
+.panel[data-look="poster"] .nums b { font-family: "Rozha One", Georgia, serif; font-size: 1.2rem; color: var(--p-ink); }
+.panel[data-look="poster"] .cell[data-met] .nums b {
+  background: none; border: 0; padding: 0; rotate: 0deg; color: var(--p-gold);
+  -webkit-text-stroke: 1px var(--p-ink); text-shadow: 2px 2px 0 var(--p-maroon);
+}
+.panel[data-look="poster"] .row[data-met] { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 20%, transparent), transparent 75%); }
+.panel[data-look="poster"] .row[data-met] .swatch { background: var(--p-gold); }
+.panel[data-look="poster"] .row[data-met] .bar > span {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.18)),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 10px, rgba(255, 246, 200, 0.6) 10px 14px, rgba(255, 255, 255, 0) 14px 24px);
+  background-size: 100% 100%, 48px 100%;
+}
+/* Done: a gold sunburst seal that says Shabash! */
+.panel[data-look="poster"] .burst { width: 92px; height: 44px; }
+.panel[data-look="poster"] .burst::before { background: repeating-conic-gradient(var(--p-saffron) 0 7deg, transparent 7deg 15deg); opacity: 0.7; }
+.panel[data-look="poster"] .burst > span { font-size: 0; padding: 12px 6px; background: var(--p-gold); filter: drop-shadow(2px 2px 0 var(--p-maroon)); }
+.panel[data-look="poster"] .burst > span::after { content: attr(data-word); font-family: "Yatra One", Georgia, serif; font-size: 1rem; color: var(--p-maroon); text-transform: none; letter-spacing: 0.02em; }
+/* Over a limit: a round red censor-style stamp. */
+.panel[data-look="poster"] .warn {
+  display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; rotate: -12deg;
+  font-family: "Rozha One", Georgia, serif; font-size: 0.8rem; text-transform: uppercase; color: #c4161c; background: transparent;
+  border: 3px double #c4161c; box-shadow: inset 0 0 0 2px rgba(196, 22, 28, 0.25);
+}
+.panel[data-look="poster"] .cell[data-over] .bar > span, .panel[data-look="poster"] .macro[data-over] .vbar > span {
+  background-color: #c4161c; background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0 4px, transparent 4px 8px);
+}
+/* Cardio week: a cinema ticket. */
+.panel[data-look="poster"] .weekPct {
+  rotate: 0deg; border: 2px dashed var(--p-ink); border-radius: 3px; background: var(--p-paper);
+  font-family: "Rozha One", Georgia, serif; font-size: 1rem; padding: 0 10px;
+  -webkit-mask: radial-gradient(circle 5px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+.panel[data-look="poster"] .week[data-met] .weekPct { background: var(--p-gold); color: var(--p-ink); }
+/* Macro bars: painted columns. */
+.panel[data-look="poster"] .vbar { border-radius: 8px 8px 3px 3px; border-color: var(--p-ink); }
+.panel[data-look="poster"] .vbar > span { background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.15)); }
+.panel[data-look="poster"] .mnum b { font-family: "Rozha One", Georgia, serif; }
+.panel[data-look="poster"] .mlabel { font-family: "Yatra One", Georgia, serif; text-transform: none; letter-spacing: 0.02em; }
+/* Day picker: ticket stubs. */
+.panel[data-look="poster"] .picker button, .panel[data-look="poster"] .picker input {
+  border: 2px solid var(--p-maroon); border-radius: 3px; background: var(--p-paper); color: var(--p-maroon); box-shadow: 2px 2px 0 var(--p-maroon);
+}
+.panel[data-look="poster"] .picker .todayBtn { background: var(--p-gold); color: var(--p-maroon); font-family: "Yatra One", Georgia, serif; text-transform: none; }
+.panel[data-look="poster"] .hint { font-family: Georgia, serif; font-style: italic; }
+/* Poster inks for each goal. */
+.panel[data-look="poster"] .row[data-kind="steps"] { --c: #f07c1d; }
+.panel[data-look="poster"] .row[data-kind="custom"] { --c: #3949ab; }
+.panel[data-look="poster"] .row[data-kind="run"] { --c: #d7263d; }
+.panel[data-look="poster"] .row[data-kind="ride"] { --c: #1b998b; }
+.panel[data-look="poster"] .row[data-kind="swim"] { --c: #1565c0; }
+.panel[data-look="poster"] .row[data-kind="workouts"] { --c: #b0186a; }
+.panel[data-look="poster"] .row[data-kind="protein"] { --c: #e0a100; }
+.panel[data-look="poster"] .macro[data-macro="protein"] { --c: #e0a100; }
+.panel[data-look="poster"] .macro[data-macro="carbs"] { --c: #6a1b9a; }
+.panel[data-look="poster"] .macro[data-macro="fat"] { --c: #2e7d32; }
+@media (max-width: 520px) {
+  .panel[data-look="poster"] { padding: 10px 10px 8px; }
+  .panel[data-look="poster"] .dayBar .col { font-size: 1.25rem; }
+  .panel[data-look="poster"] .name { font-size: 0.85rem; }
+  .panel[data-look="poster"] .section { font-size: 0.82rem; padding: 1px 16px; }
+  .panel[data-look="poster"] .nums b { font-size: 0.95rem; }
+  .panel[data-look="poster"] .burst { width: 70px; height: 34px; }
+  .panel[data-look="poster"] .burst > span::after { font-size: 0.78rem; }
+  .panel[data-look="poster"] .warn { width: 38px; height: 38px; font-size: 0.65rem; }
+}
+.panel[data-look="poster"] .section[data-sec="Daily goals"] { --sec: #c2410c; }
+.panel[data-look="poster"] .section[data-sec="Cardio goals"] { --sec: #0f6e6e; }
+.panel[data-look="poster"] .section[data-sec="Strength goals"] { --sec: #8e1b5b; }
+.panel[data-look="poster"] .section[data-sec="Nutrition"] { --sec: #8e1b1b; }

@@ -2515,3 +2515,11 @@
 .demo-banner strong { margin: 0; }
 .demo-banner-actions { flex-wrap: nowrap; gap: 4px; }
 .demo-banner button { min-height: 28px; padding: 0 0.6rem; font-size: 0.75rem; }
+
+/* Goal progress poster experiment (demo only, ?style=poster): the page title painted to match. */
+:root[data-poster-progress] main .title-row h1 {
+  font-family: "Rozha One", Georgia, serif; color: #8e1b1b; letter-spacing: 0.01em; text-transform: none;
+  text-shadow: 3px 3px 0 #f2b705, 6px 6px 0 rgba(58, 20, 16, 0.35); -webkit-text-stroke: 0;
+}
+:root[data-poster-progress] main .title-row h1::after { background: #8e1b1b; }
+:root[data-poster-progress] body { background-color: #efd9ad; }
