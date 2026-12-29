@@ -580,7 +580,7 @@ function NumbersMenu({
       {goalsOnly ? (
         <>
           <Link href="/goals/" className="dots dots-goals">
-            Set goals
+            Goals
           </Link>
           <button
             type="button"

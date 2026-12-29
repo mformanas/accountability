@@ -1,5 +1,6 @@
 /* Set goals calendar page (Dec 29). Comic look: ink borders, paper panels, habit hues per sport. */
 .page { display: grid; gap: 30px; margin-top: 18px; }
+.page .page { margin-top: 0; }
 .panel {
   --ink: var(--m-ink, currentColor);
   --paper: var(--m-paper, transparent);
@@ -299,3 +300,13 @@
 
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .suggest { display: grid; gap: 8px; border-top: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent); padding-top: 10px; }
+
+/* Setup and Calendar tabs. */
+.tabs { display: flex; gap: 0; border: 2px solid var(--m-ink, currentColor); border-radius: 8px; overflow: hidden; justify-self: start; box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
+.tab {
+  font: inherit; font-family: var(--font-display), Impact, sans-serif; font-size: 1.2rem; letter-spacing: 0.04em;
+  padding: 6px 22px; border: 0; cursor: pointer; background: var(--m-paper, transparent); color: var(--m-ink, currentColor);
+}
+.tab + .tab { border-left: 2px solid var(--m-ink, currentColor); }
+.tab[aria-selected="true"] { background: var(--m-ink, #141414); color: var(--m-page, #fff); }
+.tab:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: -3px; }

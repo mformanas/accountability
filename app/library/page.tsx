@@ -356,7 +356,7 @@ export default function LibraryPage() {
           <li>Pages open on Week unless the address names another period.</li>
         </ul>
         <h3 className="vl-h3">Goals</h3>
-        <p className="vl-p">Goals are set on one Set goals page, reached from Home&apos;s Set goals button. The habits themselves stay fixed.</p>
+        <p className="vl-p">Goals are set on one Goals page, reached from Home&apos;s Goals button. The habits themselves stay fixed.</p>
         <ul className="vl-rules">
           <li>Daily goals (steps, nutrients, push-ups, pull-ups, squats, dead hang) multiply into the week, month and year. Weekly goals (running, biking, swimming, leg, push and pull days) scale to the month and year and do not show on Day.</li>
           <li>How goals show on Home and the habit pages is still to be decided; for now they are only set and saved.</li>

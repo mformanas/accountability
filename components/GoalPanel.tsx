@@ -38,7 +38,7 @@ export function GoalPanel({ kind, range, today, categories, checkIns, logs }: { 
       <h2 className="goal-panel-title">Goals {period}</h2>
       {lines.length === 0 ? (
         <p className="hint">
-          No goals set for this yet. <Link href="/goals/">Set goals</Link>
+          No goals set for this yet. <Link href="/goals/">Goals</Link>
         </p>
       ) : (
         <ul>

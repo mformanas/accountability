@@ -116,6 +116,14 @@ export function SetGoalsCalendar() {
   // Saved races show as one line; the one being edited shows its fields.
   const [editingRace, setEditingRace] = useState<string | null>(null);
   const [showAllClashes, setShowAllClashes] = useState(false);
+  // Two tabs (Dec 29, his call): Setup (races, weight, daily goals, workout days) and Calendar. The address keeps the
+  // tab (#setup or #calendar); otherwise the calendar opens first once a race or workout day exists.
+  const [tab, setTab] = useState<"setup" | "calendar" | null>(null);
+  const switchTab = (t: "setup" | "calendar") => {
+    setTab(t);
+    if (t === "setup") setPicked(null);
+    history.replaceState(null, "", `#${t}`);
+  };
   // Latest body numbers that Health Sync sent from Apple Health (weight and lean mass in kg, body fat in %).
   const [body, setBody] = useState<Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> | null | undefined>(undefined);
   useEffect(() => {
@@ -181,6 +189,11 @@ export function SetGoalsCalendar() {
   if (!store || !goals || !plan) return <InkLoader label="Loading your goals" />;
 
   const split = store.split ?? { legs: [], push: [], pull: [], cardio: [] };
+  if (tab === null) {
+    const hash = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
+    const hasPlan = store.races.length > 0 || Object.values(split).some((d) => d.length > 0);
+    setTab(hash === "setup" || hash === "calendar" ? hash : hasPlan ? "calendar" : "setup");
+  }
   const today = isoToday();
   const shared = store.shared;
   const anyTri = store.races.some((r) => RACES[r.kind].tri);
@@ -360,6 +373,16 @@ export function SetGoalsCalendar() {
 
   return (
     <div className={styles.page}>
+      <div className={styles.tabs} role="tablist" aria-label="Goals views">
+        <button type="button" role="tab" id="tab-setup" aria-selected={tab === "setup"} aria-controls="goals-setup" className={styles.tab} onClick={() => switchTab("setup")}>
+          Setup
+        </button>
+        <button type="button" role="tab" id="tab-calendar" aria-selected={tab === "calendar"} aria-controls="goals-calendar" className={styles.tab} onClick={() => switchTab("calendar")}>
+          Calendar
+        </button>
+      </div>
+      {tab === "setup" && (
+      <div id="goals-setup" role="tabpanel" aria-labelledby="tab-setup" className={styles.page}>
       <section className={styles.panel} aria-labelledby="race-title">
         <h2 id="race-title" className={styles.title}>
           Races
@@ -425,8 +448,9 @@ export function SetGoalsCalendar() {
                           title="Show on calendar"
                           onClick={() => {
                             setMonth(monthOf(r.date));
-                            setPicked(null);
-                            document.getElementById("cal-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            switchTab("calendar");
+                            setPicked(r.date);
+                            window.scrollTo({ top: 0 });
                           }}
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="15.5" cy="15" r="1.6" /></svg>
@@ -558,41 +582,6 @@ export function SetGoalsCalendar() {
                 {w}
               </p>
             ))}
-            {plan.clashes.length > 0 && (
-              <div className={styles.clashBox} role="note" aria-labelledby="clash-title">
-                <p id="clash-title" className={styles.headline}>
-                  {plan.clashes.length} workout {plan.clashes.length === 1 ? "day clashes" : "days clash"} with your race plan
-                </p>
-                <p className={styles.note}>Open a day to move or change it, or pick other weekdays under Workout days.</p>
-                <ul className={styles.clashList}>
-                  {(showAllClashes ? plan.clashes : plan.clashes.slice(0, 5)).map((c) => (
-                    <li key={`${c.date}-${c.title}`}>
-                      <span className={styles.clashDate}>{fromISO(c.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
-                      <span className={styles.clashWhy}>
-                        <b>{c.title}</b>: {c.why.charAt(0).toLowerCase() + c.why.slice(1)}
-                      </span>
-                      <button
-                        type="button"
-                        className="text-button"
-                        aria-label={`Open ${formatLong(c.date)}`}
-                        onClick={() => {
-                          setMonth(monthOf(c.date));
-                          setPicked(c.date);
-                          document.getElementById("cal-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                        }}
-                      >
-                        Open
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {plan.clashes.length > 5 && (
-                  <button type="button" className={`text-button ${styles.start}`} onClick={() => setShowAllClashes((v) => !v)}>
-                    {showAllClashes ? "Show fewer" : `Show all ${plan.clashes.length}`}
-                  </button>
-                )}
-              </div>
-            )}
           </>
         )}
       </section>
@@ -751,6 +740,10 @@ export function SetGoalsCalendar() {
         </div>
       </section>
 
+      </div>
+      )}
+      {tab === "calendar" && (
+      <div id="goals-calendar" role="tabpanel" aria-labelledby="tab-calendar" className={styles.page}>
       <section className={styles.panel} aria-labelledby="cal-title">
         <h2 id="cal-title" className={styles.title}>
           Calendar
@@ -759,6 +752,41 @@ export function SetGoalsCalendar() {
           <div className={styles.summary}>
             {dailyLine.length > 0 && <p className={styles.note}>Every day: {dailyLine.join(" · ")}</p>}
             {thisWeek.planned && <p className={styles.note}>This week&rsquo;s plan: {weekLine(thisWeek)}</p>}
+          </div>
+        )}
+        {plan.clashes.length > 0 && (
+          <div className={styles.clashBox} role="note" aria-labelledby="clash-title">
+            <p id="clash-title" className={styles.headline}>
+              {plan.clashes.length} workout {plan.clashes.length === 1 ? "day clashes" : "days clash"} with your race plan
+            </p>
+            <p className={styles.note}>Open a day to move or change it, or pick other weekdays under Workout days.</p>
+            <ul className={styles.clashList}>
+              {(showAllClashes ? plan.clashes : plan.clashes.slice(0, 5)).map((c) => (
+                <li key={`${c.date}-${c.title}`}>
+                  <span className={styles.clashDate}>{fromISO(c.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
+                  <span className={styles.clashWhy}>
+                    <b>{c.title}</b>: {c.why.charAt(0).toLowerCase() + c.why.slice(1)}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-label={`Open ${formatLong(c.date)}`}
+                    onClick={() => {
+                      setMonth(monthOf(c.date));
+                      setPicked(c.date);
+                      document.getElementById("cal-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    Open
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {plan.clashes.length > 5 && (
+              <button type="button" className={`text-button ${styles.start}`} onClick={() => setShowAllClashes((v) => !v)}>
+                {showAllClashes ? "Show fewer" : `Show all ${plan.clashes.length}`}
+              </button>
+            )}
           </div>
         )}
         <div className={styles.calBody}>
@@ -961,6 +989,8 @@ export function SetGoalsCalendar() {
           )}
         </div>
       </section>
+      </div>
+      )}
     </div>
   );
 }
