@@ -2384,3 +2384,27 @@
 .over-time { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
 .over-time > * { min-width: 0; margin: 0 !important; }
 @media (max-width: 759px) { .over-time { grid-template-columns: 1fr; } }
+
+/* Dec 29 (call): taps in a row on the Running banner: faster, faster still, then he shoots out of the frame and
+   runs back in from the other side. Taps win over the hover speed-up. */
+.habit-art .ninja-dash { transform-box: view-box; }
+@media (prefers-reduced-motion: no-preference) {
+  :root .habit-hero.habit-hero[data-tap="1"] .habit-art .ninja-run :is(.art-legA, .art-legB) { animation-duration: 0.1s; }
+  :root .habit-hero.habit-hero[data-tap="1"] .habit-art .ninja-run :is(.ninja-bob, .art-flutter) { animation-duration: 0.1s; }
+  :root .habit-hero.habit-hero[data-tap="1"] .habit-art .ninja-dash { animation: nj-lean 0.5s ease-out both; }
+  :root .habit-hero.habit-hero:is([data-tap="2"], [data-tap="3"]) .habit-art .ninja-run :is(.art-legA, .art-legB) { animation-duration: 0.07s; }
+  :root .habit-hero.habit-hero:is([data-tap="2"], [data-tap="3"]) .habit-art .ninja-run :is(.ninja-bob, .art-flutter) { animation-duration: 0.07s; }
+  :root .habit-hero.habit-hero:is([data-tap="2"], [data-tap="3"]) .habit-art .ninja-run .art-streak { animation-duration: 0.15s; }
+  :root .habit-hero.habit-hero[data-tap="2"] .habit-art .ninja-dash { animation: nj-surge 0.7s ease-out both; }
+  :root .habit-hero.habit-hero[data-tap="3"] .habit-art .ninja-dash { animation: nj-dash 1.8s cubic-bezier(0.5, 0, 0.3, 1) both; }
+}
+@keyframes nj-lean { 0% { transform: none; } 40% { transform: translate(18px, 0) skewX(-6deg); } 100% { transform: translate(8px, 0) skewX(-3deg); } }
+@keyframes nj-surge { 0% { transform: translate(8px, 0) skewX(-3deg); } 45% { transform: translate(60px, 0) skewX(-12deg); } 100% { transform: translate(36px, 0) skewX(-8deg); } }
+@keyframes nj-dash {
+  0% { transform: translate(36px, 0) skewX(-8deg); }
+  12% { transform: translate(10px, 0) skewX(-4deg); }
+  38% { transform: translate(1100px, 0) skewX(-22deg); }
+  38.1% { transform: translate(-1100px, 0) skewX(-22deg); }
+  80% { transform: translate(14px, 0) skewX(-6deg); }
+  100% { transform: none; }
+}

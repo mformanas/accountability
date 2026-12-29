@@ -118,7 +118,7 @@ export function HabitHero({ kind }: { kind: string }) {
   // Dec 29 (his call): on the Swimming banner, taps in a row make the sea monster play up: a wiggle, then a wave,
   // then a big leap out of the water that settles back.
   useEffect(() => {
-    if (!panel || kind !== "swim") return;
+    if (!panel || (kind !== "swim" && kind !== "run")) return;
     let level = 0;
     let idle = 0;
     const tap = () => {
@@ -130,7 +130,7 @@ export function HabitHero({ kind }: { kind: string }) {
       idle = window.setTimeout(() => {
         level = 0;
         panel.removeAttribute("data-tap");
-      }, level === 3 ? 1400 : 1500);
+      }, level === 3 ? (kind === "run" ? 1900 : 1400) : 1500);
     };
     panel.addEventListener("click", tap);
     return () => {

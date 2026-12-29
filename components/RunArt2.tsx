@@ -264,6 +264,8 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
         <circle className="art-breathe" cx="400" cy="214" r="58" fill={`url(#${sun})`} />
         {[222, 233, 243].map((y, i) => <rect key={y} x="330" y={y} width="140" height={2 + i * 1.5} fill="#8e0b24" opacity="0.8" />)}
         <ellipse cx="320" cy="176" rx="190" ry="80" fill={`url(#${ids.glow})`} opacity="0.6" />
+        {/* Dec 29: taps on the Running banner speed him up, then he shoots off and comes back (see .ninja-dash) */}
+        <g className="ninja-dash">
         <g className="art-streak">
           {[[120, 150, 2], [138, 110, 3], [226, 130, 2.5], [240, 90, 2]].map(([y, len, w], i) => (
             <path key={i} d={`M${250 - i * 6},${y - w} L${250 - i * 6 - len},${y} L${250 - i * 6},${y + w} Z`} fill={INK} opacity="0.7" />
@@ -291,6 +293,7 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
           <path d="M398,140 C380,166 356,186 332,200" fill="none" stroke={PAPER} strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
           <path d="M370,124 C340,121 310,120 290,121" fill="none" stroke={PAPER} strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
           <path d="M422,119 l10,2" stroke={PAPER} strokeWidth="3" strokeLinecap="round" />
+        </g>
         </g>
         {/* the ground: a horizon line he runs on, with a darker band below that hides the sun's lower half */}
         <rect x="-60" y="253" width="760" height="22" fill={`url(#${ground})`} />
