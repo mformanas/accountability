@@ -2112,3 +2112,15 @@
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.art-center {
   top: 10px; height: calc(100% - 18px); bottom: auto;
 }
+/* Each row paints --S past its own bottom, so the row below always has this row's frame behind its slanted cut,
+   and only the thin rule shows between them. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene),
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) {
+  margin-top: 0;
+  overflow: visible;
+  clip-path: polygon(0 calc(var(--l) * var(--k)), 100% calc(var(--r) * var(--k)), 100% calc(100% + var(--S) * var(--k)), 0 calc(100% + var(--S) * var(--k)));
+}
+:root[data-theme="manga"] .totals li:has(> .habit-scene)::before { bottom: calc(-1 * var(--S) * var(--k)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):last-child { clip-path: polygon(0 calc(var(--l) * var(--k)), 100% calc(var(--r) * var(--k)), 100% 100%, 0 100%); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):last-child::before { bottom: 0; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):first-child { clip-path: polygon(0 0, 100% 0, 100% calc(100% + var(--S) * var(--k)), 0 calc(100% + var(--S) * var(--k))); }
