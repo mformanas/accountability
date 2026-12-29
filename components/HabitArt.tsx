@@ -209,113 +209,97 @@ function limbW(ax: number, ay: number, bx: number, by: number, wa: number, wb: n
   );
 }
 
-/** Workouts (Dec 28, his direction): a muscular back and arms seen from behind, hanging from a pull-up bar.
- *  Not a figure in outline: the muscles (traps, rear delts, lats, lower back, arms) are shaded in black, gray and
- *  purple with light from above, so the definition is the picture. At rest it hangs and sways a little; on hover or
- *  tap it pulls up, the back flares and the muscles light up harder, with strain lines in the habit's color. */
+/** Workouts (Dec 28, his direction and reference): a muscular back and arms seen from behind on a pull-up bar,
+ *  drawn in faceted, low-poly shading: deep plum shadow with purple and lavender planes, lit from the upper left, so
+ *  the muscles (traps, rear delts, shoulder blades, lats, lower back, arms) are the picture. At rest it hangs and
+ *  sways a little; on hover or tap it pulls up, the back flares and the muscle planes light up harder, with strain
+ *  lines in the habit's color. An original drawing; the reference set the style only. */
+const PU = { base: "#1d0b28", dark: "#3d1a55", mid: "#6a3b98", hi: "#b48ae3", hot: "#f3e6ff" };
+type Pt = [number, number];
+const poly = (pts: Pt[], fill: string, key?: string | number) => <polygon key={key} points={pts.map((p) => p.join(",")).join(" ")} fill={fill} />;
+const flip = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [-x, y]);
+/** A pair of facets: the left one in `l`, its mirror on the right in `r` (the right side is further from the light). */
+const pair = (pts: Pt[], l: string, r: string, k: string) => [poly(pts, l, `${k}l`), poly(flip(pts), r, `${k}r`)];
+
+const BACK_FACETS: [Pt[], string, string][] = [
+  [[[-11, 76], [-30, 84], [-7, 97]], PU.hi, PU.mid],
+  [[[-7, 97], [-30, 84], [-45, 92], [-23, 108]], PU.mid, PU.dark],
+  [[[-45, 90], [-57, 96], [-59, 112], [-47, 110]], PU.hi, PU.mid],
+  [[[-47, 110], [-59, 112], [-53, 125]], PU.mid, PU.dark],
+  [[[-23, 108], [-45, 100], [-47, 118], [-30, 126]], PU.hi, PU.mid],
+  [[[-30, 126], [-47, 118], [-49, 133]], PU.mid, PU.dark],
+  [[[-49, 133], [-30, 126], [-18, 141], [-35, 160]], PU.mid, PU.dark],
+  [[[-49, 133], [-35, 160], [-44, 152]], PU.hi, PU.mid],
+  [[[-35, 160], [-18, 141], [-14, 170], [-28, 186]], PU.hi, PU.mid],
+  [[[-28, 186], [-14, 170], [-12, 193], [-26, 194]], PU.mid, PU.dark],
+  [[[-4, 150], [-14, 152], [-12, 192], [-4, 192]], PU.mid, PU.dark],
+  [[[-4, 100], [-20, 112], [-17, 138], [-4, 146]], PU.dark, PU.base],
+];
+/** The muscles that light up when flexed. */
+const TENSE_FACETS: Pt[][] = [
+  [[-45, 90], [-57, 96], [-59, 112], [-47, 110]],
+  [[-23, 108], [-45, 100], [-47, 118], [-30, 126]],
+  [[-49, 133], [-35, 160], [-44, 152]],
+  [[-35, 160], [-18, 141], [-14, 170], [-28, 186]],
+  [[-11, 76], [-30, 84], [-7, 97]],
+];
+/** Arms hanging straight: upper arm and forearm, each a dark mass with a lit outer plane and a mid inner plane. */
+const ARM_HANG: [Pt[], string, string][] = [
+  [[[-62, 96], [-58, 58], [-37, 58], [-39, 96]], PU.base, PU.base],
+  [[[-61, 94], [-57, 60], [-49, 60], [-50, 95]], PU.hi, PU.mid],
+  [[[-50, 95], [-49, 60], [-40, 61], [-41, 94]], PU.mid, PU.dark],
+  [[[-57, 60], [-54, 26], [-39, 26], [-38, 60]], PU.base, PU.base],
+  [[[-56, 58], [-53, 28], [-47, 28], [-48, 58]], PU.hi, PU.mid],
+  [[[-48, 58], [-47, 28], [-41, 29], [-40, 58]], PU.mid, PU.dark],
+];
+/** Arms at the top: elbows driven down and out, the biceps bunched toward the bar. */
+const ARM_TOP: [Pt[], string, string][] = [
+  [[[-48, 42], [-80, 50], [-82, 68], [-46, 64]], PU.base, PU.base],
+  [[[-50, 44], [-76, 50], [-62, 57]], PU.hi, PU.mid],
+  [[[-62, 57], [-79, 52], [-80, 66], [-55, 62]], PU.mid, PU.dark],
+  [[[-88, 60], [-60, 22], [-42, 24], [-70, 66]], PU.base, PU.base],
+  [[[-86, 58], [-61, 25], [-54, 25], [-75, 56]], PU.hi, PU.mid],
+  [[[-75, 56], [-54, 25], [-46, 27], [-70, 62]], PU.mid, PU.dark],
+  [[[-74, 50], [-64, 36], [-58, 46]], PU.hot, PU.hi],
+];
+const facets = (list: [Pt[], string, string][], k: string) => list.flatMap(([pts, l, r], i) => pair(pts, l, r, `${k}${i}`));
+
 function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
   const place = hero ? "translate(400 76) scale(0.78)" : "translate(362 30) scale(0.78)";
-  const g = `${ids.glow}-mu`;
-  const M = `url(#${g})`; // muscle: purple-gray shaded, lit from above
-  const H = `url(#${g}-hot)`; // the same muscle flexed: brighter
-  const arm = `url(#${g}-arm)`;
-  const torso = "M-44,86 C-55,92 -57,110 -49,126 C-42,142 -30,162 -26,194 L26,194 C30,162 42,142 49,126 C57,110 55,92 44,86 C26,80 -26,80 -44,86 Z";
-  const traps = "M0,78 C-14,83 -34,87 -44,92 C-30,103 -12,118 0,142 C12,118 30,103 44,92 C34,87 14,83 0,78 Z";
-  const lat = "M-13,122 C-28,112 -47,108 -51,124 C-49,147 -35,169 -25,190 L-7,190 C-9,162 -10,140 -13,122 Z";
-  const latR = "M13,122 C28,112 47,108 51,124 C49,147 35,169 25,190 L7,190 C9,162 10,140 13,122 Z";
-  const muscles = (fill: string) => (
-    <>
-      <path d={lat} fill={fill} />
-      <path d={latR} fill={fill} />
-      <path d={traps} fill={fill} />
-      <ellipse cx="-45" cy="97" rx="13" ry="15" fill={fill} />
-      <ellipse cx="45" cy="97" rx="13" ry="15" fill={fill} />
-      <ellipse cx="-7" cy="166" rx="6" ry="24" fill={fill} />
-      <ellipse cx="7" cy="166" rx="6" ry="24" fill={fill} />
-    </>
-  );
-  const armPair = (pts: [number, number, number, number, number, number][]) =>
-    pts.map(([ax, ay, bx, by, wa, wb], i) => (
-      <g key={i}>
-        {limbW(ax, ay, bx, by, wa, wb, "#120c1c")}
-        {limbW(ax + (bx > ax ? 1 : -1) * 0.5, ay + 1, bx, by - 1, wa * 0.55, wb * 0.6, arm)}
-      </g>
-    ));
+  const torso: Pt[] = [[-46, 86], [-60, 96], [-60, 114], [-50, 134], [-36, 160], [-28, 196], [28, 196], [36, 160], [50, 134], [60, 114], [60, 96], [46, 86], [14, 74], [-14, 74]];
   return (
     <>
-      <defs>
-        <linearGradient id={g} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#b7a3dc" />
-          <stop offset="0.45" stopColor="#5d4888" />
-          <stop offset="1" stopColor="#1a1228" />
-        </linearGradient>
-        <linearGradient id={`${g}-hot`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f1e8ff" />
-          <stop offset="0.5" stopColor="#9a7fd0" />
-          <stop offset="1" stopColor="#2b1d44" />
-        </linearGradient>
-        <linearGradient id={`${g}-arm`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#2a1f3d" />
-          <stop offset="0.5" stopColor="#8b76b8" />
-          <stop offset="1" stopColor="#2a1f3d" />
-        </linearGradient>
-      </defs>
       <g className="art-pulse">{focusLines(380, 120, 40, 120, 520, 2)}</g>
       <g transform={place}>
-        <ellipse cx="0" cy="96" rx="160" ry="120" fill={`url(#${ids.glow})`} opacity="0.6" />
+        <ellipse cx="0" cy="96" rx="160" ry="120" fill={`url(#${ids.glow})`} opacity="0.55" />
         <g className="pu-sway">
-          {/* the bar, with grip tape in the habit's color */}
-          <rect x="-190" y="14" width="380" height="12" fill={INK} />
-          <path d="M-190,16.5 L190,16.5" stroke={PAPER} strokeWidth="1.6" opacity="0.7" />
-          <rect x="-58" y="12" width="22" height="16" fill="var(--tc)" className="art-acc" />
-          <rect x="36" y="12" width="22" height="16" fill="var(--tc)" className="art-acc" />
-          {/* arms hanging straight, shaded down the middle */}
-          <g className="pu-hang">
-            {armPair([
-              [-46, 24, -45, 56, 12, 14],
-              [-45, 56, -43, 92, 15, 21],
-              [46, 24, 45, 56, 12, 14],
-              [45, 56, 43, 92, 15, 21],
-            ])}
-          </g>
-          {/* arms at the top of the pull-up, elbows driven down and out, biceps bunched */}
-          <g className="pu-top">
-            {armPair([
-              [-46, 24, -73, 46, 12, 16],
-              [-73, 46, -42, 48, 18, 23],
-              [46, 24, 73, 46, 12, 16],
-              [73, 46, 42, 48, 18, 23],
-            ])}
-          </g>
-          <ellipse cx="-47" cy="20" rx="9" ry="8" fill="#120c1c" stroke={PAPER} strokeWidth="1.4" />
-          <ellipse cx="47" cy="20" rx="9" ry="8" fill="#120c1c" stroke={PAPER} strokeWidth="1.4" />
+          {/* the bar: dark with a lavender top plane, grip tape in the habit's color */}
+          <rect x="-190" y="13" width="380" height="13" fill={PU.base} />
+          <rect x="-190" y="13" width="380" height="5" fill={PU.hi} opacity="0.85" />
+          <rect x="-60" y="11" width="24" height="17" fill="var(--tc)" className="art-acc" />
+          <rect x="36" y="11" width="24" height="17" fill="var(--tc)" className="art-acc" />
+          <g className="pu-hang">{facets(ARM_HANG, "h")}</g>
+          <g className="pu-top">{facets(ARM_TOP, "t")}</g>
+          {/* fists over the bar */}
+          {pair([[-56, 12], [-38, 10], [-36, 26], [-54, 30]], PU.base, PU.base, "f")}
+          {pair([[-55, 13], [-45, 11], [-47, 22]], PU.hi, PU.mid, "fh")}
           <g className="pu-body">
             <g className="pu-flare">
-              {/* the back in shadow, then each muscle shaded on top, separated by dark grooves */}
-              <path d={torso} fill="#0e0916" />
-              <g opacity="0.92">{muscles(M)}</g>
-              <g className="pu-tense">{muscles(H)}</g>
-              <g fill="none" stroke="#07050c" strokeWidth="2.6" strokeLinecap="round">
-                <path d="M0,96 L0,190" />
-                <path d="M-13,122 C-10,140 -9,162 -7,190 M13,122 C10,140 9,162 7,190" />
-                <path d="M-30,104 C-22,112 -16,118 -13,124 M30,104 C22,112 16,118 13,124" />
-              </g>
-              {/* light from above catching the top of each muscle */}
-              <g fill="none" stroke="#efe6ff" strokeWidth="1.6" strokeLinecap="round" opacity="0.55">
-                <path d="M-40,90 C-28,86 -14,82 -4,82 M40,90 C28,86 14,82 4,82" />
-                <path d="M-48,116 C-46,112 -40,110 -34,111 M48,116 C46,112 40,110 34,111" />
-                <path d="M-54,92 C-56,96 -56,100 -54,104 M54,92 C56,96 56,100 54,104" />
-              </g>
+              {poly(torso, PU.base)}
+              {BACK_FACETS.flatMap(([pts, l, r], i) => pair(pts, l, r, `b${i}`))}
+              <g className="pu-tense">{TENSE_FACETS.flatMap((pts, i) => pair(pts, PU.hot, PU.hi, `x${i}`))}</g>
             </g>
-            <path d="M-16,80 C-28,82 -38,85 -44,89 L44,89 C38,85 28,82 16,80 Z" fill={M} />
-            <circle cx="0" cy="70" r="15" fill="#120c1c" />
-            <path d="M-12,62 C-6,58 6,58 12,62" fill="none" stroke="#b7a3dc" strokeWidth="1.6" opacity="0.7" />
-            <path d="M-15,67 L15,67 L15,72 L-15,72 Z" fill="var(--tc)" />
-            <path className="art-flutter art-acc" d="M4,71 C10,81 6,93 12,105 C2,95 -2,83 -2,72 Z" fill="var(--tc)" />
+            {/* neck and head, faceted, with the headband in the habit's color */}
+            {poly([[-13, 76], [-10, 62], [10, 62], [13, 76]], PU.base)}
+            <ellipse cx="0" cy="56" rx="15" ry="18" fill={PU.base} />
+            {poly([[-14, 52], [-6, 40], [-2, 56], [-10, 66]], PU.mid)}
+            {poly([[-6, 40], [6, 40], [-2, 56]], PU.hi)}
+            <path d="M-15,54 L15,54 L15,59 L-15,59 Z" fill="var(--tc)" />
+            <path className="art-flutter art-acc" d="M5,58 C11,68 7,80 13,92 C3,82 -1,70 -1,59 Z" fill="var(--tc)" />
             {/* strain lines when flexed */}
-            <g className="pu-tense" fill="none" strokeLinecap="round" stroke="var(--tc)" strokeWidth="2.6">
-              <path d="M-64,108 l-12,-5 M-66,122 l-14,0 M-62,136 l-12,5" />
-              <path d="M64,108 l12,-5 M66,122 l14,0 M62,136 l12,5" />
+            <g className="pu-tense" fill="none" strokeLinecap="round" stroke="var(--tc)" strokeWidth="2.8">
+              <path d="M-68,106 l-12,-5 M-70,120 l-14,0 M-66,134 l-12,5" />
+              <path d="M68,106 l12,-5 M70,120 l14,0 M66,134 l12,5" />
             </g>
           </g>
         </g>

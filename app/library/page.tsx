@@ -166,7 +166,7 @@ const ART_GALLERY: { kind: string; run?: string; name: string; tc: string; why: 
   { kind: "run", run: "ninja", name: "Running", tc: "#c9302f", why: "An abstract ninja: one flowing body sweeping back into a tail, arms swept back, legs in a sprint stride, a glowing scarf." },
   { kind: "swim", name: "Swimming", tc: "#3a8fd8", why: "The benchmark: a wave that rises into a sea creature with claws, spray flying off it." },
   { kind: "ride", name: "Biking", tc: "#1fb89a", why: "One huge wheel in motion, close up, with a glowing rim and speed marks." },
-  { kind: "workouts", name: "Workouts", tc: "#d6409f", why: "A muscular back and arms seen from behind on a pull-up bar, shaded in black, gray and purple so the muscles are the picture; grip tape and headband in the habit's pink. Hover and it pulls up while the muscles light up harder." },
+  { kind: "workouts", name: "Workouts", tc: "#d6409f", why: "A muscular back and arms on a pull-up bar, seen from behind, in faceted low-poly shading: plum shadow, purple and lavender planes lit from the upper left. Grip tape and headband in the habit's pink. Hover and it pulls up while the muscle planes light up." },
 ];
 
 const ART_RULES = [
