@@ -77,10 +77,11 @@ export function OverTime({
         valueLabel={what}
       />
       )}
+      {/* Dec 29 (his call): month over month as a line. */}
       <TrendChart
         title="Month over month"
         summary={line(mv[11], mv[10], "month", `Best of the last 12: ${format(mv[bm])}, ${months[bm].toLocaleDateString(undefined, { month: "long", year: "numeric" })}.`)}
-        kind="columns"
+        kind="line"
         points={months.map((m, i) => ({
           key: iso(m),
           label: m.toLocaleDateString(undefined, { month: "short" }),
