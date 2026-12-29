@@ -316,3 +316,10 @@
 .iconBtn[data-kind="edit"]:is(:hover, :focus-visible) { background: var(--m-blue, #1a5fb4); color: #fff; }
 .iconBtn[data-kind="calendar"]:is(:hover, :focus-visible) { background: var(--id-ride, #1fb89a); color: #141414; }
 .iconBtn[data-kind="remove"]:is(:hover, :focus-visible) { background: var(--m-red, #c8102e); color: #fff; }
+
+.macroBox { display: grid; gap: 8px; border: 2px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 6px; padding: 10px 12px; }
+.customList { display: grid; gap: 8px; }
+.customRow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px 10px; align-items: end; }
+.customRow label { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; min-width: 0; }
+.customRow input { width: 100%; min-width: 0; font: inherit; font-weight: 400; font-size: 1rem; }
+@media (max-width: 640px) { .customRow { grid-template-columns: 1fr 1fr auto; } .customRow label:first-child { grid-column: 1 / -1; } }

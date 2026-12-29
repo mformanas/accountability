@@ -54,7 +54,9 @@ export type Shared = { start: string; days: number; level: Level; longDay: numbe
 export type DayMove = { sport: Sport; from: number; to: number };
 export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<string, Session[]>; moves?: DayMove[] };
 /** What is saved: the races, his weekly days, his edits, and whether he has answered "training for a race?". */
-export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal };
+/** His own daily goals (Dec 29), like "Water 3 L". */
+export type CustomGoal = { id: string; name: string; target?: number; unit: string };
+export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[] };
 /** Weekdays (Monday 0) for each strength and cardio day. */
 export type SplitDays = { legs: number[]; push: number[]; pull: number[]; cardio: number[] };
 
@@ -625,6 +627,16 @@ export function cleanStore(raw: unknown): SavedPlan {
   if (sp && typeof sp === "object") out.split = { legs: cleanDays(sp.legs), push: cleanDays(sp.push), pull: cleanDays(sp.pull), cardio: cleanDays(sp.cardio) };
   if (rec.askedRace === true) out.askedRace = true;
   if (rec.weight) out.weight = cleanWeight(rec.weight);
+  if (Array.isArray(rec.custom))
+    out.custom = rec.custom
+      .filter((c): c is Record<string, unknown> => !!c && typeof c === "object")
+      .map((c) => ({
+        id: typeof c.id === "string" && c.id ? c.id.slice(0, 20) : newRaceId(),
+        name: typeof c.name === "string" ? c.name.slice(0, 40) : "",
+        target: typeof c.target === "number" && c.target > 0 && c.target < 1e6 ? c.target : undefined,
+        unit: typeof c.unit === "string" ? c.unit.slice(0, 16) : "",
+      }))
+      .slice(0, 20);
   if (Array.isArray(rec.moves))
     out.moves = rec.moves
       .filter((m): m is DayMove => !!m && typeof m === "object" && ["run", "bike", "swim", "brick"].includes((m as DayMove).sport) && [0, 1, 2, 3, 4, 5, 6].includes((m as DayMove).from) && [0, 1, 2, 3, 4, 5, 6].includes((m as DayMove).to))

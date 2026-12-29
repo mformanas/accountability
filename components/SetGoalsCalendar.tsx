@@ -28,6 +28,7 @@ import {
   type Priority,
   type RaceEntry,
   type SavedPlan,
+  type CustomGoal,
   type Session,
   type Shared,
   type SplitDays,
@@ -351,11 +352,23 @@ export function SetGoalsCalendar() {
   };
 
   const weight: WeightGoal = store.weight ?? {};
-  const setWeight = (p: Partial<WeightGoal>) => setStore((st) => (st ? { ...st, weight: { ...(st.weight ?? {}), ...p } } : st));
-  const currentLb = weight.current ?? healthWeight?.lb;
   // Lean mass: Apple Health's own number, or weight less body fat.
-  const leanKg = body?.lean_mass ? body.lean_mass.value : body?.body_fat && currentLb ? currentLb * 0.4536 * (1 - body.body_fat.value / 100) : undefined;
+  const leanOf = (lb: number | undefined) => (body?.lean_mass ? body.lean_mass.value : body?.body_fat && lb ? lb * 0.4536 * (1 - body.body_fat.value / 100) : undefined);
+  const currentLb = weight.current ?? healthWeight?.lb;
+  const leanKg = leanOf(currentLb);
   const wplan = weightPlan({ ...weight, current: currentLb }, today, leanKg);
+  /** Changing the weight goal fills the daily calories and macros with the new suggestion; he can type over them. */
+  const setWeight = (p: Partial<WeightGoal>) => {
+    const next = { ...weight, ...p };
+    setStore((st) => (st ? { ...st, weight: next } : st));
+    const cur = next.current ?? healthWeight?.lb;
+    const sug = weightPlan({ ...next, current: cur }, today, leanOf(cur));
+    if (sug) {
+      const vals = { kcal: sug.kcal, protein: sug.protein, carbs: sug.carbs, fat: sug.fat };
+      setGoals((g) => ({ ...g, ...vals }));
+      setDrafts((d) => ({ ...d, ...Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, String(v)])) }));
+    }
+  };
   const numField = (label: string, unit: string, value: number | undefined, onChange: (v: number | undefined) => void) => (
     <label key={label}>
       <span>
@@ -366,7 +379,12 @@ export function SetGoalsCalendar() {
   );
 
   const thisWeek = weekTotals(plan, mondayOf(today));
-  const dailyLine = DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`);
+  const custom = store.custom ?? [];
+  const setCustom = (id: string, p: Partial<CustomGoal>) => patch({ custom: custom.map((c) => (c.id === id ? { ...c, ...p } : c)) });
+  const dailyLine = [
+    ...DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`),
+    ...custom.filter((c) => c.name.trim() && c.target).map((c) => `${c.name.trim()} ${fmt(c.target!)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}`),
+  ];
   const editCount = Object.keys(store.edits).length;
   const pickedDay: PlanDay | undefined = picked ? plan.day(picked) : undefined;
   const status = planSave.error || goalsSave.error ? null : planSave.status === "Saving…" || goalsSave.status === "Saving…" ? "Saving…" : planSave.status || goalsSave.status;
@@ -668,9 +686,7 @@ export function SetGoalsCalendar() {
         )}
         {wplan && (
           <div className={styles.suggest}>
-            <p className={styles.headline}>
-              Suggested each day: {fmt(wplan.kcal)} kcal · {wplan.protein} g protein · {wplan.carbs} g carbs · {wplan.fat} g fat
-            </p>
+            <p className={styles.headline}>Suggested each day: {fmt(wplan.kcal)} kcal · {wplan.protein} g protein · {wplan.carbs} g carbs · {wplan.fat} g fat</p>
             <p className={styles.note}>
               Resting burn {fmt(wplan.bmr)} kcal{wplan.method === "lean" ? " (from your lean mass)" : ""} × activity = about {fmt(wplan.maintenance)} kcal a day to stay the same.{" "}
               {Math.abs(wplan.perWeek) < 0.05
@@ -687,22 +703,23 @@ export function SetGoalsCalendar() {
             )}
             {wplan.floorHit && <p className={styles.warning}>Calories are held at {fmt(wplan.kcal)}, the lowest this will suggest.</p>}
             {store.races.length > 0 && <p className={styles.note}>On long or hard training days, add about 50 to 75 g of carbs.</p>}
-            <div className={styles.actionsLeft}>
-              <button
-                type="button"
-                className="primary-button"
-                onClick={() => {
-                  const next = { kcal: wplan.kcal, protein: wplan.protein, carbs: wplan.carbs, fat: wplan.fat };
-                  setGoals((g) => ({ ...g, ...next }));
-                  setDrafts((d) => ({ ...d, ...Object.fromEntries(Object.entries(next).map(([k, v]) => [k, String(v)])) }));
-                }}
-              >
-                Use for my daily goals
-              </button>
-              <span className={styles.note}>You can still change any number under Every day.</span>
-            </div>
+
           </div>
         )}
+        <div className={styles.macroBox}>
+          <p className={styles.headline}>Daily calories and macros</p>
+          <div className={styles.inputs}>
+            {DAILY.filter((f) => f.key !== "steps").map((f) => (
+              <label key={f.key}>
+                <span>
+                  {f.label} <small>({f.unit})</small>
+                </span>
+                <input type="number" inputMode="numeric" min="0" value={drafts[f.key] ?? ""} placeholder="No goal" onChange={(e) => setDaily(f.key, e.target.value, f.max)} />
+              </label>
+            ))}
+          </div>
+          <p className={styles.note}>These follow your weight goal as you change it. Type over any of them to set your own.</p>
+        </div>
       </section>
 
       <section className={styles.panel} aria-labelledby="daily-title">
@@ -710,7 +727,7 @@ export function SetGoalsCalendar() {
           Every day
         </h2>
         <div className={styles.inputs}>
-          {DAILY.map((f) => (
+          {DAILY.filter((f) => f.key === "steps").map((f) => (
             <label key={f.key}>
               <span>
                 {f.label} <small>({f.unit})</small>
@@ -718,6 +735,37 @@ export function SetGoalsCalendar() {
               <input type="number" inputMode="numeric" min="0" value={drafts[f.key] ?? ""} placeholder="No goal" onChange={(e) => setDaily(f.key, e.target.value, f.max)} />
             </label>
           ))}
+        </div>
+        <div className={styles.customList}>
+          {custom.map((c) => (
+            <div key={c.id} className={styles.customRow} role="group" aria-label={c.name || "Your goal"}>
+              <label>
+                <span>Goal</span>
+                <input type="text" value={c.name} placeholder="Like Water or Read" maxLength={40} onChange={(e) => setCustom(c.id, { name: e.target.value })} />
+              </label>
+              <label>
+                <span>Target</span>
+                <input type="number" inputMode="decimal" min="0" value={c.target ?? ""} onChange={(e) => setCustom(c.id, { target: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
+              </label>
+              <label>
+                <span>Unit</span>
+                <input type="text" value={c.unit} placeholder="L, min, pages" maxLength={16} onChange={(e) => setCustom(c.id, { unit: e.target.value })} />
+              </label>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                data-kind="remove"
+                aria-label={`Remove ${c.name || "this goal"}`}
+                title="Remove"
+                onClick={() => patch({ custom: custom.filter((x) => x.id !== c.id) })}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
+              </button>
+            </div>
+          ))}
+          <button type="button" className={`text-button ${styles.start}`} onClick={() => patch({ custom: [...custom, { id: newRaceId(), name: "", unit: "" }] })}>
+            Add your own goal
+          </button>
         </div>
       </section>
 
