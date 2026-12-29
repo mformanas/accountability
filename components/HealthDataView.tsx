@@ -208,7 +208,7 @@ function DayDetail({ date, day }: { date: string; day?: Day }) {
       </div>
     );
   }
-  const metrics = day.daily.map((r) => ({ ...describeMetric(r.metric, r.value, r.unit), key: r.metric }));
+  const metrics = day.daily.filter((r) => r.metric !== "meals_json").map((r) => ({ ...describeMetric(r.metric, r.value, r.unit), key: r.metric }));
   const hasDailySteps = day.daily.some((r) => r.metric === "steps");
   const sent = [...day.daily, ...day.workouts, ...day.sleep].map((r) => r.updated_at).filter(Boolean).sort().pop();
 

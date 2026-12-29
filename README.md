@@ -88,6 +88,12 @@ to those exercises; strength, HIIT and yoga-type sessions to new session exercis
 calories, heart rate zones, mile splits, stride, ground contact, vertical oscillation, laps, strokes,
 pool length, indoor, source) ride on the log's item and show beside the usual cardio numbers.
 
+Meals: food apps such as MyFitnessPal share meal totals with Apple Health, not single foods. Health Sync
+sends each day's meals as one `health_daily` row with metric `meals_json`: a JSON list with each meal's
+label (the food type the app saved, or Meal 1, Meal 2), start and end time, source, kcal, protein_g,
+carbs_g, fat_g, fiber_g and sugar_g, plus any other metadata the app saved (under meta). No script change
+was needed. The web app doesn't show meals yet.
+
 The app's **Apple Health** page (the ♥ on the 7k steps row) shows the steps that have arrived and
 walks through connecting Health Sync. Its **Copy my sync link** button builds the link with your user
 id and time zone; pasting it into Health Sync's Settings fills in the script link and user id.

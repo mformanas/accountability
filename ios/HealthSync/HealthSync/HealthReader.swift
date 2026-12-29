@@ -87,6 +87,16 @@ final class HealthReader {
         if categories.contains(.mindfulness) {
             batch.daily += try await mindfulMinutes(from: start, to: end)
         }
+        if categories.contains(.nutrition) {
+            // Meal by meal (from MyFitnessPal and other food apps), one row per day: metric "meals_json".
+            do {
+                batch.daily += try await meals(from: start, to: end)
+            } catch HealthReaderError.locked {
+                throw HealthReaderError.locked
+            } catch {
+                // Meals are extra; the daily totals above still go.
+            }
+        }
         if categories.contains(.sleep) {
             batch.sleep = try await sleepNights(from: start, to: end)
         }
@@ -149,6 +159,123 @@ final class HealthReader {
             }
         }
         return out
+    }
+
+    // MARK: Meals
+
+    /// The nutrients a meal row keeps, with the key used in its JSON.
+    private static let mealNutrients: [(key: String, id: HKQuantityTypeIdentifier, unit: HKUnit)] = [
+        ("kcal", .dietaryEnergyConsumed, .kilocalorie()),
+        ("protein_g", .dietaryProtein, .gram()),
+        ("carbs_g", .dietaryCarbohydrates, .gram()),
+        ("fat_g", .dietaryFatTotal, .gram()),
+        ("fiber_g", .dietaryFiber, .gram()),
+        ("sugar_g", .dietarySugar, .gram()),
+    ]
+
+    /// One meal as Health holds it: a food entry from an app (MyFitnessPal shares meal totals, not single foods).
+    private struct MealGroup {
+        let start: Date
+        let end: Date
+        let source: String
+        let metadata: [String: Any]
+        let grouping: String   // "correlation": the app saved it as one food entry; "time": nutrients that share a time
+        var values: [String: Double] = [:]
+        var kcalSamples = 0
+
+        mutating func add(_ q: HKQuantitySample) {
+            guard let n = HealthReader.mealNutrients.first(where: { $0.id.rawValue == q.quantityType.identifier }) else { return }
+            values[n.key, default: 0] += q.quantity.doubleValue(for: n.unit)
+            if n.key == "kcal" { kcalSamples += 1 }
+        }
+    }
+
+    /// Rows [date, "meals_json", json, "json"]: each day's meals, oldest first, with their nutrients, label and time.
+    /// A meal's label is the food type the app saved (MyFitnessPal may save "Breakfast" and so on); with none it's "Meal 1", "Meal 2".
+    /// "meta" keeps whatever else the app saved with it, so we can see what MyFitnessPal sends.
+    private func meals(from start: Date, to end: Date) async throws -> [[String]] {
+        let from = Calendar.current.startOfDay(for: start)
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: end, options: .strictStartDate)
+        var groups: [String: MealGroup] = [:]
+        var used = Set<UUID>()
+
+        // 1. Food entries an app saved as one item (a Health "food correlation" holding its nutrients).
+        let foodQuery = HKSampleQueryDescriptor(
+            predicates: [.correlation(type: HKCorrelationType(.food), predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        let foods: [HKCorrelation]
+        do {
+            foods = try await foodQuery.result(for: store)
+        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+            throw HealthReaderError.locked
+        } catch {
+            foods = []
+        }
+        for food in foods {
+            var g = MealGroup(start: food.startDate, end: food.endDate, source: food.sourceRevision.source.name,
+                              metadata: food.metadata ?? [:], grouping: "correlation")
+            for case let q as HKQuantitySample in food.objects {
+                g.add(q)
+                used.insert(q.uuid)
+            }
+            if !g.values.isEmpty { groups["c|" + food.uuid.uuidString] = g }
+        }
+
+        // 2. Nutrients saved on their own: the ones with the same app, time and food type make one meal.
+        for n in Self.mealNutrients {
+            let query = HKSampleQueryDescriptor(
+                predicates: [.quantitySample(type: HKQuantityType(n.id), predicate: predicate)],
+                sortDescriptors: [SortDescriptor(\.startDate)]
+            )
+            let samples: [HKQuantitySample]
+            do {
+                samples = try await query.result(for: store)
+            } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+                throw HealthReaderError.locked
+            } catch {
+                continue
+            }
+            for q in samples where !used.contains(q.uuid) {
+                let foodType = q.metadata?[HKMetadataKeyFoodType] as? String ?? ""
+                let key = "s|\(q.sourceRevision.source.bundleIdentifier)|\(q.startDate.timeIntervalSince1970)|\(q.endDate.timeIntervalSince1970)|\(foodType)"
+                if groups[key] == nil {
+                    groups[key] = MealGroup(start: q.startDate, end: q.endDate, source: q.sourceRevision.source.name,
+                                            metadata: q.metadata ?? [:], grouping: "time")
+                }
+                groups[key]!.add(q)
+            }
+        }
+
+        // 3. One JSON list per day.
+        var byDay: [String: [MealGroup]] = [:]
+        for g in groups.values where g.values["kcal"] != nil || g.values.count > 1 {
+            byDay[Self.dayString(g.start), default: []].append(g)
+        }
+        var rows: [[String]] = []
+        for day in byDay.keys.sorted() {
+            let list = byDay[day]!.sorted { ($0.start, $0.source) < ($1.start, $1.source) }
+            var out: [[String: Any]] = []
+            for (i, g) in list.enumerated() {
+                let label = (g.metadata[HKMetadataKeyFoodType] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Meal \(i + 1)"
+                var m: [String: Any] = [
+                    "n": i + 1, "label": label, "start": Self.isoString(g.start), "end": Self.isoString(g.end),
+                    "source": g.source, "grouping": g.grouping,
+                ]
+                for (k, v) in g.values { m[k] = Double(Self.number(v)) ?? v }
+                if g.kcalSamples > 1 { m["kcal_entries"] = g.kcalSamples }   // several entries shared one time and were added up
+                var meta: [String: String] = [:]
+                for (k, v) in g.metadata where k != HKMetadataKeyFoodType {
+                    meta[k] = String(String(describing: v).prefix(200))
+                }
+                if !meta.isEmpty { m["meta"] = meta }
+                out.append(m)
+            }
+            guard let data = try? JSONSerialization.data(withJSONObject: out, options: [.sortedKeys]),
+                  let json = String(data: data, encoding: .utf8) else { continue }
+            rows.append([day, "meals_json", json, "json"])
+        }
+        return rows
     }
 
     // MARK: Mindful minutes
