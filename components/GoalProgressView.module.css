@@ -342,3 +342,23 @@
 .panel .mixBar > span[data-part="protein"] { background-color: var(--mp); }
 .panel .mixBar > span[data-part="carbs"] { background-color: var(--mc); }
 .panel .mixBar > span[data-part="fat"] { background-color: var(--mf); }
+
+/* Over a limit (Dec 29, his call): no red anywhere. Each bar keeps its own color, and only the "+X over" note and
+   the OVER mark, both in ink, say that it went over. These come last so they win over the earlier red rules. */
+.panel .row[data-over] { background: none; }
+.panel .cell[data-over] .bar, .panel .macro[data-over] .vbar, .panel .cell[data-over] .mixBar { border-color: var(--m-ink, currentColor); box-shadow: none; }
+.panel .cell[data-over] .bar > span, .panel .macro[data-over] .vbar > span { background-color: var(--c); }
+.panel .cell[data-over] .mixBar > span { background-image: none; }
+.panel .cell[data-over] .mixBar > span[data-part="protein"] { background-color: var(--mp); }
+.panel .cell[data-over] .mixBar > span[data-part="carbs"] { background-color: var(--mc); }
+.panel .cell[data-over] .mixBar > span[data-part="fat"] { background-color: var(--mf); }
+.panel .cell[data-over] .nums b, .panel .macro[data-over] .mnum b { color: inherit; }
+.panel .overBy { color: inherit; }
+.panel .warn { color: var(--m-paper, #fff); background: var(--m-ink, #111); border-color: var(--m-ink, #111); }
+.panel[data-look="poster"] .cell[data-over] .bar > span, .panel[data-look="poster"] .macro[data-over] .vbar > span {
+  background-color: var(--c); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.18));
+}
+.panel[data-look="poster"] .macro[data-over] .vbar > span { background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.15)); }
+.panel[data-look="poster"] .cell[data-over] .mixBar > span { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.18)); }
+.panel[data-look="poster"] .warn { color: var(--p-ink); background: transparent; border-color: var(--p-ink); box-shadow: inset 0 0 0 2px rgba(58, 20, 16, 0.2); }
+.panel[data-look="poster"] .macro[data-over] .mlabel::after { content: " · over"; font-weight: 700; }
