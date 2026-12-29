@@ -461,3 +461,15 @@
   .panel[data-look="sadak"] .picker button, .panel[data-look="sadak"] .picker input { height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .rangoli, .panel[data-look="sadak"] .marigold, .panel[data-look="sadak"] .burst { animation: none; } }
+/* Sadak: tighter rows so it fits a laptop screen; the stepwell edge stays inside the card. */
+.panel[data-look="sadak"] { margin-top: 24px; line-height: 1.2; }
+.sadakArch { height: 24px; }
+.panel[data-look="sadak"] .rows { overflow: hidden; }
+.panel[data-look="sadak"] .section:not([data-first])::before { width: 2000px; }
+.panel[data-look="sadak"] .section { margin: 8px 0 2px; line-height: 1.4; }
+.panel[data-look="sadak"] .dayBar .col { font-size: 1.5rem; }
+.rangoli { width: 38px; height: 38px; }
+.panel[data-look="sadak"] .burst { height: 30px; }
+.panel[data-look="sadak"] .marigold { width: 28px; height: 28px; }
+.panel[data-look="sadak"] .nums b { line-height: 1.15; }
+.panel[data-look="sadak"] .vbar { height: 46px; }
