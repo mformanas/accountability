@@ -2150,3 +2150,10 @@
 @media (max-width: 759px) {
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 146px; }
 }
+
+/* Dec 29 (call): the habit labels were sized from the row's inner height, which the slanted rows' padding shrank.
+   Size them from the screen instead, big and easy to read. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label { font-size: clamp(1.3rem, 2.3vw, 2.2rem); max-width: none; }
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .totals li:has(> .habit-scene) .total-label { font-size: clamp(1.05rem, 5.2vw, 1.5rem); }
+}
