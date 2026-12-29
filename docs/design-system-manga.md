@@ -270,3 +270,4 @@ Sources:
 - Dec 28 (call): comic is now the app's only look (live, no ?theme needed). Anime preview and the Refresh button removed; reload fetches fresh data. Classic look: commit 7c79286 is the last version with it as default. Loading text replaced by the ink-ninja loader. Goals display on Home/pages held back at his ask; only the Set goals page saves them.
 - Dec 28 (call): workout art is now a back hanging from a pull-up bar (seen from behind); hover/tap pulls up with tension lines in the habit color.
 - Dec 29 (call, his reference): workout art redrawn in faceted low-poly shading (plum #1d0b28, #3d1a55, purple #6a3b98, lavender #b48ae3, flex #f3e6ff); identity pink stays for tape, headband and strain lines.
+- Dec 29 (call): loader = three looping comic panels (ninja running in place, fast rider, swimming sea monster) on halftone; row hovers: ninja faster, tentacle sway + ripples, egg cap pops + yolk spills, pull-up.

@@ -176,6 +176,13 @@ function Swim({ ids }: { ids: Ids }) {
     <>
       <path d="M-30,250 C120,236 260,248 640,214 L640,320 L-30,320 Z" fill={`url(#${ids.fine})`} opacity="0.5" />
       <ellipse cx="430" cy="110" rx="170" ry="110" fill={`url(#${ids.glow})`} opacity="0.7" />
+      {/* on hover: water ripples spreading where the tentacle meets the sea */}
+      <g className="sw-ripples" fill="none" stroke={PAPER} strokeLinecap="round">
+        {[0, 1, 2].map((i) => (
+          <ellipse key={i} className="sw-ripple" style={{ animationDelay: `${i * 0.33}s` }} cx="250" cy="262" rx="70" ry="12" strokeWidth="3" />
+        ))}
+      </g>
+      <g className="sw-tent">
       <path d={wave} fill={INK} />
       <path d={wave} fill={`url(#${ids.tone})`} opacity="0.25" transform="translate(6,4)" />
       {[0, 1, 2, 3, 4].map((i) => (
@@ -184,6 +191,9 @@ function Swim({ ids }: { ids: Ids }) {
       <path d="M474,116 C470,132 480,146 494,146" fill="none" stroke={PAPER} strokeWidth="3" strokeLinecap="round" />
       <g className="art-bob">
       {claws}
+      </g>
+      </g>
+      <g className="art-bob">
       {Array.from({ length: 34 }, (_, i) => (
         <circle key={i} cx={(380 + Math.cos(i * 2.4) * (40 + (i % 7) * 18)).toFixed(1)} cy={(40 + Math.sin(i * 1.9) * (20 + (i % 5) * 10) - 10).toFixed(1)} r={(1 + (i % 3) * 1.2).toFixed(1)} fill={i % 4 === 0 ? "var(--tc)" : PAPER} />
       ))}
@@ -318,11 +328,15 @@ function Protein({ ids }: { ids: Ids }) {
       <path d={`M210,150 ${crack} C400,170 404,198 404,212 C404,268 360,300 306,300 C252,300 208,268 208,212 C208,196 208,172 210,150 Z`} fill={PAPER} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
       <path d="M330,300 C380,292 404,256 404,212 C404,196 401,178 396,164 C380,220 360,262 330,300 Z" fill={`url(#${ids.tone})`} />
       <ellipse cx="306" cy="150" rx="46" ry="12" fill="var(--tc)" className="art-acc" />
+      {/* on hover: the yolk spills over the cracked rim */}
+      <path className="egg-spill" d="M284,150 C280,170 288,182 282,204 C278,218 292,222 294,206 C298,186 304,170 300,150 Z M318,150 C322,166 330,170 328,188 C327,200 340,200 340,188 C340,172 334,160 334,150 Z" fill="var(--tc)" />
+      <g className="egg-cap">
       <g className="art-wobble">
       <g transform="translate(40,-58) rotate(-24 300 120)">
         <path d={`M210,150 ${crack} C390,120 380,62 306,40 C238,42 214,100 210,150 Z`} fill={PAPER} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
         <path d="M352,58 C376,80 386,110 390,140 L374,152 C372,120 366,90 352,58 Z" fill={`url(#${ids.tone})`} />
         <path d="M250,70 C262,56 276,50 290,48" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+      </g>
       </g>
       </g>
       {[
