@@ -95,3 +95,8 @@
   .ind-habit-body { grid-template-columns: 1fr auto; }
   .ind-habit-body svg { display: none; }
 }
+
+/* Keep the app theme's title lettering (comic font, typing animation, underline) off this page. */
+:root .ind h1.ind-h1.ind-h1 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; letter-spacing: 0.02em; line-height: 1.1; background: none; padding: 0; animation: none; clip-path: none; transform: none; }
+:root .ind h1.ind-h1.ind-h1::after { content: none; }
+:root .ind a.ind-back.ind-back { color: var(--k); }
