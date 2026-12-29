@@ -1954,7 +1954,7 @@
 .habit-art .pu-flare { transform-box: fill-box; transform-origin: 50% 0; }
 @media (prefers-reduced-motion: no-preference) {
   .habit-art .pu-sway { animation: pu-sway 2.6s ease-in-out infinite alternate; }
-  :root .totals li:hover .habit-art, :root .habit-hero:hover .habit-art { --pu-d: calc(1s / var(--boost, 1)); }
+  :root .totals li:hover .habit-art, :root .habit-hero:hover .habit-art { --pu-d: calc(1s / (1 + var(--boost, 0) * 2)); }
   :root .totals li:hover .habit-art :is(.pu-hang, .pu-top, .pu-body, .pu-tense, .pu-flare),
   :root .habit-hero:hover .habit-art :is(.pu-hang, .pu-top, .pu-body, .pu-tense, .pu-flare) { animation-duration: var(--pu-d, 1s); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); animation-iteration-count: infinite; }
   :root .totals li:hover .habit-art .pu-hang, :root .habit-hero:hover .habit-art .pu-hang { animation-name: pu-hang; }
