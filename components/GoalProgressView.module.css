@@ -313,6 +313,20 @@
 .panel[data-look="poster"] .section[data-sec="Cardio goals"] { --sec: #0f6e6e; }
 .panel[data-look="poster"] .section[data-sec="Strength goals"] { --sec: #8e1b5b; }
 .panel[data-look="poster"] .section[data-sec="Nutrition"] { --sec: #8e1b1b; }
-/* Poster: calories in orange (his Dec 29 call), kept apart from the red used for going over. */
-.panel[data-look="poster"] .row[data-id="kcal"] { --c: #e8730c; }
-.panel[data-look="poster"] .row[data-id="kcal"] .swatch { background: #e8730c; }
+
+/* Calories as three parts: protein, carbs, fat, each in its macro color. */
+.mixBar { display: flex; --mp: var(--id-protein, #f2c200); --mc: #7c5cff; --mf: #2f9e6e; }
+.mixBar > span { display: block; height: 100%; flex: none; transform-origin: left; animation: fill 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.mixBar > span[data-part="protein"] { background-color: var(--mp); }
+.mixBar > span[data-part="carbs"] { background-color: var(--mc); }
+.mixBar > span[data-part="fat"] { background-color: var(--mf); }
+.mixBar > span + span { box-shadow: -2px 0 0 var(--m-ink, #111); }
+.panel[data-look="poster"] .mixBar { --mp: #2e8b3e; --mc: #6a1b9a; --mf: #e6b400; }
+.panel[data-look="poster"] .mixBar > span { border-radius: 0; background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.18)); }
+.panel[data-look="poster"] .mixBar > span:first-child { border-radius: 6px 0 0 6px; }
+/* Over the calorie limit: the parts stay, the bar gets a red frame and stripes over it. */
+.cell[data-over] .mixBar { border-color: var(--m-red, #d62828); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-red, #d62828) 35%, transparent); }
+.cell[data-over] .mixBar > span { background-image: repeating-linear-gradient(135deg, rgba(196, 22, 28, 0.45) 0 4px, transparent 4px 8px); }
+.panel[data-look="poster"] .cell[data-over] .mixBar > span { background-color: var(--mp); }
+.panel[data-look="poster"] .cell[data-over] .mixBar > span[data-part="carbs"] { background-color: var(--mc); }
+.panel[data-look="poster"] .cell[data-over] .mixBar > span[data-part="fat"] { background-color: var(--mf); }

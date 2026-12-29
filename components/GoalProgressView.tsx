@@ -247,7 +247,7 @@ function ProgressPanel({ day, week, date, today, onPick }: { day: Row[]; week: R
           return (
             <Fragment key={d.id}>
               {starts && <li className={styles.section} data-sec={SECTION[d.group]} data-first={i === 0 || undefined}>{SECTION[d.group]}</li>}
-              <GoalRow d={d} w={w} gap={false} />
+              <GoalRow d={d} w={w} gap={false} mix={d.id === "kcal" ? mixOf(day) : undefined} />
             </Fragment>
           );
         })}
@@ -261,6 +261,12 @@ function ProgressPanel({ day, week, date, today, onPick }: { day: Row[]; week: R
 
 /** The poster experiment: only with ?style=poster, only in the demo. */
 const posterLook = () => typeof window !== "undefined" && isDemo() && new URLSearchParams(window.location.search).get("style") === "poster";
+
+const mixOf = (rows: Row[]): Mix | undefined => {
+  const g = (id: string) => rows.find((r) => r.id === id)?.done ?? 0;
+  const m = { protein: g("protein"), carbs: g("carbs"), fat: g("fat") };
+  return m.protein + m.carbs + m.fat > 0 ? m : undefined;
+};
 
 const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
@@ -280,6 +286,23 @@ function DayPicker({ date, today, onPick }: { date: string; today: string; onPic
           Today
         </button>
       )}
+    </span>
+  );
+}
+
+/**
+ * The calorie bar in three parts (his Dec 29 call): the calories from protein, carbs and fat (4, 4 and 9 per gram),
+ * scaled so together they fill as far as the calories eaten.
+ */
+function MixBar({ mix, done, target }: { mix: Mix; done: number; target: number }) {
+  const kcal = { protein: mix.protein * 4, carbs: mix.carbs * 4, fat: mix.fat * 9 };
+  const sum = kcal.protein + kcal.carbs + kcal.fat || 1;
+  const filled = Math.min(100, (done / target) * 100);
+  return (
+    <span className={`${styles.bar} ${styles.mixBar}`} title={`Protein ${Math.round(kcal.protein)} kcal, carbs ${Math.round(kcal.carbs)} kcal, fat ${Math.round(kcal.fat)} kcal`}>
+      {(["protein", "carbs", "fat"] as const).map((k) => (
+        <span key={k} data-part={k} style={{ width: `${(filled * kcal[k]) / sum}%` }} />
+      ))}
     </span>
   );
 }
@@ -329,7 +352,10 @@ function MacroRow({ rows, gap }: { rows: { d: Row; w: Row }[]; gap: boolean }) {
 }
 
 /** One goal: its name, then a bar for today and a bar for this week. A tap shows the numbers behind both. */
-function GoalRow({ d, w, gap }: { d: Row; w: Row; gap: boolean }) {
+/** Grams of protein, carbs and fat for the day, so the calorie bar can show where the calories came from. */
+type Mix = { protein: number; carbs: number; fat: number };
+
+function GoalRow({ d, w, gap, mix }: { d: Row; w: Row; gap: boolean; mix?: Mix }) {
   const [open, setOpen] = useState(false);
   const cell = (r: Row, when: string) => {
     // Not on today's plan (a leg day on a push day, a swim on a run day): no goal shown for today (his Dec 29 call).
@@ -358,9 +384,13 @@ function GoalRow({ d, w, gap }: { d: Row; w: Row; gap: boolean }) {
             )
           )}
         </span>
-        <span className={styles.bar}>
-          <span style={{ width: `${Math.min(100, (r.done / r.target) * 100)}%` }} />
-        </span>
+        {mix && when === "today" ? (
+          <MixBar mix={mix} done={r.done} target={r.target} />
+        ) : (
+          <span className={styles.bar}>
+            <span style={{ width: `${Math.min(100, (r.done / r.target) * 100)}%` }} />
+          </span>
+        )}
       </span>
     );
   };
