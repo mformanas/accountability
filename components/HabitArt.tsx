@@ -354,7 +354,7 @@ export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boo
   const Pick = runPick ? RUN_ART[runPick] : undefined;
   const Pick2 = runPick ? RUN_ART2[runPick]?.Art : undefined;
   return (
-    <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio={!hero && (kind === "run" || kind === "workouts") ? "xMidYMid meet" : "xMidYMid slice"} aria-hidden="true" focusable="false">
+    <svg className={!hero && (kind === "run" || kind === "workouts") ? "habit-art art-center" : "habit-art"} viewBox={`0 ${top} 600 150`} preserveAspectRatio={!hero && (kind === "run" || kind === "workouts") ? "xMidYMid meet" : "xMidYMid slice"} aria-hidden="true" focusable="false">
       <Defs ids={ids} />
       {Pick2 ? (
         <Pick2 ids={ids} hero={hero} />

@@ -2076,3 +2076,9 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.totals li:hover, .habit-hero:hover) .habit-art .egg-cap { transform: translate(40px, -58px) rotate(-24deg); }
 }
+
+/* Dec 29 (call): the running ninja and the bench press sit whole, centered in their Home row, at any width. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art.art-center,
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) > .habit-art.art-center {
+  left: 0; right: 0; width: 100%; top: 6px; bottom: 6px; height: auto; -webkit-mask-image: none; mask-image: none;
+}
