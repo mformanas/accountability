@@ -2083,5 +2083,9 @@
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) > .habit-art.art-center {
   left: max(0px, calc(50% - 550px)); right: auto; width: auto; top: calc(22px * var(--k)); bottom: auto; height: calc(100% - 74px * var(--k)); -webkit-mask-image: none; mask-image: none;
 }
-/* The svg sizes its width from its height (4:1), so the running ninja is pinned to the right edge of the content. */
-:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.art-center.art-right { left: auto; right: max(0px, calc(50% - 550px)); }
+/* Dec 29 (call): every Home illustration sits whole and vertically centered in its row, alternating sides:
+   odd rows (steps, running, swimming) on the right edge of the content, even rows (workouts, biking, nutrients) on
+   the left. The svg takes its width from its height (4:1). */
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(odd) > .habit-art.art-center { left: auto; right: max(0px, calc(50% - 550px)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) > .habit-art.art-center { right: auto; left: max(0px, calc(50% - 550px)); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):last-child > .habit-art.art-center { bottom: auto; }
