@@ -2248,7 +2248,11 @@
   color: var(--muted);
 }
 :root[data-theme="manga"]:not([data-anime]) .habit-stats .habit-compare {
-  display: inline-block;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  justify-self: start;
+  align-self: flex-start;
   margin: 6px 0 0;
   padding: 6px 12px;
   background: var(--m-paper);
