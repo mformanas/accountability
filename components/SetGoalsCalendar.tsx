@@ -276,15 +276,16 @@ export function SetGoalsCalendar() {
   if (!store || !goals || !plan) return <InkLoader label="Loading your goals" />;
 
   const split = store.split ?? { legs: [], push: [], pull: [], cardio: [] };
+  const hasAnyGoal =
+    store.races.length > 0 ||
+    Object.values(split).some((d) => d.length > 0) ||
+    !!(store.weight?.target && store.weight?.date) ||
+    (store.custom ?? []).some((c) => c.name.trim()) ||
+    DAILY.some((f) => goals[f.key]);
   if (tab === null) {
     // Setup until any goal is saved, then Calendar; within a visit, the tab he last picked.
     const hash = preview ? "" : lastTab ?? (typeof window !== "undefined" ? window.location.hash.slice(1) : "");
-    const hasPlan =
-      store.races.length > 0 ||
-      Object.values(split).some((d) => d.length > 0) ||
-      !!(store.weight?.target && store.weight?.date) ||
-      (store.custom ?? []).some((c) => c.name.trim()) ||
-      DAILY.some((f) => goals[f.key]);
+    const hasPlan = hasAnyGoal;
     setTab(hash === "setup" || hash === "calendar" ? hash : hasPlan ? "calendar" : "setup");
   }
   const today = isoToday();
@@ -1136,7 +1137,21 @@ export function SetGoalsCalendar() {
 
       </div>
       )}
-      {tab === "calendar" && (
+      {tab === "calendar" && !hasAnyGoal && (
+        <div id="goals-calendar" role="tabpanel" aria-labelledby="tab-calendar" className={styles.page}>
+          <section className={`${styles.panel} ${styles.emptyCal}`} aria-labelledby="cal-empty-title">
+            <h2 id="cal-empty-title" className={styles.title}>
+              Calendar
+            </h2>
+            <p className={styles.headline}>Nothing on your calendar yet.</p>
+            <p className={styles.note}>Finish your setup, like a race, workout days or a steps goal, and your plan shows up here day by day.</p>
+            <button type="button" className={`primary-button ${styles.start}`} onClick={() => switchTab("setup")}>
+              Go to Setup
+            </button>
+          </section>
+        </div>
+      )}
+      {tab === "calendar" && hasAnyGoal && (
       <div id="goals-calendar" role="tabpanel" aria-labelledby="tab-calendar" className={styles.page}>
       <section className={styles.panel} aria-labelledby="cal-title">
         <h2 id="cal-title" className={styles.title}>

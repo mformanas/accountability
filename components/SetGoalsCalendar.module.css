@@ -363,3 +363,4 @@
 /* Empty-state preview banner. */
 .previewBar { margin: 0; padding: 8px 12px; border: 2px dashed var(--ink); border-radius: 6px; background: color-mix(in srgb, var(--m-blue, #1a5fb4) 10%, var(--paper)); }
 .previewBar a { font-weight: 800; }
+.emptyCal { text-align: left; }
