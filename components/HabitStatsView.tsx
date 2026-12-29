@@ -252,7 +252,8 @@ export function HabitStatsView() {
         ))}
       </div>
       <div className="habit-stats" data-kind={habitKind(emoji)} data-heat={pageHeat}>
-        {category && <HabitHero kind={habitKind(emoji)} />}
+        {/* Dec 29 (his call): while the numbers load, only the loading animation shows; the banner comes with the data. */}
+        {category && data.checkIns && data.logs && data.mins && !(healthNow && !data.health) && <HabitHero kind={habitKind(emoji)} />}
         {body}
       </div>
     </>
