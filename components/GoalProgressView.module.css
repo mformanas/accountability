@@ -64,15 +64,15 @@
 .weekTag {
   position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 64px;
   padding: 2px 10px; rotate: -3deg; font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase;
-  background: var(--m-paper, #fff); color: var(--m-ink, #111); border: 2px solid var(--m-ink, #111); box-shadow: 2px 2px 0 var(--m-ink, #111);
+  background: #fffdf5; color: #111; border: 2px solid #111; box-shadow: 2px 2px 0 #111;
 }
-.weekTag[data-met] { background: var(--m-gold, #ffd23f); }
+.weekTag[data-met] { background: #ffd23f; }
 
 /* Done: POW! pops in and wobbles. */
 .pow {
   position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 8px; padding: 8px 11px; rotate: 8deg;
   font-family: var(--font-display), Impact, sans-serif; font-size: 0.95rem; letter-spacing: 0.04em;
-  background: var(--m-gold, #ffd23f); color: var(--m-ink, #111);
+  background: #ffd23f; color: #111;
   clip-path: polygon(50% 0, 61% 18%, 82% 8%, 78% 30%, 100% 36%, 82% 52%, 98% 70%, 74% 70%, 76% 94%, 56% 80%, 44% 100%, 36% 78%, 14% 90%, 20% 66%, 0 58%, 18% 44%, 4% 22%, 28% 26%, 30% 4%);
   animation: pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) 0.7s both, wobble 2.4s ease-in-out 1.4s infinite; pointer-events: none;
 }
@@ -83,7 +83,7 @@
 .overTag {
   position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 8px;
   padding: 2px 10px; font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase;
-  background: var(--m-ink, #111); color: var(--m-paper, #fff); border: 2px solid var(--m-ink, #111); rotate: 3deg;
+  background: #111; color: #fff; border: 2px solid #fff; rotate: 3deg;
 }
 
 /* The whole strip is the tap target, with no box of its own. */
@@ -94,11 +94,11 @@
   .cols { --w: 100vw; grid-template-columns: minmax(0, 1fr); gap: 0; }
   .colStack { gap: 2px; }
   :global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.22; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { padding-top: calc(var(--S) * var(--k) + 3px); padding-bottom: calc(var(--S) * var(--k) + 1px); padding-inline: 12px; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { padding-top: calc(var(--S) * var(--k) + 5px); padding-bottom: calc(var(--S) * var(--k) + 3px); padding-inline: 12px; }
   :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):first-child { padding-top: 3px; }
   :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):last-child { padding-bottom: 3px; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip :global(.total-label) { font-size: 0.78rem; padding-block: 1px; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip strong { font-size: 1.15rem; line-height: 1.1; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip :global(.total-label) { font-size: 0.85rem; padding-block: 1px; }
+  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip strong { font-size: 1.3rem; line-height: 1.1; }
 }
 @media (max-width: 520px) {
   .col { font-size: 1.15rem; }
