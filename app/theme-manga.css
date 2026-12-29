@@ -1911,8 +1911,8 @@
 
 /* Detail pages: the back button and the habit's name take the place of his name in the header, the emoji
    goes, and Week / Month / Year sit at the top right as on Home. */
-:root[data-theme="manga"]:not([data-anime]) body:has(.habit-range) .app-tabs-name { visibility: hidden; }
-:root[data-theme="manga"]:not([data-anime]) main:has(.habit-range) > div { position: relative; --edge: calc((min(900px, 100vw - 32px) - min(1100px, 100vw)) / 2); }
+:root[data-theme="manga"]:not([data-anime]) body:has(:is(.habit-range, .detail-title)) .app-tabs-name { visibility: hidden; }
+:root[data-theme="manga"]:not([data-anime]) main:has(:is(.habit-range, .detail-title)) > div { position: relative; --edge: calc((min(900px, 100vw - 32px) - min(1100px, 100vw)) / 2); }
 :root[data-theme="manga"]:not([data-anime]) :is(.title-row:has(+ .habit-range), .title-row.detail-title) {
   position: absolute; top: -90px; left: var(--edge, 0px); z-index: 6; margin: 0; align-items: center; gap: 14px;
 }
