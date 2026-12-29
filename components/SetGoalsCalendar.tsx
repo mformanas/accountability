@@ -519,16 +519,25 @@ export function SetGoalsCalendar() {
       </div>
     );
   };
-  const saveButtons = (label: string, onSave: () => void, onCancel: () => void, canSave = true) => (
+  /** Save and Cancel under a goal's fields; an empty goal that's open by default has nothing to cancel back to. */
+  const saveButtons = (label: string, onSave: () => void, onCancel: () => void, canSave = true, showCancel = true) => (
     <div className={styles.saveRow}>
       <button type="button" className="primary-button" disabled={!canSave} onClick={onSave}>
         {label}
       </button>
-      <button type="button" className="text-button" onClick={onCancel}>
-        Cancel
-      </button>
+      {showCancel && (
+        <button type="button" className="text-button" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
     </div>
   );
+  // Goals with nothing saved yet show their fields straight away (Dec 29, his call); once saved they fold into a line.
+  const hasMacros = DAILY.some((f) => f.key !== "steps" && goals[f.key]);
+  const hasSplit = Object.values(split).some((d) => d.length > 0);
+  const stepsVal = stepsDraft ?? (goals.steps ? String(goals.steps) : "");
+  const macroVals: Record<string, string> = macroDraft ?? Object.fromEntries(DAILY.filter((f) => f.key !== "steps").map((f) => [f.key, goals[f.key] ? String(goals[f.key]) : ""]));
+  const splitVals = splitDraft ?? split;
   const customForm = () => {
     if (!customEdit) return null;
     const g = customEdit.goal;
@@ -984,7 +993,7 @@ export function SetGoalsCalendar() {
                   : ""}
             </small>
           </p>
-          {macroDraft === null ? (
+          {macroDraft === null && hasMacros ? (
             goalLine(
               "macros",
               "daily calories and macros",
@@ -1003,17 +1012,19 @@ export function SetGoalsCalendar() {
                     <span>
                       {f.label} <small>({f.unit})</small>
                     </span>
-                    <input type="number" inputMode="numeric" min="0" value={macroDraft[f.key] ?? ""} placeholder="No goal" onChange={(e) => setMacroDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
+                    <input type="number" inputMode="numeric" min="0" value={macroVals[f.key] ?? ""} placeholder="No goal" onChange={(e) => setMacroDraft({ ...macroVals, [f.key]: e.target.value })} />
                   </label>
                 ))}
               </div>
               {saveButtons(
-                "Save changes",
+                hasMacros ? "Save changes" : "Save",
                 () => {
-                  for (const f of DAILY.filter((x) => x.key !== "steps")) setDaily(f.key, macroDraft[f.key] ?? "", f.max);
+                  for (const f of DAILY.filter((x) => x.key !== "steps")) setDaily(f.key, macroVals[f.key] ?? "", f.max);
                   setMacroDraft(null);
                 },
                 () => setMacroDraft(null),
+                hasMacros || Object.values(macroVals).some((v) => Number(v) > 0),
+                hasMacros,
               )}
             </>
           )}
@@ -1027,25 +1038,27 @@ export function SetGoalsCalendar() {
           Every day
         </h2>
         <div className={styles.customList}>
-          {stepsDraft === null ? (
-            goalLine("steps", "steps goal", goals.steps ? <><b>{fmt(goals.steps)} steps</b><span> a day</span></> : <span>No steps goal yet</span>, () => setStepsDraft(goals.steps ? String(goals.steps) : ""))
+          {stepsDraft === null && goals.steps ? (
+            goalLine("steps", "steps goal", <><b>{fmt(goals.steps)} steps</b><span> a day</span></>, () => setStepsDraft(String(goals.steps)))
           ) : (
             <div className={styles.editBox}>
               <div className={styles.inputs}>
                 <label>
                   <span>
-                    Steps <small>(a day)</small>
+                    Daily steps
                   </span>
-                  <input type="number" inputMode="numeric" min="0" value={stepsDraft} placeholder="No goal" autoFocus onChange={(e) => setStepsDraft(e.target.value)} />
+                  <input type="number" inputMode="numeric" min="0" value={stepsVal} placeholder="Like 10000" autoFocus={stepsDraft !== null} onChange={(e) => setStepsDraft(e.target.value)} />
                 </label>
               </div>
               {saveButtons(
-                "Save changes",
+                goals.steps ? "Save changes" : "Save",
                 () => {
-                  setDaily("steps", stepsDraft, 200000);
+                  setDaily("steps", stepsVal, 200000);
                   setStepsDraft(null);
                 },
                 () => setStepsDraft(null),
+                !!goals.steps || Number(stepsVal) > 0,
+                !!goals.steps,
               )}
             </div>
           )}
@@ -1076,7 +1089,7 @@ export function SetGoalsCalendar() {
         <h2 id="split-title" className={styles.title}>
           Workout days
         </h2>
-        {splitDraft === null ? (
+        {splitDraft === null && hasSplit ? (
           goalLine(
             "split",
             "workout days",
@@ -1099,7 +1112,7 @@ export function SetGoalsCalendar() {
               <span className={styles.splitName}>{s.label}</span>
               <div className={styles.dayToggles}>
                 {WEEKDAYS.map((w, i) => (
-                  <button key={w} type="button" aria-pressed={splitDraft[s.key].includes(i)} className={styles.dayToggle} onClick={() => toggleDay(s.key, i)}>
+                  <button key={w} type="button" aria-pressed={splitVals[s.key].includes(i)} className={styles.dayToggle} onClick={() => toggleDay(s.key, i)}>
                     {w}
                   </button>
                 ))}
@@ -1108,12 +1121,14 @@ export function SetGoalsCalendar() {
           ))}
         </div>
         {saveButtons(
-          "Save changes",
+          hasSplit ? "Save changes" : "Save",
           () => {
-            applySplit(splitDraft);
+            applySplit(splitVals);
             setSplitDraft(null);
           },
           () => setSplitDraft(null),
+          hasSplit || Object.values(splitVals).some((d) => d.length > 0),
+          hasSplit,
         )}
         </div>
         )}
