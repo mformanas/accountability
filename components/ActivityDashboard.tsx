@@ -6,6 +6,7 @@ import { habitHeat } from "@/lib/heat";
 import { HabitArt } from "./HabitArt";
 import { PeriodPicker } from "./PeriodPicker";
 import { useDismiss } from "@/lib/useDismiss";
+import { getPick, PERIOD_KEY, setPick } from "@/lib/sessionPick";
 import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
@@ -68,7 +69,8 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
     const c = currentTheme() === "manga" && !isAnime();
     setComic(c);
     if (c) {
-      setRange("week");
+      const kept = getPick(PERIOD_KEY);
+      setRange(RANGES.some((r) => r.id === kept) ? (kept as Range) : "week");
       loadGoals().then((g) => setGoals(g.goals), () => setGoals({}));
     }
   }, []);
@@ -208,7 +210,16 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
             onItemsChanged={onItemsChanged}
           />
         </div>
-        <PeriodPicker className="range-switch" label="Show totals for" options={RANGES} value={range} onPick={setRange} />
+        <PeriodPicker
+          className="range-switch"
+          label="Show totals for"
+          options={RANGES}
+          value={range}
+          onPick={(r) => {
+            setRange(r);
+            setPick(PERIOD_KEY, r);
+          }}
+        />
         {list === null ? (
           <InkLoader label="Adding up your habits" />
         ) : list.length === 0 ? (

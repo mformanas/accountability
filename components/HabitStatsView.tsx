@@ -42,6 +42,7 @@ import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workout
 import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
+import { getPick, PERIOD_KEY, setPick } from "@/lib/sessionPick";
 
 // ---------------------------------------------------------------------------------------------------------
 // Words and numbers.
@@ -155,7 +156,10 @@ export function HabitStatsView() {
   useEffect(() => {
     const c = currentTheme() === "manga" && !isAnime();
     setComic(c);
-    if (c && !STATS_RANGES.some((r) => r.id === rangeParam)) setRange("week");
+    // The period he picked anywhere else this visit wins; a page opened fresh with none starts on Week.
+    const kept = getPick(PERIOD_KEY);
+    if (c && STATS_RANGES.some((r) => r.id === kept)) setRange(kept as StatsRange);
+    else if (c && !STATS_RANGES.some((r) => r.id === rangeParam)) setRange("week");
   }, [rangeParam]);
   // Steps and Nutrients also read Apple Health's daily numbers.
   const usesHealth = (c: Category | undefined | null) => !!c && (isStepsCategory(c.name) || /protein/i.test(c.name));
@@ -205,6 +209,7 @@ export function HabitStatsView() {
   // Keep the range in the address, so Back and a refresh land on the same view.
   const pick = (r: StatsRange) => {
     setRange(r);
+    setPick(PERIOD_KEY, r);
     const u = new URL(window.location.href);
     u.searchParams.set("range", r);
     window.history.replaceState(window.history.state, "", u.toString());
