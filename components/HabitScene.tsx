@@ -119,23 +119,59 @@ export function HabitHero({ kind }: { kind: string }) {
   // then a big leap out of the water that settles back.
   useEffect(() => {
     if (!panel || (kind !== "swim" && kind !== "run" && kind !== "workouts" && kind !== "ride")) return;
-    let level = 0;
+    // Dec 29 (his call): taps build it up (levels 1 and 2), and the big move plays only once he stops tapping:
+    // the runner dashes off and back, the bench snaps, the wheel shoots off, the sea monster splashes.
+    let count = 0;
     let idle = 0;
-    const tap = () => {
-      level = Math.min(3, level + 1);
+    let done = 0;
+    const set = (v: string | null) => {
       panel.removeAttribute("data-tap");
       void panel.offsetWidth;
-      panel.setAttribute("data-tap", String(level));
+      if (v) panel.setAttribute("data-tap", v);
+    };
+    const splash = () => {
+      const r = panel.getBoundingClientRect();
+      const layer = document.createElement("div");
+      layer.className = "splash-layer";
+      layer.setAttribute("aria-hidden", "true");
+      const ox = r.left + r.width * 0.72;
+      const oy = r.top + r.height * 0.42;
+      for (let i = 0; i < 30; i++) {
+        const d = document.createElement("span");
+        d.className = "splash-drop";
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
+        const v = 160 + Math.random() * 320;
+        d.style.left = `${ox + (Math.random() - 0.5) * 80}px`;
+        d.style.top = `${oy + (Math.random() - 0.5) * 40}px`;
+        d.style.setProperty("--dx", `${Math.cos(a) * v}px`);
+        d.style.setProperty("--up", `${Math.sin(a) * v}px`);
+        d.style.setProperty("--fall", `${260 + Math.random() * 260}px`);
+        d.style.setProperty("--s", `${0.6 + Math.random() * 1.1}`);
+        d.style.animationDelay = `${Math.random() * 0.12}s`;
+        layer.appendChild(d);
+      }
+      document.body.appendChild(layer);
+      window.setTimeout(() => layer.remove(), 1900);
+    };
+    const tap = () => {
+      window.clearTimeout(done);
+      count++;
+      set(String(Math.min(2, count)));
       window.clearTimeout(idle);
       idle = window.setTimeout(() => {
-        level = 0;
-        panel.removeAttribute("data-tap");
-      }, level === 3 ? (kind === "run" || kind === "ride" ? 1900 : kind === "workouts" ? 1800 : 1400) : 1500);
+        const big = count >= 3;
+        count = 0;
+        if (!big) return set(null);
+        set("3");
+        if (kind === "swim") window.setTimeout(splash, 450);
+        done = window.setTimeout(() => set(null), kind === "run" || kind === "ride" ? 1900 : kind === "workouts" ? 1800 : 1400);
+      }, 650);
     };
     panel.addEventListener("click", tap);
     return () => {
       panel.removeEventListener("click", tap);
       window.clearTimeout(idle);
+      window.clearTimeout(done);
     };
   }, [panel, kind]);
   // Dec 29 (his call): on the Steps banner every tap leaves a footprint that fades away like a print in sand.
