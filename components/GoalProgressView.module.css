@@ -32,3 +32,14 @@
 .score { font-weight: 800; }
 .note { margin: 10px 0 0; font-size: 0.9rem; opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) { .strip > .fill, .strip > .burst { animation: none; } }
+/* The whole strip is the tap target, with no box of its own. */
+.strip > :global(.total-link) { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.strip > :global(.total-link)::after { content: none; }
+/* Today and This week read as page titles above their strips. */
+.view :global(.activity-head) { position: static; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 28px 0 22px; }
+.view :global(.activity-head) h2 {
+  position: static; margin: 0; padding: 4px 14px; rotate: -2deg; transform: none;
+  font-family: var(--font-display), Impact, sans-serif; font-size: 1.9rem; letter-spacing: 0.04em; text-transform: uppercase;
+  background: var(--m-ink, #111); color: var(--m-page, #fff); box-shadow: 4px 4px 0 var(--m-red, #c8102e);
+}
+.score { font-family: var(--font-display), Impact, sans-serif; font-size: 1.25rem; letter-spacing: 0.04em; text-transform: uppercase; }
