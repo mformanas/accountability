@@ -1,4 +1,5 @@
-/* Race training panel on Set goals (Dec 29). Comic look: ink borders, paper panels, habit hues per sport. */
+/* Set goals calendar page (Dec 29). Comic look: ink borders, paper panels, habit hues per sport. */
+.page { display: grid; gap: 30px; margin-top: 18px; }
 .panel {
   --ink: var(--m-ink, currentColor);
   --paper: var(--m-paper, transparent);
@@ -7,7 +8,7 @@
   border-radius: var(--radius-sm, 8px);
   box-shadow: var(--shadow-sm, none);
   padding: 14px 16px 16px;
-  margin: 0 0 22px;
+  margin: 0;
   display: grid;
   gap: 14px;
   min-width: 0;
@@ -112,6 +113,9 @@
 :is(.chip, .session)[data-sport="swim"] { --c: var(--id-swim, #12b5d8); }
 :is(.chip, .session)[data-sport="strength"] { --c: var(--id-workouts, #d6409f); }
 :is(.chip, .session)[data-sport="race"] { --c: var(--m-red, #c8102e); }
+:is(.chip, .session)[data-sport="cardio"] { --c: var(--id-steps, #ff8a1f); }
+.chip[data-clash] { outline: 2px solid var(--m-red, #c8102e); outline-offset: -2px; }
+.chip[data-clash]::before { content: "! "; color: var(--m-red, #c8102e); font-weight: 900; }
 .rest { font-size: 0.72em; opacity: 0.55; }
 
 .editor {
@@ -153,4 +157,32 @@
   .cell[data-race] .num::after { content: ""; }
   .session { grid-template-columns: 1fr 1fr; }
   .session .wide { grid-column: 1 / -1; }
+}
+
+.inputs small { font-weight: 400; opacity: 0.7; }
+.splits { display: grid; gap: 8px; }
+.splitRow { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: 8px; }
+.splitName { font-weight: 800; }
+.dayToggles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 460px; }
+.dayToggle {
+  --c: var(--id-workouts, #d6409f);
+  font: inherit; font-size: 0.85em; font-weight: 700; padding: 6px 0; cursor: pointer;
+  border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); color: var(--ink);
+}
+.splitRow[data-split="cardio"] .dayToggle { --c: var(--id-steps, #ff8a1f); }
+.dayToggle[aria-pressed="true"] { background: var(--c); color: #141414; box-shadow: 2px 2px 0 var(--ink); }
+.dayToggle:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: 1px; }
+.ask { display: grid; gap: 10px; }
+.actionsLeft { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.actionsLeft .note { margin-right: 6px; }
+.raceList { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.raceCard { border: 2px solid var(--ink); border-left-width: 6px; border-radius: 6px; padding: 10px 12px; display: grid; gap: 8px; background: var(--m-page, transparent); }
+.raceCard[data-priority="A"] { border-left-color: var(--m-red, #c8102e); }
+.raceCard[data-priority="B"] { border-left-color: var(--id-steps, #ff8a1f); }
+.raceCard[data-priority="C"] { border-left-color: var(--id-ride, #1fb89a); }
+.raceFoot { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.raceFoot .note { flex: 1 1 12rem; }
+@media (max-width: 640px) {
+  .splitRow { grid-template-columns: 1fr; gap: 4px; }
+  .dayToggle { font-size: 0.75em; padding: 7px 0; }
 }

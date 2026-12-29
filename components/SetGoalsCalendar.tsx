@@ -1,0 +1,640 @@
+"use client";
+
+// Set goals (Dec 29, his call): one page with a calendar. He answers whether he's training for a race; without one
+// he only sets his daily steps and nutrition and which weekdays are leg, push, pull and cardio days. With races, the
+// race planner (several races, A/B/C) fills the calendar too. Every day can be edited by hand.
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  buildCalendar,
+  defaultRaceDate,
+  isoToday,
+  LEVELS,
+  loadRacePlan,
+  minDays,
+  mondayOf,
+  newRaceId,
+  PRIORITY_LABEL,
+  RACE_ORDER,
+  RACES,
+  raceTitle,
+  saveRacePlan,
+  sessionLine,
+  SPORT_LABEL,
+  unitOf,
+  weekTotals,
+  type PlanDay,
+  type Priority,
+  type RaceEntry,
+  type SavedPlan,
+  type Session,
+  type Shared,
+  type SplitDays,
+  type Sport,
+} from "@/lib/racePlan";
+import { loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/lib/goals";
+import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
+import { InkLoader } from "@/components/InkLoader";
+import styles from "./SetGoalsCalendar.module.css";
+
+const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const short = (iso: string) => fromISO(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+const DAILY: { key: GoalKey; label: string; unit: string; max: number }[] = [
+  { key: "steps", label: "Steps", unit: "steps", max: 200000 },
+  { key: "kcal", label: "Calories", unit: "kcal", max: 20000 },
+  { key: "protein", label: "Protein", unit: "g", max: 1000 },
+  { key: "carbs", label: "Carbs", unit: "g", max: 2000 },
+  { key: "fat", label: "Fat", unit: "g", max: 1000 },
+];
+const SPLITS: { key: keyof SplitDays; label: string }[] = [
+  { key: "legs", label: "Leg day" },
+  { key: "push", label: "Push day" },
+  { key: "pull", label: "Pull day" },
+  { key: "cardio", label: "Cardio day" },
+];
+
+/** Weeks (Monday first) covering the whole month. */
+function monthWeeks({ year, month }: Month): string[][] {
+  const first = toISO(new Date(year, month, 1));
+  const last = toISO(new Date(year, month + 1, 0));
+  const weeks: string[][] = [];
+  for (let mon = mondayOf(first); mon <= last; mon = addDays(mon, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => addDays(mon, i)));
+  return weeks;
+}
+
+/** Days from his old weekly counts (2 leg, 1 push, 1 pull), so nothing he set is lost. */
+function splitFromGoals(g: Goals): SplitDays {
+  const pick = (order: number[], n = 0) => order.slice(0, Math.max(0, Math.min(order.length, Math.round(n))));
+  return { legs: pick([0, 3, 5], g.legsWeek), push: pick([1, 4], g.pushWeek), pull: pick([2, 4], g.pullWeek), cardio: [] };
+}
+
+/** Saves a moment after the last change. */
+function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>) {
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (value === null) return;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setStatus("Saving…");
+    const t = setTimeout(() => {
+      save(value).then(
+        () => {
+          setStatus("Saved");
+          setError(null);
+        },
+        (e) => {
+          setStatus("");
+          setError((e as Error).message);
+        },
+      );
+    }, 900);
+    return () => clearTimeout(t);
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { status, error };
+}
+
+export function SetGoalsCalendar() {
+  const [store, setStore] = useState<SavedPlan | null>(null);
+  const [goals, setGoals] = useState<Goals | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [month, setMonth] = useState<Month>(monthOf(isoToday()));
+  const [picked, setPicked] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([loadRacePlan(), loadGoals()]).then(
+      ([p, g]) => {
+        setGoals(g.goals);
+        setDrafts(Object.fromEntries(DAILY.filter((f) => g.goals[f.key]).map((f) => [f.key, String(g.goals[f.key])])));
+        setStore({ ...p, split: p.split ?? splitFromGoals(g.goals) });
+      },
+      () => {
+        setGoals({});
+        setStore({ shared: { start: isoToday(), days: 4, level: "some", longDay: 6 }, races: [], edits: {}, split: { legs: [], push: [], pull: [], cardio: [] } });
+      },
+    );
+  }, []);
+
+  const planSave = useAutosave(store, saveRacePlan);
+  // His weekly leg, push and pull counts follow the days he picks.
+  const goalsSave = useAutosave(goals, (g) => saveGoals(g));
+
+  const plan = useMemo(() => (store ? buildCalendar(store, store.split) : null), [store]);
+
+  if (!store || !goals || !plan) return <InkLoader label="Loading your goals" />;
+
+  const split = store.split ?? { legs: [], push: [], pull: [], cardio: [] };
+  const today = isoToday();
+  const shared = store.shared;
+  const anyTri = store.races.some((r) => RACES[r.kind].tri);
+
+  const patch = (p: Partial<SavedPlan>) => setStore((st) => (st ? { ...st, ...p } : st));
+  const setShared = (p: Partial<Shared>) =>
+    setStore((st) => {
+      if (!st) return st;
+      const next = { ...st.shared, ...p };
+      next.days = Math.min(6, Math.max(st.races.some((r) => RACES[r.kind].tri) ? 4 : 3, next.days));
+      return { ...st, shared: next };
+    });
+  const setRace = (id: string, p: Partial<RaceEntry>) =>
+    setStore((st) => {
+      if (!st) return st;
+      const races = st.races.map((r) => (r.id === id ? { ...r, ...p } : r));
+      const days = races.some((r) => RACES[r.kind].tri) ? Math.max(4, st.shared.days) : st.shared.days;
+      return { ...st, races, shared: { ...st.shared, days } };
+    });
+  const addRace = () => {
+    const priority: Priority = store.races.some((r) => r.priority === "A") ? "B" : "A";
+    const last = [...store.races].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+    const date = last ? addDays(last.date, 7 * 8) : defaultRaceDate();
+    setStore((st) => (st ? { ...st, askedRace: true, races: [...st.races, { id: newRaceId(), kind: "half", name: "", date, goal: "finish", priority }] } : st));
+  };
+  const toggleDay = (key: keyof SplitDays, wd: number) => {
+    const cur = split[key];
+    const nextSplit = { ...split, [key]: cur.includes(wd) ? cur.filter((d) => d !== wd) : [...cur, wd].sort() };
+    patch({ split: nextSplit });
+    setGoals((g) => cleanGoals({ ...g, legsWeek: nextSplit.legs.length, pushWeek: nextSplit.push.length, pullWeek: nextSplit.pull.length }));
+  };
+  const setDaily = (key: GoalKey, raw: string, max: number) => {
+    setDrafts((d) => ({ ...d, [key]: raw }));
+    const n = Math.round(Number(raw));
+    if (raw.trim() === "") setGoals((g) => { const { [key]: _, ...rest } = g ?? {}; return rest; });
+    else if (n > 0 && n <= max) setGoals((g) => ({ ...g, [key]: n }));
+  };
+  const setEdit = (date: string, sessions: Session[] | null) =>
+    setStore((st) => {
+      if (!st) return st;
+      const edits = { ...st.edits };
+      if (sessions) edits[date] = sessions;
+      else delete edits[date];
+      return { ...st, edits };
+    });
+
+  const thisWeek = weekTotals(plan, mondayOf(today));
+  const dailyLine = DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`);
+  const editCount = Object.keys(store.edits).length;
+  const pickedDay: PlanDay | undefined = picked ? plan.day(picked) : undefined;
+  const status = planSave.error || goalsSave.error ? null : planSave.status === "Saving…" || goalsSave.status === "Saving…" ? "Saving…" : planSave.status || goalsSave.status;
+
+  return (
+    <div className={styles.page}>
+      <section className={styles.panel} aria-labelledby="daily-title">
+        <h2 id="daily-title" className={styles.title}>
+          Every day
+        </h2>
+        <div className={styles.inputs}>
+          {DAILY.map((f) => (
+            <label key={f.key}>
+              <span>
+                {f.label} <small>({f.unit})</small>
+              </span>
+              <input type="number" inputMode="numeric" min="0" value={drafts[f.key] ?? ""} placeholder="No goal" onChange={(e) => setDaily(f.key, e.target.value, f.max)} />
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.panel} aria-labelledby="split-title">
+        <h2 id="split-title" className={styles.title}>
+          Workout days
+        </h2>
+        <p className={styles.note}>Pick the weekdays for each. They repeat every week on the calendar.</p>
+        <div className={styles.splits}>
+          {SPLITS.map((s) => (
+            <div key={s.key} className={styles.splitRow} role="group" aria-label={s.label} data-split={s.key}>
+              <span className={styles.splitName}>{s.label}</span>
+              <div className={styles.dayToggles}>
+                {WEEKDAYS.map((w, i) => (
+                  <button key={w} type="button" aria-pressed={split[s.key].includes(i)} className={styles.dayToggle} onClick={() => toggleDay(s.key, i)}>
+                    {w}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.panel} aria-labelledby="race-title">
+        <h2 id="race-title" className={styles.title}>
+          Races
+        </h2>
+        {!store.races.length && !store.askedRace && (
+          <div className={styles.ask}>
+            <p className={styles.headline}>Are you training for a race?</p>
+            <div className={styles.actionsLeft}>
+              <button type="button" className="primary-button" onClick={addRace}>
+                Yes, add a race
+              </button>
+              <button type="button" className="text-button" onClick={() => patch({ askedRace: true })}>
+                No race for now
+              </button>
+            </div>
+          </div>
+        )}
+        {!store.races.length && store.askedRace && (
+          <div className={styles.actionsLeft}>
+            <p className={styles.note}>No race planned. Your workout days fill the calendar.</p>
+            <button type="button" className="text-button" onClick={addRace}>
+              Add a race
+            </button>
+          </div>
+        )}
+        {store.races.length > 0 && (
+          <>
+            <ul className={styles.raceList}>
+              {store.races.map((r) => {
+                const role = plan.roles.find((x) => x.race.id === r.id);
+                return (
+                  <li key={r.id} className={styles.raceCard} data-priority={r.priority}>
+                    <div className={styles.inputs}>
+                      <label>
+                        <span>Race</span>
+                        <select value={r.kind} onChange={(e) => setRace(r.id, { kind: e.target.value as RaceEntry["kind"] })}>
+                          {RACE_ORDER.map((k) => (
+                            <option key={k} value={k}>
+                              {RACES[k].label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        <span>Name</span>
+                        <input type="text" value={r.name} placeholder="Optional" maxLength={60} onChange={(e) => setRace(r.id, { name: e.target.value })} />
+                      </label>
+                      <label>
+                        <span>Race day</span>
+                        <input type="date" value={r.date} onChange={(e) => e.target.value && setRace(r.id, { date: e.target.value })} />
+                      </label>
+                      <label>
+                        <span>Priority</span>
+                        <select value={r.priority} onChange={(e) => setRace(r.id, { priority: e.target.value as Priority })}>
+                          {(["A", "B", "C"] as Priority[]).map((p) => (
+                            <option key={p} value={p}>
+                              {PRIORITY_LABEL[p]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        <span>Goal</span>
+                        <select value={r.goal} onChange={(e) => setRace(r.id, { goal: e.target.value as RaceEntry["goal"] })}>
+                          <option value="finish">Finish feeling good</option>
+                          <option value="time">Chase a time</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className={styles.raceFoot}>
+                      <button type="button" className="text-button" onClick={() => { setMonth(monthOf(r.date)); setPicked(null); }}>
+                        Show on calendar
+                      </button>
+                      <span className={styles.note}>
+                        {role?.role === "main"
+                          ? `${role.weeks} ${role.weeks === 1 ? "week" : "weeks"} of training${role.promoted ? ", planned as your main race since nothing comes after it" : ""}`
+                          : role?.role === "tune-up"
+                            ? "Easier days before, recovery after"
+                            : role?.role === "training"
+                              ? "Swaps in for that day's training"
+                              : r.date < shared.start
+                                ? "Before the plan starts"
+                                : ""}
+                      </span>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          if (confirmRemove !== r.id) return setConfirmRemove(r.id);
+                          setConfirmRemove(null);
+                          setStore((st) => (st ? { ...st, races: st.races.filter((x) => x.id !== r.id) } : st));
+                        }}
+                        onBlur={() => setConfirmRemove(null)}
+                      >
+                        {confirmRemove === r.id ? "Tap again to remove" : "Remove"}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <button type="button" className={`text-button ${styles.start}`} onClick={addRace}>
+              Add another race
+            </button>
+            <div className={styles.inputs}>
+              <label>
+                <span>Plan starts</span>
+                <input type="date" value={shared.start} onChange={(e) => e.target.value && setShared({ start: e.target.value })} />
+              </label>
+              <label>
+                <span>Run, bike, swim days a week</span>
+                <select value={shared.days} onChange={(e) => setShared({ days: Number(e.target.value) })}>
+                  {[3, 4, 5, 6]
+                    .filter((n) => n >= (anyTri ? minDays("sprint") : 3))
+                    .map((n) => (
+                      <option key={n} value={n}>
+                        {n} days
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                <span>Level</span>
+                <select value={shared.level} onChange={(e) => setShared({ level: e.target.value as Shared["level"] })}>
+                  {LEVELS.map((l) => (
+                    <option key={l.key} value={l.key}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Long day</span>
+                <select value={shared.longDay} onChange={(e) => setShared({ longDay: Number(e.target.value) === 5 ? 5 : 6 })}>
+                  <option value={5}>Saturday</option>
+                  <option value={6}>Sunday</option>
+                </select>
+              </label>
+            </div>
+            {plan.phases.length > 0 && (
+              <ul className={styles.phases}>
+                {plan.phases.map((p) => (
+                  <li key={`${p.race}-${p.from}`} data-phase={p.phase}>
+                    <b>{p.phase}</b> {short(p.from)} to {short(p.to)}
+                    {new Set(plan.phases.map((x) => x.race)).size > 1 ? ` · ${p.race}` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {[...plan.warnings, ...(plan.clashes.length ? [clashLine(plan.clashes)] : [])].map((w) => (
+              <p key={w} className={styles.warning} role="note">
+                {w}
+              </p>
+            ))}
+          </>
+        )}
+      </section>
+
+      <section className={styles.panel} aria-labelledby="cal-title">
+        <h2 id="cal-title" className={styles.title}>
+          Calendar
+        </h2>
+        {(dailyLine.length > 0 || thisWeek.planned) && (
+          <div className={styles.summary}>
+            {dailyLine.length > 0 && <p className={styles.note}>Every day: {dailyLine.join(" · ")}</p>}
+            {thisWeek.planned && <p className={styles.note}>This week&rsquo;s plan: {weekLine(thisWeek)}</p>}
+          </div>
+        )}
+        <div className={styles.calHead}>
+          <button type="button" className="icon-button" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
+            ‹
+          </button>
+          <h3>{formatMonth(month)}</h3>
+          <button type="button" className="icon-button" aria-label="Next month" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
+            ›
+          </button>
+          <button type="button" className="text-button" onClick={() => setMonth(monthOf(today))}>
+            Today
+          </button>
+        </div>
+
+        <div className={styles.cal} role="grid" aria-label={`Your plan, ${formatMonth(month)}`}>
+          {WEEKDAYS.map((w) => (
+            <div key={w} className={styles.dow} role="columnheader">
+              {w}
+            </div>
+          ))}
+          {monthWeeks(month).flat().map((date) => {
+            const day = plan.day(date);
+            const inMonth = fromISO(date).getMonth() === month.month;
+            const training = day.sessions.filter((x) => x.sport !== "rest");
+            return (
+              <button
+                key={date}
+                type="button"
+                role="gridcell"
+                className={styles.cell}
+                data-out={!inMonth || undefined}
+                data-today={date === today || undefined}
+                data-race={day.races.length > 0 || undefined}
+                data-picked={date === picked || undefined}
+                aria-label={`${formatLong(date)}: ${day.sessions.map(sessionLine).join("; ") || "nothing planned"}${day.edited ? ", edited" : ""}`}
+                onClick={() => setPicked((p) => (p === date ? null : date))}
+              >
+                <span className={styles.num}>
+                  {fromISO(date).getDate()}
+                  {day.edited && <i className={styles.editedMark} aria-hidden="true" />}
+                </span>
+                {training.map((x, i) => (
+                  <span key={i} className={styles.chip} data-sport={x.sport} data-clash={x.clash ? true : undefined}>
+                    {chipText(x)}
+                  </span>
+                ))}
+                {!training.length && day.sessions.length > 0 && <span className={styles.rest}>{day.sessions[0].title}</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        {pickedDay && (
+          <DayEditor
+            key={pickedDay.date}
+            day={pickedDay}
+            daily={dailyLine}
+            week={weekTotals(plan, mondayOf(pickedDay.date))}
+            onSave={(list) => setEdit(pickedDay.date, list)}
+            onReset={() => setEdit(pickedDay.date, null)}
+            onMove={(to) => {
+              setStore((st) => {
+                if (!st) return st;
+                const edits = { ...st.edits };
+                const target = plan.day(to);
+                edits[to] = [...target.sessions.filter((x) => x.sport !== "rest"), ...pickedDay.sessions.filter((x) => x.sport !== "rest")].map(({ clash, ...x }) => x);
+                edits[pickedDay.date] = [{ sport: "rest", title: "Rest" }];
+                return { ...st, edits };
+              });
+              setPicked(to);
+              setMonth(monthOf(to));
+            }}
+            onClose={() => setPicked(null)}
+          />
+        )}
+
+        <p className={styles.note}>Tap a day to change it. Days you change keep your version when you change your races or workout days.</p>
+        <div className={styles.actions}>
+          <span role="status" className="quick-note">
+            {status}
+          </span>
+          {(planSave.error || goalsSave.error) && (
+            <span role="alert" className="error">
+              {planSave.error || goalsSave.error}
+            </span>
+          )}
+          {editCount > 0 && (
+            <button type="button" className="text-button" onClick={() => patch({ edits: {} })}>
+              Reset {editCount} edited {editCount === 1 ? "day" : "days"}
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function clashLine(clashes: { date: string; text: string }[]) {
+  const first = clashes.slice(0, 3).map((c) => `${short(c.date)} (${c.text})`);
+  return `${clashes.length} workout ${clashes.length === 1 ? "day sits" : "days sit"} badly with your race plan, marked in red: ${first.join(", ")}${clashes.length > 3 ? ", and more" : ""}. Tap a day to move it, or pick other weekdays.`;
+}
+
+function weekLine(t: { run: number; ride: number; swim: number }) {
+  const bits = [t.run ? `${fmt(t.run)} mi run` : "", t.ride ? `${fmt(t.ride)} mi bike` : "", t.swim ? `${fmt(t.swim)} yd swim` : ""].filter(Boolean);
+  return bits.join(" · ") || "rest";
+}
+
+function chipText(x: Session) {
+  const n = x.distance ? ` ${x.distance.toLocaleString("en-US")} ${unitOf(x.sport)}` : x.minutes ? ` ${x.minutes} min` : "";
+  return `${x.title}${n}`;
+}
+
+function DayEditor({
+  day,
+  daily,
+  week,
+  onSave,
+  onReset,
+  onMove,
+  onClose,
+}: {
+  day: PlanDay;
+  daily: string[];
+  week: { run: number; ride: number; swim: number; planned: boolean };
+  onSave: (list: Session[]) => void;
+  onReset: () => void;
+  onMove: (to: string) => void;
+  onClose: () => void;
+}) {
+  const [list, setList] = useState<Session[]>(day.sessions.filter((x) => x.sport !== "rest").map(({ clash, ...x }) => x));
+  const [moveTo, setMoveTo] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
+  const commit = (next: Session[]) => {
+    setList(next);
+    onSave(next.length ? next : [{ sport: "rest", title: "Rest" }]);
+  };
+  const update = (i: number, patch: Partial<Session>) => commit(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+
+  return (
+    <div ref={box} className={styles.editor} aria-label={`Edit ${formatLong(day.date)}`} role="group">
+      <div className={styles.editorHead}>
+        <h3>
+          {formatLong(day.date)}
+          {day.edited && <span className={styles.editedTag}>Edited</span>}
+        </h3>
+        <button type="button" className="text-button" onClick={onClose}>
+          Done
+        </button>
+      </div>
+      {daily.length > 0 && <p className={styles.note}>Goals: {daily.join(" · ")}</p>}
+      {week.planned && <p className={styles.note}>That week&rsquo;s plan: {weekLine(week)}</p>}
+      {day.sessions.filter((x) => x.clash).map((x, i) => (
+        <p key={i} className={styles.warning}>
+          {x.title}: {x.clash?.toLowerCase()}.
+        </p>
+      ))}
+      {!list.length && <p className={styles.note}>Rest day. Add a session to train this day.</p>}
+      {list.map((x, i) => (
+        <div key={i} className={styles.session} data-sport={x.sport}>
+          <label>
+            <span>Type</span>
+            <select
+              value={x.sport}
+              onChange={(e) => {
+                const sport = e.target.value as Sport;
+                // A new unit (miles vs yards) makes the old number wrong, so it is cleared.
+                update(i, unitOf(sport) === unitOf(x.sport) ? { sport } : { sport, distance: undefined });
+              }}
+            >
+              {SPORTS.filter((sp) => sp !== "rest").map((sp) => (
+                <option key={sp} value={sp}>
+                  {SPORT_LABEL[sp]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.wide}>
+            <span>Workout</span>
+            <input type="text" value={x.title} maxLength={80} onChange={(e) => update(i, { title: e.target.value })} />
+          </label>
+          {unitOf(x.sport) && (
+            <label>
+              <span>Distance ({unitOf(x.sport)})</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step={x.sport === "swim" ? "50" : "0.5"}
+                value={x.distance ?? ""}
+                onChange={(e) => update(i, { distance: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })}
+              />
+            </label>
+          )}
+          <label>
+            <span>Minutes</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              step="5"
+              value={x.minutes ?? ""}
+              onChange={(e) => update(i, { minutes: Number(e.target.value) > 0 ? Math.round(Number(e.target.value)) : undefined })}
+            />
+          </label>
+          <label className={styles.full}>
+            <span>Notes</span>
+            <input type="text" value={x.note ?? ""} maxLength={300} onChange={(e) => update(i, { note: e.target.value || undefined })} />
+          </label>
+          <button type="button" className="text-button" onClick={() => commit(list.filter((_, j) => j !== i))}>
+            Delete session
+          </button>
+        </div>
+      ))}
+      <div className={styles.editorActions}>
+        <button type="button" className="text-button" onClick={() => commit([...list, { sport: "run", title: "Easy run", distance: 3 }])}>
+          Add session
+        </button>
+        {list.length > 0 && (
+          <span className={styles.move}>
+            <label>
+              <span>Move to</span>
+              <input type="date" value={moveTo} onChange={(e) => setMoveTo(e.target.value)} />
+            </label>
+            <button type="button" className="text-button" disabled={!moveTo || moveTo === day.date} onClick={() => onMove(moveTo)}>
+              Move
+            </button>
+          </span>
+        )}
+        {day.edited && (
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              setList(day.generated.filter((x) => x.sport !== "rest").map(({ clash, ...x }) => x));
+              onReset();
+            }}
+          >
+            Reset to plan
+          </button>
+        )}
+      </div>
+      {day.edited && day.generated.length > 0 && (
+        <p className={styles.note}>The plan had: {day.generated.map(sessionLine).join("; ")}.</p>
+      )}
+    </div>
+  );
+}

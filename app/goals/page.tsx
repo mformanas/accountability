@@ -1,7 +1,6 @@
 import { BackToCalendar } from "@/components/BackToCalendar";
 import { RequireUser } from "@/components/RequireUser";
-import { GoalsView } from "@/components/GoalsView";
-import { RacePlanner } from "@/components/RacePlanner";
+import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
 
 export const metadata = { title: "Set goals · Accountability" };
 
@@ -13,8 +12,7 @@ export default function GoalsPage() {
         <h1>Set goals</h1>
       </div>
       <RequireUser>
-        <RacePlanner />
-        <GoalsView />
+        <SetGoalsCalendar />
       </RequireUser>
     </div>
   );
