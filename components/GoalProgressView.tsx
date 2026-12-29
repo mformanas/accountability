@@ -394,9 +394,9 @@ function WeightRow({ v }: { v: WeightView }) {
           <span className={styles.cell} data-met={met || undefined}>
             <span className={styles.nums}>
               <b>{lb(now)}</b> lb <small>· goal {lb(v.target)}{v.by ? ` by ${short(v.by)}` : ""}</small>
-              {change !== null && change !== 0 && (
-                <em className={styles.trend} data-good={toward || undefined}>
-                  {change < 0 ? "▼" : "▲"} {lb(Math.abs(change))}
+              {change !== null && (
+                <em className={styles.trend} data-good={toward || undefined} data-flat={change === 0 || undefined}>
+                  {change === 0 ? "same as last" : `${change < 0 ? "▼" : "▲"} ${lb(Math.abs(change))} since ${short(v.prev!.date)}`}
                 </em>
               )}
               {open && <em className={styles.left}>{met ? "goal reached" : `${lb(Math.abs(now - v.target))} lb to go, from ${lb(v.start)} at the start`}</em>}
