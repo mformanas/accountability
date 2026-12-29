@@ -58,7 +58,12 @@ export function OverTime({
   };
   // The average line: each day's mean over every full past period that reaches that day.
   const average = (past: Period[], len: number): Series => {
-    const lines = past.map((p) => line(p));
+    // A shorter month holds its last value to day 31, so the line doesn't dip where only long months count.
+    const lines = past.map((p) => {
+      const l = line(p);
+      while (l.length < len) l.push(l[l.length - 1] ?? null);
+      return l;
+    });
     return Array.from({ length: len }, (_, i) => {
       const vals = lines.map((l) => l[i]).filter((v): v is number => v != null);
       return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
