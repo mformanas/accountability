@@ -327,6 +327,11 @@ export function buildDemoData(today = todayISO()): MemoryData {
   const stepsToday = data.checkIns.find((c) => c.date === today && c.categoryId === catId(STEPS_CATEGORY));
   if (stepsToday) Object.assign(stepsToday, { value: 9240, done: true });
   else data.checkIns.push({ userId: uid, date: today, categoryId: catId(STEPS_CATEGORY), done: true, value: 9240, updatedAt: at(today, 12, 0) });
+  // A weigh-in this morning, a little lower than the last one.
+  if (!data.weights.some((w) => w.date === today)) {
+    const last = [...data.weights].reverse()[0];
+    data.weights.push({ userId: uid, date: today, lb: Math.round(((last?.lb ?? 176) - 0.6) * 10) / 10, updatedAt: at(today, 7, 15) });
+  }
   if (!data.checkIns.some((c) => c.date === today && c.categoryId === DEMO_WORKOUT_ID)) data.checkIns.push({ userId: uid, date: today, categoryId: DEMO_WORKOUT_ID, done: true, updatedAt: at(today, 7, 0) });
 
   // Favorites: the three strength days, as last done.
@@ -357,7 +362,8 @@ function demoRacePlan(today: string) {
     split: { legs: [0, 3], push: [1], pull: [4], cardio: [2] },
     askedRace: true,
     swimUnit: "m",
-    weight: undefined,
+    // A weight goal: from 182 lb at the start of the year to 168 lb about four months out.
+    weight: { current: 182, target: 168, date: addDays(today, 120), heightIn: 68, age: 34, sex: "male", activity: "moderate" },
     // His own Every day goals: water reads Apple Health, cooking counts the days ticked on the home checklist.
     custom: [
       { id: "demo-water", name: "Water", target: 3, unit: "L" },

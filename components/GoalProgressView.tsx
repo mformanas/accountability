@@ -15,6 +15,8 @@ import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
 import { mergedForStats } from "@/lib/healthLink";
 import { buildCalendar, loadRacePlan, plannedBetween, type CustomGoal } from "@/lib/racePlan";
+import type { WeightEntry } from "@/lib/weight";
+import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 
@@ -29,7 +31,7 @@ const ORDER: Group[] = ["daily", "cardio", "workouts", "calories", "macros"];
 const SECTION: Record<Group, string> = { daily: "Daily goals", cardio: "Cardio goals", workouts: "Strength goals", calories: "Nutrition", macros: "Nutrition" };
 /** Units worth showing beside the numbers; steps, reps and days read fine bare. */
 const shortUnit = (u: string) => (["steps", "reps", "days", "kcal"].includes(u) ? (u === "kcal" ? u : "") : u);
-type Loaded = { goals: Goals; data: GoalData; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+type Loaded = { goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
@@ -154,8 +156,9 @@ function LiveProgress() {
       api.healthRows(from, last).then((h) => h.daily, () => []),
       loadGoals(),
       loadRacePlan().catch(() => null),
+      api.weights(addDays(today, -60), today).catch(() => [] as WeightEntry[]),
     ]).then(
-      ([categories, checkIns, logs, healthDaily, g, rp]) => {
+      ([categories, checkIns, logs, healthDaily, g, rp, weights]) => {
         const plan = rp ? buildCalendar(rp, rp.split) : null;
         const none = { run: 0, ride: 0, swim: 0 };
         setLoaded({
@@ -163,6 +166,8 @@ function LiveProgress() {
           data: { categories, checkIns, logs: mergedForStats(logs), healthDaily },
           // Leg, push and pull days on today's Goals calendar (his weekly days, with any moves he made).
           custom: (rp?.custom ?? []).filter((c) => c.name.trim()),
+          weightGoal: rp?.weight,
+          weights,
           strengthToday: new Set(plan ? plan.day(today).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
           planned: { day: plan ? plannedBetween(plan, today, today) : none, week: plan ? plannedBetween(plan, from, to) : none },
         });
@@ -210,10 +215,10 @@ function LiveProgress() {
     ];
   };
 
-  return <ProgressPanel day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} />;
+  return <ProgressPanel day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, today)} />;
 }
 
-function ProgressPanel({ day, week, date, today, onPick }: { day: Row[]; week: Row[]; date?: string; today?: string; onPick?: (d: string) => void }) {
+function ProgressPanel({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date?: string; today?: string; onPick?: (d: string) => void; weight?: WeightView }) {
   // Only today's goals (Dec 29 12:32 PM, his call). Cardio also shows how much of the week's plan is done, so a
   // run, ride or swim stays listed on a day it isn't planned when the week has one.
   const rows = day.map((d, i) => ({ d, w: week[i] })).filter(({ d, w }) => d.target || (d.group === "cardio" && w.target));
@@ -248,6 +253,7 @@ function ProgressPanel({ day, week, date, today, onPick }: { day: Row[]; week: R
             <Fragment key={d.id}>
               {starts && <li className={styles.section} data-sec={SECTION[d.group]} data-first={i === 0 || undefined}>{SECTION[d.group]}</li>}
               <GoalRow d={d} w={w} gap={false} mix={d.id === "kcal" ? mixOf(day) : undefined} />
+              {d.id === "steps" && weight && <WeightRow v={weight} />}
             </Fragment>
           );
         })}
@@ -352,6 +358,66 @@ function MacroRow({ rows, gap }: { rows: { d: Row; w: Row }[]; gap: boolean }) {
 }
 
 /** One goal: its name, then a bar for today and a bar for this week. A tap shows the numbers behind both. */
+/** The day's weigh-in against the weight goal on the Goals page (his Dec 29 call). */
+type WeightView = { now?: number; prev?: WeightEntry; last?: WeightEntry; start: number; target: number; by?: string };
+
+function weightView(goal: WeightGoal | undefined, list: WeightEntry[], day: string): WeightView | undefined {
+  if (!goal?.target || !goal.current) return undefined;
+  const upTo = list.filter((w) => w.date <= day).sort((a, b) => a.date.localeCompare(b.date));
+  const todays = upTo.find((w) => w.date === day);
+  const before = upTo.filter((w) => w.date < day);
+  return { now: todays?.lb, prev: before[before.length - 1], last: todays ? undefined : before[before.length - 1], start: goal.current, target: goal.target, by: goal.date };
+}
+
+function WeightRow({ v }: { v: WeightView }) {
+  const [open, setOpen] = useState(false);
+  const losing = v.target < v.start;
+  const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
+  const short = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const now = v.now;
+  const met = now !== undefined && (losing ? now <= v.target : now >= v.target);
+  const pct = now === undefined ? 0 : Math.max(0, Math.min(100, ((v.start - now) / (v.start - v.target)) * 100));
+  const change = now !== undefined && v.prev ? now - v.prev.lb : null;
+  const toward = change !== null && (losing ? change < 0 : change > 0);
+  return (
+    <li className={styles.row} data-kind="weight" data-id="weight" data-group="daily" data-met={met || undefined}>
+      <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className={styles.swatch} aria-hidden="true" />
+        Weight
+      </button>
+      <span className={styles.cellWrap}>
+        {now === undefined ? (
+          <span className={styles.noWeigh}>
+            No weigh-in this day{v.last ? ` · last ${lb(v.last.lb)} lb on ${short(v.last.date)}` : ""}
+          </span>
+        ) : (
+          <span className={styles.cell} data-met={met || undefined}>
+            <span className={styles.nums}>
+              <b>{lb(now)}</b> lb <small>· goal {lb(v.target)}{v.by ? ` by ${short(v.by)}` : ""}</small>
+              {change !== null && change !== 0 && (
+                <em className={styles.trend} data-good={toward || undefined}>
+                  {change < 0 ? "▼" : "▲"} {lb(Math.abs(change))}
+                </em>
+              )}
+              {open && <em className={styles.left}>{met ? "goal reached" : `${lb(Math.abs(now - v.target))} lb to go, from ${lb(v.start)} at the start`}</em>}
+            </span>
+            <span className={styles.bar}>
+              <span style={{ width: `${pct}%` }} />
+            </span>
+          </span>
+        )}
+      </span>
+      {met ? (
+        <span className={styles.burst} aria-hidden="true">
+          <span data-word="Shabash!">Done!</span>
+        </span>
+      ) : (
+        <span />
+      )}
+    </li>
+  );
+}
+
 /** Grams of protein, carbs and fat for the day, so the calorie bar can show where the calories came from. */
 type Mix = { protein: number; carbs: number; fat: number };
 

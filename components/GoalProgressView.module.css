@@ -330,3 +330,10 @@
 .panel[data-look="poster"] .cell[data-over] .mixBar > span { background-color: var(--mp); }
 .panel[data-look="poster"] .cell[data-over] .mixBar > span[data-part="carbs"] { background-color: var(--mc); }
 .panel[data-look="poster"] .cell[data-over] .mixBar > span[data-part="fat"] { background-color: var(--mf); }
+
+/* Weight: the day's weigh-in against the goal, with the change since the last one. */
+.row[data-kind="weight"] { --c: #0e7490; }
+.panel[data-look="poster"] .row[data-kind="weight"] { --c: #0f6e6e; }
+.noWeigh { font-size: 0.82rem; font-style: italic; opacity: 0.7; }
+.trend { margin-left: 8px; font-style: normal; font-weight: 900; font-size: 0.78rem; color: var(--m-red, #d62828); }
+.trend[data-good] { color: #1f8a3b; }
