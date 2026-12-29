@@ -2446,7 +2446,7 @@
 
 /* Steps banner taps: a footprint where he tapped, fading like a print in sand. */
 .habit-hero .foot-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
-.habit-hero .foot { position: absolute; width: 26px; height: 52px; margin: -26px 0 0 -13px; color: var(--tc, #f08a24); rotate: var(--rot, 0deg); filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4)); }
+.habit-hero .foot { position: absolute; width: 46px; height: 92px; margin: -46px 0 0 -23px; color: var(--tc, #f08a24); rotate: var(--rot, 0deg); filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4)); }
 @media (prefers-reduced-motion: no-preference) {
   .habit-hero .foot { animation: foot-press 4s ease-out both; }
 }

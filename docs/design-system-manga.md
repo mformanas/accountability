@@ -277,3 +277,11 @@ Sources:
 - Dec 29 (call): digits use "Comic Digits" (Luckiest Guy, self-hosted public/fonts, unicode-range 0-9, size-adjust 122%) so 1 and 7 differ; letters stay Bangers. Detail banner hint text removed.
 - Dec 29 (call): Nutrients detail banner = EggHero (components/EggHero.tsx): whole egg, each tap cracks it (3 stages), 4th tap opens it (cap flies, yolk spills, CRACK!), a new egg drops in 1.6 s later. No rays (scene plain). Detail pages show only the loader until the data is in, then the banner.
 - Dec 29 (call): a tap on the Nutrients banner away from the egg throws 5 mixed comic veggies (tomato, carrot, broccoli, pea pod) that arc out and fade (1.2 s); taps on the egg still crack it.
+
+## Dec 29 (call, later)
+- Period filter: one shared pick (lib/sessionPick.ts, sessionStorage, cleared on a browser refresh) for Home and the habit pages. On phones the buttons fold into one filter button (components/PeriodPicker.tsx). Day is a range on the habit pages, with ‹ › to step back through days.
+- Pop-ups close on an outside tap or Escape (lib/useDismiss.ts); the closing tap does nothing else.
+- Workouts counts leave out runs, rides and swims (withoutSports in lib/workouts.ts): Home, the Workouts page, Workout stats counts and streak. Cardio sections on Workout stats still show them.
+- Running and Biking: All / Outdoor / Indoor, from the watch's indoor flag (or an indoor exercise when typed in).
+- Every habit page: Week over week and Month over month (components/OverTime.tsx), last 12 of each.
+- Banner taps (data-tap 1..3 on .habit-hero, rules prefixed :root .habit-hero.habit-hero so they beat hover): sea monster wiggle/wave/leap; ninja faster then dashes out and back (.ninja-dash); bench strains, cracks, snaps, resets; wheel spins up, shoots off, rolls back (.ride-roll). Steps: a fading footprint where tapped.
