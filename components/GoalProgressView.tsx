@@ -14,26 +14,28 @@ import { api } from "@/lib/api";
 import { addDays, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
 import { mergedForStats } from "@/lib/healthLink";
-import { buildCalendar, loadRacePlan, plannedBetween } from "@/lib/racePlan";
+import { buildCalendar, loadRacePlan, plannedBetween, type CustomGoal } from "@/lib/racePlan";
 import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 
-type Group = "cardio" | "workouts" | "calories" | "macros";
+type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean };
 /** Three sections, in this order (his Dec 29 call): daily goals, workouts, then nutrition with the macros as bars. */
-const ORDER: Group[] = ["cardio", "workouts", "calories", "macros"];
-const SECTION: Record<Group, string> = { cardio: "Daily goals", workouts: "Workouts", calories: "Nutrition", macros: "Nutrition" };
+// Dec 29 12:20 PM (his call): daily goals are only what he sets under Every day (steps and his own goals); running,
+// biking and swimming are cardio goals; the workouts are strength goals.
+const ORDER: Group[] = ["daily", "cardio", "workouts", "calories", "macros"];
+const SECTION: Record<Group, string> = { daily: "Daily goals", cardio: "Cardio goals", workouts: "Strength goals", calories: "Nutrition", macros: "Nutrition" };
 /** Units worth showing beside the numbers; steps, reps and days read fine bare. */
-const shortUnit = (u: string) => (["mi", "m", "min", "g", "kcal"].includes(u) ? u : "");
-type Loaded = { goals: Goals; data: GoalData; strengthToday: Set<string>; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+const shortUnit = (u: string) => (["steps", "reps", "days", "kcal"].includes(u) ? (u === "kcal" ? u : "") : u);
+type Loaded = { goals: Goals; data: GoalData; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
 /** ?preview=sample: made-up numbers so the page can be seen full before there is real data. Nothing is read or saved. */
 const SAMPLE: { day: Row[]; week: Row[] } = {
   day: [
-    { id: "steps", group: "cardio", kind: "steps", label: "Steps", unit: "steps", done: 6420, target: 8000 },
+    { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: 6420, target: 8000 },
     { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: 4.2, target: 4, fine: true },
     { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: 0, target: null, fine: true },
     { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: 0, target: null },
@@ -50,7 +52,7 @@ const SAMPLE: { day: Row[]; week: Row[] } = {
     { id: "fat", group: "macros", kind: "protein", label: "Fat", unit: "g", done: 48, target: 70 },
   ],
   week: [
-    { id: "steps", group: "cardio", kind: "steps", label: "Steps", unit: "steps", done: 31800, target: 56000 },
+    { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: 31800, target: 56000 },
     { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: 9.7, target: 14, fine: true },
     { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: 22, target: 40, fine: true },
     { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: 2400, target: 2000 },
@@ -92,6 +94,31 @@ function SamplePreview() {
   );
 }
 
+/**
+ * One of his own Every day goals. It counts what he logged on the home checklist item of the same name: the numbers
+ * entered, or the days ticked when the goal has no number. Water also reads Apple Health's water.
+ */
+function customRow(c: CustomGoal, from: string, today: string, days: number, data: GoalData): Row {
+  const name = c.name.trim();
+  const unit = c.unit.trim();
+  const inRange = (d: string) => d >= from && d <= today;
+  const cat = data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+  let done = 0;
+  let tracked = !!cat;
+  if (cat) {
+    const rows = data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date));
+    done = c.target ? rows.reduce((n, r) => n + (typeof r.value === "number" ? r.value : r.done ? 1 : 0), 0) : rows.filter((r) => r.done).length;
+  } else if (/water/i.test(name)) {
+    const ml = (data.healthDaily ?? []).filter((r) => r.metric === "water" && inRange(r.date)).reduce((n, r) => n + (Number(r.value) || 0), 0);
+    done = /^l/i.test(unit) ? ml / 1000 : /oz/i.test(unit) ? ml / 29.5735 : /cup/i.test(unit) ? ml / 236.6 : ml;
+    tracked = true;
+  }
+  return {
+    id: `custom-${c.id}`, kind: "custom", group: "daily", label: name, unit: c.target ? unit : "days",
+    done, target: tracked ? (c.target ?? 1) * days : null, fine: !!c.target && c.target % 1 !== 0 || /^l/i.test(unit),
+  };
+}
+
 function LiveProgress() {
   const today = todayISO();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -115,6 +142,7 @@ function LiveProgress() {
           goals: g.saved ? g.goals : {},
           data: { categories, checkIns, logs: mergedForStats(logs), healthDaily },
           // Leg, push and pull days on today's Goals calendar (his weekly days, with any moves he made).
+          custom: (rp?.custom ?? []).filter((c) => c.name.trim()),
           strengthToday: new Set(plan ? plan.day(today).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
           planned: { day: plan ? plannedBetween(plan, today, today) : none, week: plan ? plannedBetween(plan, from, to) : none },
         });
@@ -139,7 +167,8 @@ function LiveProgress() {
     const daily = (v: number | undefined) => (v ? v * days : null);
     const planned = (v: number) => (v > 0 ? v : null);
     return [
-      { id: "steps", group: "cardio", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
+      { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
+      ...loaded.custom.map((c) => customRow(c, from, today, days, loaded.data)),
       { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
       { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
       { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), target: planned(p.swim) },

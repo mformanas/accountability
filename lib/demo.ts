@@ -10,7 +10,7 @@ const FLAG = "accountability:demo";
 /** Set while the demo is the empty one. */
 const EMPTY = "accountability:demo-empty";
 /** The demo's own data, kept in this tab's session storage (lib/store/demo.ts). */
-export const DEMO_DATA_KEY = "accountability:demo-data-v2";
+export const DEMO_DATA_KEY = "accountability:demo-data-v3";
 
 /** The made-up person the demo shows. */
 export const DEMO_USER = { id: "demo", name: "Demo" } as const;

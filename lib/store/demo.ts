@@ -347,6 +347,11 @@ function demoRacePlan(today: string) {
     askedRace: true,
     swimUnit: "m",
     weight: undefined,
+    // His own Every day goals: water reads Apple Health, cooking counts the days ticked on the home checklist.
+    custom: [
+      { id: "demo-water", name: "Water", target: 3, unit: "L" },
+      { id: "demo-cooking", name: "Cooking", unit: "" },
+    ],
   };
 }
 

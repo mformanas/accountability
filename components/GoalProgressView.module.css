@@ -47,6 +47,7 @@
 .row[data-kind="run"] { --c: var(--id-run, #ff5a36); }
 .row[data-kind="ride"] { --c: var(--id-ride, #1fb89a); }
 .row[data-kind="swim"] { --c: var(--id-swim, #12b5d8); }
+.row[data-kind="custom"] { --c: var(--m-blue, #3b6fd6); }
 .row[data-kind="workouts"] { --c: var(--id-workouts, #d6409f); }
 .row[data-kind="protein"] { --c: var(--id-protein, #f2c200); }
 @media (max-width: 520px) {
