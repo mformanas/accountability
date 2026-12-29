@@ -2321,3 +2321,18 @@
 @keyframes egg-drip { from { scale: 1 0; } to { scale: 1 1; } }
 @keyframes egg-pow { 0% { opacity: 0; scale: 0.4; } 20% { opacity: 1; scale: 1.15; } 70% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .egg-hero .egg-cap-fly { transform: translate(120px, -110px) rotate(28deg); } }
+
+/* Dec 29 (call): a tap on the Nutrients banner away from the egg throws a few cute veggies from that spot. */
+.habit-hero .veg-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.habit-hero .veg { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.35)); }
+@media (prefers-reduced-motion: no-preference) {
+  .habit-hero .veg { animation: veg-throw 1.2s cubic-bezier(0.25, 0.6, 0.45, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) { .habit-hero .veg { animation: veg-fade 0.9s ease-out both; } }
+@keyframes veg-throw {
+  0% { translate: 0 0; scale: 0.3; rotate: 0deg; opacity: 1; }
+  35% { translate: calc(var(--dx) * 0.55) var(--up); scale: 1.1; }
+  80% { opacity: 1; }
+  100% { translate: var(--dx) var(--down); scale: 0.9; rotate: var(--rot); opacity: 0; }
+}
+@keyframes veg-fade { from { opacity: 1; } to { opacity: 0; } }

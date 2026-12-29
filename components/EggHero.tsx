@@ -30,11 +30,45 @@ export function EggHero() {
   const [stage, setStage] = useState(0); // 0 whole, 1-3 cracking, 4 open
   const [taps, setTaps] = useState(0); // re-keys the shake
   const [round, setRound] = useState(0); // re-keys the new egg's drop
+  const [veg, setVeg] = useState<Veg[]>([]);
+  const nextId = useRef(0);
+  const throwVeggies = (x: number, y: number) => {
+    const n = 5;
+    const fresh: Veg[] = Array.from({ length: n }, (_, i) => {
+      const side = (i - (n - 1) / 2) / ((n - 1) / 2); // -1 .. 1
+      return {
+        id: nextId.current++,
+        x,
+        y,
+        kind: VEG_KINDS[(nextId.current + i * 3) % VEG_KINDS.length],
+        dx: Math.round(side * 70 + (Math.random() - 0.5) * 50),
+        up: -Math.round(60 + Math.random() * 70),
+        down: Math.round(70 + Math.random() * 70),
+        rot: Math.round((Math.random() - 0.5) * 540),
+      };
+    });
+    setVeg((v) => [...v.slice(-30), ...fresh]);
+    const ids = new Set(fresh.map((f) => f.id));
+    window.setTimeout(() => setVeg((v) => v.filter((f) => !ids.has(f.id))), 1300);
+  };
 
   useEffect(() => {
     const panel = ref.current?.parentElement;
     if (!panel) return;
-    const tap = () => {
+    const tap = (e: MouseEvent) => {
+      // A tap on the egg cracks it; a tap anywhere else on the banner throws a few veggies from that spot.
+      const box = ref.current?.getBoundingClientRect();
+      const onEgg =
+        !!box &&
+        e.clientX >= box.left + box.width * 0.25 &&
+        e.clientX <= box.right - box.width * 0.25 &&
+        e.clientY >= box.top + box.height * 0.08 &&
+        e.clientY <= box.bottom - box.height * 0.04;
+      if (!onEgg) {
+        const pb = panel.getBoundingClientRect();
+        throwVeggies(e.clientX - pb.left, e.clientY - pb.top);
+        return;
+      }
       setTaps((t) => t + 1);
       setStage((s) => {
         if (s >= 4) {
@@ -60,6 +94,18 @@ export function EggHero() {
 
   const open = stage === 4;
   return (
+    <>
+    <div className="veg-layer" aria-hidden="true">
+      {veg.map((v) => (
+        <span
+          key={v.id}
+          className="veg"
+          style={{ left: v.x, top: v.y, ["--dx" as string]: `${v.dx}px`, ["--up" as string]: `${v.up}px`, ["--down" as string]: `${v.down}px`, ["--rot" as string]: `${v.rot}deg` }}
+        >
+          <VegArt kind={v.kind} />
+        </span>
+      ))}
+    </div>
     <svg ref={ref} className="egg-hero" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id="egg-hero-glow" cx="0.5" cy="0.55" r="0.5">
@@ -101,6 +147,50 @@ export function EggHero() {
             CRACK!
           </text>
         </g>
+      )}
+    </svg>
+    </>
+  );
+}
+
+type VegKind = "tomato" | "carrot" | "broccoli" | "pea";
+const VEG_KINDS: VegKind[] = ["tomato", "carrot", "broccoli", "pea"];
+type Veg = { id: number; x: number; y: number; kind: VegKind; dx: number; up: number; down: number; rot: number };
+
+/** Little comic veggies in ink with a highlight: thrown from a tap on the banner. */
+function VegArt({ kind }: { kind: VegKind }) {
+  return (
+    <svg viewBox="-20 -20 40 40" width="34" height="34" aria-hidden="true" focusable="false">
+      {kind === "tomato" && (
+        <>
+          <circle cx="0" cy="3" r="14" fill="#e8452c" stroke={INK} strokeWidth="2.5" />
+          <path d="M-6,-10 L0,-6 L6,-10 L4,-4 L9,-3 L2,-2 L0,3 L-2,-2 L-9,-3 L-4,-4 Z" fill="#3fa34d" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M-8,0 C-8,-3 -6,-5 -4,-6" fill="none" stroke={PAPER} strokeWidth="2.2" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "carrot" && (
+        <>
+          <path d="M-4,-8 L-12,-17 M0,-9 L0,-19 M4,-8 L12,-16" stroke="#3fa34d" strokeWidth="4" strokeLinecap="round" />
+          <path d="M-8,-8 L8,-8 L1,18 C0,20 -1,20 -2,18 Z" fill="#f28c28" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M-5,-2 L-1,-2 M-3,5 L1,5" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "broccoli" && (
+        <>
+          <path d="M-4,4 L-5,17 L5,17 L4,4 Z" fill="#8bc34a" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+          <circle cx="-8" cy="-2" r="8" fill="#3fa34d" stroke={INK} strokeWidth="2.2" />
+          <circle cx="8" cy="-2" r="8" fill="#3fa34d" stroke={INK} strokeWidth="2.2" />
+          <circle cx="0" cy="-9" r="9" fill="#3fa34d" stroke={INK} strokeWidth="2.2" />
+          <path d="M-3,-13 C-1,-15 2,-15 4,-13" fill="none" stroke={PAPER} strokeWidth="1.8" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "pea" && (
+        <>
+          <path d="M-16,4 C-10,-10 10,-10 16,4 C10,10 -10,10 -16,4 Z" fill="#5cb85c" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+          <circle cx="-7" cy="2" r="4" fill="#9be07a" stroke={INK} strokeWidth="1.6" />
+          <circle cx="0" cy="1" r="4" fill="#9be07a" stroke={INK} strokeWidth="1.6" />
+          <circle cx="7" cy="2" r="4" fill="#9be07a" stroke={INK} strokeWidth="1.6" />
+        </>
       )}
     </svg>
   );
