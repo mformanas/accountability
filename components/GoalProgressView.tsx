@@ -5,7 +5,7 @@
 // bike and swim targets come from the race plan there. Each goal is one row in its habit's color; a tap shows the
 // numbers behind its bars.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
@@ -21,11 +21,12 @@ import styles from "./GoalProgressView.module.css";
 type Group = "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean };
-/** One list, in this order; workouts and calories sit apart from the rows around them (his Dec 29 call). */
+/** Three sections, in this order (his Dec 29 call): daily goals, workouts, then nutrition with the macros as bars. */
 const ORDER: Group[] = ["cardio", "workouts", "calories", "macros"];
+const SECTION: Record<Group, string> = { cardio: "Daily goals", workouts: "Workouts", calories: "Nutrition", macros: "Nutrition" };
 /** Units worth showing beside the numbers; steps, reps and days read fine bare. */
 const shortUnit = (u: string) => (["mi", "m", "min", "g", "kcal"].includes(u) ? u : "");
-type Loaded = { goals: Goals; data: GoalData; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+type Loaded = { goals: Goals; data: GoalData; strengthToday: Set<string>; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
@@ -113,6 +114,8 @@ function LiveProgress() {
         setLoaded({
           goals: g.saved ? g.goals : {},
           data: { categories, checkIns, logs: mergedForStats(logs), healthDaily },
+          // Leg, push and pull days on today's Goals calendar (his weekly days, with any moves he made).
+          strengthToday: new Set(plan ? plan.day(today).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
           planned: { day: plan ? plannedBetween(plan, today, today) : none, week: plan ? plannedBetween(plan, from, to) : none },
         });
       },
@@ -140,9 +143,9 @@ function LiveProgress() {
       { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
       { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
       { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), target: planned(p.swim) },
-      { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: gym.legsWeek ?? 0, target: span === "week" ? g.legsWeek || null : null, weekly: true },
-      { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: gym.pushWeek ?? 0, target: span === "week" ? g.pushWeek || null : null, weekly: true },
-      { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: gym.pullWeek ?? 0, target: span === "week" ? g.pullWeek || null : null, weekly: true },
+      { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: gym.legsWeek ?? 0, target: span === "week" ? g.legsWeek || null : loaded.strengthToday.has("Leg day") ? 1 : null, weekly: true },
+      { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: gym.pushWeek ?? 0, target: span === "week" ? g.pushWeek || null : loaded.strengthToday.has("Push day") ? 1 : null, weekly: true },
+      { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: gym.pullWeek ?? 0, target: span === "week" ? g.pullWeek || null : loaded.strengthToday.has("Pull day") ? 1 : null, weekly: true },
       { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: gym.pushups ?? 0, target: daily(g.pushups) },
       { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: gym.pullups ?? 0, target: daily(g.pullups) },
       { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: gym.squats ?? 0, target: daily(g.squats) },
@@ -173,7 +176,8 @@ function ProgressPanel({ day, week }: { day: Row[]; week: Row[] }) {
       </p>
     );
 
-  const ordered = ORDER.flatMap((g) => rows.filter(({ d }) => d.group === g));
+  const ordered = ORDER.filter((g) => g !== "macros").flatMap((g) => rows.filter(({ d }) => d.group === g));
+  const macros = rows.filter(({ d }) => d.group === "macros");
   return (
     <section className={styles.panel} aria-label="Goal progress">
       <div className={styles.head} aria-hidden="true">
@@ -186,12 +190,62 @@ function ProgressPanel({ day, week }: { day: Row[]; week: Row[] }) {
         </span>
       </div>
       <ul className={styles.rows}>
-        {ordered.map(({ d, w }, i) => (
-          <GoalRow key={d.id} d={d} w={w} gap={i > 0 && ordered[i - 1].d.group !== d.group} />
-        ))}
+        {ordered.map(({ d, w }, i) => {
+          const starts = i === 0 || SECTION[ordered[i - 1].d.group] !== SECTION[d.group];
+          return (
+            <Fragment key={d.id}>
+              {starts && <li className={styles.section} data-first={i === 0 || undefined}>{SECTION[d.group]}</li>}
+              <GoalRow d={d} w={w} gap={false} />
+            </Fragment>
+          );
+        })}
+        {macros.length > 0 && !ordered.some(({ d }) => d.group === "calories") && <li className={styles.section}>Nutrition</li>}
+        {macros.length > 0 && <MacroRow rows={macros} gap={false} />}
       </ul>
       <p className={styles.hint}>Tap a goal to see how much is left. Run, bike and swim targets come from your race plan on Goals.</p>
     </section>
+  );
+}
+
+/** Protein, carbs and fat as standing bars side by side, today and this week (his Dec 29 call). */
+function MacroRow({ rows, gap }: { rows: { d: Row; w: Row }[]; gap: boolean }) {
+  const [open, setOpen] = useState(false);
+  const bars = (list: Row[]) => (
+    <span className={styles.macros}>
+      {list.map((r) => {
+        if (!r.target) return <span key={r.id} className={styles.macro} />;
+        const met = r.done >= r.target;
+        return (
+          <span key={r.id} className={styles.macro} data-met={met || undefined}>
+            <span className={styles.vbar} aria-hidden="true">
+              <span style={{ height: `${Math.min(100, (r.done / r.target) * 100)}%` }} />
+            </span>
+            <span className={styles.mnum}>
+              <b>{num(r.done)}</b>
+              <small>/ {num(r.target)} g</small>
+              {open && <em className={styles.left}>{met ? "hit it" : `${num(r.target - r.done)} to go`}</em>}
+            </span>
+            <span className={styles.mlabel}>{r.label}</span>
+          </span>
+        );
+      })}
+    </span>
+  );
+  return (
+    <li className={styles.row} data-kind="protein" data-group="macros" data-gap={gap || undefined}>
+      <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className={styles.swatch} aria-hidden="true" />
+        Macros
+      </button>
+      <span className={styles.cellWrap}>
+        <span className="visually-hidden">Today: </span>
+        {bars(rows.map((x) => x.d))}
+      </span>
+      <span className={styles.cellWrap}>
+        <span className="visually-hidden">This week: </span>
+        {bars(rows.map((x) => x.w))}
+      </span>
+    </li>
   );
 }
 
@@ -199,9 +253,8 @@ function ProgressPanel({ day, week }: { day: Row[]; week: Row[] }) {
 function GoalRow({ d, w, gap }: { d: Row; w: Row; gap: boolean }) {
   const [open, setOpen] = useState(false);
   const cell = (r: Row, when: string) => {
-    if (r.weekly && when === "today")
-      return r.done > 0 ? <span className={styles.todayTag}>Done today</span> : <span className={styles.none}>Weekly goal</span>;
-    if (!r.target) return <span className={styles.none}>No goal {when}</span>;
+    // Not on today's plan (a leg day on a push day, a swim on a run day): no goal shown for today (his Dec 29 call).
+    if (!r.target) return <span className={styles.none} aria-label={`No goal ${when}`} />;
     const met = r.done >= r.target;
     const u = shortUnit(r.unit);
     return (
