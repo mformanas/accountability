@@ -267,7 +267,7 @@ function facetField(box: [number, number, number, number], muscles: Muscle[], se
 }
 
 // The figure, in the reference's 516 by 370 frame.
-const PU_BODY = "M0,168 C30,176 52,182 66,180 C84,186 108,188 132,192 C156,194 176,204 190,222 C200,236 198,252 186,266 C170,280 150,286 140,300 C132,320 128,346 126,372 L0,372 Z";
+const PU_BODY = "M-40,160 C-10,170 0,168 0,168 C30,176 52,182 66,180 C84,186 108,188 132,192 C156,194 176,204 190,222 C200,236 198,252 186,266 C170,280 150,286 140,300 C132,320 128,346 126,372 L-40,372 Z";
 const PU_HEAD = "M48,104 C56,92 80,88 94,100 C104,112 104,140 98,160 C92,176 76,182 62,178 C50,172 42,152 42,132 C42,120 44,110 48,104 Z";
 const PU_NECK = "M50,160 C66,166 86,166 98,158 L108,196 L36,196 Z";
 const PU_UPPER = "M150,196 C176,180 214,182 236,200 C252,214 256,238 248,262 C240,276 224,278 206,270 C186,262 168,250 156,236 Z";
@@ -315,7 +315,7 @@ function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
               </linearGradient>
               <rect x="-20" y="100" width="260" height="300" fill={`url(#${k}-fadeg)`} />
             </mask>
-            <g mask={`url(#${k}-fade)`}>{region("bd", PU_BODY, [0, 164, 202, 372], body, 7)}</g>
+            <g mask={`url(#${k}-fade)`}>{region("bd", PU_BODY, [-40, 156, 202, 372], body, 7)}</g>
             {region("ne", PU_NECK, [34, 156, 110, 198], [[72, 176, 20, 14, 0.4]], 13)}
             {region("hd", PU_HEAD, [40, 86, 106, 184], head, 23)}
             {region("ua", PU_UPPER, [146, 178, 258, 280], upper, 31)}
