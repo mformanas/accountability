@@ -2132,3 +2132,9 @@
   -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 80%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 25%, #000 80%, transparent);
 }
+/* Phones: the art takes about two thirds of the row on its side, centered top to bottom, clear of the number. */
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.art-center {
+    width: 64%; height: auto; top: 50%; translate: 0 -50%;
+  }
+}
