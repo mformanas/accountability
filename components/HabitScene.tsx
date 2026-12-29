@@ -125,7 +125,6 @@ export function HabitHero({ kind }: { kind: string }) {
           <strong ref={setNum} className="habit-hero-num">
             {stat.value}
           </strong>
-          <span className="habit-hero-hint">Tap it. Drag through it.</span>
         </div>
       )}
     </div>
