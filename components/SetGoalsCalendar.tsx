@@ -22,6 +22,7 @@ import {
   SPORT_LABEL,
   unitOf,
   weekTotals,
+  weekdayOf,
   type PlanDay,
   type Priority,
   type RaceEntry,
@@ -38,6 +39,9 @@ import styles from "./SetGoalsCalendar.module.css";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const SPLIT_OF_TITLE: Record<string, keyof SplitDays> = { "Leg day": "legs", "Push day": "push", "Pull day": "pull", "Cardio day": "cardio" };
+const strip = ({ clash, ...x }: Session): Session => x; // eslint-disable-line @typescript-eslint/no-unused-vars
 const short = (iso: string) => fromISO(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -106,6 +110,11 @@ export function SetGoalsCalendar() {
   const [month, setMonth] = useState<Month>(monthOf(isoToday()));
   const [picked, setPicked] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  // Dragging an item to another day: where it came from, where the pointer is, and the question after the drop.
+  const [drag, setDrag] = useState<{ from: string; index: number; label: string; active: boolean; x: number; y: number; over?: string } | null>(null);
+  const [pending, setPending] = useState<{ from: string; to: string; index: number; session: Session; kind: "once" | "weekly" | "race" } | null>(null);
+  const [editorRev, setEditorRev] = useState(0);
+  const justDragged = useRef(false);
 
   useEffect(() => {
     Promise.all([loadRacePlan(), loadGoals()]).then(
@@ -175,6 +184,114 @@ export function SetGoalsCalendar() {
       else delete edits[date];
       return { ...st, edits };
     });
+
+  /** Starts a drag on an item: at once with a mouse, after a short hold on touch so the page still scrolls. */
+  const startDrag = (e: React.PointerEvent, from: string, index: number, label: string) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const touch = e.pointerType !== "mouse";
+    let active = false;
+    let over: string | undefined;
+    const begin = (x: number, y: number) => {
+      active = true;
+      setDrag({ from, index, label, active: true, x, y, over: from });
+      if (touch) navigator.vibrate?.(12);
+    };
+    const timer = touch ? setTimeout(() => begin(sx, sy), 350) : null;
+    const onMove = (ev: PointerEvent) => {
+      const moved = Math.hypot(ev.clientX - sx, ev.clientY - sy);
+      if (!active) {
+        if (touch) {
+          if (moved > 10) cleanup();
+          return;
+        }
+        if (moved < 6) return;
+        begin(ev.clientX, ev.clientY);
+      }
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-date]");
+      over = el?.dataset.date;
+      setDrag({ from, index, label, active: true, x: ev.clientX, y: ev.clientY, over });
+    };
+    const onTouchMove = (ev: TouchEvent) => {
+      if (active) ev.preventDefault();
+    };
+    const onUp = () => {
+      const was = active;
+      cleanup();
+      setDrag(null);
+      if (!was) return;
+      justDragged.current = true;
+      setTimeout(() => (justDragged.current = false), 80);
+      if (over && over !== from) prepareMove(from, index, over);
+    };
+    const onCancel = () => {
+      cleanup();
+      setDrag(null);
+    };
+    function cleanup() {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("touchmove", onTouchMove);
+      if (!active) setDrag(null);
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+  };
+
+  /** After a drop: the race moves itself; items that repeat (workout days, plan sessions) ask once or every week. */
+  const prepareMove = (from: string, index: number, to: string) => {
+    const day = plan.day(from);
+    const session = day.sessions.filter((x) => x.sport !== "rest")[index];
+    if (!session) return;
+    const inGenerated = day.generated.some((g) => g.title === session.title && g.sport === session.sport);
+    let kind: "once" | "weekly" | "race" = "once";
+    if (session.sport === "race" && day.races.length) kind = "race";
+    else if (SPLIT_OF_TITLE[session.title] && split[SPLIT_OF_TITLE[session.title]].includes(weekdayOf(from))) kind = "weekly";
+    else if (["run", "bike", "swim", "brick"].includes(session.sport) && inGenerated && day.phase) kind = "weekly";
+    setPending({ from, to, index, session, kind });
+  };
+
+  const applyMove = (choice: "once" | "weekly" | "race") => {
+    if (!pending) return;
+    const { from, to, index, session } = pending;
+    if (choice === "race") {
+      const race = plan.day(from).races[0];
+      if (race) setRace(race.id, { date: to });
+    } else if (choice === "once") {
+      const src = plan.day(from).sessions.filter((x) => x.sport !== "rest");
+      const dst = plan.day(to).sessions.filter((x) => x.sport !== "rest");
+      const left = src.filter((_, i) => i !== index).map(strip);
+      setStore((st) =>
+        st ? { ...st, edits: { ...st.edits, [from]: left.length ? left : [{ sport: "rest", title: "Rest" }], [to]: [...dst.map(strip), strip(session)] } } : st,
+      );
+    } else {
+      const key = SPLIT_OF_TITLE[session.title];
+      const a = weekdayOf(from);
+      const b = weekdayOf(to);
+      if (key) {
+        const cur = split[key].filter((d) => d !== a);
+        const nextSplit = { ...split, [key]: [...new Set([...cur, b])].sort() };
+        patch({ split: nextSplit });
+        setGoals((g) => cleanGoals({ ...g, legsWeek: nextSplit.legs.length, pushWeek: nextSplit.push.length, pullWeek: nextSplit.pull.length }));
+      } else {
+        setStore((st) => {
+          if (!st) return st;
+          const moves = [...(st.moves ?? [])];
+          const prev = moves.findIndex((m) => m.sport === session.sport && m.to === a);
+          if (prev >= 0) moves[prev] = { ...moves[prev], to: b };
+          else moves.push({ sport: session.sport, from: a, to: b });
+          return { ...st, moves: moves.filter((m) => m.from !== m.to) };
+        });
+      }
+    }
+    setPending(null);
+    setEditorRev((r) => r + 1);
+  };
 
   const thisWeek = weekTotals(plan, mondayOf(today));
   const dailyLine = DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`);
@@ -389,82 +506,162 @@ export function SetGoalsCalendar() {
             {thisWeek.planned && <p className={styles.note}>This week&rsquo;s plan: {weekLine(thisWeek)}</p>}
           </div>
         )}
-        <div className={styles.calHead}>
-          <button type="button" className="icon-button" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
-            ‹
-          </button>
-          <h3>{formatMonth(month)}</h3>
-          <button type="button" className="icon-button" aria-label="Next month" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
-            ›
-          </button>
-          <button type="button" className="text-button" onClick={() => setMonth(monthOf(today))}>
-            Today
-          </button>
-        </div>
-
-        <div className={styles.cal} role="grid" aria-label={`Your plan, ${formatMonth(month)}`}>
-          {WEEKDAYS.map((w) => (
-            <div key={w} className={styles.dow} role="columnheader">
-              {w}
-            </div>
-          ))}
-          {monthWeeks(month).flat().map((date) => {
-            const day = plan.day(date);
-            const inMonth = fromISO(date).getMonth() === month.month;
-            const training = day.sessions.filter((x) => x.sport !== "rest");
-            return (
-              <button
-                key={date}
-                type="button"
-                role="gridcell"
-                className={styles.cell}
-                data-out={!inMonth || undefined}
-                data-today={date === today || undefined}
-                data-race={day.races.length > 0 || undefined}
-                data-picked={date === picked || undefined}
-                aria-label={`${formatLong(date)}: ${day.sessions.map(sessionLine).join("; ") || "nothing planned"}${day.edited ? ", edited" : ""}`}
-                onClick={() => setPicked((p) => (p === date ? null : date))}
-              >
-                <span className={styles.num}>
-                  {fromISO(date).getDate()}
-                  {day.edited && <i className={styles.editedMark} aria-hidden="true" />}
-                </span>
-                {training.map((x, i) => (
-                  <span key={i} className={styles.chip} data-sport={x.sport} data-clash={x.clash ? true : undefined}>
-                    {chipText(x)}
-                  </span>
-                ))}
-                {!training.length && day.sessions.length > 0 && <span className={styles.rest}>{day.sessions[0].title}</span>}
+        <div className={styles.calBody} data-open={pickedDay ? true : undefined}>
+          <div className={styles.calMain}>
+            <div className={styles.calHead}>
+              <button type="button" className="icon-button" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
+                ‹
               </button>
-            );
-          })}
+              <h3>{formatMonth(month)}</h3>
+              <button type="button" className="icon-button" aria-label="Next month" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
+                ›
+              </button>
+              <button type="button" className="text-button" onClick={() => setMonth(monthOf(today))}>
+                Today
+              </button>
+            </div>
+
+            <div className={styles.cal} role="grid" aria-label={`Your plan, ${formatMonth(month)}`} data-open={pickedDay ? true : undefined}>
+              {WEEKDAYS.map((w) => (
+                <div key={w} className={styles.dow} role="columnheader">
+                  {w}
+                </div>
+              ))}
+              <div className={`${styles.dow} ${styles.weekHead}`} role="columnheader">
+                Week
+              </div>
+              {monthWeeks(month).map((week) => {
+                const tot = weekTotals(plan, week[0]);
+                const bits = [
+                  tot.run ? `${fmt(tot.run)} mi run` : "",
+                  tot.ride ? `${fmt(tot.ride)} mi bike` : "",
+                  tot.swim ? `${fmt(tot.swim)} yd swim` : "",
+                  tot.strength ? `${tot.strength} strength` : "",
+                  tot.cardio ? `${tot.cardio} cardio` : "",
+                ].filter(Boolean);
+                return [
+                  ...week.map((date) => {
+                    const day = plan.day(date);
+                    const inMonth = fromISO(date).getMonth() === month.month;
+                    const training = day.sessions.filter((x) => x.sport !== "rest");
+                    return (
+                      <button
+                        key={date}
+                        type="button"
+                        role="gridcell"
+                        data-date={date}
+                        className={styles.cell}
+                        data-out={!inMonth || undefined}
+                        data-today={date === today || undefined}
+                        data-race={day.races.length > 0 || undefined}
+                        data-picked={date === picked || undefined}
+                        data-drop={drag?.over === date && drag.from !== date ? true : undefined}
+                        aria-label={`${formatLong(date)}: ${day.sessions.map(sessionLine).join("; ") || "nothing planned"}${day.edited ? ", edited" : ""}`}
+                        onClick={() => {
+                          if (justDragged.current) return;
+                          setPicked((p) => (p === date ? null : date));
+                        }}
+                      >
+                        <span className={styles.num}>
+                          {fromISO(date).getDate()}
+                          {day.edited && <i className={styles.editedMark} aria-hidden="true" />}
+                        </span>
+                        {training.map((x, i) => (
+                          <span
+                            key={i}
+                            className={styles.chip}
+                            data-sport={x.sport}
+                            data-clash={x.clash ? true : undefined}
+                            data-dragging={drag?.from === date && drag.index === i && drag.active ? true : undefined}
+                            onPointerDown={(e) => startDrag(e, date, i, chipText(x))}
+                          >
+                            {chipText(x)}
+                          </span>
+                        ))}
+                        {!training.length && day.sessions.length > 0 && <span className={styles.rest}>{day.sessions[0].title}</span>}
+                      </button>
+                    );
+                  }),
+                  <div key={`w-${week[0]}`} className={styles.weekCell} role="gridcell" aria-label={`Week of ${short(week[0])}: ${bits.join(", ") || "nothing planned"}`}>
+                    <span className={styles.weekLabel}>Week</span>
+                    {bits.length ? bits.map((b) => <span key={b}>{b}</span>) : <span className={styles.rest}>Nothing planned</span>}
+                  </div>,
+                ];
+              })}
+            </div>
+            <p className={styles.note}>Tap a day to change it in the side panel. Drag an item to another day to move it; on a phone, hold it for a moment first.</p>
+          </div>
+
+          {pickedDay && (
+            <aside className={styles.side} aria-label="Edit day">
+              <DayEditor
+                key={`${pickedDay.date}-${editorRev}`}
+                day={pickedDay}
+                daily={dailyLine}
+                week={weekTotals(plan, mondayOf(pickedDay.date))}
+                onSave={(list) => setEdit(pickedDay.date, list)}
+                onReset={() => setEdit(pickedDay.date, null)}
+                onMove={(to) => {
+                  setStore((st) => {
+                    if (!st) return st;
+                    const edits = { ...st.edits };
+                    const target = plan.day(to);
+                    edits[to] = [...target.sessions.filter((x) => x.sport !== "rest"), ...pickedDay.sessions.filter((x) => x.sport !== "rest")].map(({ clash, ...x }) => x);
+                    edits[pickedDay.date] = [{ sport: "rest", title: "Rest" }];
+                    return { ...st, edits };
+                  });
+                  setPicked(to);
+                  setMonth(monthOf(to));
+                }}
+                onClose={() => setPicked(null)}
+              />
+            </aside>
+          )}
         </div>
 
-        {pickedDay && (
-          <DayEditor
-            key={pickedDay.date}
-            day={pickedDay}
-            daily={dailyLine}
-            week={weekTotals(plan, mondayOf(pickedDay.date))}
-            onSave={(list) => setEdit(pickedDay.date, list)}
-            onReset={() => setEdit(pickedDay.date, null)}
-            onMove={(to) => {
-              setStore((st) => {
-                if (!st) return st;
-                const edits = { ...st.edits };
-                const target = plan.day(to);
-                edits[to] = [...target.sessions.filter((x) => x.sport !== "rest"), ...pickedDay.sessions.filter((x) => x.sport !== "rest")].map(({ clash, ...x }) => x);
-                edits[pickedDay.date] = [{ sport: "rest", title: "Rest" }];
-                return { ...st, edits };
-              });
-              setPicked(to);
-              setMonth(monthOf(to));
-            }}
-            onClose={() => setPicked(null)}
-          />
+        {drag?.active && (
+          <div className={styles.ghost} style={{ left: drag.x, top: drag.y }} aria-hidden="true">
+            {drag.label}
+          </div>
         )}
 
-        <p className={styles.note}>Tap a day to change it. Days you change keep your version when you change your races or workout days.</p>
+        {pending && (
+          <div className={styles.movePrompt} role="dialog" aria-label="Move this item">
+            <p className={styles.headline}>
+              Move {pending.session.title} from {short(pending.from)} to {short(pending.to)}?
+            </p>
+            {pending.kind === "race" ? (
+              <p className={styles.note}>This moves the race itself, and the plan rebuilds around the new date.</p>
+            ) : pending.kind === "weekly" ? (
+              <p className={styles.note}>
+                Every week moves it from {WEEKDAY_NAMES[weekdayOf(pending.from)]} to {WEEKDAY_NAMES[weekdayOf(pending.to)]} in all weeks.
+              </p>
+            ) : (
+              <p className={styles.note}>You added this one yourself, so it moves just this once.</p>
+            )}
+            <div className={styles.actionsLeft}>
+              {pending.kind === "race" ? (
+                <button type="button" className="primary-button" onClick={() => applyMove("race")}>
+                  Move the race
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="primary-button" onClick={() => applyMove("once")}>
+                    Just this once
+                  </button>
+                  {pending.kind === "weekly" && (
+                    <button type="button" className="text-button" onClick={() => applyMove("weekly")}>
+                      Every week
+                    </button>
+                  )}
+                </>
+              )}
+              <button type="button" className="text-button" onClick={() => setPending(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         <div className={styles.actions}>
           <span role="status" className="quick-note">
             {status}
@@ -521,7 +718,8 @@ function DayEditor({
   const [moveTo, setMoveTo] = useState("");
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // Beside the calendar on wide screens; below it on a phone, so bring it into view there.
+    if (window.matchMedia("(max-width: 760px)").matches) box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, []);
   const commit = (next: Session[]) => {
     setList(next);

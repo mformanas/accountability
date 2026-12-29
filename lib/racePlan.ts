@@ -48,7 +48,9 @@ export type RaceSettings = {
 
 export type RaceEntry = { id: string; kind: RaceKind; name: string; date: string; goal: RaceGoal; priority: Priority };
 export type Shared = { start: string; days: number; level: Level; longDay: 5 | 6 };
-export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<string, Session[]> };
+/** "Every week" drags of plan sessions: that sport's sessions on weekday `from` go to weekday `to` (Monday 0). */
+export type DayMove = { sport: Sport; from: number; to: number };
+export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<string, Session[]>; moves?: DayMove[] };
 /** What is saved: the races, his weekly days, his edits, and whether he has answered "training for a race?". */
 export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean };
 /** Weekdays (Monday 0) for each strength and cardio day. */
@@ -340,6 +342,25 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
     prev = m;
   }
 
+  // His "every week" drags: move that sport's sessions to the other weekday, in every planned week, except
+  // where either day is a race day.
+  for (const mv of store.moves ?? []) {
+    if (mv.from === mv.to) continue;
+    const mondays = new Set([...base.keys()].map(mondayOf));
+    for (const mon of mondays) {
+      const a = addDays(mon, mv.from);
+      const b2 = addDays(mon, mv.to);
+      const src = base.get(a);
+      const dst = base.get(b2);
+      if (!src || !dst || raceDays.has(a) || raceDays.has(b2)) continue;
+      const moving = src.sessions.filter((x) => x.sport === mv.sport);
+      if (!moving.length) continue;
+      const left = src.sessions.filter((x) => x.sport !== mv.sport);
+      base.set(a, { ...src, sessions: left.length ? left : [{ sport: "rest", title: "Rest" }] });
+      base.set(b2, { ...dst, sessions: [...dst.sessions.filter((x) => x.sport !== "rest"), ...moving] });
+    }
+  }
+
   // Tune-up (B) and training (C) races, laid over the main plan.
   const mainIds = new Set(mainList.map((m) => m.id));
   for (const r of races) {
@@ -413,11 +434,13 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
 
 /** Planned run and bike miles and swim yards for the week starting on this Monday (race days count their splits). */
 export function weekTotals(plan: Plan, monday: string) {
-  const t = { run: 0, ride: 0, swim: 0, planned: false };
+  const t = { run: 0, ride: 0, swim: 0, planned: false, strength: 0, cardio: 0 };
   for (let i = 0; i < 7; i++) {
     const day = plan.day(addDays(monday, i));
     if (day.phase || day.edited) t.planned = t.planned || !!day.phase;
     for (const x of day.sessions) {
+      if (x.sport === "strength") t.strength++;
+      else if (x.sport === "cardio") t.cardio++;
       if (x.sport === "race" && x.race) {
         const sp = RACES[x.race].split;
         t.run += sp.run;
@@ -591,6 +614,10 @@ export function cleanStore(raw: unknown): SavedPlan {
   const sp = rec.split as Record<string, unknown> | undefined;
   if (sp && typeof sp === "object") out.split = { legs: cleanDays(sp.legs), push: cleanDays(sp.push), pull: cleanDays(sp.pull), cardio: cleanDays(sp.cardio) };
   if (rec.askedRace === true) out.askedRace = true;
+  if (Array.isArray(rec.moves))
+    out.moves = rec.moves
+      .filter((m): m is DayMove => !!m && typeof m === "object" && ["run", "bike", "swim", "brick"].includes((m as DayMove).sport) && [0, 1, 2, 3, 4, 5, 6].includes((m as DayMove).from) && [0, 1, 2, 3, 4, 5, 6].includes((m as DayMove).to))
+      .slice(0, 20);
   const ed = rec.edits;
   if (ed && typeof ed === "object")
     for (const [date, list2] of Object.entries(ed as Record<string, unknown>))
