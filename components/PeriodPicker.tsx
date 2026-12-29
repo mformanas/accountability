@@ -34,7 +34,7 @@ export function PeriodPicker<T extends string>({
           </button>
         ))}
       </div>
-      <div className={`period-menu ${className}-menu`} ref={box}>
+      <div className={`period-menu ${className.split(" ").pop()}-menu`} ref={box}>
         <button type="button" className="period-toggle" aria-expanded={open} aria-controls={`${uid}-list`} aria-label={`${label}: ${current}`} onClick={() => setOpen((o) => !o)}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
             <path d="M3 5h18l-7 8v6l-4 2v-8z" fill="currentColor" />

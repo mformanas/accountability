@@ -2370,7 +2370,7 @@
   :root[data-theme="manga"] .period-menu { display: block; }
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch-menu { position: absolute; z-index: 6; top: var(--hdr-y, -48px); right: 146px; translate: 0 -50%; }
   :root[data-theme="manga"] main:has(.detail-title, .habit-range) > div { position: relative; }
-  :root[data-theme="manga"] .habit-range-menu { position: absolute; z-index: 6; top: 8px; right: 0; }
+  :root[data-theme="manga"] .habit-range-menu { position: absolute; z-index: 6; top: -88px; right: calc(var(--edge, 0px) + 16px); }
 }
 /* The Day view's day stepper. */
 .day-step { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 0 10px; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; }
