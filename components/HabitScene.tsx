@@ -165,7 +165,7 @@ export function HabitHero({ kind }: { kind: string }) {
         set("3");
         if (kind === "swim") window.setTimeout(splash, 450);
         done = window.setTimeout(() => set(null), kind === "run" || kind === "ride" ? 1900 : kind === "workouts" ? 1800 : 1400);
-      }, 650);
+      }, 800);
     };
     panel.addEventListener("click", tap);
     return () => {

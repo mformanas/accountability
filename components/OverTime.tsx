@@ -54,8 +54,13 @@ export function OverTime({
   const bw = best(wv);
   const bm = best(mv);
   const avgWord = perDay ? ", average a day" : "";
+  // A chart with nothing in it reads as broken, so say so in words instead.
+  if (!wv.some((v) => v > 0) && !mv.some((v) => v > 0)) return <p className="hint">Nothing in the last 12 months to compare week over week or month over month.</p>;
   return (
     <section className="over-time" aria-label={`${what} week over week and month over month`}>
+      {!wv.some((v) => v > 0) ? (
+        <p className="hint">Nothing in the last 12 weeks, so there&apos;s no week over week to show.</p>
+      ) : (
       <TrendChart
         title="Week over week"
         summary={line(wv[11], wv[10], "week", `Best of the last 12: ${format(wv[bw])}, week of ${short(weeks[bw])}.`)}
@@ -71,6 +76,7 @@ export function OverTime({
         columnLabel="Week"
         valueLabel={what}
       />
+      )}
       <TrendChart
         title="Month over month"
         summary={line(mv[11], mv[10], "month", `Best of the last 12: ${format(mv[bm])}, ${months[bm].toLocaleDateString(undefined, { month: "long", year: "numeric" })}.`)}
