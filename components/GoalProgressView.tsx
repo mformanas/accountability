@@ -367,7 +367,7 @@ function GoalRow({ d, w, gap }: { d: Row; w: Row; gap: boolean }) {
   const dMet = !!d.target && !d.limit && d.done >= d.target;
   const dOver = !!d.target && !!d.limit && d.done > d.target;
   return (
-    <li className={styles.row} data-kind={d.kind} data-group={d.group} data-gap={gap || undefined} data-met={dMet || undefined} data-over={dOver || undefined}>
+    <li className={styles.row} data-kind={d.kind} data-id={d.id} data-group={d.group} data-gap={gap || undefined} data-met={dMet || undefined} data-over={dOver || undefined}>
       <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className={styles.swatch} aria-hidden="true" />
         {d.label}
