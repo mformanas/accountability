@@ -5,6 +5,8 @@
   src: url("/accountability/fonts/luckiest-guy-latin.woff2") format("woff2");
   unicode-range: U+0030-0039;
   font-display: swap;
+  /* Bangers' digits stand taller in their em; this keeps the numbers the same height as before. */
+  size-adjust: 122%;
 }
 /* ==========================================================================
    Manga theme ("Shonen"): the look of an adventure manga and its anime, as an original design.
