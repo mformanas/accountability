@@ -13,6 +13,7 @@
 import { getStore } from "./store";
 import { requireUser } from "./session";
 import { addDays, fromISO, todayISO, toISO } from "./dates";
+import { cleanWeight, type WeightGoal } from "./weightGoal";
 
 export type RaceKind = "5k" | "10k" | "half" | "marathon" | "sprint" | "olympic" | "half-ironman";
 export type Level = "new" | "some" | "experienced";
@@ -53,7 +54,7 @@ export type Shared = { start: string; days: number; level: Level; longDay: numbe
 export type DayMove = { sport: Sport; from: number; to: number };
 export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<string, Session[]>; moves?: DayMove[] };
 /** What is saved: the races, his weekly days, his edits, and whether he has answered "training for a race?". */
-export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean };
+export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal };
 /** Weekdays (Monday 0) for each strength and cardio day. */
 export type SplitDays = { legs: number[]; push: number[]; pull: number[]; cardio: number[] };
 
@@ -623,6 +624,7 @@ export function cleanStore(raw: unknown): SavedPlan {
   const sp = rec.split as Record<string, unknown> | undefined;
   if (sp && typeof sp === "object") out.split = { legs: cleanDays(sp.legs), push: cleanDays(sp.push), pull: cleanDays(sp.pull), cardio: cleanDays(sp.cardio) };
   if (rec.askedRace === true) out.askedRace = true;
+  if (rec.weight) out.weight = cleanWeight(rec.weight);
   if (Array.isArray(rec.moves))
     out.moves = rec.moves
       .filter((m): m is DayMove => !!m && typeof m === "object" && ["run", "bike", "swim", "brick"].includes((m as DayMove).sport) && [0, 1, 2, 3, 4, 5, 6].includes((m as DayMove).from) && [0, 1, 2, 3, 4, 5, 6].includes((m as DayMove).to))

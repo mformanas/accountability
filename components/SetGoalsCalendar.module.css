@@ -296,3 +296,6 @@
   .clashList li { grid-template-columns: minmax(0, 1fr) auto; }
   .clashDate { grid-column: 1 / -1; }
 }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.suggest { display: grid; gap: 8px; border-top: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent); padding-top: 10px; }

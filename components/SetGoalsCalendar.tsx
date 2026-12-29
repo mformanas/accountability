@@ -36,6 +36,8 @@ import {
 import { loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/lib/goals";
 import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
 import { InkLoader } from "@/components/InkLoader";
+import { api } from "@/lib/api";
+import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import styles from "./SetGoalsCalendar.module.css";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
@@ -114,6 +116,23 @@ export function SetGoalsCalendar() {
   // Saved races show as one line; the one being edited shows its fields.
   const [editingRace, setEditingRace] = useState<string | null>(null);
   const [showAllClashes, setShowAllClashes] = useState(false);
+  // Latest body numbers that Health Sync sent from Apple Health (weight and lean mass in kg, body fat in %).
+  const [body, setBody] = useState<Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> | null | undefined>(undefined);
+  useEffect(() => {
+    const to = isoToday();
+    api.healthRows(addDays(to, -365), to).then(
+      (h) => {
+        const out: Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> = {};
+        for (const key of ["weight", "body_fat", "bmi", "lean_mass"] as const) {
+          const rows = h.daily.filter((r) => r.metric === key && Number(r.value) > 0).sort((a, b) => (a.date < b.date ? 1 : -1));
+          if (rows[0]) out[key] = { value: Number(rows[0].value), date: rows[0].date };
+        }
+        setBody(out);
+      },
+      () => setBody(null),
+    );
+  }, []);
+  const healthWeight = body?.weight ? { lb: Math.round(body.weight.value * 2.20462 * 10) / 10, date: body.weight.date } : body === undefined ? undefined : null;
   // Dragging an item to another day: where it came from, where the pointer is, and the question after the drop.
   const [drag, setDrag] = useState<{ from: string; index: number; label: string; active: boolean; x: number; y: number; over?: string } | null>(null);
   const [pending, setPending] = useState<{ from: string; to: string; index: number; session: Session; kind: "once" | "weekly" | "race" } | null>(null);
@@ -317,6 +336,21 @@ export function SetGoalsCalendar() {
     setPending(null);
     setEditorRev((r) => r + 1);
   };
+
+  const weight: WeightGoal = store.weight ?? {};
+  const setWeight = (p: Partial<WeightGoal>) => setStore((st) => (st ? { ...st, weight: { ...(st.weight ?? {}), ...p } } : st));
+  const currentLb = weight.current ?? healthWeight?.lb;
+  // Lean mass: Apple Health's own number, or weight less body fat.
+  const leanKg = body?.lean_mass ? body.lean_mass.value : body?.body_fat && currentLb ? currentLb * 0.4536 * (1 - body.body_fat.value / 100) : undefined;
+  const wplan = weightPlan({ ...weight, current: currentLb }, today, leanKg);
+  const numField = (label: string, unit: string, value: number | undefined, onChange: (v: number | undefined) => void) => (
+    <label key={label}>
+      <span>
+        {label} <small>({unit})</small>
+      </span>
+      <input type="number" inputMode="decimal" min="0" value={value ?? ""} onChange={(e) => onChange(Number(e.target.value) > 0 ? Number(e.target.value) : undefined)} />
+    </label>
+  );
 
   const thisWeek = weekTotals(plan, mondayOf(today));
   const dailyLine = DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`);
@@ -561,6 +595,123 @@ export function SetGoalsCalendar() {
               </div>
             )}
           </>
+        )}
+      </section>
+
+      <section className={styles.panel} aria-labelledby="weight-title">
+        <h2 id="weight-title" className={styles.title}>
+          Weight goal
+        </h2>
+        <div className={styles.inputs}>
+          {numField("Current weight", "lb", weight.current ?? healthWeight?.lb, (v) => setWeight({ current: v }))}
+          {numField("Target weight", "lb", weight.target, (v) => setWeight({ target: v }))}
+          <label>
+            <span>By</span>
+            <input type="date" value={weight.date ?? ""} min={today} onChange={(e) => setWeight({ date: e.target.value || undefined })} />
+          </label>
+          <label>
+            <span>Height</span>
+            <span className={styles.pair}>
+              <input
+                type="number"
+                inputMode="numeric"
+                aria-label="Height, feet"
+                placeholder="ft"
+                value={weight.heightIn ? Math.floor(weight.heightIn / 12) : ""}
+                onChange={(e) => {
+                  const ft = Number(e.target.value);
+                  const inch = weight.heightIn ? weight.heightIn % 12 : 0;
+                  setWeight({ heightIn: ft > 0 ? ft * 12 + inch : undefined });
+                }}
+              />
+              <input
+                type="number"
+                inputMode="numeric"
+                aria-label="Height, inches"
+                placeholder="in"
+                value={weight.heightIn ? weight.heightIn % 12 : ""}
+                onChange={(e) => {
+                  const ft = weight.heightIn ? Math.floor(weight.heightIn / 12) : 0;
+                  const inch = Math.min(11, Math.max(0, Number(e.target.value) || 0));
+                  setWeight({ heightIn: ft ? ft * 12 + inch : undefined });
+                }}
+              />
+            </span>
+          </label>
+          {numField("Age", "years", weight.age, (v) => setWeight({ age: v }))}
+          <label>
+            <span>Sex (for the estimate)</span>
+            <select value={weight.sex ?? ""} onChange={(e) => setWeight({ sex: (e.target.value || undefined) as WeightGoal["sex"] })}>
+              <option value="">Pick one</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </label>
+          <label>
+            <span>Activity</span>
+            <select value={weight.activity ?? ""} onChange={(e) => setWeight({ activity: (e.target.value || undefined) as WeightGoal["activity"] })}>
+              <option value="">Pick one</option>
+              {ACTIVITY.map((a) => (
+                <option key={a.key} value={a.key}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {body !== undefined && (
+          <p className={styles.note}>
+            {body && Object.keys(body).length
+              ? `From Apple Health: ${[
+                  body.weight ? `weight ${healthWeight!.lb} lb (${short(body.weight.date)})` : "no weight yet",
+                  body.body_fat ? `body fat ${Math.round(body.body_fat.value * 10) / 10}% (${short(body.body_fat.date)})` : "no body fat yet",
+                  body.lean_mass ? `lean mass ${Math.round(body.lean_mass.value * 22.0462) / 10} lb (${short(body.lean_mass.date)})` : "no lean mass yet",
+                  body.bmi ? `BMI ${Math.round(body.bmi.value * 10) / 10} (${short(body.bmi.date)})` : "no BMI yet",
+                ].join(" · ")}.${weight.current && healthWeight && weight.current !== healthWeight.lb ? " You typed a different current weight, so that one is used." : ""}`
+              : "Apple Health hasn't sent a weight yet, so type yours."}
+          </p>
+        )}
+        {!wplan && (
+          <p className={styles.note}>
+            {leanKg ? "Fill in target weight, date, sex and activity to get daily calories and protein, carbs and fat. Height and age aren't needed, since your lean mass is known." : "Fill in all the fields to get daily calories and protein, carbs and fat."}
+          </p>
+        )}
+        {wplan && (
+          <div className={styles.suggest}>
+            <p className={styles.headline}>
+              Suggested each day: {fmt(wplan.kcal)} kcal · {wplan.protein} g protein · {wplan.carbs} g carbs · {wplan.fat} g fat
+            </p>
+            <p className={styles.note}>
+              Resting burn {fmt(wplan.bmr)} kcal{wplan.method === "lean" ? " (from your lean mass)" : ""} × activity = about {fmt(wplan.maintenance)} kcal a day to stay the same.{" "}
+              {Math.abs(wplan.perWeek) < 0.05
+                ? "You're at your target, so the suggestion keeps you there."
+                : `${wplan.perWeek < 0 ? "Losing" : "Gaining"} ${Math.abs(Math.round(wplan.perWeek * 10) / 10)} lb a week means about ${fmt(Math.abs(Math.round((wplan.perWeek * 3500) / 7)))} kcal ${wplan.perWeek < 0 ? "less" : "more"} a day.`}{" "}
+              {wplan.method === "lean" ? "Protein is 1 g per lb of lean mass" : "Protein is 0.8 g per lb of your target weight"}, fat 0.3 g per lb of target weight, and carbs fill the rest.
+            </p>
+            {wplan.capped && wplan.safeDate && (
+              <p className={styles.warning}>
+                Reaching {weight.target} lb by {short(weight.date!)} needs {Math.abs(Math.round(wplan.wantedPerWeek * 10) / 10)} lb a week, faster than a safe{" "}
+                {Math.abs(Math.round(wplan.perWeek * 10) / 10)} lb ({wplan.perWeek < 0 ? "1%" : "0.5%"} of your weight). At the safe rate you'd get there around{" "}
+                {fromISO(wplan.safeDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}, and these numbers use that rate.
+              </p>
+            )}
+            {wplan.floorHit && <p className={styles.warning}>Calories are held at {fmt(wplan.kcal)}, the lowest this will suggest.</p>}
+            {store.races.length > 0 && <p className={styles.note}>On long or hard training days, add about 50 to 75 g of carbs.</p>}
+            <div className={styles.actionsLeft}>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  const next = { kcal: wplan.kcal, protein: wplan.protein, carbs: wplan.carbs, fat: wplan.fat };
+                  setGoals((g) => ({ ...g, ...next }));
+                  setDrafts((d) => ({ ...d, ...Object.fromEntries(Object.entries(next).map(([k, v]) => [k, String(v)])) }));
+                }}
+              >
+                Use for my daily goals
+              </button>
+              <span className={styles.note}>You can still change any number under Every day.</span>
+            </div>
+          </div>
         )}
       </section>
 
