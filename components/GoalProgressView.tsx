@@ -6,7 +6,9 @@
 // numbers behind its bars.
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
+import { isDemo } from "@/lib/demo";
 import { rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, todayISO } from "@/lib/dates";
@@ -66,7 +68,10 @@ const SAMPLE: { day: Row[]; week: Row[] } = {
 };
 
 export function GoalProgressView() {
+  // New designs show only in the demo (?demo=1), on its sample data; his own page keeps the version he has.
+  const [demo] = useState(() => isDemo());
   const [sample] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "sample");
+  if (!demo) return <GoalProgressLive />;
   return sample ? <SamplePreview /> : <LiveProgress />;
 }
 

@@ -1,5 +1,5 @@
 // The demo's store: made-up sample data for one made-up person, kept in this tab's session storage only.
-// Built the first time the demo opens: workouts from January 1 of this year up to today, at a believable
+// Built the first time the demo opens: workouts from 400 days ago up to today (Dec 29: at least a year, his call), at a believable
 // pace (rest days, skipped days and a few breaks), with weights creeping up over the months, plus runs and
 // rides, pool swims, calendar ticks and weigh-ins. Same data every time for the same day (a fixed seed).
 import { addDays, fromISO, todayISO, toISO } from "../dates";
@@ -39,6 +39,7 @@ const PULL: Move[] = [
   { id: "biceps-curl", from: 15, to: 25, reps: [10, 12] },
   { id: "hammer-curl", from: 15, to: 25, reps: [10, 12] },
   { id: "reverse-fly", from: 10, to: 15, reps: [12, 15], step: 2.5 },
+  { id: "pull-up", from: 0, to: 0, reps: [5, 10] },
 ];
 const LEGS: Move[] = [
   { id: "goblet-squat", from: 30, to: 50, reps: [10, 12] },
@@ -54,6 +55,7 @@ const CORE: Move[] = [
   { id: "russian-twist", from: 10, to: 15, reps: [16, 20], step: 2.5 },
   { id: "hanging-knee-raise", from: 0, to: 0, reps: [8, 15] },
   { id: "dead-bug", from: 0, to: 0, reps: [10, 12] },
+  { id: "dead-hang", from: 0, to: 0, reps: [30, 60], timed: true },
 ];
 
 type Plan = { name: string; moves: Move[]; pick: number };
@@ -209,7 +211,7 @@ export function buildEmptyDemoData(today = todayISO()): MemoryData {
   return data;
 }
 
-/** The sample data, from January 1 of this year up to today. */
+/** The sample data, from 400 days ago up to today. */
 export function buildDemoData(today = todayISO()): MemoryData {
   const r = rng(2026);
   // Swims and midweek rides draw from their own numbers, so the rest of the sample stays as it was.
@@ -218,8 +220,7 @@ export function buildDemoData(today = todayISO()): MemoryData {
   const r3 = rng(33);
   const data = emptyData();
   const uid = DEMO_USER.id;
-  const year = fromISO(today).getFullYear();
-  const start = toISO(new Date(year, 0, 1));
+  const start = addDays(today, -400);
   const span = Math.max(1, (fromISO(today).getTime() - fromISO(start).getTime()) / 86_400_000);
   const made = at(start, 8, 0);
 
@@ -322,7 +323,130 @@ export function buildDemoData(today = todayISO()): MemoryData {
     const last = [...data.logs].reverse().find((l) => l.name === plan.name);
     if (last) data.favorites.push({ id: `demo-fav-${plan.name.split(" ")[0].toLowerCase()}`, userId: uid, name: plan.name, source: "custom", quickId: null, items: last.items, createdAt: made });
   }
+  // Goals and a race plan, so Goals, the calendar and Goal progress have something to show.
+  const settings: Record<string, unknown> = {
+    goals: { steps: 8000, legsWeek: 2, pushWeek: 1, pullWeek: 1, pushups: 50, pullups: 20, squats: 50, hangMin: 3, kcal: 2300, protein: 140, carbs: 250, fat: 70 },
+    racePlan: demoRacePlan(today),
+  };
+  for (const [key, value] of Object.entries(settings)) data.settings.push({ userId: uid, key, value: JSON.stringify(value) });
   return data;
+}
+
+/** A half Ironman about four months out, with its plan started at the beginning of last week. */
+function demoRacePlan(today: string) {
+  const d = fromISO(today);
+  const monday = addDays(today, -((d.getDay() + 6) % 7) - 7);
+  return {
+    shared: { start: monday, days: 5, level: "some", longDay: 5 },
+    races: [
+      { id: "demo-race-1", kind: "half-ironman", name: "Spring Half Ironman", date: addDays(today, 120), goal: "finish", priority: "A", start: monday, days: 5, level: "some", longDay: 5 },
+      { id: "demo-race-2", kind: "10k", name: "City 10K", date: addDays(today, 45), goal: "time", priority: "B" },
+    ],
+    edits: {},
+    split: { legs: [0, 3], push: [1], pull: [4], cardio: [2] },
+    askedRace: true,
+    swimUnit: "m",
+    weight: undefined,
+  };
+}
+
+/** A whole number from a string, for per-day seeds. */
+const seedOf = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+
+/**
+ * What Health Sync would have sent for the demo person: every daily metric the real app keeps (activity, heart,
+ * body, nutrition, mindfulness) and each night's sleep. Made on the fly from the same seed, never stored.
+ */
+async function demoHealthRows(from: string, to: string) {
+  const uid = DEMO_USER.id;
+  const today = todayISO();
+  const end = to > today ? today : to;
+  const start = addDays(today, -400) > from ? addDays(today, -400) : from;
+  const [checks, weights, logs] = await Promise.all([inner.listCheckIns(uid, start, end), inner.listWeights(uid, addDays(start, -30), end), inner.listWorkoutLogs(uid, 5000)]);
+  const stepsOn = new Map(checks.filter((c) => c.categoryId === "demo-7k-steps" || /steps/.test(c.categoryId)).map((c) => [c.date, c.value ?? 0]));
+  const daily: Record<string, string>[] = [];
+  const sleep: Record<string, string>[] = [];
+  let lb = weights[0]?.lb ?? 180;
+  const wi = new Map(weights.map((w) => [w.date, w.lb]));
+  for (let date = start; date <= end; date = addDays(date, 1)) {
+    const r = rng(seedOf(date));
+    const isToday = date === today;
+    // Today is part done: about two thirds of a day so far.
+    const part = isToday ? 0.65 : 1;
+    const dayLogs = logs.filter((l) => l.date === date);
+    const dist = { run: 0, ride: 0, swim: 0 };
+    let active = 0;
+    let exMin = 0;
+    for (const l of dayLogs)
+      for (const i of l.items) {
+        const m = i.unit === "mi" ? (i.distance ?? 0) * 1609.344 : i.unit === "m" ? i.distance ?? 0 : i.unit === "yd" ? (i.distance ?? 0) * 0.9144 : 0;
+        if (/^run/.test(i.exerciseId)) dist.run += m;
+        else if (/^cycle/.test(i.exerciseId)) dist.ride += m;
+        else if (/swim/.test(i.exerciseId)) dist.swim += m;
+        active += i.calories ?? (i.minutes ?? 6) * 7;
+        exMin += i.minutes ?? 6;
+      }
+    if (wi.has(date)) lb = wi.get(date)!;
+    const kg = lb / 2.20462;
+    const steps = Math.round((stepsOn.get(date) ?? 4000 + r() * 4000) * part);
+    const fit = Math.min(1, (fromISO(date).getTime() - fromISO(addDays(today, -400)).getTime()) / (400 * 86_400_000));
+    const rows: [string, number, string][] = [
+      ["steps", steps, "count"],
+      ["walk_run_distance", Math.round(steps * 0.76 + dist.run), "m"],
+      ["cycling_distance", Math.round(dist.ride), "m"],
+      ["swimming_distance", Math.round(dist.swim), "m"],
+      ["swimming_strokes", Math.round(dist.swim * 0.9), "count"],
+      ["flights_climbed", Math.round((4 + r() * 14) * part), "count"],
+      ["active_energy", Math.round((steps * 0.04 + active) * (0.9 + r() * 0.2)), "kcal"],
+      ["resting_energy", Math.round(1720 * part + r() * 40), "kcal"],
+      ["exercise_minutes", Math.round(exMin + steps / 600), "min"],
+      ["stand_minutes", Math.round((180 + r() * 120) * part), "min"],
+      ["walking_speed", Math.round((1.3 + r() * 0.15) * 100) / 100, "m/s"],
+      ["walking_step_length", Math.round((0.74 + r() * 0.04) * 100) / 100, "m"],
+      ["heart_rate", Math.round(72 + r() * 10), "count/min"],
+      ["heart_rate_min", Math.round(50 - fit * 3 + r() * 5), "count/min"],
+      ["heart_rate_max", Math.round(dayLogs.length ? 165 + r() * 20 : 110 + r() * 25), "count/min"],
+      ["resting_heart_rate", Math.round(62 - fit * 5 + r() * 4), "count/min"],
+      ["walking_heart_rate", Math.round(98 - fit * 4 + r() * 8), "count/min"],
+      ["hrv", Math.round(42 + fit * 8 + r() * 18), "ms"],
+      ["vo2_max", Math.round((41 + fit * 3.5 + r() * 0.6) * 10) / 10, "ml/(kg*min)"],
+      ["blood_oxygen", Math.round(95 + r() * 4), "%"],
+      ["respiratory_rate", Math.round((13.5 + r() * 2.5) * 10) / 10, "count/min"],
+      ["weight", Math.round(kg * 100) / 100, "kg"],
+      ["body_fat", Math.round((21 - fit * 2.5 + r() * 0.6) * 10) / 10, "%"],
+      ["bmi", Math.round((kg / (1.727 * 1.727)) * 10) / 10, "count"],
+      ["lean_mass", Math.round(kg * (0.79 + fit * 0.025) * 100) / 100, "kg"],
+      ["dietary_energy", Math.round((2050 + r() * 500) * part), "kcal"],
+      ["protein", Math.round((105 + r() * 50) * part), "g"],
+      ["carbs", Math.round((200 + r() * 90) * part), "g"],
+      ["fat", Math.round((58 + r() * 25) * part), "g"],
+      ["fiber", Math.round((20 + r() * 14) * part), "g"],
+      ["sugar", Math.round((35 + r() * 30) * part), "g"],
+      ["water", Math.round((1800 + r() * 1200) * part), "mL"],
+      ["caffeine", Math.round(80 + r() * 160), "mg"],
+      ["mindful_minutes", r() < 0.35 ? Math.round(5 + r() * 15) : 0, "min"],
+    ];
+    const stamp = `${date}T21:00:00.000Z`;
+    for (const [metric, value, unit] of rows) {
+      if (!value && metric !== "steps") continue;
+      daily.push({ date, metric, value: String(value), unit, updated_at: stamp, created_at: stamp });
+    }
+    {
+      const inBed = Math.round(400 + r() * 90);
+      const awake = Math.round(10 + r() * 25);
+      const asleep = inBed - awake;
+      const deep = Math.round(asleep * (0.13 + r() * 0.05));
+      const rem = Math.round(asleep * (0.2 + r() * 0.05));
+      const bed = new Date(`${addDays(date, -1)}T23:${String(Math.floor(r() * 50)).padStart(2, "0")}:00`);
+      const wake = new Date(bed.getTime() + inBed * 60_000);
+      sleep.push({
+        night: addDays(date, -1), start: bed.toISOString(), end: wake.toISOString(), in_bed_min: String(inBed), asleep_min: String(asleep),
+        core_min: String(asleep - deep - rem), deep_min: String(deep), rem_min: String(rem), awake_min: String(awake), source: "Apple Watch",
+        updated_at: stamp, created_at: stamp,
+      });
+    }
+  }
+  return { daily, workouts: [], sleep };
 }
 
 /**
@@ -337,6 +461,9 @@ export const demoStore: Store = new Proxy(inner, {
     if (typeof v !== "function") return v;
     // listFinishers takes no user id; every other method's first argument is the user id.
     if (prop === "listFinishers") return v.bind(target);
+    // Apple Health rows are made up on the fly for the sample demo; the empty demo has none.
+    if (prop === "listHealthRows")
+      return (_userId: string, from: string, to: string) => (isEmptyDemo() ? Promise.resolve({ daily: [], workouts: [], sleep: [] }) : demoHealthRows(from, to));
     return (_userId: string, ...rest: unknown[]) => (v as (...a: unknown[]) => unknown).call(target, DEMO_USER.id, ...rest);
   },
 });
