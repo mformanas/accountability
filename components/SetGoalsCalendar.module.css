@@ -353,3 +353,9 @@
 }
 .tab[aria-selected="false"] { opacity: 0.8; }
 .tab[aria-selected="false"]:hover { opacity: 1; background: color-mix(in srgb, var(--m-red, #c8102e) 12%, transparent); }
+
+/* Weight goal and its calories and macros as one card (Dec 29, his call). */
+.goalCard { display: grid; gap: 10px; border: 2px solid var(--ink); border-left: 6px solid var(--m-blue, #1a5fb4); border-radius: 6px; padding: 10px 12px; background: var(--m-page, transparent); }
+.goalCard .raceRow { border: 0; padding: 0; background: transparent; }
+.goalCard .macroBox { border: 0; border-top: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 0; padding: 10px 0 0; margin: 0; background: transparent; }
+.linkNote { font-weight: 600; font-size: 0.85em; opacity: 0.75; }

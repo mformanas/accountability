@@ -802,6 +802,7 @@ export function SetGoalsCalendar() {
         <h2 id="weight-title" className={styles.title}>
           Weight goal
         </h2>
+        <div className={styles.goalCard}>
         {!editingWeight &&
           goalLine(
             "weight",
@@ -937,7 +938,16 @@ export function SetGoalsCalendar() {
         )}
         {store.races.length > 0 && <p className={styles.note}>On long or hard training days, add about 50 to 75 g of carbs.</p>}
         <div className={styles.macroBox}>
-          <p className={styles.headline}>Daily calories and macros</p>
+          <p className={styles.headline}>
+            Daily calories and macros{" "}
+            <small className={styles.linkNote}>
+              {savedPlan && goals.kcal === savedPlan.kcal && goals.protein === savedPlan.protein && goals.carbs === savedPlan.carbs && goals.fat === savedPlan.fat
+                ? "· from your weight goal"
+                : savedPlan
+                  ? "· your own numbers (your weight goal suggests " + fmt(savedPlan.kcal) + " kcal)"
+                  : ""}
+            </small>
+          </p>
           {macroDraft === null ? (
             goalLine(
               "macros",
@@ -972,6 +982,7 @@ export function SetGoalsCalendar() {
             </>
           )}
           <p className={styles.note}>Saving your weight goal fills these in. Use the edit icon to set your own.</p>
+        </div>
         </div>
       </section>
 
