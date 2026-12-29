@@ -2290,3 +2290,34 @@
   :root[data-theme="manga"]:not([data-anime]) .habit-stats .habit-tiles dt { margin-left: -10px; font-size: 0.85rem; }
   :root[data-theme="manga"]:not([data-anime]) .habit-stats .habit-tiles dd:not(.stat-sub) { font-size: clamp(1.5rem, 7vw, 2rem); }
 }
+
+/* Dec 29 (call): the Nutrients banner has its own art, an egg you crack with taps (components/EggHero.tsx),
+   and no rays behind it. */
+:root[data-theme="manga"] .habit-hero[data-kind="protein"] { --scene-plain: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:root[data-theme="manga"] .habit-hero[data-kind="protein"] .habit-scene { --scene-plain: 1; }
+:root[data-theme="manga"] .habit-hero-strip > .egg-hero {
+  position: absolute; z-index: 0; top: 6%; right: 6%; height: 88%; width: auto; aspect-ratio: 4 / 3; pointer-events: none; overflow: visible;
+}
+@media (max-width: 759px) {
+  :root[data-theme="manga"] .habit-hero-strip > .egg-hero { right: 0; height: 80%; top: 10%; }
+}
+.egg-hero .egg-crack { stroke-dasharray: 200; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .egg-hero .egg-shake { animation: egg-shake 0.35s ease-out; transform-box: fill-box; transform-origin: 50% 90%; }
+  .egg-hero .egg-new { animation: egg-drop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+  .egg-hero .egg-crack { animation: egg-crack 0.25s ease-out both; }
+  .egg-hero .egg-chip { animation: egg-chip 0.6s ease-out both; }
+  .egg-hero .egg-cap-fly { animation: egg-cap-fly 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; transform-box: view-box; transform-origin: 200px 150px; }
+  .egg-hero .egg-yolk { animation: egg-yolk 0.5s 0.1s cubic-bezier(0.3, 1.6, 0.5, 1) both; transform-box: fill-box; transform-origin: center; }
+  .egg-hero .egg-drip { animation: egg-drip 0.9s 0.2s ease-out both; transform-box: fill-box; transform-origin: 50% 0; }
+  .egg-hero .egg-pow { animation: egg-pow 1.2s ease-out both; transform-box: fill-box; transform-origin: center; }
+}
+@keyframes egg-shake { 0% { rotate: 0deg; } 25% { rotate: -6deg; } 50% { rotate: 5deg; } 75% { rotate: -2deg; } 100% { rotate: 0deg; } }
+@keyframes egg-drop { from { translate: 0 -120%; } to { translate: 0 0; } }
+@keyframes egg-crack { from { stroke-dashoffset: 200; } to { stroke-dashoffset: 0; } }
+@keyframes egg-chip { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 26px -30px; } }
+@keyframes egg-cap-fly { 0% { transform: translate(0, 0) rotate(0); } 100% { transform: translate(120px, -110px) rotate(28deg); } }
+@keyframes egg-yolk { from { scale: 0.2; } to { scale: 1; } }
+@keyframes egg-drip { from { scale: 1 0; } to { scale: 1 1; } }
+@keyframes egg-pow { 0% { opacity: 0; scale: 0.4; } 20% { opacity: 1; scale: 1.15; } 70% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .egg-hero .egg-cap-fly { transform: translate(120px, -110px) rotate(28deg); } }
