@@ -77,20 +77,16 @@ export function GoalProgressView() {
   // New designs show only in the demo (?demo=1), on its sample data; his own page keeps the version he has.
   const [demo] = useState(() => isDemo());
   const [sample] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "sample");
-  // ?style=poster (old Indian movie poster) or ?style=sadak (the Sadak India design system): looks tried on this
-  // page in the demo only (his Dec 29 calls).
+  // ?style=poster (old Indian movie poster): a look tried on this page in the demo only (his Dec 29 call).
   const [look] = useState(() => lookOf());
   useEffect(() => {
     if (!demo || !look) return;
     const root = document.documentElement;
-    const attr = look === "poster" ? "data-poster-progress" : "data-sadak-progress";
+    const attr = "data-poster-progress";
     root.setAttribute(attr, "");
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href =
-      look === "poster"
-        ? "https://fonts.googleapis.com/css2?family=Rozha+One&family=Yatra+One&display=swap"
-        : "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&display=swap";
+    link.href = "https://fonts.googleapis.com/css2?family=Rozha+One&family=Yatra+One&display=swap";
     document.head.appendChild(link);
     return () => {
       root.removeAttribute(attr);
@@ -245,10 +241,8 @@ function ProgressPanel({ day, week, date, today, onPick, weight }: { day: Row[];
   const macros = rows.filter(({ d }) => d.group === "macros");
   return (
     <section className={styles.panel} aria-label="Goal progress" data-look={lookOf()}>
-      {lookOf() === "sadak" && <SadakArch />}
       <div className={styles.dayBar}>
         <span className={styles.col}>
-          {lookOf() === "sadak" && <SadakRangoli done={dayCount.done} of={dayCount.of} />}
           {!date || date === today ? "Today" : dayLabel(date)} <small>{dayCount.done}/{dayCount.of} done</small>
         </span>
         {date && today && onPick && <DayPicker date={date} today={today} onPick={onPick} />}
@@ -273,48 +267,10 @@ function ProgressPanel({ day, week, date, today, onPick, weight }: { day: Row[];
 }
 
 /** The poster experiment: only with ?style=poster, only in the demo. */
-const lookOf = (): "poster" | "sadak" | undefined => {
+const lookOf = (): "poster" | undefined => {
   if (typeof window === "undefined" || !isDemo()) return undefined;
-  const v = new URLSearchParams(window.location.search).get("style");
-  return v === "poster" || v === "sadak" ? v : undefined;
+  return new URLSearchParams(window.location.search).get("style") === "poster" ? "poster" : undefined;
 };
-
-/** Sadak's jharokha arch, the top edge of its cards (from /library/india/). */
-function SadakArch() {
-  return (
-    <svg className={styles.sadakArch} viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 40 V30 Q20 30 30 18 Q40 4 60 4 Q75 4 85 12 Q100 -6 115 12 Q125 4 140 4 Q160 4 170 18 Q180 30 200 30 V40 Z" />
-    </svg>
-  );
-}
-
-/** Sadak's rangoli ring: eight petals, filled for the share of today's goals done. */
-function SadakRangoli({ done, of }: { done: number; of: number }) {
-  const filled = of ? Math.round((done / of) * 8) : 0;
-  return (
-    <svg className={styles.rangoli} viewBox="-50 -50 100 100" aria-hidden="true">
-      {Array.from({ length: 8 }, (_, i) => (
-        <g key={i} transform={`rotate(${i * 45})`}>
-          <path d="M0 -8 C10 -18 10 -34 0 -44 C-10 -34 -10 -18 0 -8 Z" fill={i < filled ? "#1D8A4A" : "#F7F0DE"} stroke="#17140F" strokeWidth="3" />
-          <circle cx="0" cy="-26" r="3.5" fill={i < filled ? "#F7F0DE" : "#8A7760"} />
-        </g>
-      ))}
-      <circle r="10" fill="#F6C400" stroke="#17140F" strokeWidth="3" />
-    </svg>
-  );
-}
-
-/** Sadak's marigold: its "done" flourish. */
-function SadakMarigold() {
-  return (
-    <svg className={styles.marigold} viewBox="-30 -30 60 60" aria-hidden="true">
-      {Array.from({ length: 12 }, (_, i) => (
-        <ellipse key={i} rx="7" ry="13" cy="-12" transform={`rotate(${i * 30})`} fill={i % 2 ? "#F6C400" : "#E8930C"} stroke="#17140F" strokeWidth="2" />
-      ))}
-      <circle r="8" fill="#C4521C" stroke="#17140F" strokeWidth="2" />
-    </svg>
-  );
-}
 
 const mixOf = (rows: Row[]): Mix | undefined => {
   const g = (id: string) => rows.find((r) => r.id === id)?.done ?? 0;
@@ -457,7 +413,6 @@ function WeightRow({ v }: { v: WeightView }) {
       </span>
       {met ? (
         <span className={styles.burst} aria-hidden="true">
-          <SadakMarigold />
           <span data-word="Shabash!">Done!</span>
         </span>
       ) : (
@@ -534,7 +489,6 @@ function GoalRow({ d, w, gap, mix }: { d: Row; w: Row; gap: boolean; mix?: Mix }
         </span>
       ) : dMet ? (
         <span className={styles.burst} aria-hidden="true">
-          <SadakMarigold />
           <span data-word="Shabash!">Done!</span>
         </span>
       ) : dOver ? (

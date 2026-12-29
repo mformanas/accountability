@@ -2523,13 +2523,3 @@
 }
 :root[data-poster-progress] main .title-row h1::after { background: #8e1b1b; }
 :root[data-poster-progress] body { background-color: #efd9ad; }
-
-/* Goal progress in Sadak (demo only, ?style=sadak): title in Baloo with an auto-yellow shadow, cream page,
-   back button as an auto canopy. */
-:root[data-sadak-progress] main .title-row h1 {
-  font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; color: #17140f; letter-spacing: 0.01em; text-transform: none;
-  text-shadow: 3px 3px 0 #f6c400; -webkit-text-stroke: 0;
-}
-:root[data-sadak-progress] main .title-row h1::after { content: none; }
-:root[data-sadak-progress] body { background: #f7f0de; }
-:root[data-sadak-progress] main .title-row a:first-child { border-radius: 22px 22px 6px 6px; background: #f6c400; border-color: #17140f; }
