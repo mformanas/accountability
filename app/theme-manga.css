@@ -2125,3 +2125,10 @@
 :root[data-theme="manga"] .totals li:has(> .habit-scene):last-child::before { bottom: 0; }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):first-child { margin-top: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% + var(--S) * var(--k)), 0 calc(100% + var(--S) * var(--k))); }
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.art-center { overflow: visible; }
+/* Keep the art clear of the slanted cut below it, and fade the steps panel's square edges. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.art-center { height: calc(100% - 18px - var(--S) * var(--k) * 0.5); }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.art-center.art-steps {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 80%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 25%, #000 80%, transparent);
+}
