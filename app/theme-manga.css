@@ -2408,3 +2408,51 @@
   80% { transform: translate(14px, 0) skewX(-6deg); }
   100% { transform: none; }
 }
+
+/* Dec 29 (call): Workouts banner taps: the bench strains, cracks, then snaps in two and resets. */
+.habit-art :is(.bp-benchL, .bp-benchR, .bp-crack) { transform-box: view-box; }
+.habit-art .bp-crack { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  :root .habit-hero.habit-hero[data-tap="1"] .habit-art :is(.bp-benchL, .bp-benchR) { animation: bp-strain 0.12s linear 4; }
+  :root .habit-hero.habit-hero[data-tap="2"] .habit-art :is(.bp-benchL, .bp-benchR) { animation: bp-strain 0.09s linear 6; }
+  :root .habit-hero.habit-hero:is([data-tap="2"], [data-tap="3"]) .habit-art .bp-crack { animation: bp-crack-in 0.25s ease-out both; }
+  :root .habit-hero.habit-hero[data-tap="3"] .habit-art .bp-benchL { animation: bp-snapL 1.7s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+  :root .habit-hero.habit-hero[data-tap="3"] .habit-art .bp-benchR { animation: bp-snapR 1.7s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+  :root .habit-hero.habit-hero[data-tap="3"] .habit-art .bp-crack { animation: bp-crack-out 1.7s ease-out both; }
+}
+@keyframes bp-strain { 0%, 100% { transform: none; } 25% { transform: translate(0, 1.5px); } 75% { transform: translate(0, -1px); } }
+@keyframes bp-crack-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bp-crack-out { 0%, 10% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@keyframes bp-snapL { 0% { transform: none; } 12% { transform: translate(-6px, 10px) rotate(-8deg); } 25%, 70% { transform: translate(-16px, 26px) rotate(-14deg); } 100% { transform: none; } }
+@keyframes bp-snapR { 0% { transform: none; } 12% { transform: translate(6px, 10px) rotate(8deg); } 25%, 70% { transform: translate(14px, 24px) rotate(12deg); } 100% { transform: none; } }
+
+/* Biking banner taps: the wheel spins faster, faster still, then shoots off the frame and rolls back in. */
+.habit-art .ride-roll { transform-box: view-box; transform-origin: 330px 160px; }
+@media (prefers-reduced-motion: no-preference) {
+  :root .habit-hero.habit-hero[data-tap="1"] .habit-art .art-spin { animation-duration: 0.3s; }
+  :root .habit-hero.habit-hero:is([data-tap="2"], [data-tap="3"]) .habit-art .art-spin { animation-duration: 0.12s; }
+  :root .habit-hero.habit-hero[data-tap="2"] .habit-art .ride-roll { animation: ride-rev 0.5s ease-in-out 2; }
+  :root .habit-hero.habit-hero[data-tap="3"] .habit-art .ride-roll { animation: ride-shoot 1.8s cubic-bezier(0.5, 0, 0.3, 1) both; }
+}
+@keyframes ride-rev { 0%, 100% { transform: none; } 50% { transform: translate(-10px, 0); } }
+@keyframes ride-shoot {
+  0% { transform: none; }
+  12% { transform: translate(-20px, 0); }
+  38% { transform: translate(1300px, 0); }
+  38.1% { transform: translate(-1300px, 0); }
+  82% { transform: translate(16px, 0); }
+  100% { transform: none; }
+}
+
+/* Steps banner taps: a footprint where he tapped, fading like a print in sand. */
+.habit-hero .foot-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.habit-hero .foot { position: absolute; width: 26px; height: 52px; margin: -26px 0 0 -13px; color: var(--tc, #f08a24); rotate: var(--rot, 0deg); filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4)); }
+@media (prefers-reduced-motion: no-preference) {
+  .habit-hero .foot { animation: foot-press 4s ease-out both; }
+}
+@keyframes foot-press {
+  0% { opacity: 0; scale: 1.25; }
+  6% { opacity: 1; scale: 1; }
+  55% { opacity: 0.9; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4)) blur(0); }
+  100% { opacity: 0; scale: 1.05; filter: drop-shadow(0 0 0 transparent) blur(3px); }
+}

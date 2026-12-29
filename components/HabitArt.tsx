@@ -134,6 +134,8 @@ function Ride({ ids }: { ids: Ids }) {
   return (
     <>
       {focusLines(330, 160, 36, 230, 520, 9)}
+      {/* Dec 29: taps spin the wheel up, then it shoots off the frame and rolls back (see .ride-roll) */}
+      <g className="ride-roll">
       <g transform="translate(330,160) rotate(-18) scale(1,0.78)">
         <circle r="200" fill={`url(#${ids.glow})`} opacity="0.6" />
         <circle r="168" fill={`url(#${ids.fine})`} opacity="0.35" />
@@ -153,6 +155,7 @@ function Ride({ ids }: { ids: Ids }) {
         <circle r="24" fill={INK} />
         <circle r="24" fill="none" stroke={PAPER} strokeWidth="2.5" />
         <circle cx="-7" cy="-7" r="6" fill={PAPER} />
+      </g>
       </g>
       {Array.from({ length: 6 }, (_, i) => (
         <path key={i} d={`M${90 - i * 10},${60 + i * 34} q-40,${-8 + i * 3} -90,${-2 + i * 2}`} fill="none" stroke={PAPER} strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
@@ -231,10 +234,18 @@ function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
       <g transform={place}>
         <ellipse cx="0" cy="120" rx="170" ry="110" fill={`url(#${ids.glow})`} opacity="0.6" />
         <ellipse cx="-10" cy="206" rx="120" ry="6" fill={INK} opacity="0.45" />
-        {/* the bench */}
-        <path d="M-96,150 L76,150 L76,162 L-96,162 Z" fill={INK} />
-        <path d="M-96,152.5 L76,152.5" stroke={PAPER} strokeWidth="1.6" opacity="0.7" />
-        <path d="M-74,162 L-68,204 M54,162 L60,204" stroke={INK} strokeWidth="8" strokeLinecap="round" />
+        {/* the bench, in two halves so taps can break it (Dec 29): strain, a crack, then it snaps and resets */}
+        <g className="bp-benchL">
+          <path d="M-96,150 L-8,150 L-12,156 L-6,162 L-96,162 Z" fill={INK} />
+          <path d="M-96,152.5 L-9,152.5" stroke={PAPER} strokeWidth="1.6" opacity="0.7" />
+          <path d="M-74,162 L-68,204" stroke={INK} strokeWidth="8" strokeLinecap="round" />
+        </g>
+        <g className="bp-benchR">
+          <path d="M-8,150 L76,150 L76,162 L-6,162 L-12,156 Z" fill={INK} />
+          <path d="M-8,152.5 L76,152.5" stroke={PAPER} strokeWidth="1.6" opacity="0.7" />
+          <path d="M54,162 L60,204" stroke={INK} strokeWidth="8" strokeLinecap="round" />
+        </g>
+        <path className="bp-crack" d="M-20,146 L-12,152 L-18,156 L-8,160 L-14,166 M2,146 L-4,152 L4,157" fill="none" stroke="var(--tc)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         {/* legs: thigh up to the knee, shin down to a planted foot */}
         {limbW(-42, 142, -80, 122, 22, 16)}
         {limbW(-80, 122, -94, 196, 15, 11)}

@@ -118,7 +118,7 @@ export function HabitHero({ kind }: { kind: string }) {
   // Dec 29 (his call): on the Swimming banner, taps in a row make the sea monster play up: a wiggle, then a wave,
   // then a big leap out of the water that settles back.
   useEffect(() => {
-    if (!panel || (kind !== "swim" && kind !== "run")) return;
+    if (!panel || (kind !== "swim" && kind !== "run" && kind !== "workouts" && kind !== "ride")) return;
     let level = 0;
     let idle = 0;
     const tap = () => {
@@ -130,12 +130,43 @@ export function HabitHero({ kind }: { kind: string }) {
       idle = window.setTimeout(() => {
         level = 0;
         panel.removeAttribute("data-tap");
-      }, level === 3 ? (kind === "run" ? 1900 : 1400) : 1500);
+      }, level === 3 ? (kind === "run" || kind === "ride" ? 1900 : kind === "workouts" ? 1800 : 1400) : 1500);
     };
     panel.addEventListener("click", tap);
     return () => {
       panel.removeEventListener("click", tap);
       window.clearTimeout(idle);
+    };
+  }, [panel, kind]);
+  // Dec 29 (his call): on the Steps banner every tap leaves a footprint that fades away like a print in sand.
+  useEffect(() => {
+    if (!panel || kind !== "steps") return;
+    let layer = panel.querySelector<HTMLDivElement>(".foot-layer");
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.className = "foot-layer";
+      layer.setAttribute("aria-hidden", "true");
+      panel.appendChild(layer);
+    }
+    const box = layer;
+    let n = 0;
+    const tap = (e: MouseEvent) => {
+      const r = panel.getBoundingClientRect();
+      const print = document.createElement("span");
+      const left = n++ % 2 === 0;
+      print.className = "foot";
+      print.style.left = `${e.clientX - r.left}px`;
+      print.style.top = `${e.clientY - r.top}px`;
+      print.style.setProperty("--rot", `${(left ? -14 : 10) + Math.round(Math.random() * 10 - 5)}deg`);
+      print.innerHTML = `<svg viewBox="0 0 40 80" width="100%" height="100%"${left ? ' style="transform:scaleX(-1)"' : ""}><path d="M20 4c9 0 14 9 13 22-1 10-4 16-5 22-1 5 1 9 0 13-1 4-4 6-9 6s-8-3-8-8c0-6 3-10 3-16 0-7-7-12-7-22C7 11 12 4 20 4z" fill="currentColor"/><path d="M11 72c0-5 4-8 9-8s9 3 9 8-4 7-9 7-9-2-9-7z" fill="currentColor"/><path d="M12 24h16M11 32h18M12 40h15" stroke="var(--m-page, #fff)" stroke-width="2.2" opacity="0.55"/></svg>`;
+      box.appendChild(print);
+      while (box.children.length > 24) box.firstElementChild?.remove();
+      window.setTimeout(() => print.remove(), 4200);
+    };
+    panel.addEventListener("click", tap);
+    return () => {
+      panel.removeEventListener("click", tap);
+      box.remove();
     };
   }, [panel, kind]);
   if (!on) return null;
