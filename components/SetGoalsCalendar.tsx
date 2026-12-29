@@ -1031,7 +1031,7 @@ export function SetGoalsCalendar() {
               )}
             </>
           )}
-          <p className={styles.note}>Saving your weight goal fills these in. Use the edit icon to set your own.</p>
+          <p className={styles.note}>{hasMacros ? "Saving your weight goal fills these in. Use the edit icon to set your own." : "Saving your weight goal fills these in, or type your own."}</p>
         </div>
         </div>
       </section>
