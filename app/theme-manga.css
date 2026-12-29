@@ -1866,7 +1866,7 @@
 :root[data-theme="manga"]:not([data-anime]) .habit-range button[aria-pressed="true"],
 :root[data-theme="manga"]:not([data-anime]) :is(.type-switch button.on, .type-switch button[aria-pressed="true"]) { background: var(--m-ink); color: var(--m-page); }
 /* Panels no longer cycle red, blue, purple, orange by position: ink shadows and black title plates. */
-:root[data-theme="manga"]:not([data-anime]) :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: #fff; }
+:root[data-theme="manga"]:not([data-anime]) :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: var(--m-page); }
 :root[data-theme="manga"]:not([data-anime]) h1 { background-image: linear-gradient(90deg, var(--m-ink), var(--m-ink)); }
 :root[data-theme="manga"]:not([data-anime]) .tc-legend-key { background: var(--h3); border: 1px solid var(--m-ink); }
 :root[data-theme="manga"]:not([data-anime]) .tc-legend-key.is-dot { background: var(--h3); }
@@ -1991,7 +1991,7 @@
 .goals-row input { width: 100%; }
 .goals-unit { opacity: 0.75; font-size: 0.9em; }
 :root[data-theme="manga"]:not([data-anime]) .goals-group { border-color: var(--m-ink); background: var(--m-paper); box-shadow: var(--shadow-sm); }
-:root[data-theme="manga"]:not([data-anime]) .goals-group legend { font-family: var(--font-display), Impact, sans-serif; font-weight: 400; font-size: 1.3rem; letter-spacing: 0.04em; background: var(--m-ink); color: #fff; padding: 2px 10px; transform: skewX(-8deg); }
+:root[data-theme="manga"]:not([data-anime]) .goals-group legend { font-family: var(--font-display), Impact, sans-serif; font-weight: 400; font-size: 1.3rem; letter-spacing: 0.04em; background: var(--m-ink); color: var(--m-page); padding: 2px 10px; transform: skewX(-8deg); }
 
 /* Habit page goals panel (comic preview). */
 .goal-panel { margin: 18px 0 8px; }
