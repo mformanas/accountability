@@ -255,10 +255,13 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
                   </span>
                   <strong>{shown(t).value}</strong>
                   <span className="total-label">{shown(t).label}</span>
-                  <span className="total-min">
-                    Min {min.toLocaleString()} {am.unit} a day
-                    {range !== "day" && !met ? `, ${todayValue.toLocaleString()} today` : ""}
-                  </span>
+                  {/* Dec 29 (his call): no goals or minimums on Home for now; they live on the Set goals page. */}
+                  {!comic && (
+                    <span className="total-min">
+                      Min {min.toLocaleString()} {am.unit} a day
+                      {range !== "day" && !met ? `, ${todayValue.toLocaleString()} today` : ""}
+                    </span>
+                  )}
                   {cardLink(t)}
                 </li>
               );
