@@ -438,12 +438,13 @@ export function SetGoalsCalendar() {
                         <span> · {when}</span>
                       </span>
                       <span className={styles.raceIcons}>
-                        <button type="button" className={styles.iconBtn} aria-label={`Edit ${raceTitle(r)}`} title="Edit" onClick={() => setEditingRace(r.id)}>
+                        <button type="button" className={styles.iconBtn} data-kind="edit" aria-label={`Edit ${raceTitle(r)}`} title="Edit" onClick={() => setEditingRace(r.id)}>
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
                         </button>
                         <button
                           type="button"
                           className={styles.iconBtn}
+                          data-kind="calendar"
                           aria-label={`Show ${raceTitle(r)} on the calendar`}
                           title="Show on calendar"
                           onClick={() => {
@@ -458,6 +459,7 @@ export function SetGoalsCalendar() {
                         <button
                           type="button"
                           className={styles.iconBtn}
+                          data-kind="remove"
                           data-danger={removing || undefined}
                           aria-label={removing ? `Tap again to remove ${raceTitle(r)}` : `Remove ${raceTitle(r)}`}
                           title={removing ? "Tap again to remove" : "Remove"}

@@ -310,3 +310,9 @@
 .tab + .tab { border-left: 2px solid var(--m-ink, currentColor); }
 .tab[aria-selected="true"] { background: var(--m-ink, #141414); color: var(--m-page, #fff); }
 .tab:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: -3px; }
+
+/* Icon colors on hover and keyboard focus: edit blue, calendar green, remove red. */
+.iconBtn { transition: background-color 0.15s, color 0.15s, transform 0.1s; }
+.iconBtn[data-kind="edit"]:is(:hover, :focus-visible) { background: var(--m-blue, #1a5fb4); color: #fff; }
+.iconBtn[data-kind="calendar"]:is(:hover, :focus-visible) { background: var(--id-ride, #1fb89a); color: #141414; }
+.iconBtn[data-kind="remove"]:is(:hover, :focus-visible) { background: var(--m-red, #c8102e); color: #fff; }
