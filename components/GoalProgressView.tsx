@@ -16,7 +16,13 @@ import { buildCalendar, loadRacePlan, plannedBetween } from "@/lib/racePlan";
 import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 
-type Row = { id: string; kind: string; label: string; unit: string; done: number; target: number | null; fine?: boolean };
+type Group = "cardio" | "workouts" | "calories" | "macros";
+/** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
+type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean };
+/** One list, in this order; workouts and calories sit apart from the rows around them (his Dec 29 call). */
+const ORDER: Group[] = ["cardio", "workouts", "calories", "macros"];
+/** Units worth showing beside the numbers; steps, reps and days read fine bare. */
+const shortUnit = (u: string) => (["mi", "m", "min", "g", "kcal"].includes(u) ? u : "");
 type Loaded = { goals: Goals; data: GoalData; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
@@ -24,24 +30,38 @@ const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLoc
 /** ?preview=sample: made-up numbers so the page can be seen full before there is real data. Nothing is read or saved. */
 const SAMPLE: { day: Row[]; week: Row[] } = {
   day: [
-    { id: "steps", kind: "steps", label: "Steps", unit: "steps", done: 6420, target: 8000 },
-    { id: "run", kind: "run", label: "Run", unit: "mi", done: 4.2, target: 4, fine: true },
-    { id: "ride", kind: "ride", label: "Bike", unit: "mi", done: 0, target: null, fine: true },
-    { id: "swim", kind: "swim", label: "Swim", unit: "m", done: 0, target: null },
-    { id: "kcal", kind: "protein", label: "Calories", unit: "kcal", done: 1640, target: 2300 },
-    { id: "protein", kind: "protein", label: "Protein", unit: "g", done: 112, target: 140 },
-    { id: "carbs", kind: "protein", label: "Carbs", unit: "g", done: 150, target: 250 },
-    { id: "fat", kind: "protein", label: "Fat", unit: "g", done: 48, target: 70 },
+    { id: "steps", group: "cardio", kind: "steps", label: "Steps", unit: "steps", done: 6420, target: 8000 },
+    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: 4.2, target: 4, fine: true },
+    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: 0, target: null, fine: true },
+    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: 0, target: null },
+    { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: 1, target: null, weekly: true },
+    { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: 0, target: null, weekly: true },
+    { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: 0, target: null, weekly: true },
+    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: 60, target: 50 },
+    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: 12, target: 20 },
+    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: 40, target: 50 },
+    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: 1.5, target: 3, fine: true },
+    { id: "kcal", group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: 1640, target: 2300 },
+    { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: 112, target: 140 },
+    { id: "carbs", group: "macros", kind: "protein", label: "Carbs", unit: "g", done: 150, target: 250 },
+    { id: "fat", group: "macros", kind: "protein", label: "Fat", unit: "g", done: 48, target: 70 },
   ],
   week: [
-    { id: "steps", kind: "steps", label: "Steps", unit: "steps", done: 31800, target: 56000 },
-    { id: "run", kind: "run", label: "Run", unit: "mi", done: 9.7, target: 14, fine: true },
-    { id: "ride", kind: "ride", label: "Bike", unit: "mi", done: 22, target: 40, fine: true },
-    { id: "swim", kind: "swim", label: "Swim", unit: "m", done: 2400, target: 2000 },
-    { id: "kcal", kind: "protein", label: "Calories", unit: "kcal", done: 8900, target: 16100 },
-    { id: "protein", kind: "protein", label: "Protein", unit: "g", done: 560, target: 980 },
-    { id: "carbs", kind: "protein", label: "Carbs", unit: "g", done: 905, target: 1750 },
-    { id: "fat", kind: "protein", label: "Fat", unit: "g", done: 262, target: 490 },
+    { id: "steps", group: "cardio", kind: "steps", label: "Steps", unit: "steps", done: 31800, target: 56000 },
+    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: 9.7, target: 14, fine: true },
+    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: 22, target: 40, fine: true },
+    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: 2400, target: 2000 },
+    { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: 2, target: 2, weekly: true },
+    { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: 0, target: 1, weekly: true },
+    { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: 1, target: 1, weekly: true },
+    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: 230, target: 350 },
+    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: 68, target: 140 },
+    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: 210, target: 350 },
+    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: 9, target: 21, fine: true },
+    { id: "kcal", group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: 8900, target: 16100 },
+    { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: 560, target: 980 },
+    { id: "carbs", group: "macros", kind: "protein", label: "Carbs", unit: "g", done: 905, target: 1750 },
+    { id: "fat", group: "macros", kind: "protein", label: "Fat", unit: "g", done: 262, target: 490 },
   ],
 };
 
@@ -104,19 +124,28 @@ function LiveProgress() {
     const g = loaded.goals;
     const steps = goalDone("steps", from, today, loaded.data);
     const food = goalDone("protein", from, today, loaded.data);
+    // Workouts: leg, push and pull days and the daily moves. Runs, rides and swims never count here (his Dec 28 call).
+    const gym = goalDone("workouts", from, today, loaded.data);
     const dist = (k: "run" | "ride" | "swim") => goalDone(k, from, today, loaded.data)[`${k}Week`] ?? 0;
     const p = loaded.planned[span];
     const daily = (v: number | undefined) => (v ? v * days : null);
     const planned = (v: number) => (v > 0 ? v : null);
     return [
-      { id: "steps", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
-      { id: "run", kind: "run", label: "Run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
-      { id: "ride", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
-      { id: "swim", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), target: planned(p.swim) },
-      { id: "kcal", kind: "protein", label: "Calories", unit: "kcal", done: food.kcal ?? 0, target: daily(g.kcal) },
-      { id: "protein", kind: "protein", label: "Protein", unit: "g", done: food.protein ?? 0, target: daily(g.protein) },
-      { id: "carbs", kind: "protein", label: "Carbs", unit: "g", done: food.carbs ?? 0, target: daily(g.carbs) },
-      { id: "fat", kind: "protein", label: "Fat", unit: "g", done: food.fat ?? 0, target: daily(g.fat) },
+      { id: "steps", group: "cardio", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
+      { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
+      { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
+      { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), target: planned(p.swim) },
+      { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: gym.legsWeek ?? 0, target: span === "week" ? g.legsWeek || null : null, weekly: true },
+      { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: gym.pushWeek ?? 0, target: span === "week" ? g.pushWeek || null : null, weekly: true },
+      { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: gym.pullWeek ?? 0, target: span === "week" ? g.pullWeek || null : null, weekly: true },
+      { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: gym.pushups ?? 0, target: daily(g.pushups) },
+      { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: gym.pullups ?? 0, target: daily(g.pullups) },
+      { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: gym.squats ?? 0, target: daily(g.squats) },
+      { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: gym.hangMin ?? 0, target: daily(g.hangMin), fine: true },
+      { id: "kcal", group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: food.kcal ?? 0, target: daily(g.kcal) },
+      { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: food.protein ?? 0, target: daily(g.protein) },
+      { id: "carbs", group: "macros", kind: "protein", label: "Carbs", unit: "g", done: food.carbs ?? 0, target: daily(g.carbs) },
+      { id: "fat", group: "macros", kind: "protein", label: "Fat", unit: "g", done: food.fat ?? 0, target: daily(g.fat) },
     ];
   };
 
@@ -139,51 +168,56 @@ function ProgressPanel({ day, week }: { day: Row[]; week: Row[] }) {
       </p>
     );
 
+  const ordered = ORDER.flatMap((g) => rows.filter(({ d }) => d.group === g));
   return (
     <section className={styles.panel} aria-label="Goal progress">
       <div className={styles.head} aria-hidden="true">
         <span />
         <span className={styles.col}>
-          Today <small>{dayCount.done}/{dayCount.of}</small>
+          Today <small>{dayCount.done}/{dayCount.of} done</small>
         </span>
         <span className={styles.col}>
-          This week <small>{weekCount.done}/{weekCount.of}</small>
+          This week <small>{weekCount.done}/{weekCount.of} done</small>
         </span>
       </div>
       <ul className={styles.rows}>
-        {rows.map(({ d, w }) => (
-          <GoalRow key={d.id} d={d} w={w} />
+        {ordered.map(({ d, w }, i) => (
+          <GoalRow key={d.id} d={d} w={w} gap={i > 0 && ordered[i - 1].d.group !== d.group} />
         ))}
       </ul>
-      <p className={styles.hint}>Tap a goal to see the numbers. Run, bike and swim targets come from your race plan on Goals.</p>
+      <p className={styles.hint}>Tap a goal to see how much is left. Run, bike and swim targets come from your race plan on Goals.</p>
     </section>
   );
 }
 
 /** One goal: its name, then a bar for today and a bar for this week. A tap shows the numbers behind both. */
-function GoalRow({ d, w }: { d: Row; w: Row }) {
+function GoalRow({ d, w, gap }: { d: Row; w: Row; gap: boolean }) {
   const [open, setOpen] = useState(false);
   const cell = (r: Row, when: string) => {
+    if (r.weekly && when === "today")
+      return r.done > 0 ? <span className={styles.todayTag}>Done today</span> : <span className={styles.none}>Weekly goal</span>;
     if (!r.target) return <span className={styles.none}>No goal {when}</span>;
-    const pct = Math.round((r.done / r.target) * 100);
-    const met = pct >= 100;
+    const met = r.done >= r.target;
+    const u = shortUnit(r.unit);
     return (
       <span className={styles.cell} data-met={met || undefined}>
-        <span className={styles.bar}>
-          <span style={{ width: `${Math.min(100, pct)}%` }} />
+        <span className={styles.nums}>
+          <b>{num(r.done, r.fine)}</b> / {num(r.target, r.fine)}
+          {u && <small> {u}</small>}
+          {open && (
+            <em className={styles.left}>
+              {met ? (r.done > r.target ? `${num(r.done - r.target, r.fine)} over` : "hit it") : `${num(r.target - r.done, r.fine)} to go`}
+            </em>
+          )}
         </span>
-        <span className={styles.pct}>{met ? "Done!" : `${pct}%`}</span>
-        {open && (
-          <span className={styles.nums}>
-            {num(r.done, r.fine)} of {num(r.target, r.fine)} {r.unit}
-            {!met && ` · ${num(r.target - r.done, r.fine)} to go`}
-          </span>
-        )}
+        <span className={styles.bar}>
+          <span style={{ width: `${Math.min(100, (r.done / r.target) * 100)}%` }} />
+        </span>
       </span>
     );
   };
   return (
-    <li className={styles.row} data-kind={d.id}>
+    <li className={styles.row} data-kind={d.kind} data-group={d.group} data-gap={gap || undefined}>
       <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className={styles.swatch} aria-hidden="true" />
         {d.label}

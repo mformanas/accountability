@@ -1,52 +1,64 @@
-/* Goal progress: one comic panel, a row per goal, Today and This week side by side (Dec 29, his call). */
-.panel {
-  border: 3px solid var(--m-ink, currentColor); border-radius: 4px; padding: 14px 16px 12px;
-  background: var(--m-paper, var(--surface, transparent)); box-shadow: 5px 5px 0 var(--m-ink, currentColor);
-}
-.head, .row { display: grid; grid-template-columns: minmax(84px, 0.8fr) 1fr 1fr; gap: 10px 16px; align-items: center; }
-.head { padding-bottom: 8px; margin-bottom: 4px; border-bottom: 3px solid var(--m-ink, currentColor); }
-.col { font-family: var(--font-display), Impact, sans-serif; font-size: 1.15rem; letter-spacing: 0.05em; text-transform: uppercase; }
-.col small { margin-left: 6px; font-size: 0.85em; opacity: 0.7; }
-.rows { list-style: none; margin: 0; padding: 0; }
-.row { padding: 7px 0; border-bottom: 1px dashed color-mix(in srgb, var(--m-ink, currentColor) 30%, transparent); --c: #888; }
-.row:last-child { border-bottom: 0; }
-.name {
-  display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left;
-  font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase;
-}
-.name:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: 3px; }
-.swatch { width: 12px; height: 12px; flex: none; background: var(--c); border: 2px solid var(--m-ink, currentColor); rotate: 45deg; }
-.cell { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; }
-.bar { height: 14px; border: 2px solid var(--m-ink, currentColor); background: color-mix(in srgb, var(--c) 14%, transparent); overflow: hidden; }
-.bar > span {
-  display: block; height: 100%; background-color: var(--c);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 1.1px, transparent 1.3px); background-size: 5px 5px;
-  transform-origin: left; animation: fill 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.pct { min-width: 3.4em; text-align: right; font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.03em; }
-.cell[data-met] .pct { padding: 1px 6px; rotate: -4deg; background: var(--m-gold, #ffd23f); color: #111; border: 2px solid var(--m-ink, #111); animation: pop 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) 0.5s both; }
-@keyframes pop { from { scale: 0; } to { scale: 1; } }
-.nums { grid-column: 1 / -1; font-size: 0.78rem; font-weight: 700; opacity: 0.8; }
-.none { font-size: 0.8rem; opacity: 0.55; font-style: italic; }
-.row:hover .bar > span { filter: saturate(1.5) brightness(1.08); }
-.hint { margin: 8px 0 0; font-size: 0.78rem; opacity: 0.7; }
-.empty { margin: 0; padding: 12px; border: 2px dashed currentColor; }
-.row[data-kind="steps"] { --c: var(--id-steps, #ff8a1f); }
-.row[data-kind="run"] { --c: var(--id-run, #e23b3b); }
-.row[data-kind="ride"] { --c: var(--id-ride, #1fb89a); }
-.row[data-kind="swim"] { --c: var(--id-swim, #2b7de9); }
-.row:is([data-kind="kcal"], [data-kind="protein"], [data-kind="carbs"], [data-kind="fat"]) { --c: var(--id-protein, #e0b000); }
-@media (max-width: 520px) {
-  .panel { padding: 10px 10px 8px; }
-  .head, .row { grid-template-columns: 64px 1fr 1fr; gap: 6px 10px; }
-  .col { font-size: 0.95rem; }
-  .name { font-size: 0.9rem; gap: 6px; }
-  .swatch { width: 9px; height: 9px; }
-  .pct { font-size: 0.9rem; min-width: 2.9em; }
-  .bar { height: 11px; }
-}
-@media (prefers-reduced-motion: reduce) { .bar > span, .cell[data-met] .pct { animation: none; } }
+/* Goal progress: one comic panel, one list of goals, Today and This week side by side as plain numbers with a
+   slim bar (Dec 29, his calls). Workouts and calories sit apart from the rows around them. */
 .wrap { display: grid; gap: 12px; }
 .previewBar { margin: 0; padding: 8px 12px; border: 2px dashed currentColor; font-size: 0.9rem; }
 .previewBar a { font-weight: 800; }
+.panel {
+  border: 3px solid var(--m-ink, currentColor); border-radius: 4px; padding: 12px 16px 10px;
+  background: var(--m-paper, var(--surface, transparent)); box-shadow: 5px 5px 0 var(--m-ink, currentColor);
+}
+.head, .row { display: grid; grid-template-columns: minmax(96px, 0.7fr) 1fr 1fr; gap: 4px 20px; align-items: center; }
+.head { padding-bottom: 6px; border-bottom: 3px solid var(--m-ink, currentColor); }
+.col { font-family: var(--font-display), Impact, sans-serif; font-size: 1.15rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.col small { margin-left: 6px; font-size: 0.75em; opacity: 0.65; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { padding: 5px 0; border-top: 1px dashed color-mix(in srgb, var(--m-ink, currentColor) 25%, transparent); --c: #888; }
+.row:first-child { border-top: 0; }
+/* Where one kind of goal ends and the next begins: a solid ink rule and a little room. */
+.row[data-gap] { margin-top: 8px; padding-top: 11px; border-top: 3px solid var(--m-ink, currentColor); }
+.name {
+  display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left;
+  font-family: var(--font-display), Impact, sans-serif; font-size: 1.02rem; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.name:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: 3px; }
+.swatch { width: 11px; height: 11px; flex: none; background: var(--c); border: 2px solid var(--m-ink, currentColor); rotate: 45deg; }
+.cell { display: grid; gap: 2px; }
+.nums { font-size: 0.85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nums b { font-family: var(--font-display), Impact, sans-serif; font-weight: 400; font-size: 1.12rem; letter-spacing: 0.02em; }
+.nums small { opacity: 0.65; }
+.cell[data-met] .nums b { padding: 0 4px; background: var(--m-gold, #ffd23f); color: #111; border: 2px solid var(--m-ink, #111); animation: pop 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) 0.5s both; display: inline-block; rotate: -3deg; }
+@keyframes pop { from { scale: 0; } to { scale: 1; } }
+.left { margin-left: 6px; font-style: normal; font-weight: 800; font-size: 0.78rem; color: var(--m-red, #d62828); }
+.bar { height: 8px; border: 2px solid var(--m-ink, currentColor); background: color-mix(in srgb, var(--c) 14%, transparent); overflow: hidden; }
+.bar > span {
+  display: block; height: 100%; background-color: var(--c);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1.2px); background-size: 4px 4px;
+  transform-origin: left; animation: fill 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.row:hover .bar > span { filter: saturate(1.5) brightness(1.08); }
+.none { font-size: 0.8rem; opacity: 0.55; font-style: italic; }
+.todayTag { justify-self: start; padding: 0 6px; font-family: var(--font-display), Impact, sans-serif; font-size: 0.9rem; rotate: -3deg; background: var(--m-gold, #ffd23f); color: #111; border: 2px solid var(--m-ink, #111); }
+.hint { margin: 8px 0 0; font-size: 0.78rem; opacity: 0.7; }
+.empty { margin: 0; padding: 12px; border: 2px dashed currentColor; }
+.row[data-kind="steps"] { --c: var(--id-steps, #ff8a1f); }
+.row[data-kind="run"] { --c: var(--id-run, #ff5a36); }
+.row[data-kind="ride"] { --c: var(--id-ride, #1fb89a); }
+.row[data-kind="swim"] { --c: var(--id-swim, #12b5d8); }
+.row[data-kind="workouts"] { --c: var(--id-workouts, #d6409f); }
+.row[data-kind="protein"] { --c: var(--id-protein, #f2c200); }
+@media (max-width: 520px) {
+  .panel { padding: 8px 10px 6px; }
+  .head, .row { grid-template-columns: 72px 1fr 1fr; gap: 2px 10px; }
+  .row { padding: 3px 0; }
+  .row[data-gap] { margin-top: 5px; padding-top: 7px; }
+  .col { font-size: 0.92rem; }
+  .col small { display: block; margin: 0; }
+  .name { font-size: 0.8rem; gap: 5px; }
+  .swatch { width: 8px; height: 8px; }
+  .nums { font-size: 0.72rem; }
+  .nums b { font-size: 0.92rem; }
+  .bar { height: 6px; border-width: 1.5px; }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bar > span, .cell[data-met] .nums b { animation: none; } }
