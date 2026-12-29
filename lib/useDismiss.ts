@@ -10,6 +10,13 @@ export function useDismiss(open: boolean, close: () => void, inside: RefObject<H
       const t = e.target as Node | null;
       if (t && inside.some((r) => r.current?.contains(t))) return;
       close();
+      // The tap that closes the pop-up does only that: it doesn't also open the row or link under it.
+      const swallow = (c: MouseEvent) => {
+        c.preventDefault();
+        c.stopPropagation();
+      };
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      window.setTimeout(() => document.removeEventListener("click", swallow, true), 600);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
