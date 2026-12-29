@@ -12,6 +12,8 @@ import {
   LEVELS,
   loadRacePlan,
   minDays,
+  raceSettingsOf,
+  suggestedStart,
   mondayOf,
   newRaceId,
   PRIORITY_LABEL,
@@ -82,7 +84,20 @@ function splitFromGoals(g: Goals): SplitDays {
 function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>) {
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState(0);
   const first = useRef(true);
+  const run = (v: T) =>
+    save(v).then(
+      () => {
+        setStatus("Saved");
+        setError(null);
+        setSavedAt(Date.now());
+      },
+      (e) => {
+        setStatus("");
+        setError((e as Error).message || "Something went wrong");
+      },
+    );
   useEffect(() => {
     if (value === null) return;
     if (first.current) {
@@ -90,21 +105,44 @@ function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>) {
       return;
     }
     setStatus("Saving…");
-    const t = setTimeout(() => {
-      save(value).then(
-        () => {
-          setStatus("Saved");
-          setError(null);
-        },
-        (e) => {
-          setStatus("");
-          setError((e as Error).message);
-        },
-      );
-    }, 900);
+    const t = setTimeout(() => run(value), 900);
     return () => clearTimeout(t);
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { status, error };
+  const retry = () => {
+    if (value === null) return;
+    setStatus("Saving…");
+    setError(null);
+    run(value);
+  };
+  return { status, error, savedAt, retry };
+}
+
+/** A small note pinned to the bottom of the screen: Saving…, then Saved ✓ for a few seconds, or what went wrong. */
+function SaveToast({ saving, savedAt, error, onRetry }: { saving: boolean; savedAt: number; error: string | null; onRetry: () => void }) {
+  const [showSaved, setShowSaved] = useState(false);
+  useEffect(() => {
+    if (!savedAt) return;
+    setShowSaved(true);
+    const t = setTimeout(() => setShowSaved(false), 2500);
+    return () => clearTimeout(t);
+  }, [savedAt]);
+  if (typeof document === "undefined") return null;
+  const kind = error ? "error" : saving ? "saving" : showSaved ? "saved" : null;
+  return createPortal(
+    <div className={styles.toast} data-kind={kind ?? undefined} hidden={!kind} role={error ? "alert" : "status"} aria-live="polite">
+      {kind === "error" && (
+        <>
+          <span>Couldn&apos;t save: {error}</span>
+          <button type="button" className="text-button" onClick={onRetry}>
+            Try again
+          </button>
+        </>
+      )}
+      {kind === "saving" && <span>Saving…</span>}
+      {kind === "saved" && <span>Saved ✓</span>}
+    </div>,
+    document.body,
+  );
 }
 
 export function SetGoalsCalendar() {
@@ -116,6 +154,14 @@ export function SetGoalsCalendar() {
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   // Saved races show as one line; the one being edited shows its fields.
   const [editingRace, setEditingRace] = useState<string | null>(null);
+  // Weight goal changes wait here until Save changes (Dec 29, his call).
+  const [weightDraft, setWeightDraft] = useState<WeightGoal | null>(null);
+  // Every saved goal shows as a line; these hold the fields while one is being changed (Dec 29, his call).
+  const [stepsDraft, setStepsDraft] = useState<string | null>(null);
+  const [macroDraft, setMacroDraft] = useState<Record<string, string> | null>(null);
+  const [splitDraft, setSplitDraft] = useState<SplitDays | null>(null);
+  const [customEdit, setCustomEdit] = useState<{ goal: CustomGoal; isNew: boolean } | null>(null);
+  const [raceSnap, setRaceSnap] = useState<{ id: string; prev: RaceEntry | null } | null>(null);
   const [showAllClashes, setShowAllClashes] = useState(false);
   // Two tabs (Dec 29, his call): Setup (races, weight, daily goals, workout days) and Calendar. The address keeps the
   // tab (#setup or #calendar); otherwise the calendar opens first once a race or workout day exists.
@@ -197,20 +243,18 @@ export function SetGoalsCalendar() {
   }
   const today = isoToday();
   const shared = store.shared;
-  const anyTri = store.races.some((r) => RACES[r.kind].tri);
-
   const patch = (p: Partial<SavedPlan>) => setStore((st) => (st ? { ...st, ...p } : st));
-  const setShared = (p: Partial<Shared>) =>
-    setStore((st) => {
-      if (!st) return st;
-      const next = { ...st.shared, ...p };
-      next.days = Math.min(6, Math.max(st.races.some((r) => RACES[r.kind].tri) ? 4 : 3, next.days));
-      return { ...st, shared: next };
-    });
+  /** Changing a race's kind or date moves its plan start along, unless he picked his own start. */
   const setRace = (id: string, p: Partial<RaceEntry>) =>
     setStore((st) => {
       if (!st) return st;
-      const races = st.races.map((r) => (r.id === id ? { ...r, ...p } : r));
+      const races = st.races.map((r) => {
+        if (r.id !== id) return r;
+        const next = { ...r, ...p };
+        if ((p.kind || p.date) && !p.start && (!r.start || r.start === suggestedStart(r.kind, r.date, today))) next.start = suggestedStart(next.kind, next.date, today);
+        if (RACES[next.kind].tri && (next.days ?? st.shared.days) < 4) next.days = 4;
+        return next;
+      });
       const days = races.some((r) => RACES[r.kind].tri) ? Math.max(4, st.shared.days) : st.shared.days;
       return { ...st, races, shared: { ...st.shared, days } };
     });
@@ -219,14 +263,32 @@ export function SetGoalsCalendar() {
     const last = [...store.races].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     const date = last ? addDays(last.date, 7 * 8) : defaultRaceDate();
     const id = newRaceId();
-    setStore((st) => (st ? { ...st, askedRace: true, races: [...st.races, { id, kind: "half", name: "", date, goal: "finish", priority }] } : st));
+    const from = last ? raceSettingsOf(last, store.shared) : store.shared;
+    const fresh: RaceEntry = { id, kind: "half", name: "", date, goal: "finish", priority, start: suggestedStart("half", date, today), days: from.days, level: from.level, longDay: from.longDay };
+    setStore((st) => (st ? { ...st, askedRace: true, races: [...st.races, fresh] } : st));
     setEditingRace(id);
+    setRaceSnap({ id, prev: null });
   };
-  const toggleDay = (key: keyof SplitDays, wd: number) => {
-    const cur = split[key];
-    const nextSplit = { ...split, [key]: cur.includes(wd) ? cur.filter((d) => d !== wd) : [...cur, wd].sort() };
+  const startRaceEdit = (r: RaceEntry) => {
+    setEditingRace(r.id);
+    setRaceSnap({ id: r.id, prev: { ...r } });
+  };
+  /** Cancel drops a race that was just added, or puts an edited one back as it was. */
+  const cancelRaceEdit = () => {
+    const snap = raceSnap;
+    if (snap) setStore((st) => (st ? { ...st, races: snap.prev ? st.races.map((x) => (x.id === snap.id ? snap.prev! : x)) : st.races.filter((x) => x.id !== snap.id) } : st));
+    setEditingRace(null);
+    setRaceSnap(null);
+  };
+  const applySplit = (nextSplit: SplitDays) => {
     patch({ split: nextSplit });
     setGoals((g) => cleanGoals({ ...g, legsWeek: nextSplit.legs.length, pushWeek: nextSplit.push.length, pullWeek: nextSplit.pull.length }));
+  };
+  /** Workout-day toggles change the draft; Save changes applies it. */
+  const toggleDay = (key: keyof SplitDays, wd: number) => {
+    const base = splitDraft ?? split;
+    const cur = base[key];
+    setSplitDraft({ ...base, [key]: cur.includes(wd) ? cur.filter((d) => d !== wd) : [...cur, wd].sort() });
   };
   const setDaily = (key: GoalKey, raw: string, max: number) => {
     setDrafts((d) => ({ ...d, [key]: raw }));
@@ -354,10 +416,18 @@ export function SetGoalsCalendar() {
   const weight: WeightGoal = store.weight ?? {};
   // Lean mass: Apple Health's own number, or weight less body fat.
   const leanOf = (lb: number | undefined) => (body?.lean_mass ? body.lean_mass.value : body?.body_fat && lb ? lb * 0.4536 * (1 - body.body_fat.value / 100) : undefined);
-  const currentLb = weight.current ?? healthWeight?.lb;
+  const weightSet = !!(weight.target && weight.date);
+  const editingWeight = weightDraft !== null || !weightSet;
+  /** What the weight fields show: the changes being made, or what's saved. */
+  const wv: WeightGoal = weightDraft ?? weight;
+  const currentLb = wv.current ?? healthWeight?.lb;
   const leanKg = leanOf(currentLb);
-  const wplan = weightPlan({ ...weight, current: currentLb }, today, leanKg);
-  /** Changing the weight goal fills the daily calories and macros with the new suggestion; he can type over them. */
+  const wplan = weightPlan({ ...wv, current: currentLb }, today, leanKg);
+  const savedCurrent = weight.current ?? healthWeight?.lb;
+  const savedPlan = weightPlan({ ...weight, current: savedCurrent }, today, leanOf(savedCurrent));
+  /** Typing in the weight fields only changes the draft; Save changes commits it. */
+  const editWeight = (p: Partial<WeightGoal>) => setWeightDraft({ ...wv, ...p });
+  /** Saving the weight goal fills the daily calories and macros with the new suggestion; he can type over them. */
   const setWeight = (p: Partial<WeightGoal>) => {
     const next = { ...weight, ...p };
     setStore((st) => (st ? { ...st, weight: next } : st));
@@ -368,6 +438,83 @@ export function SetGoalsCalendar() {
       setGoals((g) => ({ ...g, ...vals }));
       setDrafts((d) => ({ ...d, ...Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, String(v)])) }));
     }
+  };
+  const editIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>;
+  const trashIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>;
+  /** A saved goal as one line, with an edit icon and, for his own goals, a delete icon that asks for a second tap. */
+  const goalLine = (key: string, name: string, content: React.ReactNode, onEdit: () => void, onDelete?: () => void) => {
+    const removing = confirmRemove === key;
+    return (
+      <div key={key} className={styles.raceRow} data-priority="W">
+        <span className={styles.raceLine}>{content}</span>
+        <span className={styles.raceIcons}>
+          <button type="button" className={styles.iconBtn} data-kind="edit" aria-label={`Edit ${name}`} title="Edit" onClick={onEdit}>
+            {editIcon}
+          </button>
+          {onDelete && (
+            <button
+              type="button"
+              className={styles.iconBtn}
+              data-kind="remove"
+              data-danger={removing || undefined}
+              aria-label={removing ? `Tap again to delete ${name}` : `Delete ${name}`}
+              title={removing ? "Tap again to delete" : "Delete"}
+              onClick={() => {
+                if (!removing) return setConfirmRemove(key);
+                setConfirmRemove(null);
+                onDelete();
+              }}
+              onBlur={() => setConfirmRemove(null)}
+            >
+              {removing ? <span className={styles.iconText}>Delete?</span> : trashIcon}
+            </button>
+          )}
+        </span>
+      </div>
+    );
+  };
+  const saveButtons = (label: string, onSave: () => void, onCancel: () => void, canSave = true) => (
+    <div className={styles.saveRow}>
+      <button type="button" className="primary-button" disabled={!canSave} onClick={onSave}>
+        {label}
+      </button>
+      <button type="button" className="text-button" onClick={onCancel}>
+        Cancel
+      </button>
+    </div>
+  );
+  const customForm = () => {
+    if (!customEdit) return null;
+    const g = customEdit.goal;
+    const setG = (p: Partial<CustomGoal>) => setCustomEdit({ ...customEdit, goal: { ...g, ...p } });
+    return (
+      <div key={g.id} className={styles.editBox}>
+        <div className={styles.customRow} role="group" aria-label={g.name || "Your goal"}>
+          <label>
+            <span>Goal</span>
+            <input type="text" value={g.name} placeholder="Like Water or Read" maxLength={40} autoFocus onChange={(e) => setG({ name: e.target.value })} />
+          </label>
+          <label>
+            <span>Target</span>
+            <input type="number" inputMode="decimal" min="0" value={g.target ?? ""} onChange={(e) => setG({ target: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
+          </label>
+          <label>
+            <span>Unit</span>
+            <input type="text" value={g.unit} placeholder="L, min, pages" maxLength={16} onChange={(e) => setG({ unit: e.target.value })} />
+          </label>
+        </div>
+        {saveButtons(
+          customEdit.isNew ? "Save goal" : "Save changes",
+          () => {
+            const clean = { ...g, name: g.name.trim(), unit: g.unit.trim() };
+            patch({ custom: customEdit.isNew ? [...custom, clean] : custom.map((x) => (x.id === g.id ? clean : x)) });
+            setCustomEdit(null);
+          },
+          () => setCustomEdit(null),
+          !!g.name.trim(),
+        )}
+      </div>
+    );
   };
   const numField = (label: string, unit: string, value: number | undefined, onChange: (v: number | undefined) => void) => (
     <label key={label}>
@@ -387,10 +534,20 @@ export function SetGoalsCalendar() {
   ];
   const editCount = Object.keys(store.edits).length;
   const pickedDay: PlanDay | undefined = picked ? plan.day(picked) : undefined;
-  const status = planSave.error || goalsSave.error ? null : planSave.status === "Saving…" || goalsSave.status === "Saving…" ? "Saving…" : planSave.status || goalsSave.status;
+  const saving = planSave.status === "Saving…" || goalsSave.status === "Saving…";
+  const saveError = planSave.error || goalsSave.error;
 
   return (
     <div className={styles.page}>
+      <SaveToast
+        saving={saving}
+        savedAt={Math.max(planSave.savedAt, goalsSave.savedAt)}
+        error={saveError}
+        onRetry={() => {
+          if (planSave.error) planSave.retry();
+          if (goalsSave.error) goalsSave.retry();
+        }}
+      />
       <div className={styles.tabs} role="tablist" aria-label="Goals views">
         <button type="button" role="tab" id="tab-setup" aria-selected={tab === "setup"} aria-controls="goals-setup" className={styles.tab} onClick={() => switchTab("setup")}>
           Setup
@@ -438,12 +595,13 @@ export function SetGoalsCalendar() {
                       ? "Tune-up: easier days before, recovery after"
                       : role?.role === "training"
                         ? "Training race: swaps in for that day's training"
-                        : r.date < shared.start
+                        : r.date < raceSettingsOf(r, shared).start
                           ? "Before the plan starts"
                           : "";
                 const distance = RACES[r.kind].raceLine.match(/\(([^)]*)\)/)?.[1] ?? "";
                 const when = fromISO(r.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
                 const removing = confirmRemove === r.id;
+                const own = raceSettingsOf(r, shared);
                 if (editingRace !== r.id)
                   return (
                     <li key={r.id} className={styles.raceRow} data-priority={r.priority} title={roleNote || undefined}>
@@ -456,7 +614,7 @@ export function SetGoalsCalendar() {
                         <span> · {when}</span>
                       </span>
                       <span className={styles.raceIcons}>
-                        <button type="button" className={styles.iconBtn} data-kind="edit" aria-label={`Edit ${raceTitle(r)}`} title="Edit" onClick={() => setEditingRace(r.id)}>
+                        <button type="button" className={styles.iconBtn} data-kind="edit" aria-label={`Edit ${raceTitle(r)}`} title="Edit" onClick={() => startRaceEdit(r)}>
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
                         </button>
                         <button
@@ -535,58 +693,68 @@ export function SetGoalsCalendar() {
                           <option value="time">Chase a time</option>
                         </select>
                       </label>
+                      <label>
+                        <span>Plan starts</span>
+                        <input type="date" value={own.start} onChange={(e) => e.target.value && setRace(r.id, { start: e.target.value })} />
+                      </label>
+                      <label>
+                        <span>Run, bike, swim days a week</span>
+                        <select value={own.days} onChange={(e) => setRace(r.id, { days: Number(e.target.value) })}>
+                          {[3, 4, 5, 6]
+                            .filter((n) => n >= (RACES[r.kind].tri ? minDays("sprint") : 3))
+                            .map((n) => (
+                              <option key={n} value={n}>
+                                {n} days
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <label>
+                        <span>Level</span>
+                        <select value={own.level} onChange={(e) => setRace(r.id, { level: e.target.value as Shared["level"] })}>
+                          {LEVELS.map((l) => (
+                            <option key={l.key} value={l.key}>
+                              {l.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        <span>Long day</span>
+                        <select value={own.longDay} onChange={(e) => setRace(r.id, { longDay: Number(e.target.value) })}>
+                          {WEEKDAY_NAMES.map((n, i) => (
+                            <option key={n} value={i}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
                     <div className={styles.raceFoot}>
                       <span className={styles.note}>{roleNote}</span>
-                      <button type="button" className="primary-button" onClick={() => setEditingRace(null)}>
-                        Done
-                      </button>
+                      <span className={styles.saveRow}>
+                        <button
+                          type="button"
+                          className="primary-button"
+                          onClick={() => {
+                            setEditingRace(null);
+                            setRaceSnap(null);
+                          }}
+                        >
+                          {raceSnap?.id === r.id && raceSnap.prev ? "Save changes" : "Save race"}
+                        </button>
+                        <button type="button" className="text-button" onClick={cancelRaceEdit}>
+                          Cancel
+                        </button>
+                      </span>
                     </div>
                   </li>
                 );
               })}
             </ul>
-            <button type="button" className={`text-button ${styles.start}`} onClick={addRace}>
+            <button type="button" className={`text-button ${styles.start}`} onClick={addRace} hidden={editingRace !== null}>
               Add another race
             </button>
-            <div className={styles.inputs}>
-              <label>
-                <span>Plan starts</span>
-                <input type="date" value={shared.start} onChange={(e) => e.target.value && setShared({ start: e.target.value })} />
-              </label>
-              <label>
-                <span>Run, bike, swim days a week</span>
-                <select value={shared.days} onChange={(e) => setShared({ days: Number(e.target.value) })}>
-                  {[3, 4, 5, 6]
-                    .filter((n) => n >= (anyTri ? minDays("sprint") : 3))
-                    .map((n) => (
-                      <option key={n} value={n}>
-                        {n} days
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                <span>Level</span>
-                <select value={shared.level} onChange={(e) => setShared({ level: e.target.value as Shared["level"] })}>
-                  {LEVELS.map((l) => (
-                    <option key={l.key} value={l.key}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Long day</span>
-                <select value={shared.longDay} onChange={(e) => setShared({ longDay: Number(e.target.value) })}>
-                  {WEEKDAY_NAMES.map((n, i) => (
-                    <option key={n} value={i}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
             {plan.phases.length > 0 && (
               <ul className={styles.phases}>
                 {plan.phases.map((p) => (
@@ -610,12 +778,31 @@ export function SetGoalsCalendar() {
         <h2 id="weight-title" className={styles.title}>
           Weight goal
         </h2>
+        {!editingWeight &&
+          goalLine(
+            "weight",
+            "weight goal",
+            <>
+              <b>{savedCurrent ? `${fmt(savedCurrent)} lb` : "Current weight not set"}</b>
+              <span> → goal {fmt(weight.target!)} lb</span>
+              <span> · by {fromISO(weight.date!).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
+            </>,
+            () => setWeightDraft({ ...weight }),
+          )}
+        {!editingWeight && savedPlan?.capped && savedPlan.safeDate && (
+          <p className={styles.warning}>
+            That pace is faster than a safe {Math.abs(Math.round(savedPlan.perWeek * 10) / 10)} lb a week, so the numbers below use the safe rate. You&apos;d get there around{" "}
+            {fromISO(savedPlan.safeDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}.
+          </p>
+        )}
+        {editingWeight && (
+        <>
         <div className={styles.inputs}>
-          {numField("Current weight", "lb", weight.current ?? healthWeight?.lb, (v) => setWeight({ current: v }))}
-          {numField("Target weight", "lb", weight.target, (v) => setWeight({ target: v }))}
+          {numField("Current weight", "lb", wv.current ?? healthWeight?.lb, (v) => editWeight({ current: v }))}
+          {numField("Target weight", "lb", wv.target, (v) => editWeight({ target: v }))}
           <label>
             <span>By</span>
-            <input type="date" value={weight.date ?? ""} min={today} onChange={(e) => setWeight({ date: e.target.value || undefined })} />
+            <input type="date" value={wv.date ?? ""} min={today} onChange={(e) => editWeight({ date: e.target.value || undefined })} />
           </label>
           <label>
             <span>Height</span>
@@ -625,11 +812,11 @@ export function SetGoalsCalendar() {
                 inputMode="numeric"
                 aria-label="Height, feet"
                 placeholder="ft"
-                value={weight.heightIn ? Math.floor(weight.heightIn / 12) : ""}
+                value={wv.heightIn ? Math.floor(wv.heightIn / 12) : ""}
                 onChange={(e) => {
                   const ft = Number(e.target.value);
-                  const inch = weight.heightIn ? weight.heightIn % 12 : 0;
-                  setWeight({ heightIn: ft > 0 ? ft * 12 + inch : undefined });
+                  const inch = wv.heightIn ? wv.heightIn % 12 : 0;
+                  editWeight({ heightIn: ft > 0 ? ft * 12 + inch : undefined });
                 }}
               />
               <input
@@ -637,19 +824,19 @@ export function SetGoalsCalendar() {
                 inputMode="numeric"
                 aria-label="Height, inches"
                 placeholder="in"
-                value={weight.heightIn ? weight.heightIn % 12 : ""}
+                value={wv.heightIn ? wv.heightIn % 12 : ""}
                 onChange={(e) => {
-                  const ft = weight.heightIn ? Math.floor(weight.heightIn / 12) : 0;
+                  const ft = wv.heightIn ? Math.floor(wv.heightIn / 12) : 0;
                   const inch = Math.min(11, Math.max(0, Number(e.target.value) || 0));
-                  setWeight({ heightIn: ft ? ft * 12 + inch : undefined });
+                  editWeight({ heightIn: ft ? ft * 12 + inch : undefined });
                 }}
               />
             </span>
           </label>
-          {numField("Age", "years", weight.age, (v) => setWeight({ age: v }))}
+          {numField("Age", "years", wv.age, (v) => editWeight({ age: v }))}
           <label>
             <span>Sex (for the estimate)</span>
-            <select value={weight.sex ?? ""} onChange={(e) => setWeight({ sex: (e.target.value || undefined) as WeightGoal["sex"] })}>
+            <select value={wv.sex ?? ""} onChange={(e) => editWeight({ sex: (e.target.value || undefined) as WeightGoal["sex"] })}>
               <option value="">Pick one</option>
               <option value="male">Male</option>
               <option value="female">Female</option>
@@ -657,7 +844,7 @@ export function SetGoalsCalendar() {
           </label>
           <label>
             <span>Activity</span>
-            <select value={weight.activity ?? ""} onChange={(e) => setWeight({ activity: (e.target.value || undefined) as WeightGoal["activity"] })}>
+            <select value={wv.activity ?? ""} onChange={(e) => editWeight({ activity: (e.target.value || undefined) as WeightGoal["activity"] })}>
               <option value="">Pick one</option>
               {ACTIVITY.map((a) => (
                 <option key={a.key} value={a.key}>
@@ -675,7 +862,7 @@ export function SetGoalsCalendar() {
                   body.body_fat ? `body fat ${Math.round(body.body_fat.value * 10) / 10}% (${short(body.body_fat.date)})` : "no body fat yet",
                   body.lean_mass ? `lean mass ${Math.round(body.lean_mass.value * 22.0462) / 10} lb (${short(body.lean_mass.date)})` : "no lean mass yet",
                   body.bmi ? `BMI ${Math.round(body.bmi.value * 10) / 10} (${short(body.bmi.date)})` : "no BMI yet",
-                ].join(" · ")}.${weight.current && healthWeight && weight.current !== healthWeight.lb ? " You typed a different current weight, so that one is used." : ""}`
+                ].join(" · ")}.${wv.current && healthWeight && wv.current !== healthWeight.lb ? " You typed a different current weight, so that one is used." : ""}`
               : "Apple Health hasn't sent a weight yet, so type yours."}
           </p>
         )}
@@ -696,29 +883,71 @@ export function SetGoalsCalendar() {
             </p>
             {wplan.capped && wplan.safeDate && (
               <p className={styles.warning}>
-                Reaching {weight.target} lb by {short(weight.date!)} needs {Math.abs(Math.round(wplan.wantedPerWeek * 10) / 10)} lb a week, faster than a safe{" "}
+                Reaching {wv.target} lb by {short(wv.date!)} needs {Math.abs(Math.round(wplan.wantedPerWeek * 10) / 10)} lb a week, faster than a safe{" "}
                 {Math.abs(Math.round(wplan.perWeek * 10) / 10)} lb ({wplan.perWeek < 0 ? "1%" : "0.5%"} of your weight). At the safe rate you'd get there around{" "}
                 {fromISO(wplan.safeDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}, and these numbers use that rate.
               </p>
             )}
             {wplan.floorHit && <p className={styles.warning}>Calories are held at {fmt(wplan.kcal)}, the lowest this will suggest.</p>}
-            {store.races.length > 0 && <p className={styles.note}>On long or hard training days, add about 50 to 75 g of carbs.</p>}
-
           </div>
         )}
+        <div className={styles.saveRow}>
+          <button
+            type="button"
+            className="primary-button"
+            disabled={weightDraft === null}
+            onClick={() => {
+              if (weightDraft) setWeight(weightDraft);
+              setWeightDraft(null);
+            }}
+          >
+            {weightSet ? "Save changes" : "Save weight goal"}
+          </button>
+          {weightDraft !== null && (
+            <button type="button" className="text-button" onClick={() => setWeightDraft(null)}>
+              Cancel
+            </button>
+          )}
+        </div>
+        </>
+        )}
+        {store.races.length > 0 && <p className={styles.note}>On long or hard training days, add about 50 to 75 g of carbs.</p>}
         <div className={styles.macroBox}>
           <p className={styles.headline}>Daily calories and macros</p>
-          <div className={styles.inputs}>
-            {DAILY.filter((f) => f.key !== "steps").map((f) => (
-              <label key={f.key}>
-                <span>
-                  {f.label} <small>({f.unit})</small>
-                </span>
-                <input type="number" inputMode="numeric" min="0" value={drafts[f.key] ?? ""} placeholder="No goal" onChange={(e) => setDaily(f.key, e.target.value, f.max)} />
-              </label>
-            ))}
-          </div>
-          <p className={styles.note}>These follow your weight goal as you change it. Type over any of them to set your own.</p>
+          {macroDraft === null ? (
+            goalLine(
+              "macros",
+              "daily calories and macros",
+              DAILY.some((f) => f.key !== "steps" && goals[f.key]) ? (
+                <b>{DAILY.filter((f) => f.key !== "steps").map((f) => (goals[f.key] ? `${fmt(goals[f.key]!)} ${f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}` : `no ${f.label.toLowerCase()} goal`)).join(" · ")}</b>
+              ) : (
+                <span>No calorie or macro goals yet</span>
+              ),
+              () => setMacroDraft(Object.fromEntries(DAILY.filter((f) => f.key !== "steps").map((f) => [f.key, goals[f.key] ? String(goals[f.key]) : ""]))),
+            )
+          ) : (
+            <>
+              <div className={styles.inputs}>
+                {DAILY.filter((f) => f.key !== "steps").map((f) => (
+                  <label key={f.key}>
+                    <span>
+                      {f.label} <small>({f.unit})</small>
+                    </span>
+                    <input type="number" inputMode="numeric" min="0" value={macroDraft[f.key] ?? ""} placeholder="No goal" onChange={(e) => setMacroDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
+                  </label>
+                ))}
+              </div>
+              {saveButtons(
+                "Save changes",
+                () => {
+                  for (const f of DAILY.filter((x) => x.key !== "steps")) setDaily(f.key, macroDraft[f.key] ?? "", f.max);
+                  setMacroDraft(null);
+                },
+                () => setMacroDraft(null),
+              )}
+            </>
+          )}
+          <p className={styles.note}>Saving your weight goal fills these in. Use the edit icon to set your own.</p>
         </div>
       </section>
 
@@ -726,46 +955,49 @@ export function SetGoalsCalendar() {
         <h2 id="daily-title" className={styles.title}>
           Every day
         </h2>
-        <div className={styles.inputs}>
-          {DAILY.filter((f) => f.key === "steps").map((f) => (
-            <label key={f.key}>
-              <span>
-                {f.label} <small>({f.unit})</small>
-              </span>
-              <input type="number" inputMode="numeric" min="0" value={drafts[f.key] ?? ""} placeholder="No goal" onChange={(e) => setDaily(f.key, e.target.value, f.max)} />
-            </label>
-          ))}
-        </div>
         <div className={styles.customList}>
-          {custom.map((c) => (
-            <div key={c.id} className={styles.customRow} role="group" aria-label={c.name || "Your goal"}>
-              <label>
-                <span>Goal</span>
-                <input type="text" value={c.name} placeholder="Like Water or Read" maxLength={40} onChange={(e) => setCustom(c.id, { name: e.target.value })} />
-              </label>
-              <label>
-                <span>Target</span>
-                <input type="number" inputMode="decimal" min="0" value={c.target ?? ""} onChange={(e) => setCustom(c.id, { target: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
-              </label>
-              <label>
-                <span>Unit</span>
-                <input type="text" value={c.unit} placeholder="L, min, pages" maxLength={16} onChange={(e) => setCustom(c.id, { unit: e.target.value })} />
-              </label>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                data-kind="remove"
-                aria-label={`Remove ${c.name || "this goal"}`}
-                title="Remove"
-                onClick={() => patch({ custom: custom.filter((x) => x.id !== c.id) })}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
-              </button>
+          {stepsDraft === null ? (
+            goalLine("steps", "steps goal", goals.steps ? <><b>{fmt(goals.steps)} steps</b><span> a day</span></> : <span>No steps goal yet</span>, () => setStepsDraft(goals.steps ? String(goals.steps) : ""))
+          ) : (
+            <div className={styles.editBox}>
+              <div className={styles.inputs}>
+                <label>
+                  <span>
+                    Steps <small>(a day)</small>
+                  </span>
+                  <input type="number" inputMode="numeric" min="0" value={stepsDraft} placeholder="No goal" autoFocus onChange={(e) => setStepsDraft(e.target.value)} />
+                </label>
+              </div>
+              {saveButtons(
+                "Save changes",
+                () => {
+                  setDaily("steps", stepsDraft, 200000);
+                  setStepsDraft(null);
+                },
+                () => setStepsDraft(null),
+              )}
             </div>
-          ))}
-          <button type="button" className={`text-button ${styles.start}`} onClick={() => patch({ custom: [...custom, { id: newRaceId(), name: "", unit: "" }] })}>
-            Add your own goal
-          </button>
+          )}
+          {custom.map((c) =>
+            customEdit && !customEdit.isNew && customEdit.goal.id === c.id
+              ? customForm()
+              : goalLine(
+                  c.id,
+                  c.name || "your goal",
+                  <>
+                    <b>{c.name || "Untitled goal"}</b>
+                    <span>{c.target ? ` · ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : ""} a day</span>
+                  </>,
+                  () => setCustomEdit({ goal: { ...c }, isNew: false }),
+                  () => patch({ custom: custom.filter((x) => x.id !== c.id) }),
+                ),
+          )}
+          {customEdit?.isNew && customForm()}
+          {!customEdit && (
+            <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "" }, isNew: true })}>
+              Add your own goal
+            </button>
+          )}
         </div>
       </section>
 
@@ -773,6 +1005,22 @@ export function SetGoalsCalendar() {
         <h2 id="split-title" className={styles.title}>
           Workout days
         </h2>
+        {splitDraft === null ? (
+          goalLine(
+            "split",
+            "workout days",
+            <>
+              {SPLITS.map((sp, i) => (
+                <span key={sp.key}>
+                  {i > 0 ? " · " : ""}
+                  <b>{sp.label.replace(" day", "")}</b> {split[sp.key].length ? split[sp.key].map((d) => WEEKDAYS[d]).join(", ") : "none"}
+                </span>
+              ))}
+            </>,
+            () => setSplitDraft({ ...split }),
+          )
+        ) : (
+        <div className={styles.editBox}>
         <p className={styles.note}>Pick the weekdays for each. They repeat every week on the calendar.</p>
         <div className={styles.splits}>
           {SPLITS.map((s) => (
@@ -780,7 +1028,7 @@ export function SetGoalsCalendar() {
               <span className={styles.splitName}>{s.label}</span>
               <div className={styles.dayToggles}>
                 {WEEKDAYS.map((w, i) => (
-                  <button key={w} type="button" aria-pressed={split[s.key].includes(i)} className={styles.dayToggle} onClick={() => toggleDay(s.key, i)}>
+                  <button key={w} type="button" aria-pressed={splitDraft[s.key].includes(i)} className={styles.dayToggle} onClick={() => toggleDay(s.key, i)}>
                     {w}
                   </button>
                 ))}
@@ -788,6 +1036,16 @@ export function SetGoalsCalendar() {
             </div>
           ))}
         </div>
+        {saveButtons(
+          "Save changes",
+          () => {
+            applySplit(splitDraft);
+            setSplitDraft(null);
+          },
+          () => setSplitDraft(null),
+        )}
+        </div>
+        )}
       </section>
 
       </div>
@@ -868,7 +1126,7 @@ export function SetGoalsCalendar() {
                 const bits = [
                   tot.run ? `${fmt(tot.run)} mi run` : "",
                   tot.ride ? `${fmt(tot.ride)} mi bike` : "",
-                  tot.swim ? `${fmt(tot.swim)} yd swim` : "",
+                  tot.swim ? `${fmt(tot.swim)} m swim` : "",
                   tot.strength ? `${tot.strength} strength` : "",
                   tot.cardio ? `${tot.cardio} cardio` : "",
                 ].filter(Boolean);
@@ -1024,14 +1282,6 @@ export function SetGoalsCalendar() {
           </div>
         )}
         <div className={styles.actions}>
-          <span role="status" className="quick-note">
-            {status}
-          </span>
-          {(planSave.error || goalsSave.error) && (
-            <span role="alert" className="error">
-              {planSave.error || goalsSave.error}
-            </span>
-          )}
           {editCount > 0 && (
             <button type="button" className="text-button" onClick={() => patch({ edits: {} })}>
               Reset {editCount} edited {editCount === 1 ? "day" : "days"}
@@ -1047,7 +1297,7 @@ export function SetGoalsCalendar() {
 
 
 function weekLine(t: { run: number; ride: number; swim: number }) {
-  const bits = [t.run ? `${fmt(t.run)} mi run` : "", t.ride ? `${fmt(t.ride)} mi bike` : "", t.swim ? `${fmt(t.swim)} yd swim` : ""].filter(Boolean);
+  const bits = [t.run ? `${fmt(t.run)} mi run` : "", t.ride ? `${fmt(t.ride)} mi bike` : "", t.swim ? `${fmt(t.swim)} m swim` : ""].filter(Boolean);
   return bits.join(" · ") || "rest";
 }
 
@@ -1113,7 +1363,7 @@ function DayEditor({
               value={x.sport}
               onChange={(e) => {
                 const sport = e.target.value as Sport;
-                // A new unit (miles vs yards) makes the old number wrong, so it is cleared.
+                // A new unit (miles vs meters) makes the old number wrong, so it is cleared.
                 update(i, unitOf(sport) === unitOf(x.sport) ? { sport } : { sport, distance: undefined });
               }}
             >

@@ -323,3 +323,33 @@
 .customRow label { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; min-width: 0; }
 .customRow input { width: 100%; min-width: 0; font: inherit; font-weight: 400; font-size: 1rem; }
 @media (max-width: 640px) { .customRow { grid-template-columns: 1fr 1fr auto; } .customRow label:first-child { grid-column: 1 / -1; } }
+
+/* Weight goal saved as one line, like a race (Dec 29). */
+.raceRow[data-priority="W"] { border-left-color: var(--m-blue, #1a5fb4); }
+
+/* Save feedback pinned to the bottom of the screen (Dec 29, his call). */
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px; max-width: calc(100vw - 32px);
+  border: 2px solid var(--ink); border-radius: 8px; box-shadow: 3px 3px 0 var(--ink);
+  background: var(--paper); color: var(--ink); font-weight: 800;
+}
+.toast[hidden] { display: none; }
+.toast[data-kind="saved"] { background: var(--done, #1f9d55); color: #fff; }
+.toast[data-kind="error"] { background: var(--m-red, #c8102e); color: #fff; }
+.toast[data-kind="error"] :global(.text-button) { color: #fff; }
+
+/* Save and Cancel under a goal being changed. */
+.saveRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.editBox { display: grid; gap: 12px; border: 2px dashed var(--ink); border-radius: 6px; padding: 12px; }
+
+/* The tab you're on: solid red with halftone dots, so it stands out at a glance (Dec 29, his call). */
+.tab[aria-selected="true"] {
+  background-color: var(--m-red, #c8102e);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.2px, transparent 1.4px);
+  background-size: 7px 7px;
+  color: #fff;
+  text-shadow: 2px 2px 0 #141414;
+}
+.tab[aria-selected="false"] { opacity: 0.8; }
+.tab[aria-selected="false"]:hover { opacity: 1; background: color-mix(in srgb, var(--m-red, #c8102e) 12%, transparent); }

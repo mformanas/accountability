@@ -25,7 +25,7 @@ export type Priority = "A" | "B" | "C";
 export type Session = {
   sport: Sport;
   title: string;
-  /** Miles for run, bike and brick; yards for swim. */
+  /** Miles for run, bike and brick; meters for swim (Dec 29, his call). */
   distance?: number;
   minutes?: number;
   note?: string;
@@ -48,7 +48,8 @@ export type RaceSettings = {
   longDay: number;
 };
 
-export type RaceEntry = { id: string; kind: RaceKind; name: string; date: string; goal: RaceGoal; priority: Priority };
+/** Each race keeps its own plan settings (Dec 29, his call); a race saved before that uses the shared ones. */
+export type RaceEntry = { id: string; kind: RaceKind; name: string; date: string; goal: RaceGoal; priority: Priority; start?: string; days?: number; level?: Level; longDay?: number };
 export type Shared = { start: string; days: number; level: Level; longDay: number };
 /** "Every week" drags of plan sessions: that sport's sessions on weekday `from` go to weekday `to` (Monday 0). */
 export type DayMove = { sport: Sport; from: number; to: number };
@@ -56,7 +57,7 @@ export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<
 /** What is saved: the races, his weekly days, his edits, and whether he has answered "training for a race?". */
 /** His own daily goals (Dec 29), like "Water 3 L". */
 export type CustomGoal = { id: string; name: string; target?: number; unit: string };
-export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[] };
+export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[]; swimUnit?: "m" };
 /** Weekdays (Monday 0) for each strength and cardio day. */
 export type SplitDays = { legs: number[]; push: number[]; pull: number[]; cardio: number[] };
 
@@ -72,7 +73,7 @@ type Race = {
   taper: number;
   /** Weeks of easy training after the race before the next build. */
   recovery: number;
-  /** Race-day distances: run and bike in miles, swim in yards. */
+  /** Race-day distances: run and bike in miles, swim in meters. */
   split: { run: number; ride?: number; swim?: number };
   raceLine: string;
 };
@@ -82,9 +83,9 @@ export const RACES: Record<RaceKind, Race> = {
   "10k": { label: "10K", tri: false, run: [7, 8, 10], minWeeks: 6, recWeeks: 10, taper: 1, recovery: 1, split: { run: 6.2 }, raceLine: "Race: 10K (6.2 mi)" },
   half: { label: "Half marathon", tri: false, run: [10, 12, 13], minWeeks: 8, recWeeks: 12, taper: 2, recovery: 2, split: { run: 13.1 }, raceLine: "Race: half marathon (13.1 mi)" },
   marathon: { label: "Marathon", tri: false, run: [18, 20, 20], minWeeks: 12, recWeeks: 16, taper: 3, recovery: 3, split: { run: 26.2 }, raceLine: "Race: marathon (26.2 mi)" },
-  sprint: { label: "Sprint triathlon", tri: true, run: [3, 4, 5], ride: [15, 20, 25], swim: [800, 1000, 1200], minWeeks: 6, recWeeks: 10, taper: 1, recovery: 1, split: { run: 3.1, ride: 12.4, swim: 820 }, raceLine: "Race: sprint triathlon (820 yd swim, 12.4 mi bike, 3.1 mi run)" },
-  olympic: { label: "Olympic triathlon", tri: true, run: [6, 7, 8], ride: [25, 35, 40], swim: [1500, 1800, 2200], minWeeks: 8, recWeeks: 12, taper: 2, recovery: 1, split: { run: 6.2, ride: 24.8, swim: 1640 }, raceLine: "Race: Olympic triathlon (1,640 yd swim, 24.8 mi bike, 6.2 mi run)" },
-  "half-ironman": { label: "Half Ironman", tri: true, run: [10, 12, 13], ride: [45, 56, 62], swim: [2000, 2500, 3000], minWeeks: 12, recWeeks: 16, taper: 2, recovery: 2, split: { run: 13.1, ride: 56, swim: 2112 }, raceLine: "Race: half Ironman (1.2 mi swim, 56 mi bike, 13.1 mi run)" },
+  sprint: { label: "Sprint triathlon", tri: true, run: [3, 4, 5], ride: [15, 20, 25], swim: [750, 900, 1100], minWeeks: 6, recWeeks: 10, taper: 1, recovery: 1, split: { run: 3.1, ride: 12.4, swim: 750 }, raceLine: "Race: sprint triathlon (750 m swim, 12.4 mi bike, 3.1 mi run)" },
+  olympic: { label: "Olympic triathlon", tri: true, run: [6, 7, 8], ride: [25, 35, 40], swim: [1400, 1650, 2000], minWeeks: 8, recWeeks: 12, taper: 2, recovery: 1, split: { run: 6.2, ride: 24.8, swim: 1500 }, raceLine: "Race: Olympic triathlon (1,500 m swim, 24.8 mi bike, 6.2 mi run)" },
+  "half-ironman": { label: "Half Ironman", tri: true, run: [10, 12, 13], ride: [45, 56, 62], swim: [1800, 2300, 2750], minWeeks: 12, recWeeks: 16, taper: 2, recovery: 2, split: { run: 13.1, ride: 56, swim: 1900 }, raceLine: "Race: half Ironman (1,900 m swim, 56 mi bike, 13.1 mi run)" },
 };
 
 export const RACE_ORDER: RaceKind[] = ["5k", "10k", "half", "marathon", "sprint", "olympic", "half-ironman"];
@@ -106,11 +107,24 @@ export const SPORT_LABEL: Record<Sport, string> = {
   race: "Race",
 };
 
-export const unitOf = (s: Sport) => (s === "swim" ? "yd" : s === "run" || s === "bike" || s === "brick" || s === "race" ? "mi" : "");
+export const unitOf = (s: Sport) => (s === "swim" ? "m" : s === "run" || s === "bike" || s === "brick" || s === "race" ? "mi" : "");
 
 export const minDays = (k: RaceKind) => (RACES[k].tri ? 4 : 3);
 
 /** A Sunday about 12 weeks out. */
+/** A race's own plan settings, falling back to the shared ones; triathlons need at least 4 days a week. */
+export function raceSettingsOf(r: RaceEntry, shared: Shared): Shared {
+  const days = Math.min(6, Math.max(RACES[r.kind].tri ? 4 : 3, r.days ?? shared.days));
+  return { start: r.start ?? shared.start, days, level: r.level ?? shared.level, longDay: r.longDay ?? shared.longDay };
+}
+
+/** Plan start that fits the race: the usual build length back from race day, but not before this week. */
+export function suggestedStart(kind: RaceKind, date: string, today = todayISO()) {
+  const back = addDays(mondayOf(date), -7 * (RACES[kind].recWeeks - 1));
+  const now = mondayOf(today);
+  return back < now ? now : back;
+}
+
 export function defaultRaceDate(today = todayISO()) {
   const twelve = addDays(today, 7 * 12);
   return addDays(twelve, (13 - weekdayOf(twelve)) % 7);
@@ -292,9 +306,10 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
   const dup = (r: RaceEntry) => all.filter((x) => baseTitle(x) === baseTitle(r)).length > 1;
   const raceTitle = (r: RaceEntry) => (dup(r) ? `${baseTitle(r)} on ${fromISO(r.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : baseTitle(r));
   for (const r of all) raceDays.set(r.date, [...(raceDays.get(r.date) ?? []), r]);
-  const early = all.filter((r) => r.date < shared.start);
+  const startOf = (r: RaceEntry) => raceSettingsOf(r, shared).start;
+  const early = all.filter((r) => r.date < startOf(r));
   if (early.length) warnings.push(`${early.map(raceTitle).join(", ")} ${early.length === 1 ? "is" : "are"} before the plan starts, so only the race day shows.`);
-  const races = all.filter((r) => r.date >= shared.start);
+  const races = all.filter((r) => r.date >= startOf(r));
 
   // Main races: every A race, plus the latest race after the last A race (or the latest race when none is A).
   const mains: RaceEntry[] = [];
@@ -314,10 +329,13 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
     else mainList.push(r);
   }
 
-  let cursor = mondayOf(shared.start);
+  let cursor = "";
   let prev: RaceEntry | null = null;
   for (const m of mainList) {
-    const s: RaceSettings = { ...shared, kind: m.kind, name: m.name, date: m.date, goal: m.goal, start: cursor };
+    const own = raceSettingsOf(m, shared);
+    const ownStart = mondayOf(own.start);
+    if (!prev || ownStart > cursor) cursor = ownStart;
+    const s: RaceSettings = { ...own, kind: m.kind, name: m.name, date: m.date, goal: m.goal, start: cursor };
     const raceMon = mondayOf(m.date);
     if (prev && cursor > raceMon) {
       warnings.push(`${raceTitle(m)} comes before your recovery from ${raceTitle(prev)} is over, so its plan is just its race week.`);
@@ -439,7 +457,7 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
   return { day, first, last, phases, roles, warnings, clashes };
 }
 
-/** Planned run and bike miles and swim yards for the week starting on this Monday (race days count their splits). */
+/** Planned run and bike miles and swim meters for the week starting on this Monday (race days count their splits). */
 export function weekTotals(plan: Plan, monday: string) {
   const t = { run: 0, ride: 0, swim: 0, planned: false, strength: 0, cardio: 0 };
   for (let i = 0; i < 7; i++) {
@@ -598,8 +616,14 @@ function cleanRace(v: unknown): RaceEntry | null {
     date: r.date,
     goal: r.goal === "time" ? "time" : "finish",
     priority: r.priority === "B" || r.priority === "C" ? r.priority : "A",
+    ...(isDate(r.start) ? { start: r.start } : {}),
+    ...(Number.isInteger(r.days) && (r.days as number) >= 3 && (r.days as number) <= 6 ? { days: r.days as number } : {}),
+    ...(LEVEL_KEYS.includes(r.level as Level) ? { level: r.level as Level } : {}),
+    ...(Number.isInteger(r.longDay) && (r.longDay as number) >= 0 && (r.longDay as number) <= 6 ? { longDay: r.longDay as number } : {}),
   };
 }
+
+const ydToM = (yd: number) => Math.max(50, Math.round((yd * 0.9144) / 50) * 50);
 
 /** Reads what was saved, including the first version (one race under "settings"). */
 export function cleanStore(raw: unknown): SavedPlan {
@@ -645,6 +669,15 @@ export function cleanStore(raw: unknown): SavedPlan {
   if (ed && typeof ed === "object")
     for (const [date, list2] of Object.entries(ed as Record<string, unknown>))
       if (isDate(date) && Array.isArray(list2)) out.edits[date] = list2.map(cleanSession).filter((x): x is Session => !!x).slice(0, 6);
+  // Swims saved in yards before Dec 29 are turned into meters once.
+  if (rec.swimUnit !== "m")
+    for (const [date, list2] of Object.entries(out.edits))
+      out.edits[date] = list2.map((x) => ({
+        ...x,
+        ...(x.sport === "swim" && x.distance ? { distance: ydToM(x.distance) } : {}),
+        title: x.title.replace(/([\d,]+) yd swim/g, (_, n: string) => `${ydToM(Number(n.replace(/,/g, ""))).toLocaleString("en-US")} m swim`).replace("1.2 mi swim", "1,900 m swim"),
+      }));
+  out.swimUnit = "m";
   return out;
 }
 
@@ -656,7 +689,7 @@ export async function saveRacePlan(p: SavedPlan): Promise<void> {
   await getStore().setSetting(requireUser().id, KEY, JSON.stringify(cleanStore(p)));
 }
 
-/** "Long run · 8 mi", "Swim · 1,200 yd", "Shakeout run · 15 min". */
+/** "Long run · 8 mi", "Swim · 1,100 m", "Shakeout run · 15 min". */
 export function sessionLine(x: Session) {
   const bits: string[] = [];
   if (x.distance) bits.push(`${x.distance.toLocaleString("en-US")} ${unitOf(x.sport)}`.trim());
