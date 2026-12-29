@@ -1716,7 +1716,7 @@
 }
 
 /* The title in the name's lettering. */
-:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1 {
+:root[data-theme="manga"]:not([data-anime]) :is(.title-row:has(+ .habit-range), .title-row.detail-title) h1 {
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(2rem, 5.6vw, 3.4rem);
@@ -1730,8 +1730,8 @@
   transform-origin: left center;
   background: none;
 }
-:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1::after { content: none; }
-:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) .cat-emoji { -webkit-text-stroke: 0; text-shadow: none; }
+:root[data-theme="manga"]:not([data-anime]) :is(.title-row:has(+ .habit-range), .title-row.detail-title) h1::after { content: none; }
+:root[data-theme="manga"]:not([data-anime]) :is(.title-row:has(+ .habit-range), .title-row.detail-title) .cat-emoji { -webkit-text-stroke: 0; text-shadow: none; }
 
 /* The range switch as on Home. */
 :root[data-theme="manga"]:not([data-anime]) .habit-range { background: none; border: 0; box-shadow: none; padding: 0; gap: 4px; }
@@ -1913,17 +1913,17 @@
    goes, and Week / Month / Year sit at the top right as on Home. */
 :root[data-theme="manga"]:not([data-anime]) body:has(.habit-range) .app-tabs-name { visibility: hidden; }
 :root[data-theme="manga"]:not([data-anime]) main:has(.habit-range) > div { position: relative; --edge: calc((min(900px, 100vw - 32px) - min(1100px, 100vw)) / 2); }
-:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) {
+:root[data-theme="manga"]:not([data-anime]) :is(.title-row:has(+ .habit-range), .title-row.detail-title) {
   position: absolute; top: -90px; left: var(--edge, 0px); z-index: 6; margin: 0; align-items: center; gap: 14px;
 }
-:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) .cat-emoji { display: none; }
-:root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1 { font-size: clamp(1.7rem, 4.4vw, 2.7rem); margin: 0; padding: 0; }
+:root[data-theme="manga"]:not([data-anime]) :is(.title-row:has(+ .habit-range), .title-row.detail-title) .cat-emoji { display: none; }
+:root[data-theme="manga"]:not([data-anime]) :is(.title-row:has(+ .habit-range), .title-row.detail-title) h1 { font-size: clamp(1.7rem, 4.4vw, 2.7rem); margin: 0; padding: 0; }
 :root[data-theme="manga"]:not([data-anime]) .habit-range {
   position: absolute; top: -78px; right: calc(var(--edge, 0px) + 120px); z-index: 6; margin: 0; flex-wrap: nowrap; white-space: nowrap;
 }
 @media (max-width: 759px) {
   :root[data-theme="manga"]:not([data-anime]) .habit-range { position: static; margin: 4px 0 8px auto; justify-content: flex-end; }
-  :root[data-theme="manga"]:not([data-anime]) .title-row:has(+ .habit-range) h1 { font-size: clamp(1.4rem, 6.4vw, 2rem); }
+  :root[data-theme="manga"]:not([data-anime]) :is(.title-row:has(+ .habit-range), .title-row.detail-title) h1 { font-size: clamp(1.4rem, 6.4vw, 2rem); }
 }
 
 /* Dec 28 (call): plates name the habit only; no #01, #02 order numbers on Home strips or page tiles. */

@@ -7,7 +7,7 @@ export const metadata = { title: "Set goals · Accountability" };
 export default function GoalsPage() {
   return (
     <div className="narrow">
-      <div className="title-row">
+      <div className="title-row detail-title">
         <BackToCalendar />
         <h1>Set goals</h1>
       </div>

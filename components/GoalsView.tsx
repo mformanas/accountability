@@ -46,7 +46,7 @@ export function GoalsView() {
         setBusy(true);
         try {
           await saveGoals(next);
-          setMsg("Saved. Home and each habit's page now show these goals.");
+          setMsg("Saved.");
         } catch (err) {
           setError((err as Error).message);
         } finally {
