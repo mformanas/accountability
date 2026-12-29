@@ -3,7 +3,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&display=swap");
 
 .ind {
-  --y: #f6c400; --g: #1d8a4a; --k: #17140f; --sand: #e0794b; --pink: #f2b7a0; --cream: #f7f0de;
+  --y: #f6c400; --g: #1b7342; --k: #17140f; --sand: #e0794b; --pink: #f2b7a0; --cream: #f7f0de;
   --gold: #c9832c; --sambar: #c4521c; --mag: #c2185b; --parrot: #7dc242; --neel: #2e3192; --stone: #8a7760;
   max-width: 1120px; margin: 0 auto; padding: 16px 24px 64px; color: var(--k); background: var(--cream);
   font-family: "Baloo 2", system-ui, sans-serif; line-height: 1.5;
@@ -28,7 +28,6 @@
 /* Mood board */
 .ind-mood { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
 .ind-ref { grid-column: span 2; background: #fffdf7; border: 3px solid var(--k); border-radius: 60px 60px 8px 8px; overflow: hidden; display: flex; flex-direction: column; }
-.ind-ref-auto, .ind-ref-hawa { grid-column: span 3; }
 .ind-ref img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-bottom: 3px solid var(--k); }
 .ind-ref-body { padding: 10px 14px 12px; }
 .ind-ref-body strong { font-size: 1.05rem; }
@@ -90,7 +89,7 @@
 @media (max-width: 759px) {
   .ind { padding: 12px 14px 48px; }
   .ind-mood { grid-template-columns: 1fr; }
-  .ind-ref, .ind-ref-auto, .ind-ref-hawa { grid-column: auto; }
+  .ind-ref { grid-column: auto; }
   .ind-type { grid-template-columns: 1fr; }
   .ind-habit-body { grid-template-columns: 1fr auto; }
   .ind-habit-body svg { display: none; }

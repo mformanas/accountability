@@ -22,6 +22,15 @@ const REFS: Ref[] = [
     took: "Canopy yellow, body black, the rounded canopy that becomes the button shape, the chrome trim line.",
   },
   {
+    key: "cng",
+    title: "CNG auto rickshaw, New Delhi",
+    src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Autorickshaw_on_Raj_Path_New_Delhi.JPG/960px-Autorickshaw_on_Raj_Path_New_Delhi.JPG",
+    page: "https://commons.wikimedia.org/wiki/File:Autorickshaw_on_Raj_Path_New_Delhi.JPG",
+    credit: "Warren Apel",
+    license: "CC BY-SA 2.5",
+    took: "Delhi's gas-run autos wear green below a yellow canopy. The deep bottle green of the body is CNG green.",
+  },
+  {
     key: "hawa",
     title: "Hawa Mahal, Jaipur",
     src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Hawa_Mahal%2C_Jaipur%2C_India.jpg/960px-Hawa_Mahal%2C_Jaipur%2C_India.jpg",
@@ -61,7 +70,7 @@ const REFS: Ref[] = [
 
 const PALETTE = [
   { name: "Auto yellow", hex: "#F6C400", ink: "#141414", from: "auto", role: "Primary actions, today, the main number" },
-  { name: "CNG green", hex: "#1D8A4A", ink: "#FFFFFF", from: "auto", role: "Done, goal met, success" },
+  { name: "CNG green", hex: "#1B7342", ink: "#FFFFFF", from: "cng", role: "Done, goal met, success" },
   { name: "Auto black", hex: "#17140F", ink: "#FFFFFF", from: "auto", role: "Text, outlines, the header bar" },
   { name: "Sandstone", hex: "#E0794B", ink: "#141414", from: "hawa", role: "Cards' arch tops, running" },
   { name: "Gulabi pink", hex: "#F2B7A0", ink: "#141414", from: "hawa", role: "Soft panels, hover" },
@@ -114,7 +123,7 @@ function AutoIcon({ size = 120 }: { size?: number }) {
   return (
     <svg width={size} height={size * 0.75} viewBox="0 0 160 120" aria-hidden="true">
       <path d="M22 70 C22 30 52 14 92 14 L122 14 C138 14 146 26 146 40 L146 82 L22 82 Z" fill="#F6C400" stroke="#17140F" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M22 66 L146 66 L146 92 C146 96 142 100 138 100 L30 100 C26 100 22 96 22 92 Z" fill="#1D8A4A" stroke="#17140F" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M22 66 L146 66 L146 92 C146 96 142 100 138 100 L30 100 C26 100 22 96 22 92 Z" fill="#1B7342" stroke="#17140F" strokeWidth="4" strokeLinejoin="round" />
       <path d="M44 28 C54 24 70 22 84 22 L84 62 L36 62 C36 46 38 34 44 28 Z" fill="#F7F0DE" stroke="#17140F" strokeWidth="3" />
       <path d="M96 22 L126 22 C134 22 138 28 138 36 L138 62 L96 62 Z" fill="#F7F0DE" stroke="#17140F" strokeWidth="3" />
       <path d="M22 76 L146 76" stroke="#F7F0DE" strokeWidth="2" opacity="0.8" />
@@ -171,7 +180,7 @@ export default function IndiaLibraryPage() {
         <h1 className="ind-h1">Sadak</h1>
       </div>
       <p className="ind-lede">
-        A design system drawn from the street: the auto rickshaw&apos;s yellow and green, a plate of dosa, the windows of the
+        A design system drawn from the street: the auto rickshaw&apos;s yellow and Delhi green, a plate of dosa, the windows of the
         Hawa Mahal, a rangoli at the door and the steps of a stepwell. Each color, shape and pattern below says which photo
         it came from. The photos are references only; every drawing in the system is original.
       </p>
@@ -299,11 +308,11 @@ export default function IndiaLibraryPage() {
           <AutoIcon />
           <KulhadIcon />
           <Marigold />
-          <Rangoli done={8} color="#1D8A4A" size={84} />
+          <Rangoli done={8} color="#1B7342" size={84} />
         </div>
       </section>
 
-      <Steps color="#1D8A4A" />
+      <Steps color="#1B7342" />
 
       <section className="ind-sec" aria-labelledby="ind-comp">
         <h2 id="ind-comp" className="ind-h2">
