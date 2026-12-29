@@ -219,99 +219,106 @@ function limbW(ax: number, ay: number, bx: number, by: number, wa: number, wb: n
   );
 }
 
-/** Workouts (Dec 28, his direction and reference): a muscular back and arms seen from behind on a pull-up bar,
- *  drawn in faceted, low-poly shading: deep plum shadow with purple and lavender planes, lit from the upper left, so
- *  the muscles (traps, rear delts, shoulder blades, lats, lower back, arms) are the picture. At rest it hangs and
- *  sways a little; on hover or tap it pulls up, the back flares and the muscle planes light up harder, with strain
- *  lines in the habit's color. An original drawing; the reference set the style only. */
-const PU = { base: "#1d0b28", dark: "#3d1a55", mid: "#6a3b98", hi: "#b48ae3", hot: "#f3e6ff" };
-type Pt = [number, number];
-const poly = (pts: Pt[], fill: string, key?: string | number) => <polygon key={key} points={pts.map((p) => p.join(",")).join(" ")} fill={fill} />;
-const flip = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [-x, y]);
-/** A pair of facets: the left one in `l`, its mirror on the right in `r` (the right side is further from the light). */
-const pair = (pts: Pt[], l: string, r: string, k: string) => [poly(pts, l, `${k}l`), poly(flip(pts), r, `${k}r`)];
+/** Workouts (Dec 29, following his reference image): a man's back, head and right arm seen from behind, the arm
+ *  bent with the fist on a diagonal pull-up bar, in faceted low-poly shading: dark plum shadow with purple and lavender
+ *  planes, brightest on the muscles (traps, rear delt, lats, biceps, forearm). The facets come from a jittered grid
+ *  whose tone follows where each muscle bulges, lit from the upper left. At rest he hangs lower with the arm long;
+ *  on hover or tap he pulls up and the muscles light up harder. An original drawing; the reference set the pose. */
+type Muscle = [number, number, number, number, number]; // cx, cy, rx, ry, strength
+const PU_TONES = ["#1d0b28", "#3d1a55", "#6a3b98", "#b48ae3", "#f0e2ff"];
+function rng(seed: number) {
+  let x = seed;
+  return () => ((x = (x * 16807) % 2147483647) - 1) / 2147483646;
+}
+/** Faceted shading for one region: triangles of a jittered grid over its box, toned by the muscles under them. */
+function facetField(box: [number, number, number, number], muscles: Muscle[], seed: number, lift = 0, cell = 17) {
+  const [x0, y0, x1, y1] = box;
+  const r = rng(seed);
+  const cols = Math.ceil((x1 - x0) / cell) + 1, rows = Math.ceil((y1 - y0) / cell) + 1;
+  const pts: [number, number][][] = [];
+  for (let j = 0; j <= rows; j++) {
+    pts.push([]);
+    for (let i = 0; i <= cols; i++) {
+      const edge = i === 0 || j === 0 || i === cols || j === rows;
+      pts[j].push([x0 + i * cell + (edge ? 0 : (r() - 0.5) * cell * 0.7), y0 + j * cell + (edge ? 0 : (r() - 0.5) * cell * 0.7)]);
+    }
+  }
+  const tone = (cx: number, cy: number) => {
+    let v = 0.16 + 0.16 * (1 - (cy - y0) / (y1 - y0)) + 0.08 * (1 - (cx - x0) / (x1 - x0)) + (r() - 0.5) * 0.22 + lift;
+    for (const [mx, my, rx, ry, w] of muscles) {
+      const d = ((cx - mx) / rx) ** 2 + ((cy - my) / ry) ** 2;
+      // Lit on the upper-left of each bulge, shadowed on its lower-right.
+      const side = ((mx - cx) / rx + (my - cy) / ry) * 0.18;
+      v += w * Math.exp(-d * 1.6) * (0.75 + side);
+    }
+    return PU_TONES[Math.max(0, Math.min(4, Math.floor(v * 5)))];
+  };
+  const out: ReactElement[] = [];
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      const a = pts[j][i], b = pts[j][i + 1], c = pts[j + 1][i + 1], d = pts[j + 1][i];
+      for (const [k, t] of [[0, [a, b, c]], [1, [a, c, d]]] as [number, [number, number][]][]) {
+        const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+        const f = tone(cx, cy);
+        out.push(<polygon key={`${j}-${i}-${k}`} points={t.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")} fill={f} stroke={f} strokeWidth="0.6" />);
+      }
+    }
+  return out;
+}
 
-const BACK_FACETS: [Pt[], string, string][] = [
-  [[[-11, 76], [-30, 84], [-7, 97]], PU.hi, PU.mid],
-  [[[-7, 97], [-30, 84], [-45, 92], [-23, 108]], PU.mid, PU.dark],
-  [[[-45, 90], [-57, 96], [-59, 112], [-47, 110]], PU.hi, PU.mid],
-  [[[-47, 110], [-59, 112], [-53, 125]], PU.mid, PU.dark],
-  [[[-23, 108], [-45, 100], [-47, 118], [-30, 126]], PU.hi, PU.mid],
-  [[[-30, 126], [-47, 118], [-49, 133]], PU.mid, PU.dark],
-  [[[-49, 133], [-30, 126], [-18, 141], [-35, 160]], PU.mid, PU.dark],
-  [[[-49, 133], [-35, 160], [-44, 152]], PU.hi, PU.mid],
-  [[[-35, 160], [-18, 141], [-14, 170], [-28, 186]], PU.hi, PU.mid],
-  [[[-28, 186], [-14, 170], [-12, 193], [-26, 194]], PU.mid, PU.dark],
-  [[[-4, 150], [-14, 152], [-12, 192], [-4, 192]], PU.mid, PU.dark],
-  [[[-4, 100], [-20, 112], [-17, 138], [-4, 146]], PU.dark, PU.base],
-];
-/** The muscles that light up when flexed. */
-const TENSE_FACETS: Pt[][] = [
-  [[-45, 90], [-57, 96], [-59, 112], [-47, 110]],
-  [[-23, 108], [-45, 100], [-47, 118], [-30, 126]],
-  [[-49, 133], [-35, 160], [-44, 152]],
-  [[-35, 160], [-18, 141], [-14, 170], [-28, 186]],
-  [[-11, 76], [-30, 84], [-7, 97]],
-];
-/** Arms hanging straight: upper arm and forearm, each a dark mass with a lit outer plane and a mid inner plane. */
-const ARM_HANG: [Pt[], string, string][] = [
-  [[[-62, 96], [-58, 58], [-37, 58], [-39, 96]], PU.base, PU.base],
-  [[[-61, 94], [-57, 60], [-49, 60], [-50, 95]], PU.hi, PU.mid],
-  [[[-50, 95], [-49, 60], [-40, 61], [-41, 94]], PU.mid, PU.dark],
-  [[[-57, 60], [-54, 26], [-39, 26], [-38, 60]], PU.base, PU.base],
-  [[[-56, 58], [-53, 28], [-47, 28], [-48, 58]], PU.hi, PU.mid],
-  [[[-48, 58], [-47, 28], [-41, 29], [-40, 58]], PU.mid, PU.dark],
-];
-/** Arms at the top: elbows driven down and out, the biceps bunched toward the bar. */
-const ARM_TOP: [Pt[], string, string][] = [
-  [[[-48, 42], [-80, 50], [-82, 68], [-46, 64]], PU.base, PU.base],
-  [[[-50, 44], [-76, 50], [-62, 57]], PU.hi, PU.mid],
-  [[[-62, 57], [-79, 52], [-80, 66], [-55, 62]], PU.mid, PU.dark],
-  [[[-88, 60], [-60, 22], [-42, 24], [-70, 66]], PU.base, PU.base],
-  [[[-86, 58], [-61, 25], [-54, 25], [-75, 56]], PU.hi, PU.mid],
-  [[[-75, 56], [-54, 25], [-46, 27], [-70, 62]], PU.mid, PU.dark],
-  [[[-74, 50], [-64, 36], [-58, 46]], PU.hot, PU.hi],
-];
-const facets = (list: [Pt[], string, string][], k: string) => list.flatMap(([pts, l, r], i) => pair(pts, l, r, `${k}${i}`));
+// The figure, in the reference's 516 by 370 frame.
+const PU_BODY = "M0,168 C30,176 52,182 66,180 C84,186 108,188 132,192 C156,194 176,204 190,222 C200,236 198,252 186,266 C170,280 150,286 140,300 C132,320 128,346 126,372 L0,372 Z";
+const PU_HEAD = "M48,104 C56,92 80,88 94,100 C104,112 104,140 98,160 C92,176 76,182 62,178 C50,172 42,152 42,132 C42,120 44,110 48,104 Z";
+const PU_NECK = "M50,160 C66,166 86,166 98,158 L108,196 L36,196 Z";
+const PU_UPPER = "M150,196 C176,180 214,182 236,200 C252,214 256,238 248,262 C240,276 224,278 206,270 C186,262 168,250 156,236 Z";
+const PU_FORE = "M196,96 C212,92 232,94 244,104 C250,140 254,190 252,236 C246,262 230,272 214,266 C204,230 198,180 196,140 Z";
+const PU_FIST = "M192,74 C204,64 230,64 242,74 C250,88 250,108 244,120 C230,126 208,126 196,118 C188,106 188,86 192,74 Z";
 
 function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
-  const place = hero ? "translate(400 76) scale(0.78)" : "translate(362 30) scale(0.78)";
-  const torso: Pt[] = [[-46, 86], [-60, 96], [-60, 114], [-50, 134], [-36, 160], [-28, 196], [28, 196], [36, 160], [50, 134], [60, 114], [60, 96], [46, 86], [14, 74], [-14, 74]];
+  const place = hero ? "translate(300 74) scale(0.4)" : "translate(250 42) scale(0.42)";
+  const k = ids.glow;
+  const body: Muscle[] = [[62, 190, 34, 18, 0.55], [112, 196, 34, 16, 0.6], [168, 226, 30, 30, 0.95], [108, 242, 34, 26, 0.6], [56, 286, 34, 40, 0.55], [112, 306, 30, 36, 0.5], [34, 340, 22, 36, 0.35]];
+  const head: Muscle[] = [[70, 118, 22, 22, 0.55], [84, 150, 14, 18, 0.2]];
+  const upper: Muscle[] = [[214, 214, 26, 22, 0.95], [200, 252, 30, 14, 0.55]];
+  const fore: Muscle[] = [[224, 140, 16, 40, 0.75], [232, 214, 14, 30, 0.45]];
+  const fist: Muscle[] = [[212, 88, 18, 14, 0.7]];
+  const region = (id: string, d: string, box: [number, number, number, number], m: Muscle[], seed: number) => (
+    <g>
+      <clipPath id={`${k}-${id}`}>
+        <path d={d} />
+      </clipPath>
+      <g clipPath={`url(#${k}-${id})`}>
+        <path d={d} fill={PU_TONES[0]} />
+        {facetField(box, m, seed)}
+        <g className="pu-tense">{facetField(box, m, seed, 0.2)}</g>
+      </g>
+    </g>
+  );
   return (
     <>
       <g className="art-pulse">{focusLines(380, 120, 40, 120, 520, 2)}</g>
       <g transform={place}>
-        <ellipse cx="0" cy="96" rx="160" ry="120" fill={`url(#${ids.glow})`} opacity="0.55" />
+        <ellipse cx="160" cy="200" rx="300" ry="220" fill={`url(#${ids.glow})`} opacity="0.55" />
+        {/* the diagonal bar */}
+        <polygon points="-120,40 560,138 556,164 -120,66" fill={PU_TONES[1]} />
+        <polygon points="-120,40 560,138 559,146 -120,48" fill={PU_TONES[3]} />
+        <polygon points="-120,60 560,158 556,164 -120,66" fill={PU_TONES[0]} />
         <g className="pu-sway">
-          {/* the bar: dark with a lavender top plane, grip tape in the habit's color */}
-          <rect x="-190" y="13" width="380" height="13" fill={PU.base} />
-          <rect x="-190" y="13" width="380" height="5" fill={PU.hi} opacity="0.85" />
-          <rect x="-60" y="11" width="24" height="17" fill="var(--tc)" className="art-acc" />
-          <rect x="36" y="11" width="24" height="17" fill="var(--tc)" className="art-acc" />
-          <g className="pu-hang">{facets(ARM_HANG, "h")}</g>
-          <g className="pu-top">{facets(ARM_TOP, "t")}</g>
-          {/* fists over the bar */}
-          {pair([[-56, 12], [-38, 10], [-36, 26], [-54, 30]], PU.base, PU.base, "f")}
-          {pair([[-55, 13], [-45, 11], [-47, 22]], PU.hi, PU.mid, "fh")}
+          {/* the forearm stays on the bar and stretches when he hangs lower */}
+          <g className="pu-fore">{region("fo", PU_FORE, [190, 90, 258, 272], fore, 41)}</g>
           <g className="pu-body">
-            <g className="pu-flare">
-              {poly(torso, PU.base)}
-              {BACK_FACETS.flatMap(([pts, l, r], i) => pair(pts, l, r, `b${i}`))}
-              <g className="pu-tense">{TENSE_FACETS.flatMap((pts, i) => pair(pts, PU.hot, PU.hi, `x${i}`))}</g>
-            </g>
-            {/* neck and head, faceted, with the headband in the habit's color */}
-            {poly([[-13, 76], [-10, 62], [10, 62], [13, 76]], PU.base)}
-            <ellipse cx="0" cy="56" rx="15" ry="18" fill={PU.base} />
-            {poly([[-14, 52], [-6, 40], [-2, 56], [-10, 66]], PU.mid)}
-            {poly([[-6, 40], [6, 40], [-2, 56]], PU.hi)}
-            <path d="M-15,54 L15,54 L15,59 L-15,59 Z" fill="var(--tc)" />
-            <path className="art-flutter art-acc" d="M5,58 C11,68 7,80 13,92 C3,82 -1,70 -1,59 Z" fill="var(--tc)" />
-            {/* strain lines when flexed */}
-            <g className="pu-tense" fill="none" strokeLinecap="round" stroke="var(--tc)" strokeWidth="2.8">
-              <path d="M-68,106 l-12,-5 M-70,120 l-14,0 M-66,134 l-12,5" />
-              <path d="M68,106 l12,-5 M70,120 l14,0 M66,134 l12,5" />
+            {region("bd", PU_BODY, [0, 164, 202, 372], body, 7)}
+            {region("ne", PU_NECK, [34, 156, 110, 198], [[72, 176, 20, 14, 0.4]], 13)}
+            {region("hd", PU_HEAD, [40, 86, 106, 184], head, 23)}
+            {region("ua", PU_UPPER, [146, 178, 258, 280], upper, 31)}
+            {/* strain lines in the habit's color when he pulls */}
+            <g className="pu-tense" fill="none" stroke="var(--tc)" strokeWidth="5" strokeLinecap="round">
+              <path d="M268,206 l22,-8 M272,232 l26,0 M266,258 l22,8" />
             </g>
           </g>
+          {region("fi", PU_FIST, [186, 62, 252, 128], fist, 53)}
+          {/* grip tape in the habit's color */}
+          <polygon points="186,70 250,79 248,92 184,83" fill="var(--tc)" className="art-acc" opacity="0.9" />
         </g>
       </g>
     </>
@@ -327,12 +334,12 @@ function Protein({ ids }: { ids: Ids }) {
       <ellipse cx="310" cy="150" rx="170" ry="150" fill={`url(#${ids.glow})`} />
       <path d={`M210,150 ${crack} C400,170 404,198 404,212 C404,268 360,300 306,300 C252,300 208,268 208,212 C208,196 208,172 210,150 Z`} fill={PAPER} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
       <path d="M330,300 C380,292 404,256 404,212 C404,196 401,178 396,164 C380,220 360,262 330,300 Z" fill={`url(#${ids.tone})`} />
-      <ellipse cx="306" cy="150" rx="46" ry="12" fill="var(--tc)" className="art-acc" />
+      <ellipse cx="306" cy="150" rx="46" ry="12" fill="var(--tc)" className="art-acc egg-open" />
       {/* on hover: the yolk spills over the cracked rim */}
       <path className="egg-spill" d="M284,150 C280,170 288,182 282,204 C278,218 292,222 294,206 C298,186 304,170 300,150 Z M318,150 C322,166 330,170 328,188 C327,200 340,200 340,188 C340,172 334,160 334,150 Z" fill="var(--tc)" />
       <g className="egg-cap">
-      <g className="art-wobble">
-      <g transform="translate(40,-58) rotate(-24 300 120)">
+      <g>
+      <g>
         <path d={`M210,150 ${crack} C390,120 380,62 306,40 C238,42 214,100 210,150 Z`} fill={PAPER} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
         <path d="M352,58 C376,80 386,110 390,140 L374,152 C372,120 366,90 352,58 Z" fill={`url(#${ids.tone})`} />
         <path d="M250,70 C262,56 276,50 290,48" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
@@ -345,8 +352,16 @@ function Protein({ ids }: { ids: Ids }) {
         [450, 130, 40],
         [180, 60, 60],
       ].map(([x, y, r], i) => (
-        <path key={i} d="M0,-9 L10,-2 L4,10 L-8,6 Z" fill={PAPER} stroke={INK} strokeWidth="2.5" transform={`translate(${x},${y}) rotate(${r})`} />
+        <path key={i} className="egg-open" d="M0,-9 L10,-2 L4,10 L-8,6 Z" fill={PAPER} stroke={INK} strokeWidth="2.5" transform={`translate(${x},${y}) rotate(${r})`} />
       ))}
+      {/* at rest: one whole egg, rocking a little; it gives way to the cracked one on hover */}
+      <g className="egg-whole">
+        <g className="art-wobble">
+          <path d="M306,40 C378,60 404,150 404,212 C404,268 360,300 306,300 C252,300 208,268 208,212 C208,150 236,42 306,40 Z" fill={PAPER} stroke={INK} strokeWidth="5" />
+          <path d="M330,300 C380,292 404,256 404,212 C404,170 398,120 376,84 C392,150 380,240 330,300 Z" fill={`url(#${ids.tone})`} />
+          <path d="M252,92 C262,74 276,62 292,56" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+        </g>
+      </g>
       <path d="M240,220 C246,248 262,268 284,278" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" opacity="0.7" />
     </>
   );
