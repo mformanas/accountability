@@ -169,8 +169,8 @@ const KEYS: Record<HabitGoalKind, GoalKey[]> = {
   protein: ["kcal", "protein", "carbs", "fat"],
 };
 
-/** The goal lines for one habit over [from, today]. Goals not set, or with no meaning for the period, are left out. */
-export function goalLines(kind: HabitGoalKind, goals: Goals, range: GoalRange, from: string, today: string, data: GoalData): GoalLine[] {
+/** What was done for one habit over [from, today], by goal key. */
+export function goalDone(kind: HabitGoalKind, from: string, today: string, data: GoalData): Partial<Record<GoalKey, number>> {
   const inRange = (d: string) => d >= from && d <= today;
   const done: Partial<Record<GoalKey, number>> = {};
   if (kind === "steps") {
@@ -201,6 +201,12 @@ export function goalLines(kind: HabitGoalKind, goals: Goals, range: GoalRange, f
       .reduce((s, r) => s + (typeof r.value === "number" ? r.value : 0), 0);
     done.protein = sum("protein") + logged;
   }
+  return done;
+}
+
+/** The goal lines for one habit over [from, today]. Goals not set, or with no meaning for the period, are left out. */
+export function goalLines(kind: HabitGoalKind, goals: Goals, range: GoalRange, from: string, today: string, data: GoalData): GoalLine[] {
+  const done = goalDone(kind, from, today, data);
   const out: GoalLine[] = [];
   for (const key of KEYS[kind]) {
     const target = targetFor(key, goals, range, today);

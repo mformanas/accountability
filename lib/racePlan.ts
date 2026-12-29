@@ -458,6 +458,25 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
 }
 
 /** Planned run and bike miles and swim meters for the week starting on this Monday (race days count their splits). */
+/** Planned run and bike miles and swim meters from one day to another (inclusive); race days count their splits. */
+export function plannedBetween(plan: Plan, from: string, to: string) {
+  const t = { run: 0, ride: 0, swim: 0 };
+  for (let d = from; d <= to; d = addDays(d, 1))
+    for (const x of plan.day(d).sessions) {
+      if (x.sport === "race" && x.race) {
+        const sp = RACES[x.race].split;
+        t.run += sp.run;
+        t.ride += sp.ride ?? 0;
+        t.swim += sp.swim ?? 0;
+      } else if (x.distance) {
+        if (x.sport === "run" || x.sport === "brick") t.run += x.distance;
+        else if (x.sport === "bike") t.ride += x.distance;
+        else if (x.sport === "swim") t.swim += x.distance;
+      }
+    }
+  return { run: Math.round(t.run * 10) / 10, ride: Math.round(t.ride * 10) / 10, swim: Math.round(t.swim / 50) * 50 };
+}
+
 export function weekTotals(plan: Plan, monday: string) {
   const t = { run: 0, ride: 0, swim: 0, planned: false, strength: 0, cardio: 0 };
   for (let i = 0; i < 7; i++) {

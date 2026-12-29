@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/lib/session";
 
 const TABS = [
   { href: "/", label: "Home", icon: "🏠" },
+  { href: "/progress/", label: "Goal progress", icon: "🎯" },
   { href: "/stats/", label: "Workout stats", icon: "📊" },
   { href: "/health/", label: "Apple Health", icon: "❤️" },
   { href: "/people/", label: "People", icon: "👋" },
