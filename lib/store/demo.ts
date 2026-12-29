@@ -388,7 +388,7 @@ async function demoHealthRows(from: string, to: string) {
       }
     if (wi.has(date)) lb = wi.get(date)!;
     const kg = lb / 2.20462;
-    const steps = Math.round((stepsOn.get(date) ?? 4000 + r() * 4000) * part);
+    const steps = Math.round(stepsOn.get(date) ?? (4000 + r() * 4000) * part);
     const fit = Math.min(1, (fromISO(date).getTime() - fromISO(addDays(today, -400)).getTime()) / (400 * 86_400_000));
     const rows: [string, number, string][] = [
       ["steps", steps, "count"],
