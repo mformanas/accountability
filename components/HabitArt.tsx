@@ -226,7 +226,7 @@ function limbW(ax: number, ay: number, bx: number, by: number, wa: number, wb: n
  *  feet planted, and presses the bar (seen end-on as a plate with the habit's color ring) from his chest to lockout and
  *  back. A steady rep at rest, quicker on hover or tap. */
 function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
-  const place = hero ? "translate(420 150) scale(0.8) translate(-6 -116)" : "translate(300 150) scale(0.74) translate(-6 -116)";
+  const place = hero ? "translate(340 150) scale(0.8) translate(-6 -116)" : "translate(300 150) scale(0.74) translate(-6 -116)";
   const torso = "M-46,136 C-30,128 -4,124 18,122 C30,120 40,124 44,132 C44,142 36,148 22,150 C0,152 -24,152 -44,150 Z";
   return (
     <>

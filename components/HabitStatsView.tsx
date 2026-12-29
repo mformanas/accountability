@@ -517,7 +517,7 @@ function SportStats({ sport, logs, today, range }: { sport: Sport; logs: Workout
       {placeSwitch}
       <Tiles tiles={tiles} label={`${names.title} ${w.within}`} />
       {before && <Compare w={w} now={t.distance} before={before.distance} show={(v) => distText(sport, v)} what="distance" />}
-      <OverTime entries={all.map((o) => [o.date, o.distance] as [string, number])} today={today} what={`Distance (${distUnit(sport)})`} format={(v) => distText(sport, v)} />
+      <OverTime entries={all.map((o) => [o.date, o.distance] as [string, number])} today={today} what={`Distance (${distUnit(sport)})`} format={(v) => distText(sport, v)} axisFormat={(v) => (sport === "swim" ? whole(v) : String(v))} />
       {inW.length === 0 && <p className="hint">No {names.plural} {w.within}. Pick a longer range above to see older ones.</p>}
 
       {inW.length > 0 && (
@@ -764,7 +764,7 @@ function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; 
           { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
         ]}
       />
-      <OverTime entries={sorted.map((l) => [l.date, 1] as [string, number])} today={today} what="Workouts" format={(v) => plural(Math.round(v * 10) / 10, "workout")} />
+      <OverTime entries={sorted.map((l) => [l.date, 1] as [string, number])} today={today} what="Workouts" format={(v) => plural(Math.round(v * 10) / 10, "workout")} axisFormat={(v) => String(v)} />
       {before && <Compare w={w} now={t.count} before={before.count} show={(v) => plural(v, "workout")} what="workouts" />}
       {inW.length === 0 && <p className="hint">No workouts {w.within}. Pick a longer range above to see older ones.</p>}
 
@@ -976,9 +976,9 @@ function AmountStats({
       />
       {before && <Compare w={w} now={t.total} before={before.total} show={words.total} what={`total ${words.noun}`} />}
       {nutrients && kcalDays.size > 0 ? (
-        <OverTime entries={[...kcalDays].filter(([, v]) => v > 0)} today={today} what="Calories, average a day" format={(v) => `${whole(v)} kcal`} perDay />
+        <OverTime entries={[...kcalDays].filter(([, v]) => v > 0)} today={today} what="Calories, average a day" format={(v) => `${whole(v)} kcal`} axisFormat={(v) => whole(v)} perDay />
       ) : (
-        <OverTime entries={[...values]} today={today} what={`${cap(words.noun)}, average a day`} format={words.show} perDay />
+        <OverTime entries={[...values]} today={today} what={`${cap(words.noun)}, average a day`} format={words.show} axisFormat={words.axis} perDay />
       )}
       {t.logged === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
 
@@ -1085,7 +1085,7 @@ function DayStats({ category, checkIns, today, range }: { category: Category; ch
         ]}
       />
       {w.prev && <Compare w={w} now={inW.length} before={before} show={(v) => plural(v, "day")} what={nouns} />}
-      <OverTime entries={dates.map((d) => [d, 1] as [string, number])} today={today} what="Days" format={(v) => plural(v, "day")} />
+      <OverTime entries={dates.map((d) => [d, 1] as [string, number])} today={today} what="Days" format={(v) => plural(v, "day")} axisFormat={(v) => String(v)} />
       <TrendChart
         title={`${cap(nouns)} per ${per}`}
         summary={`${plural(inW.length, noun, nouns)} ${w.within}.`}

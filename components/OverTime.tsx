@@ -18,12 +18,15 @@ export function OverTime({
   today,
   what,
   format,
+  axisFormat,
   perDay = false,
 }: {
   entries: [string, number][];
   today: string;
   what: string;
   format: (v: number) => string;
+  /** Short axis labels, like 2 in place of "2 workouts". */
+  axisFormat?: (v: number) => string;
   perDay?: boolean;
 }) {
   if (!entries.length) return null;
@@ -64,6 +67,7 @@ export function OverTime({
           value: Math.round(wv[i] * 100) / 100,
         }))}
         format={format}
+        axisFormat={axisFormat}
         columnLabel="Week"
         valueLabel={what}
       />
@@ -78,6 +82,7 @@ export function OverTime({
           value: Math.round(mv[i] * 100) / 100,
         }))}
         format={format}
+        axisFormat={axisFormat}
         columnLabel="Month"
         valueLabel={what}
       />
