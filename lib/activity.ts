@@ -5,7 +5,7 @@ import { categoryEmoji } from "./fun";
 import { distanceTotals } from "./workoutStats";
 import { isStepsCategory, isWeightItem, type Category, type CheckIn } from "./store/types";
 import { amountOf, minimumFor } from "./minimums";
-import { isWorkoutCategory, type WorkoutLog } from "./workouts";
+import { isWorkoutCategory, withoutSports, type WorkoutLog } from "./workouts";
 
 export type Range = "day" | "week" | "month" | "year";
 export const RANGES: { id: Range; label: string }[] = [
@@ -66,7 +66,7 @@ export function totals(
       out.push({ key: c.id, emoji: "👟", value: whole(steps), label: plural(whole(steps), "step", "steps") });
     } else if (isWorkoutCategory(c.name)) {
       const range = logs.filter((l) => inRange(l.date) && !l.open);
-      const count = range.length;
+      const count = withoutSports(range).length;
       const miles = distanceTotals(range);
       out.push({ key: `${c.id}-workouts`, emoji: "💪", value: whole(count), label: plural(whole(count), "workout", "workouts") });
       out.push({ key: `${c.id}-run`, emoji: "🏃", value: oneDecimal(miles.run), label: "miles run" });

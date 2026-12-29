@@ -2339,10 +2339,10 @@
 
 /* Dec 29 (call): taps in a row on the Swimming banner: the sea monster wiggles, then waves, then leaps and splashes. */
 @media (prefers-reduced-motion: no-preference) {
-  .habit-hero[data-tap="1"] .habit-art .sw-tent { animation: sw-wiggle 0.6s ease-in-out both; }
-  .habit-hero[data-tap="2"] .habit-art .sw-tent { animation: sw-wave 1s ease-in-out both; }
-  .habit-hero[data-tap="3"] .habit-art .sw-tent { animation: sw-leap 1.3s cubic-bezier(0.3, 0.9, 0.4, 1) both; }
-  .habit-hero[data-tap="3"] .habit-art .sw-ripple { animation: sw-ripple 0.7s 0.6s ease-out 2 both; }
+  :root .habit-hero.habit-hero[data-tap="1"] .habit-art .sw-tent { animation: sw-wiggle 0.6s ease-in-out both; }
+  :root .habit-hero.habit-hero[data-tap="2"] .habit-art .sw-tent { animation: sw-wave 1s ease-in-out both; }
+  :root .habit-hero.habit-hero[data-tap="3"] .habit-art .sw-tent { animation: sw-leap 1.3s cubic-bezier(0.3, 0.9, 0.4, 1) both; }
+  :root .habit-hero.habit-hero[data-tap="3"] .habit-art .sw-ripple { animation: sw-ripple 0.7s 0.6s ease-out 2 both; }
 }
 @keyframes sw-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-6deg); } 45% { transform: rotate(6deg); } 70% { transform: rotate(-3deg); } }
 @keyframes sw-wave {
@@ -2377,3 +2377,10 @@
 .day-step-btn { width: 36px; height: 36px; border: 2px solid var(--m-ink, currentColor); background: var(--m-paper, #fff); color: var(--m-ink, currentColor); box-shadow: 2px 2px 0 var(--m-ink, currentColor); font-size: 1.4rem; line-height: 1; cursor: pointer; }
 .day-step-btn:disabled { opacity: 0.35; cursor: default; }
 .day-step-label { font-size: 1.25rem; min-width: 7.5em; text-align: center; }
+
+/* Dec 29 (call): All / Outdoor / Indoor on Running and Biking, and the week and month charts side by side. */
+.place-switch { display: flex; gap: 4px; margin: 0 0 12px; }
+:root[data-theme="manga"] .place-switch { position: static !important; translate: none !important; justify-content: flex-start; }
+.over-time { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+.over-time > * { min-width: 0; margin: 0 !important; }
+@media (max-width: 759px) { .over-time { grid-template-columns: 1fr; } }

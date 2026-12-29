@@ -10,6 +10,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { BackToCalendar } from "@/components/BackToCalendar";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { TrendChart } from "@/components/workout/TrendChart";
+import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
@@ -39,7 +40,7 @@ import { amountOf, loadMinimums, minimumFor, type Amount, type Minimums } from "
 import { categoryName, isStepsCategory, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
-import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, type WorkoutLog } from "@/lib/workouts";
+import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, withoutSports, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { getPick, PERIOD_KEY, setPick } from "@/lib/sessionPick";
@@ -244,7 +245,7 @@ export function HabitStatsView() {
       view === "run" || view === "ride" || view === "swim" ? (
         <SportStats sport={view} logs={data.logs} {...common} />
       ) : view === "workouts" ? (
-        <WorkoutStats logs={data.logs} categoryId={category.id} {...common} />
+        <WorkoutStats logs={withoutSports(data.logs)} categoryId={category.id} {...common} />
       ) : view === "amount" ? (
         <AmountStats category={category} checkIns={data.checkIns} mins={data.mins} health={data.health} {...common} />
       ) : (
@@ -403,11 +404,43 @@ function SessionList<T>({
 // ---------------------------------------------------------------------------------------------------------
 // Running, biking, swimming.
 
+type Place = "all" | "outdoor" | "indoor";
+const PLACES: { id: Place; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "outdoor", label: "Outdoor" },
+  { id: "indoor", label: "Indoor" },
+];
+/** Indoors as the watch recorded it, or as picked when typed in (Treadmill run, Indoor cycling). */
+const isIndoor = (o: Outing) => o.item.indoor ?? /-indoor$/.test(o.item.exerciseId);
+
 function SportStats({ sport, logs, today, range }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange }) {
-  const all = useMemo(() => outings(logs, sport), [logs, sport]);
+  // Dec 29 (his call): runs and rides can be seen all together, outdoors only or indoors only.
+  const placed = sport === "run" || sport === "ride";
+  const [place, setPlaceState] = useState<Place>("all");
+  useEffect(() => {
+    const k = getPick(`place-${sport}`);
+    if (k === "outdoor" || k === "indoor") setPlaceState(k);
+  }, [sport]);
+  const setPlace = (p: Place) => {
+    setPlaceState(p);
+    setPick(`place-${sport}`, p);
+  };
+  const every = useMemo(() => outings(logs, sport), [logs, sport]);
+  const all = useMemo(() => (!placed || place === "all" ? every : every.filter((o) => (place === "indoor") === isIndoor(o))), [every, place, placed]);
+  const placeSwitch = placed && every.length > 0 && (
+    <div className="range-switch place-switch" role="group" aria-label="Indoor or outdoor">
+      {PLACES.map((p) => (
+        <button key={p.id} type="button" aria-pressed={place === p.id} onClick={() => setPlace(p.id)}>
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
   const names = SPORT[sport];
   if (!all.length)
     return (
+      <>
+      {placeSwitch}
       <div className="card stats-empty">
         <h2>No {names.plural} yet</h2>
         <p>
@@ -415,6 +448,7 @@ function SportStats({ sport, logs, today, range }: { sport: Sport; logs: Workout
           pace, heart rate and more.
         </p>
       </div>
+      </>
     );
 
   const w = windowFor(range, today, all[0].date);
@@ -480,8 +514,10 @@ function SportStats({ sport, logs, today, range }: { sport: Sport; logs: Workout
 
   return (
     <>
+      {placeSwitch}
       <Tiles tiles={tiles} label={`${names.title} ${w.within}`} />
       {before && <Compare w={w} now={t.distance} before={before.distance} show={(v) => distText(sport, v)} what="distance" />}
+      <OverTime entries={all.map((o) => [o.date, o.distance] as [string, number])} today={today} what={`Distance (${distUnit(sport)})`} format={(v) => distText(sport, v)} />
       {inW.length === 0 && <p className="hint">No {names.plural} {w.within}. Pick a longer range above to see older ones.</p>}
 
       {inW.length > 0 && (
@@ -728,6 +764,7 @@ function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; 
           { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
         ]}
       />
+      <OverTime entries={sorted.map((l) => [l.date, 1] as [string, number])} today={today} what="Workouts" format={(v) => plural(Math.round(v * 10) / 10, "workout")} />
       {before && <Compare w={w} now={t.count} before={before.count} show={(v) => plural(v, "workout")} what="workouts" />}
       {inW.length === 0 && <p className="hint">No workouts {w.within}. Pick a longer range above to see older ones.</p>}
 
@@ -938,6 +975,11 @@ function AmountStats({
         ]}
       />
       {before && <Compare w={w} now={t.total} before={before.total} show={words.total} what={`total ${words.noun}`} />}
+      {nutrients && kcalDays.size > 0 ? (
+        <OverTime entries={[...kcalDays].filter(([, v]) => v > 0)} today={today} what="Calories, average a day" format={(v) => `${whole(v)} kcal`} perDay />
+      ) : (
+        <OverTime entries={[...values]} today={today} what={`${cap(words.noun)}, average a day`} format={words.show} perDay />
+      )}
       {t.logged === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
 
       {t.logged > 0 && (
@@ -1043,6 +1085,7 @@ function DayStats({ category, checkIns, today, range }: { category: Category; ch
         ]}
       />
       {w.prev && <Compare w={w} now={inW.length} before={before} show={(v) => plural(v, "day")} what={nouns} />}
+      <OverTime entries={dates.map((d) => [d, 1] as [string, number])} today={today} what="Days" format={(v) => plural(v, "day")} />
       <TrendChart
         title={`${cap(nouns)} per ${per}`}
         summary={`${plural(inW.length, noun, nouns)} ${w.within}.`}

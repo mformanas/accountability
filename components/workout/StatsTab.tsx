@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
-import { cardioExtras, describeItem, getExercise, type WorkoutLog } from "@/lib/workouts";
+import { cardioExtras, describeItem, getExercise, withoutSports, type WorkoutLog } from "@/lib/workouts";
 import {
   averagePace,
   cardioActivities,
@@ -231,7 +231,12 @@ function useRange(today: string, first: string, initial: RangeId = "3m", withWee
   return { range, control, picker };
 }
 
-function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string>; today: string }) {
+function StatsBody({ logs: allLogs, days: allDays, today }: { logs: WorkoutLog[]; days: Set<string>; today: string }) {
+  // Dec 29: runs, rides and swims count under their own habits, so the counts, streak and weekly charts here leave
+  // them out. The cardio sections below still show them.
+  const logs = withoutSports(allLogs);
+  const sportOnly = new Set(allLogs.map((l) => l.date).filter((d) => !logs.some((l) => l.date === d)));
+  const days = new Set([...allDays].filter((d) => !sportOnly.has(d) || logs.some((l) => l.date === d)));
   // No calendar anywhere, so the Consistency calendar stays out.
   if (days.size === 0) {
     return (
@@ -249,7 +254,7 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
   const thisWeek = daysPerWeek(days, today, 1)[0].days;
   const time = timeTotals(logs);
   const timeThisWeek = minutesPerWeek(logs, today, 1)[0].minutes;
-  const heart = cardioHeartRate(logs, today);
+  const heart = cardioHeartRate(allLogs, today);
   // The earliest day with anything logged or ticked: where "All" starts.
   const first = [...days, ...logs.map((l) => l.date)].reduce((a, b) => (b < a ? b : a), today);
 
@@ -294,8 +299,8 @@ function StatsBody({ logs, days, today }: { logs: WorkoutLog[]; days: Set<string
 
       <WeeklyChart days={days} today={today} first={first} logs={logs} />
       {time.timed > 0 && <WeeklyTimeChart logs={logs} today={today} first={first} />}
-      <CardioProgress logs={logs} today={today} first={first} />
-      <HeartRateZonesCard logs={logs} today={today} first={first} />
+      <CardioProgress logs={allLogs} today={today} first={first} />
+      <HeartRateZonesCard logs={allLogs} today={today} first={first} />
       <MuscleGroups logs={logs} today={today} first={first} />
       <YourWorkouts logs={logs} today={today} first={first} />
       {logs.length > 0 && <ExerciseProgress logs={logs} today={today} first={first} />}

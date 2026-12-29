@@ -584,3 +584,17 @@ export const defaultLogName = (items: WorkoutItem[]) =>
   })
     ? "Cardio"
     : "Workout";
+
+/**
+ * Dec 29 (his call): runs, rides and swims count under Running, Biking and Swimming only, never as Workouts.
+ * Each log keeps its other items; a log that was only a run, ride or swim drops out.
+ */
+export function withoutSports(logs: WorkoutLog[]): WorkoutLog[] {
+  const out: WorkoutLog[] = [];
+  for (const l of logs) {
+    const items = l.items.filter((i) => !getExercise(i.exerciseId)?.sport);
+    if (items.length === l.items.length) out.push(l);
+    else if (items.length) out.push({ ...l, items });
+  }
+  return out;
+}
