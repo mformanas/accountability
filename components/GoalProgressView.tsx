@@ -190,18 +190,19 @@ function LiveProgress() {
 }
 
 function ProgressPanel({ day, week }: { day: Row[]; week: Row[] }) {
-  const rows = day.map((d, i) => ({ d, w: week[i] })).filter(({ d, w }) => d.target || w.target);
+  // Only today's goals (Dec 29 12:32 PM, his call). Cardio also shows how much of the week's plan is done, so a
+  // run, ride or swim stays listed on a day it isn't planned when the week has one.
+  const rows = day.map((d, i) => ({ d, w: week[i] })).filter(({ d, w }) => d.target || (d.group === "cardio" && w.target));
   const count = (list: Row[]) => {
     const set = list.filter((r) => r.target);
     return { done: set.filter((r) => r.done >= r.target!).length, of: set.length };
   };
   const dayCount = count(day);
-  const weekCount = count(week);
 
   if (rows.length === 0)
     return (
       <p className={styles.empty}>
-        No goals set yet. <Link href="/goals/">Set your goals</Link> to see how much of each you&apos;ve done today and this week.
+        No goals set yet. <Link href="/goals/">Set your goals</Link> to see how much of each you&apos;ve done today.
       </p>
     );
 
@@ -214,9 +215,7 @@ function ProgressPanel({ day, week }: { day: Row[]; week: Row[] }) {
         <span className={styles.col}>
           Today <small>{dayCount.done}/{dayCount.of} done</small>
         </span>
-        <span className={styles.col}>
-          This week <small>{weekCount.done}/{weekCount.of} done</small>
-        </span>
+        <span className={styles.col} />
       </div>
       <ul className={styles.rows}>
         {ordered.map(({ d, w }, i) => {
@@ -270,10 +269,7 @@ function MacroRow({ rows, gap }: { rows: { d: Row; w: Row }[]; gap: boolean }) {
         <span className="visually-hidden">Today: </span>
         {bars(rows.map((x) => x.d))}
       </span>
-      <span className={styles.cellWrap}>
-        <span className="visually-hidden">This week: </span>
-        {bars(rows.map((x) => x.w))}
-      </span>
+      <span />
     </li>
   );
 }
@@ -313,10 +309,20 @@ function GoalRow({ d, w, gap }: { d: Row; w: Row; gap: boolean }) {
         <span className="visually-hidden">Today: </span>
         {cell(d, "today")}
       </span>
-      <span className={styles.cellWrap}>
-        <span className="visually-hidden">This week: </span>
-        {cell(w, "this week")}
-      </span>
+      {d.group === "cardio" && w.target ? (
+        <span className={styles.week} data-met={w.done >= w.target || undefined}>
+          <span className={styles.weekPct}>
+            <small>Week</small> {Math.round((w.done / w.target) * 100)}%
+          </span>
+          {open && (
+            <span className={styles.weekNums}>
+              {num(w.done, w.fine)} of {num(w.target, w.fine)} {w.unit}
+            </span>
+          )}
+        </span>
+      ) : (
+        <span />
+      )}
     </li>
   );
 }
