@@ -1,6 +1,6 @@
 /* Goal progress (demo): Home's slanted comic strips, under Daily goals, Cardio, Strength and Nutrition
    (Dec 29, his call). The strips themselves are Home's (.totals li); these add the fill, the goal and the tags. */
-.strips { display: grid; gap: 6px; }
+.strips { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .empty { margin: 0; padding: 12px; border: 2px dashed currentColor; }
 
 /* Today and the day picker, top right. */
@@ -29,9 +29,14 @@
 /* One screen, no scrolling (his Dec 29 call): on a laptop the four sections sit in two columns, Daily + Cardio
    on the left and Strength + Nutrition on the right; on a phone they stack and the strips get thinner. The strips
    keep Home's interlocking slants, scaled down with --k. */
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; width: min(1240px, calc(100vw - 40px)); position: relative; left: 50%; translate: -50% 0; }
+.cols { --w: min(1240px, calc(100vw - 40px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; width: var(--w); margin-inline: calc((100% - var(--w)) / 2); }
 .colStack { display: grid; gap: 4px; min-width: 0; }
 .strip { position: relative; }
+/* Words and number on one line; the tap target covers the strip without taking room. */
+:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { display: flex; align-items: center; gap: 14px; padding-inline: 18px 12px; }
+.strip > :global(.total-label) { order: 0; }
+.strip > strong { order: 1; }
+:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip > :global(.total-link) { position: absolute !important; inset: 0; z-index: 3 !important; min-height: 0; width: auto; height: auto; margin: 0; }
 :global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.4; margin: 0; }
 :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { min-height: 0; padding-top: calc(var(--S) * var(--k) + 6px); padding-bottom: calc(var(--S) * var(--k) + 4px); }
 :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):first-child { padding-top: 8px; }
@@ -86,7 +91,7 @@
 .strip > :global(.total-link)::after { content: none; }
 
 @media (max-width: 759px) {
-  .cols { grid-template-columns: 1fr; width: 100vw; gap: 0; }
+  .cols { --w: 100vw; grid-template-columns: minmax(0, 1fr); gap: 0; }
   .colStack { gap: 2px; }
   :global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.22; }
   :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { padding-top: calc(var(--S) * var(--k) + 3px); padding-bottom: calc(var(--S) * var(--k) + 1px); padding-inline: 12px; }
