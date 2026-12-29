@@ -87,22 +87,45 @@ export function OverTime({
   for (let y = f.getFullYear(), m = f.getMonth(); iso(new Date(y, m, 1)) < mNow.start; m++) pastMonths.push(monthOf(y, m));
   const mIdx = t.getDate() - 1;
 
-  const weekly = { now: line(wNow, wIdx + 1), prev: line(wPrev), avg: average(pastWeeks, 7), labels: WEEKDAYS, at: wIdx };
-  const monthly = {
-    now: line(mNow, mIdx + 1),
-    prev: line(mPrev),
-    avg: average(pastMonths, 31),
-    labels: Array.from({ length: 31 }, (_, i) => String(i + 1)),
-    at: mIdx,
-  };
+  const shortDay = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const monthName = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  // Every week and month he can pick, newest first. The current one stops at today.
+  const weeks: Choice[] = [wNow, ...[...pastWeeks].reverse()].map((p, i) => ({
+    key: p.start,
+    label: i === 0 ? "This week" : i === 1 ? "Last week" : `Week of ${shortDay(p.start)}`,
+    words: i === 0 ? "this week" : i === 1 ? "last week" : `the week of ${shortDay(p.start)}`,
+    series: i === 0 ? line(p, wIdx + 1) : line(p),
+    at: i === 0 ? wIdx : 6,
+  }));
+  if (weeks.length < 2) weeks.push({ key: wPrev.start, label: "Last week", words: "last week", series: line(wPrev), at: 6 });
+  const months: Choice[] = [mNow, ...[...pastMonths].reverse()].map((p, i) => ({
+    key: p.start,
+    label: i === 0 ? "This month" : i === 1 ? "Last month" : monthName(p.start),
+    words: i === 0 ? "this month" : i === 1 ? "last month" : monthName(p.start),
+    series: i === 0 ? line(p, mIdx + 1) : line(p),
+    at: i === 0 ? mIdx : p.days - 1,
+  }));
+  if (months.length < 2) months.push({ key: mPrev.start, label: "Last month", words: "last month", series: line(mPrev), at: mPrev.days - 1 });
 
   return (
     <section className="over-time" aria-label={`${what}: this week and this month against the last one and your average`}>
-      <CompareChart title="Week over week" unit="week" data={weekly} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
-      <CompareChart title="Month over month" unit="month" data={monthly} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
+      <CompareChart title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
+      <CompareChart
+        title="Month over month"
+        unit="month"
+        choices={months}
+        avg={average(pastMonths, 31)}
+        labels={Array.from({ length: 31 }, (_, i) => String(i + 1))}
+        format={format}
+        axisFormat={axisFormat ?? format}
+        perDay={perDay}
+      />
     </section>
   );
 }
+
+/** One week or month he can pick: its line, and the day it's read at (today for the current one, else its last day). */
+type Choice = { key: string; label: string; words: string; series: Series; at: number };
 
 /** "ahead of last week by 3.2 mi", "behind your average week by 1,200", "level with last week". */
 function versus(now: number, other: number | null, label: string, format: (v: number) => string) {
@@ -115,14 +138,18 @@ function versus(now: number, other: number | null, label: string, format: (v: nu
 function CompareChart({
   title,
   unit,
-  data,
+  choices,
+  avg,
+  labels,
   format,
   axisFormat,
   perDay,
 }: {
   title: string;
   unit: "week" | "month";
-  data: { now: Series; prev: Series; avg: Series; labels: string[]; at: number };
+  choices: Choice[];
+  avg: Series;
+  labels: string[];
   format: (v: number) => string;
   axisFormat: (v: number) => string;
   perDay: boolean;
@@ -137,14 +164,32 @@ function CompareChart({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // Dec 29 (his call): he picks which week or month to look at and which to compare it with. This vs last by default.
+  const [mainKey, setMainKey] = useState(choices[0].key);
+  const [otherKey, setOtherKey] = useState(choices[1].key);
+  const main = choices.find((c) => c.key === mainKey) ?? choices[0];
+  const other = choices.find((c) => c.key === otherKey) ?? choices[1];
+  const data = { now: main.series, prev: other.series, avg, labels, at: main.at };
 
   const n = data.labels.length;
   const now = data.now[data.at] ?? 0;
-  const prevAt = data.prev[Math.min(data.at, data.prev.length - 1)] ?? null;
+  const prevAt = data.prev[Math.min(data.at, data.prev.length - 1)] ?? data.prev.filter((v) => v != null).pop() ?? null;
   const avgAt = data.avg[data.at] ?? null;
-  const so = perDay ? `This ${unit} so far, average a day` : `This ${unit} so far`;
-  const parts = [versus(now, prevAt, `last ${unit}`, format), versus(now, avgAt, `your average ${unit}`, format)].filter(Boolean);
-  const summary = `${so}: ${format(now)}${parts.length ? `, ${parts.join(", and ")}` : ""}.`;
+  const so = main === choices[0] ? `${main.label} so far` : main.label;
+  const parts = [versus(now, prevAt, other.words, format), versus(now, avgAt, `your average ${unit}`, format)].filter(Boolean);
+  const summary = `${so}${perDay ? ", average a day" : ""}: ${format(now)}${parts.length ? `, ${parts.join(", and ")}` : ""}.`;
+  const pick = (label: string, value: string, set: (v: string) => void) => (
+    <label className="ot-pick">
+      <span>{label}</span>
+      <select value={value} onChange={(e) => set(e.target.value)}>
+        {choices.map((c) => (
+          <option key={c.key} value={c.key}>
+            {c.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 
   const all = [...data.now, ...data.prev, ...data.avg].filter((v): v is number => v != null);
   const top = Math.max(1, ...all);
@@ -173,12 +218,16 @@ function CompareChart({
     <section className="card stat-card stat-chart over-time-chart" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       <p>{summary}</p>
+      <div className="ot-picks">
+        {pick("Show", main.key, setMainKey)}
+        {pick("Against", other.key, setOtherKey)}
+      </div>
       <ul className="ot-legend" aria-hidden="true">
         <li>
-          <i className="ot-key ot-key-now" /> This {unit}
+          <i className="ot-key ot-key-now" /> {main.label}
         </li>
         <li>
-          <i className="ot-key ot-key-prev" /> Last {unit}
+          <i className="ot-key ot-key-prev" /> {other.label}
         </li>
         <li>
           <i className="ot-key ot-key-avg" /> Your average {unit}
