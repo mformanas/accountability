@@ -166,7 +166,7 @@ const ART_GALLERY: { kind: string; run?: string; name: string; tc: string; why: 
   { kind: "run", run: "ninja", name: "Running", tc: "#c9302f", why: "An abstract ninja: one flowing body sweeping back into a tail, arms swept back, legs in a sprint stride, a glowing scarf." },
   { kind: "swim", name: "Swimming", tc: "#3a8fd8", why: "The benchmark: a wave that rises into a sea creature with claws, spray flying off it." },
   { kind: "ride", name: "Biking", tc: "#1fb89a", why: "One huge wheel in motion, close up, with a glowing rim and speed marks." },
-  { kind: "workouts", name: "Workouts", tc: "#d6409f", why: "A muscular back and arms on a pull-up bar, seen from behind, in faceted low-poly shading: plum shadow, purple and lavender planes lit from the upper left. Grip tape and headband in the habit's pink. Hover and it pulls up while the muscle planes light up." },
+  { kind: "workouts", name: "Workouts", tc: "#d6409f", why: "A bench press in side view, in the ninja's fluid ink: he lies on the bench, feet planted, pressing the bar (seen end-on as a plate with the habit's color ring). Steady reps; quicker on hover." },
 ];
 
 const ART_RULES = [
@@ -389,7 +389,7 @@ export default function LibraryPage() {
           <li>Items arriving together start 60 ms apart, at most 6 in a row; the rest arrive with the sixth.</li>
           <li>Interactive numbers stay readable at rest: solid lettering with a dark outline. Only the digits themselves react: hovering, tapping or dragging on the number scatters it into dots, and moving off melts it back to solid over about half a second. The rest of the strip does not set it off, and tapping the strip opens the habit.</li>
           <li>On Home, hovering one habit's strip tones the other strips down a little (less color, slightly darker) so the one under the pointer stands out. Quick timing, 200 ms with Glide; everything comes back when the pointer leaves. Phones, which have no hover, skip it.</li>
-          <li>Every habit's drawing answers a hover anywhere on its row: the wheel spins faster, the ninja speeds up, the tentacle sways with water ripples, the egg cap pops and the yolk spills, the footprints glow, and the back does a pull-up with its muscles tensing. Hover reactions use Quick timing and stay small.</li>
+          <li>Every habit's drawing answers a hover anywhere on its row: the wheel spins faster, the ninja speeds up, the tentacle sways with water ripples, the egg cap pops and the yolk spills, the footprints glow, and the bench press speeds up. Hover reactions use Quick timing and stay small.</li>
           <li>Waiting for data: three quick comic panels on a halftone ground loop until the data arrives: the ninja running in place, a rider biking flat out, a sea monster swimming, with speed lines streaming past. Then it is simply gone. No words on screen; screen readers hear what is loading.</li>
           <li>Numbers count up over 600 ms with Glide. Charts grow over 600 ms with Glide, bars 30 ms apart.</li>
           <li>Only position, size and fade move, so everything stays at 60 frames a second. Drawings pause when off screen.</li>

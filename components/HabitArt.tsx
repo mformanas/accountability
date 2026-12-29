@@ -219,114 +219,53 @@ function limbW(ax: number, ay: number, bx: number, by: number, wa: number, wb: n
   );
 }
 
-/** Workouts (Dec 29, following his reference image): a man's back, head and right arm seen from behind, the arm
- *  bent with the fist on a diagonal pull-up bar, in faceted low-poly shading: dark plum shadow with purple and lavender
- *  planes, brightest on the muscles (traps, rear delt, lats, biceps, forearm). The facets come from a jittered grid
- *  whose tone follows where each muscle bulges, lit from the upper left. At rest he hangs lower with the arm long;
- *  on hover or tap he pulls up and the muscles light up harder. An original drawing; the reference set the pose. */
-type Muscle = [number, number, number, number, number]; // cx, cy, rx, ry, strength
-const PU_TONES = ["#1d0b28", "#3d1a55", "#6a3b98", "#b48ae3", "#f0e2ff"];
-function rng(seed: number) {
-  let x = seed;
-  return () => ((x = (x * 16807) % 2147483647) - 1) / 2147483646;
-}
-/** Faceted shading for one region: triangles of a jittered grid over its box, toned by the muscles under them. */
-function facetField(box: [number, number, number, number], muscles: Muscle[], seed: number, lift = 0, cell = 17) {
-  const [x0, y0, x1, y1] = box;
-  const r = rng(seed);
-  const cols = Math.ceil((x1 - x0) / cell) + 1, rows = Math.ceil((y1 - y0) / cell) + 1;
-  const pts: [number, number][][] = [];
-  for (let j = 0; j <= rows; j++) {
-    pts.push([]);
-    for (let i = 0; i <= cols; i++) {
-      const edge = i === 0 || j === 0 || i === cols || j === rows;
-      pts[j].push([x0 + i * cell + (edge ? 0 : (r() - 0.5) * cell * 0.7), y0 + j * cell + (edge ? 0 : (r() - 0.5) * cell * 0.7)]);
-    }
-  }
-  const tone = (cx: number, cy: number) => {
-    let v = 0.16 + 0.16 * (1 - (cy - y0) / (y1 - y0)) + 0.08 * (1 - (cx - x0) / (x1 - x0)) + (r() - 0.5) * 0.22 + lift;
-    for (const [mx, my, rx, ry, w] of muscles) {
-      const d = ((cx - mx) / rx) ** 2 + ((cy - my) / ry) ** 2;
-      // Lit on the upper-left of each bulge, shadowed on its lower-right.
-      const side = ((mx - cx) / rx + (my - cy) / ry) * 0.18;
-      v += w * Math.exp(-d * 1.6) * (0.75 + side);
-    }
-    return PU_TONES[Math.max(0, Math.min(4, Math.floor(v * 5)))];
-  };
-  const out: ReactElement[] = [];
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      const a = pts[j][i], b = pts[j][i + 1], c = pts[j + 1][i + 1], d = pts[j + 1][i];
-      for (const [k, t] of [[0, [a, b, c]], [1, [a, c, d]]] as [number, [number, number][]][]) {
-        const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
-        const f = tone(cx, cy);
-        out.push(<polygon key={`${j}-${i}-${k}`} points={t.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")} fill={f} stroke={f} strokeWidth="0.6" />);
-      }
-    }
-  return out;
-}
-
-// The figure, in the reference's 516 by 370 frame.
-const PU_BODY = "M-40,160 C-10,170 0,168 0,168 C30,176 52,182 66,180 C84,186 108,188 132,192 C156,194 176,204 190,222 C200,236 198,252 186,266 C170,280 150,286 140,300 C132,320 128,346 126,372 L-40,372 Z";
-const PU_HEAD = "M48,104 C56,92 80,88 94,100 C104,112 104,140 98,160 C92,176 76,182 62,178 C50,172 42,152 42,132 C42,120 44,110 48,104 Z";
-const PU_NECK = "M50,160 C66,166 86,166 98,158 L108,196 L36,196 Z";
-const PU_UPPER = "M150,196 C176,180 214,182 236,200 C252,214 256,238 248,262 C240,276 224,278 206,270 C186,262 168,250 156,236 Z";
-const PU_FORE = "M196,96 C212,92 232,94 244,104 C250,140 254,190 252,236 C246,262 230,272 214,266 C204,230 198,180 196,140 Z";
-const PU_FIST = "M192,74 C204,64 230,64 242,74 C250,88 250,108 244,120 C230,126 208,126 196,118 C188,106 188,86 192,74 Z";
-
+/** Workouts (Dec 29, his pick): a bench press in side view, in the ninja's fluid filled ink. He lies on the bench,
+ *  feet planted, and presses the bar (seen end-on as a plate with the habit's color ring) from his chest to lockout and
+ *  back. A steady rep at rest, quicker on hover or tap. */
 function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
-  const place = hero ? "translate(300 74) scale(0.4)" : "translate(250 42) scale(0.42)";
-  const k = ids.glow;
-  const body: Muscle[] = [[62, 190, 34, 18, 0.55], [112, 196, 34, 16, 0.6], [168, 226, 30, 30, 0.95], [108, 242, 34, 26, 0.6], [56, 286, 34, 40, 0.55], [112, 306, 30, 36, 0.5], [34, 340, 22, 36, 0.35]];
-  const head: Muscle[] = [[70, 118, 22, 22, 0.55], [84, 150, 14, 18, 0.2]];
-  const upper: Muscle[] = [[214, 214, 26, 22, 0.95], [200, 252, 30, 14, 0.55]];
-  const fore: Muscle[] = [[224, 140, 16, 40, 0.75], [232, 214, 14, 30, 0.45]];
-  const fist: Muscle[] = [[212, 88, 18, 14, 0.7]];
-  const region = (id: string, d: string, box: [number, number, number, number], m: Muscle[], seed: number) => (
-    <g>
-      <clipPath id={`${k}-${id}`}>
-        <path d={d} />
-      </clipPath>
-      <g clipPath={`url(#${k}-${id})`}>
-        <path d={d} fill={PU_TONES[0]} />
-        {facetField(box, m, seed)}
-        <g className="pu-tense">{facetField(box, m, seed, 0.2)}</g>
-      </g>
-    </g>
-  );
+  const place = hero ? "translate(420 150) scale(0.8) translate(-6 -116)" : "translate(300 150) scale(0.74) translate(-6 -116)";
+  const torso = "M-46,136 C-30,128 -4,124 18,122 C30,120 40,124 44,132 C44,142 36,148 22,150 C0,152 -24,152 -44,150 Z";
   return (
     <>
-      <g className="art-pulse">{focusLines(380, 120, 40, 120, 520, 2)}</g>
+      <g className="art-pulse">{focusLines(300, 140, 40, 120, 520, 2)}</g>
       <g transform={place}>
-        <ellipse cx="160" cy="200" rx="300" ry="220" fill={`url(#${ids.glow})`} opacity="0.55" />
-        {/* the diagonal bar */}
-        <polygon points="-120,40 560,138 556,164 -120,66" fill={PU_TONES[1]} />
-        <polygon points="-120,40 560,138 559,146 -120,48" fill={PU_TONES[3]} />
-        <polygon points="-120,60 560,158 556,164 -120,66" fill={PU_TONES[0]} />
-        <g className="pu-sway">
-          {/* the forearm stays on the bar and stretches when he hangs lower */}
-          <g className="pu-fore">{region("fo", PU_FORE, [190, 90, 258, 272], fore, 41)}</g>
-          <g className="pu-body">
-            {/* the far side of the back fades out at the left, like the reference's crop */}
-            <mask id={`${k}-fade`} maskUnits="userSpaceOnUse" x="-20" y="100" width="260" height="300">
-              <linearGradient id={`${k}-fadeg`} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#000" />
-                <stop offset="0.32" stopColor="#fff" />
-              </linearGradient>
-              <rect x="-20" y="100" width="260" height="300" fill={`url(#${k}-fadeg)`} />
-            </mask>
-            <g mask={`url(#${k}-fade)`}>{region("bd", PU_BODY, [-40, 156, 202, 372], body, 7)}</g>
-            {region("ne", PU_NECK, [34, 156, 110, 198], [[72, 176, 20, 14, 0.4]], 13)}
-            {region("hd", PU_HEAD, [40, 86, 106, 184], head, 23)}
-            {region("ua", PU_UPPER, [146, 178, 258, 280], upper, 31)}
-            {/* strain lines in the habit's color when he pulls */}
-            <g className="pu-tense" fill="none" stroke="var(--tc)" strokeWidth="5" strokeLinecap="round">
-              <path d="M268,206 l22,-8 M272,232 l26,0 M266,258 l22,8" />
-            </g>
-          </g>
-          {region("fi", PU_FIST, [186, 62, 252, 128], fist, 53)}
-          {/* grip tape in the habit's color */}
-          <polygon points="186,70 250,79 248,92 184,83" fill="var(--tc)" className="art-acc" opacity="0.9" />
+        <ellipse cx="0" cy="120" rx="170" ry="110" fill={`url(#${ids.glow})`} opacity="0.6" />
+        <ellipse cx="-10" cy="206" rx="120" ry="6" fill={INK} opacity="0.45" />
+        {/* the bench */}
+        <path d="M-96,150 L76,150 L76,162 L-96,162 Z" fill={INK} />
+        <path d="M-96,152.5 L76,152.5" stroke={PAPER} strokeWidth="1.6" opacity="0.7" />
+        <path d="M-74,162 L-68,204 M54,162 L60,204" stroke={INK} strokeWidth="8" strokeLinecap="round" />
+        {/* legs: thigh up to the knee, shin down to a planted foot */}
+        {limbW(-42, 142, -80, 122, 22, 16)}
+        {limbW(-80, 122, -94, 196, 15, 11)}
+        <path d="M-102,192 C-96,190 -84,192 -78,198 L-78,203 L-104,203 Z" fill={INK} />
+        {/* torso, chest up, with its halftone shadow and a paper highlight along the chest */}
+        <g className="bp-chest">
+          <path d={torso} fill={INK} />
+          <path d={torso} fill={`url(#${ids.tone})`} opacity="0.3" transform="translate(3,4)" />
+          <path d="M-36,131 C-14,126 8,122 30,121" fill="none" stroke={PAPER} strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+        </g>
+        {/* head resting on the bench, headband in the habit's color */}
+        <ellipse cx="60" cy="134" rx="13" ry="12" fill={INK} />
+        <path d="M54,123 C60,121 66,122 70,126 L68,129 C64,126 59,125 54,127 Z" fill="var(--tc)" />
+        <path className="art-flutter art-acc" d="M72,128 C82,132 88,140 98,142 C88,144 80,140 70,133 Z" fill="var(--tc)" />
+        {/* arms at lockout */}
+        <g className="bp-top">
+          {limbW(32, 130, 30, 96, 15, 12)}
+          {limbW(30, 96, 28, 66, 12, 10)}
+        </g>
+        {/* arms at the bottom: elbows dropped, the bar at the chest */}
+        <g className="bp-bot">
+          {limbW(32, 130, 16, 146, 15, 12)}
+          {limbW(16, 146, 24, 112, 12, 10)}
+        </g>
+        {/* the bar end-on: a plate with the habit's color ring */}
+        <g className="bp-bar">
+          <circle cx="28" cy="60" r="30" fill={INK} stroke={PAPER} strokeWidth="2.4" />
+          <circle cx="28" cy="60" r="23" fill={`url(#${ids.tone})`} opacity="0.5" />
+          <circle cx="28" cy="60" r="14" fill="none" stroke="var(--tc)" strokeWidth="5" className="art-acc" />
+          <circle cx="28" cy="60" r="5" fill={PAPER} />
+          <path d="M-12,48 l-12,-4 M-14,62 l-14,0 M-12,76 l-12,4" stroke={PAPER} strokeWidth="2" strokeLinecap="round" opacity="0.55" />
         </g>
       </g>
     </>
@@ -415,7 +354,7 @@ export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boo
   const Pick = runPick ? RUN_ART[runPick] : undefined;
   const Pick2 = runPick ? RUN_ART2[runPick]?.Art : undefined;
   return (
-    <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg className="habit-art" viewBox={`0 ${top} 600 150`} preserveAspectRatio={!hero && (kind === "run" || kind === "workouts") ? "xMidYMid meet" : "xMidYMid slice"} aria-hidden="true" focusable="false">
       <Defs ids={ids} />
       {Pick2 ? (
         <Pick2 ids={ids} hero={hero} />

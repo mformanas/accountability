@@ -222,7 +222,7 @@ function limb(ax: number, ay: number, bx: number, by: number, wa: number, wb: nu
 function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
   const sun = `${ids.glow}-sun`;
   // The Home strip only shows about y 131 to 194, so there the whole scene is drawn smaller and higher.
-  const place = hero ? "translate(-10 16)" : "translate(372 162) scale(0.42) translate(-330 -175)";
+  const place = hero ? "translate(-10 16)" : "translate(300 187) scale(0.8) translate(-300 -176)";
   const body = "M404,146 C392,170 362,192 334,208 C300,214 250,200 200,186 C170,178 140,176 104,172 C146,160 190,158 230,156 C280,154 330,140 360,124 C378,114 396,116 404,128 Z";
   const legA = (
     <>
