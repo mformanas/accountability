@@ -1,0 +1,152 @@
+/* Race training panel on Set goals (Dec 29). Comic look: ink borders, paper panels, habit hues per sport. */
+.panel {
+  --ink: var(--m-ink, currentColor);
+  --paper: var(--m-paper, transparent);
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  border-radius: var(--radius-sm, 8px);
+  box-shadow: var(--shadow-sm, none);
+  padding: 14px 16px 16px;
+  margin: 0 0 22px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.title {
+  justify-self: start;
+  margin: -26px 0 0 -6px;
+  font-family: var(--font-display), Impact, sans-serif;
+  font-weight: 400;
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  background: var(--ink);
+  color: var(--m-page, #fff);
+  padding: 2px 10px;
+  transform: skewX(-8deg);
+}
+
+.note { margin: 0; opacity: 0.8; font-size: 0.92em; }
+
+.inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 12px;
+}
+.inputs label, .session label { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; min-width: 0; }
+.inputs :is(input, select), .session :is(input, select), .move input { width: 100%; min-width: 0; font: inherit; font-weight: 400; font-size: 1rem; }
+
+.summary { display: grid; gap: 6px; }
+.headline { margin: 0; font-weight: 800; }
+.phases { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.85em; }
+.phases li { border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 10px; }
+.phases li b { font-weight: 800; }
+.phases li[data-phase="Build"] { background: color-mix(in srgb, var(--id-ride, #1fb89a) 18%, transparent); }
+.phases li[data-phase="Peak"] { background: color-mix(in srgb, var(--id-run, #ff5a36) 20%, transparent); }
+.phases li[data-phase="Taper"], .phases li[data-phase="Race week"] { background: color-mix(in srgb, var(--id-protein, #f2c200) 25%, transparent); }
+.warning {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 4px solid var(--m-red, #c8102e);
+  background: color-mix(in srgb, var(--m-red, #c8102e) 10%, transparent);
+  font-size: 0.9em;
+}
+
+.calHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.calHead h3 { margin: 0; min-width: 10ch; text-align: center; font-family: var(--font-display), Impact, sans-serif; font-weight: 400; font-size: 1.35rem; letter-spacing: 0.03em; }
+.calHead :global(.text-button) { margin-left: auto; }
+
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  gap: 2px;
+}
+.dow { background: var(--ink); color: var(--m-page, #fff); text-align: center; font-size: 0.78em; font-weight: 800; padding: 3px 0; letter-spacing: 0.04em; }
+
+.cell {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  background: var(--paper, #fff);
+  min-height: 86px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+}
+.cell:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: -3px; }
+.cell:hover { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+.cell[data-out] { opacity: 0.45; }
+.cell[data-picked] { box-shadow: inset 0 0 0 3px var(--ink); }
+.cell[data-today] .num { background: var(--ink); color: var(--m-page, #fff); }
+.cell[data-race] { background: color-mix(in srgb, var(--m-yellow, #ffd23f) 55%, var(--paper)); }
+.cell[data-race] .num::after { content: " RACE"; font-family: var(--font-display), Impact, sans-serif; font-weight: 400; letter-spacing: 0.04em; color: var(--m-red, #c8102e); }
+
+.num { align-self: flex-start; font-weight: 800; font-size: 0.85em; padding: 0 4px; border-radius: 4px; line-height: 1.4; display: inline-flex; align-items: center; gap: 4px; }
+.editedMark { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--m-blue, #1a5fb4); }
+
+.chip {
+  --c: var(--id-run, #ff5a36);
+  display: block;
+  font-size: 0.72em;
+  line-height: 1.25;
+  font-weight: 700;
+  padding: 2px 4px;
+  border-left: 3px solid var(--c);
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  border-radius: 0 3px 3px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(.chip, .session)[data-sport="bike"] { --c: var(--id-ride, #1fb89a); }
+:is(.chip, .session)[data-sport="swim"] { --c: var(--id-swim, #12b5d8); }
+:is(.chip, .session)[data-sport="strength"] { --c: var(--id-workouts, #d6409f); }
+:is(.chip, .session)[data-sport="race"] { --c: var(--m-red, #c8102e); }
+.rest { font-size: 0.72em; opacity: 0.55; }
+
+.editor {
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm, 8px);
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 10px;
+  background: var(--m-page, transparent);
+}
+.editorHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.editorHead h3 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.editedTag { font-size: 0.72rem; font-weight: 800; border: 1.5px solid var(--m-blue, #1a5fb4); color: var(--m-blue, #1a5fb4); border-radius: 999px; padding: 0 8px; }
+
+.session {
+  --c: var(--id-run, #ff5a36);
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr) 7rem 6rem;
+  gap: 8px 10px;
+  align-items: end;
+  padding: 8px 10px;
+  border-left: 5px solid var(--c);
+  background: color-mix(in srgb, var(--c) 10%, var(--paper));
+}
+.session .full { grid-column: 1 / -1; }
+.session > :global(.text-button) { grid-column: 1 / -1; justify-self: start; }
+.editorActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.move { display: inline-flex; gap: 8px; align-items: end; }
+.move label { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.actions :global(.quick-note) { margin-right: auto; }
+
+@media (max-width: 640px) {
+  .panel { padding: 12px 10px 14px; }
+  .cell { min-height: 64px; padding: 2px; gap: 2px; }
+  .chip { font-size: 0.62em; padding: 1px 2px; border-left-width: 2px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .num { font-size: 0.75em; padding: 0 3px; }
+  .cell[data-race] .num::after { content: ""; }
+  .session { grid-template-columns: 1fr 1fr; }
+  .session .wide { grid-column: 1 / -1; }
+}
