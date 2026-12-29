@@ -115,7 +115,7 @@ export function GoalProgressView() {
     const done = set.filter((r) => r.done >= r.target!).length;
     const title = span === "day" ? "Today" : "This week";
     return (
-      <section className="activity-card" aria-labelledby={`progress-${span}`}>
+      <section className={`activity-card ${styles.view}`} aria-labelledby={`progress-${span}`}>
         <div className="activity-head">
           <h2 id={`progress-${span}`}>{title}</h2>
           {set.length > 0 && (
