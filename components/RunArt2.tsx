@@ -221,6 +221,8 @@ function limb(ax: number, ay: number, bx: number, by: number, wa: number, wb: nu
  *  sprint stride, a glowing accent scarf, halftone shadow, paper highlight contours and spray. Runs right across a sun. */
 function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
   const sun = `${ids.glow}-sun`;
+  const ground = `${ids.glow}-ground`;
+  const groundLine = `${ids.glow}-gline`;
   // The Home strip only shows about y 131 to 194, so there the whole scene is drawn smaller and higher.
   const place = hero ? "translate(-10 16)" : "translate(300 187) scale(0.8) translate(-300 -176)";
   const body = "M404,146 C392,170 362,192 334,208 C300,214 250,200 200,186 C170,178 140,176 104,172 C146,160 190,158 230,156 C280,154 330,140 360,124 C378,114 396,116 404,128 Z";
@@ -239,6 +241,18 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
   return (
     <>
       <defs>
+        <linearGradient id={ground} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor={INK} stopOpacity="0" />
+          <stop offset="0.2" stopColor={INK} stopOpacity="0.9" />
+          <stop offset="0.8" stopColor={INK} stopOpacity="0.9" />
+          <stop offset="1" stopColor={INK} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={groundLine} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor={PAPER} stopOpacity="0" />
+          <stop offset="0.3" stopColor={PAPER} stopOpacity="0.6" />
+          <stop offset="0.7" stopColor={PAPER} stopOpacity="0.6" />
+          <stop offset="1" stopColor={PAPER} stopOpacity="0" />
+        </linearGradient>
         <radialGradient id={sun} cx="0.5" cy="0.45" r="0.6">
           <stop offset="0" stopColor="#ffd6a6" />
           <stop offset="0.55" stopColor="#ff9a52" />
@@ -279,9 +293,8 @@ function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
           <path d="M422,119 l10,2" stroke={PAPER} strokeWidth="3" strokeLinecap="round" />
         </g>
         {/* the ground: a horizon line he runs on, with a darker band below that hides the sun's lower half */}
-        <rect x="90" y="253" width="460" height="18" fill={INK} opacity="0.92" />
-        <rect x="90" y="253" width="460" height="18" fill={`url(#${ids.tone})`} opacity="0.35" />
-        <path d="M90,253 L550,253" stroke={PAPER} strokeWidth="1.6" opacity="0.55" />
+        <rect x="-60" y="253" width="760" height="22" fill={`url(#${ground})`} />
+        <rect x="-60" y="253" width="760" height="2" fill={`url(#${groundLine})`} />
         <g className="art-streak">{[[150, 70], [300, 50], [470, 60]].map(([x, len], i) => <rect key={i} x={x} y={259 + (i % 2) * 5} width={len} height="1.6" fill={PAPER} opacity="0.35" />)}</g>
         {/* dust kicked up where the feet strike the ground */}
         {Array.from({ length: 16 }, (_, i) => (
