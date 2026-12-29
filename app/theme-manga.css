@@ -2446,15 +2446,15 @@
 
 /* Steps banner taps: a footprint where he tapped, fading like a print in sand. */
 .habit-hero .foot-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
-.habit-hero .foot { position: absolute; width: 46px; height: 92px; margin: -46px 0 0 -23px; color: var(--tc, #f08a24); rotate: var(--rot, 0deg); filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4)); }
+.habit-hero .foot { position: absolute; width: 34px; height: 68px; margin: -34px 0 0 -17px; color: rgba(255, 255, 255, 0.2); rotate: var(--rot, 0deg); }
 @media (prefers-reduced-motion: no-preference) {
-  .habit-hero .foot { animation: foot-press 4s ease-out both; }
+  .habit-hero .foot { animation: foot-press 3.5s ease-out both; }
 }
 @keyframes foot-press {
-  0% { opacity: 0; scale: 1.25; }
-  6% { opacity: 1; scale: 1; }
-  55% { opacity: 0.9; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.4)) blur(0); }
-  100% { opacity: 0; scale: 1.05; filter: drop-shadow(0 0 0 transparent) blur(3px); }
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* Dec 29 (call): once he stops tapping the Swimming banner, the sea monster slams the water and the splash flies
@@ -2489,3 +2489,8 @@
 .over-time-chart .ot-key { display: inline-block; width: 26px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 4px solid var(--hc, #e63946); }
 .over-time-chart .ot-key-prev { border-top: 3px dashed var(--hc, #e63946); opacity: 0.5; }
 .over-time-chart .ot-key-avg { border-top: 3px dotted currentColor; opacity: 0.7; }
+
+/* Week and month pickers on the comparison charts. */
+.over-time-chart .ot-picks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 2px 0 8px; }
+.over-time-chart .ot-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; }
+.over-time-chart .ot-pick select { min-height: 36px; padding: 4px 8px; border: 2px solid currentColor; background: var(--m-paper, #fff); color: inherit; font: inherit; font-weight: 600; box-shadow: 2px 2px 0 currentColor; max-width: 100%; }

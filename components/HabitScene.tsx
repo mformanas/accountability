@@ -194,7 +194,7 @@ export function HabitHero({ kind }: { kind: string }) {
       print.style.left = `${e.clientX - r.left}px`;
       print.style.top = `${e.clientY - r.top}px`;
       print.style.setProperty("--rot", `${(left ? -14 : 10) + Math.round(Math.random() * 10 - 5)}deg`);
-      print.innerHTML = `<svg viewBox="0 0 40 80" width="100%" height="100%"${left ? ' style="transform:scaleX(-1)"' : ""}><path d="M20 4c9 0 14 9 13 22-1 10-4 16-5 22-1 5 1 9 0 13-1 4-4 6-9 6s-8-3-8-8c0-6 3-10 3-16 0-7-7-12-7-22C7 11 12 4 20 4z" fill="currentColor"/><path d="M11 72c0-5 4-8 9-8s9 3 9 8-4 7-9 7-9-2-9-7z" fill="currentColor"/><path d="M12 24h16M11 32h18M12 40h15" stroke="var(--m-page, #fff)" stroke-width="2.2" opacity="0.55"/></svg>`;
+      print.innerHTML = `<svg viewBox="0 0 40 80" width="100%" height="100%"${left ? ' style="transform:scaleX(-1)"' : ""}><path d="M21 22c8 0 12 7 11 18-1 9-4 14-4 21 0 8-3 15-9 15s-9-6-9-13c0-6 2-10 1-17-1-8 0-24 10-24z" fill="currentColor"/><circle cx="27" cy="13" r="4.2" fill="currentColor"/><circle cx="19.5" cy="10.5" r="3.4" fill="currentColor"/><circle cx="13.5" cy="12.5" r="2.8" fill="currentColor"/><circle cx="9" cy="16.5" r="2.4" fill="currentColor"/><circle cx="31.5" cy="18.5" r="2.6" fill="currentColor"/></svg>`;
       box.appendChild(print);
       while (box.children.length > 24) box.firstElementChild?.remove();
       window.setTimeout(() => print.remove(), 4200);
