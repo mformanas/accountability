@@ -5,7 +5,7 @@
 // targets come from the race plan there. Each goal is a Home-style comic strip with its habit's art and hue; a tap
 // flips it between the percent and how much is left.
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { HabitArt } from "@/components/HabitArt";
 import { HabitScene } from "@/components/HabitScene";
 import { InkLoader } from "@/components/InkLoader";
@@ -25,26 +25,6 @@ const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLoc
 /** Cool to warm, like the rest of the app: 1 barely started, 5 done. */
 const heatOf = (pct: number) => (pct >= 100 ? 5 : pct >= 75 ? 4 : pct >= 50 ? 3 : pct >= 25 ? 2 : 1);
 
-/** Counts up to the number once, so the strips fill in when the page opens. */
-function CountUp({ to }: { to: number }) {
-  const [n, setN] = useState(0);
-  const start = useRef<number | null>(null);
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return setN(to);
-    let raf = 0;
-    start.current = null;
-    const step = (t: number) => {
-      if (start.current === null) start.current = t;
-      const k = Math.min(1, (t - start.current) / 700);
-      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [to]);
-  return <>{n}</>;
-}
-
 function Strip({ r, when }: { r: Row; when: string }) {
   const [flipped, setFlipped] = useState(false);
   const pct = Math.round((r.done / r.target!) * 100);
@@ -54,14 +34,11 @@ function Strip({ r, when }: { r: Row; when: string }) {
     <li className={`has-link ${styles.strip}`} data-kind={r.kind} data-heat={heatOf(pct)} data-met={met || undefined}>
       <HabitScene kind={r.kind} />
       <HabitArt kind={r.kind} />
-      <strong>
-        {flipped ? (met ? "Done!" : num(left, r.fine)) : <><CountUp to={pct} />%</>}
-      </strong>
+      <span className={styles.fill} style={{ width: `${Math.min(100, pct)}%` }} aria-hidden="true" />
+      {/* The habit scene draws this number in ink dots; a tap changes it and the dots morph. */}
+      <strong>{flipped ? (met ? num(r.done, r.fine) : num(left, r.fine)) : `${pct}%`}</strong>
       <span className="total-label">
-        {flipped ? (met ? `${num(r.done, r.fine)} of ${num(r.target!, r.fine)} ${r.unit}` : `${r.unit} of ${r.label.toLowerCase()} to go ${when}`) : `of your ${r.label.toLowerCase()} goal`}
-      </span>
-      <span className={styles.bar} aria-hidden="true">
-        <span style={{ width: `${Math.min(100, pct)}%` }} />
+        {flipped ? (met ? `of ${num(r.target!, r.fine)} ${r.unit} ${when}` : `${r.unit} to go ${when}`) : r.label}
       </span>
       {met && (
         <span className={styles.burst} aria-hidden="true">
@@ -121,9 +98,9 @@ export function GoalProgressView() {
     const planned = (v: number) => (v > 0 ? v : null);
     return [
       { id: "steps", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
-      { id: "run", kind: "run", label: "Running", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
-      { id: "ride", kind: "ride", label: "Biking", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
-      { id: "swim", kind: "swim", label: "Swimming", unit: "m", done: dist("swim"), target: planned(p.swim) },
+      { id: "run", kind: "run", label: "Miles run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
+      { id: "ride", kind: "ride", label: "Miles biked", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
+      { id: "swim", kind: "swim", label: "Meters swum", unit: "m", done: dist("swim"), target: planned(p.swim) },
       { id: "kcal", kind: "protein", label: "Calories", unit: "kcal", done: food.kcal ?? 0, target: daily(g.kcal) },
       { id: "protein", kind: "protein", label: "Protein", unit: "g", done: food.protein ?? 0, target: daily(g.protein) },
       { id: "carbs", kind: "protein", label: "Carbs", unit: "g", done: food.carbs ?? 0, target: daily(g.carbs) },
