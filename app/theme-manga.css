@@ -2081,5 +2081,7 @@
    their Home row, inside the page's content width. */
 :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art.art-center,
 :root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) > .habit-art.art-center {
-  left: max(0px, calc(50% - 550px)); right: max(0px, calc(50% - 550px)); width: auto; top: calc(22px * var(--k)); bottom: auto; height: calc(100% - 74px * var(--k)); -webkit-mask-image: none; mask-image: none;
+  left: max(0px, calc(50% - 550px)); right: auto; width: auto; top: calc(22px * var(--k)); bottom: auto; height: calc(100% - 74px * var(--k)); -webkit-mask-image: none; mask-image: none;
 }
+/* The svg sizes its width from its height (4:1), so the running ninja is pinned to the right edge of the content. */
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(n) > .habit-art.art-center.art-right { left: auto; right: max(0px, calc(50% - 550px)); }
