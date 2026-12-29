@@ -123,7 +123,7 @@ function useData(withHealth: boolean, attempt: number) {
   useEffect(() => {
     if (!withHealth) return;
     let live = true;
-    // Extra numbers for steps; the page works without them.
+    // Extra numbers for steps, and calories, protein, carbs and fat for Nutrients; the page works without them.
     api.healthRows(addDays(today, -1100), today).then(
       (health) => live && setData((d) => ({ ...d, health })),
       () => live && setData((d) => ({ ...d, health: { daily: [], workouts: [], sleep: [] } })),
@@ -153,16 +153,15 @@ export function HabitStatsView() {
     setComic(c);
     if (c && !STATS_RANGES.some((r) => r.id === rangeParam)) setRange("week");
   }, [rangeParam]);
-  const [isSteps, setIsSteps] = useState(() => {
-    const cached = readCached<Category[]>("categories")?.find((c) => c.id === id);
-    return !!cached && isStepsCategory(cached.name);
-  });
-  const { data, error, today } = useData(isSteps, attempt);
+  // Steps and Nutrients also read Apple Health's daily numbers.
+  const usesHealth = (c: Category | undefined | null) => !!c && (isStepsCategory(c.name) || /protein/i.test(c.name));
+  const [withHealth, setWithHealth] = useState(() => usesHealth(readCached<Category[]>("categories")?.find((c) => c.id === id)));
+  const { data, error, today } = useData(withHealth, attempt);
   const category = data.categories?.find((c) => c.id === id) ?? null;
-  const stepsNow = !!category && isStepsCategory(category.name);
+  const healthNow = usesHealth(category);
   useEffect(() => {
-    if (stepsNow) setIsSteps(true);
-  }, [stepsNow]);
+    if (healthNow) setWithHealth(true);
+  }, [healthNow]);
 
   const view: HabitView | null = !category
     ? null
@@ -775,6 +774,32 @@ function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; 
 // ---------------------------------------------------------------------------------------------------------
 // Numbers per day: steps, protein, water, meditation.
 
+/** One Apple Health daily metric as date -> value. */
+function healthByDay(rows: HealthRows | null, metric: string) {
+  const m = new Map<string, number>();
+  for (const r of rows?.daily ?? []) {
+    if (r.metric !== metric || !r.date) continue;
+    const v = Number(r.value);
+    if (Number.isFinite(v)) m.set(r.date, (m.get(r.date) ?? 0) + v);
+  }
+  return m;
+}
+
+/** Calories, protein, carbs and fat from Apple Health in a range: the total and the average over days with food logged. */
+function nutrientTiles(rows: HealthRows | null, from: string, to: string): Tile[] {
+  const kcal = [...healthByDay(rows, "dietary_energy")].filter(([d, v]) => d >= from && d <= to && v > 0);
+  if (!kcal.length) return [];
+  const days = kcal.length;
+  const sumOf = (metric: string) => [...healthByDay(rows, metric)].filter(([d]) => d >= from && d <= to).reduce((s, [, v]) => s + v, 0);
+  const totalKcal = kcal.reduce((s, [, v]) => s + v, 0);
+  const sub = `${whole(totalKcal / days)} kcal a day over ${plural(days, "day")} logged`;
+  const grams = (label: string, metric: string) => {
+    const g = sumOf(metric);
+    return { label, value: `${whole(g)} g`, sub: `${whole(g / days)} g a day` };
+  };
+  return [{ label: "Calories eaten", value: `${whole(totalKcal)} kcal`, sub }, grams("Protein", "protein"), grams("Carbs", "carbs"), grams("Fat", "fat")];
+}
+
 const healthSum = (rows: HealthRows | null, metric: string, from: string, to: string) => {
   if (!rows) return null;
   let n = 0;
@@ -808,26 +833,35 @@ function AmountStats({
   const a = amountOf(category)!;
   const words = amountWords(a);
   const min = minimumFor(category, mins);
+  const nutrients = a.kind === "protein";
   const values = useMemo(() => {
     const m = new Map<string, number>();
     for (const r of checkIns) if (r.categoryId === category.id && typeof r.value === "number" && r.value > 0) m.set(r.date, r.value);
+    // Nutrients: Apple Health's protein for a day (from MyFitnessPal or any app that writes to Health) wins over grams typed on Home.
+    if (nutrients && health)
+      for (const [d, v] of healthByDay(health, "protein")) if (v > 0) m.set(d, Math.round(v));
     return m;
-  }, [checkIns, category.id]);
+  }, [checkIns, category.id, nutrients, health]);
   const dates = [...values.keys()].sort();
   const name = a.kind === "steps" ? "steps" : categoryName(category.name).toLowerCase();
-  if (!dates.length)
+  if (nutrients && !health) return <InkLoader label="Loading your nutrients" />;
+  const kcalDays = nutrients ? healthByDay(health, "dietary_energy") : new Map<string, number>();
+  if (!dates.length && !kcalDays.size)
     return (
       <div className="card stats-empty">
         <h2>Nothing logged yet</h2>
         <p>
           {a.kind === "steps"
             ? "Your daily steps show up here once Health Sync sends them from your iPhone, or once you log them on Home."
-            : `Log ${name} on Home and your totals, averages and best days show up here.`}
+            : nutrients
+              ? "Log food in MyFitnessPal (or any app that writes to Apple Health), then open Health Sync on your iPhone. Your calories, protein, carbs and fat show up here."
+              : `Log ${name} on Home and your totals, averages and best days show up here.`}
         </p>
       </div>
     );
+  const firstDate = [...dates, ...kcalDays.keys()].sort()[0];
 
-  const w = windowFor(range, today, dates[0]);
+  const w = windowFor(range, today, firstDate);
   const t = amountTotals(values, w.start, w.end, min);
   const before = w.prev ? amountTotals(values, w.prev.start, w.prev.end, min) : null;
   const metDays = new Set([...values].filter(([, v]) => v >= min).map(([d]) => d));
@@ -859,10 +893,13 @@ function AmountStats({
   const top = [...values].filter(([d]) => d >= w.start && d <= w.end).sort((x, y) => y[1] - x[1]).slice(0, 5);
   const walk = a.kind === "steps" ? healthSum(health, "walk_run_distance", w.start, w.end) : null;
   const flights = a.kind === "steps" ? healthSum(health, "flights_climbed", w.start, w.end) : null;
-  const best = amountTotals(values, dates[0], today, min).best;
+  const best = dates.length ? amountTotals(values, dates[0], today, min).best : null;
+  const food = nutrients ? nutrientTiles(health, w.start, w.end) : [];
 
   return (
     <>
+      {food.length > 0 && <Tiles label={`Nutrients from Apple Health ${w.within}`} tiles={food} />}
+      {nutrients && !food.length && <p className="hint">No calories from Apple Health {w.within}. Log food in MyFitnessPal, then open Health Sync on your iPhone.</p>}
       <Tiles
         label={`${cap(name)} ${w.within}`}
         tiles={[
