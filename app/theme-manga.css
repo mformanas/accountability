@@ -2475,3 +2475,17 @@
   35% { transform: translate(var(--dx), var(--up)) scale(1); opacity: 1; }
   100% { transform: translate(calc(var(--dx) * 1.25), calc(var(--up) + var(--fall))) scale(0.8); opacity: 0; }
 }
+
+/* Dec 29 (call): week over week and month over month lay this period over the last one and the average. */
+.over-time-chart .ot-plot { width: 100%; overflow: hidden; }
+.over-time-chart svg { display: block; }
+.over-time-chart .ot-grid { stroke: currentColor; opacity: 0.15; }
+.over-time-chart .ot-axis { fill: currentColor; opacity: 0.7; font-size: 11px; font-weight: 600; }
+.over-time-chart .ot-now { fill: none; stroke: var(--hc, #e63946); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.55)); }
+.over-time-chart .ot-prev { fill: none; stroke: var(--hc, #e63946); stroke-width: 3; stroke-dasharray: 9 7; opacity: 0.45; stroke-linecap: round; }
+.over-time-chart .ot-avg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.7; }
+.over-time-chart .ot-dot { fill: var(--hc, #e63946); stroke: currentColor; stroke-width: 2.5; }
+.over-time-chart .ot-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 4px 0 8px; padding: 0; font-size: 0.85rem; font-weight: 600; }
+.over-time-chart .ot-key { display: inline-block; width: 26px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 4px solid var(--hc, #e63946); }
+.over-time-chart .ot-key-prev { border-top: 3px dashed var(--hc, #e63946); opacity: 0.5; }
+.over-time-chart .ot-key-avg { border-top: 3px dotted currentColor; opacity: 0.7; }

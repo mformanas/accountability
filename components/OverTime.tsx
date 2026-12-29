@@ -1,17 +1,21 @@
 "use client";
 
+import { useEffect, useId, useRef, useState } from "react";
 import { addDays, fromISO } from "@/lib/dates";
-import { change } from "@/lib/habitStats";
 import { weekStart } from "@/lib/workoutStats";
-import { TrendChart } from "@/components/workout/TrendChart";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const short = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+type Period = { start: string; days: number };
+type Series = (number | null)[];
 
 /**
- * Dec 29 (his call): week over week and month over month on every habit page. The last 12 weeks and the last
- * 12 months side by side, with this week and this month against the one before.
- * `perDay` true charts the average a day (steps, nutrients); otherwise the total (distance, workouts, days).
+ * Dec 29 (his call): "how I'm doing this week compared to last week", and the same for months, plus the overall
+ * average. Each chart lays this period over the last one, day by day from the start, with a third line for his
+ * average week or month across all his history.
+ * Totals (distance, workouts, days) run up as a running total. For steps and nutrients, where a total says little,
+ * `perDay` charts the running daily average instead.
  */
 export function OverTime({
   entries,
@@ -25,74 +29,179 @@ export function OverTime({
   today: string;
   what: string;
   format: (v: number) => string;
-  /** Short axis labels, like 2 in place of "2 workouts". */
   axisFormat?: (v: number) => string;
   perDay?: boolean;
 }) {
   if (!entries.length) return null;
-  const sum = (start: string, end: string) => {
-    let total = 0;
-    const days = new Set<string>();
-    for (const [d, v] of entries)
-      if (d >= start && d <= end) {
-        total += v;
-        days.add(d);
+  const byDay = new Map<string, number>();
+  for (const [d, v] of entries) byDay.set(d, (byDay.get(d) ?? 0) + v);
+  const first = [...byDay.keys()].sort()[0];
+
+  // A period's line: running total (or running daily average) by day, up to `upTo` days.
+  const line = (p: Period, upTo = p.days): Series => {
+    const out: Series = [];
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < p.days; i++) {
+      if (i >= upTo) {
+        out.push(null);
+        continue;
       }
-    return perDay ? (days.size ? total / days.size : 0) : total;
+      const v = byDay.get(addDays(p.start, i));
+      if (v != null) {
+        sum += v;
+        n++;
+      }
+      out.push(perDay ? (n ? sum / n : null) : sum);
+    }
+    return out;
   };
+  // The average line: each day's mean over every full past period that reaches that day.
+  const average = (past: Period[], len: number): Series => {
+    const lines = past.map((p) => line(p));
+    return Array.from({ length: len }, (_, i) => {
+      const vals = lines.map((l) => l[i]).filter((v): v is number => v != null);
+      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    });
+  };
+
+  // Weeks run Sunday to Saturday, like the rest of the app.
   const thisWeek = weekStart(today);
-  const weeks = Array.from({ length: 12 }, (_, i) => addDays(thisWeek, -7 * (11 - i)));
+  const wNow: Period = { start: thisWeek, days: 7 };
+  const wPrev: Period = { start: addDays(thisWeek, -7), days: 7 };
+  const pastWeeks: Period[] = [];
+  for (let s = weekStart(first); s < thisWeek; s = addDays(s, 7)) pastWeeks.push({ start: s, days: 7 });
+  const wIdx = Math.round((fromISO(today).getTime() - fromISO(thisWeek).getTime()) / 86_400_000);
+
   const t = fromISO(today);
-  const months = Array.from({ length: 12 }, (_, i) => new Date(t.getFullYear(), t.getMonth() - (11 - i), 1));
-  const wv = weeks.map((s) => sum(s, addDays(s, 6) > today ? today : addDays(s, 6)));
-  const mv = months.map((m) => sum(iso(m), iso(new Date(m.getFullYear(), m.getMonth() + 1, 0))));
-  const line = (now: number, before: number, unit: string, last: string) => {
-    const c = change(now, before);
-    return `This ${unit} so far: ${format(now)}${c ? `, ${c.text} on last ${unit}` : ""} (last ${unit}: ${format(before)}). ${last}`;
+  const monthOf = (y: number, m: number): Period => ({ start: iso(new Date(y, m, 1)), days: new Date(y, m + 1, 0).getDate() });
+  const mNow = monthOf(t.getFullYear(), t.getMonth());
+  const mPrev = monthOf(t.getFullYear(), t.getMonth() - 1);
+  const pastMonths: Period[] = [];
+  const f = fromISO(first);
+  for (let y = f.getFullYear(), m = f.getMonth(); iso(new Date(y, m, 1)) < mNow.start; m++) pastMonths.push(monthOf(y, m));
+  const mIdx = t.getDate() - 1;
+
+  const weekly = { now: line(wNow, wIdx + 1), prev: line(wPrev), avg: average(pastWeeks, 7), labels: WEEKDAYS, at: wIdx };
+  const monthly = {
+    now: line(mNow, mIdx + 1),
+    prev: line(mPrev),
+    avg: average(pastMonths, 31),
+    labels: Array.from({ length: 31 }, (_, i) => String(i + 1)),
+    at: mIdx,
   };
-  const best = (vals: number[]) => vals.reduce((k, v, i) => (v > vals[k] ? i : k), 0);
-  const bw = best(wv);
-  const bm = best(mv);
-  const avgWord = perDay ? ", average a day" : "";
-  // A chart with nothing in it reads as broken, so say so in words instead.
-  if (!wv.some((v) => v > 0) && !mv.some((v) => v > 0)) return <p className="hint">Nothing in the last 12 months to compare week over week or month over month.</p>;
+
   return (
-    <section className="over-time" aria-label={`${what} week over week and month over month`}>
-      {!wv.some((v) => v > 0) ? (
-        <p className="hint">Nothing in the last 12 weeks, so there&apos;s no week over week to show.</p>
-      ) : (
-      <TrendChart
-        title="Week over week"
-        summary={line(wv[11], wv[10], "week", `Best of the last 12: ${format(wv[bw])}, week of ${short(weeks[bw])}.`)}
-        kind="line"
-        points={weeks.map((s, i) => ({
-          key: s,
-          label: i === 11 ? "This wk" : short(s),
-          fullLabel: `Week of ${short(s)}${avgWord}`,
-          value: Math.round(wv[i] * 100) / 100,
-        }))}
-        format={format}
-        axisFormat={axisFormat}
-        columnLabel="Week"
-        valueLabel={what}
-      />
-      )}
-      {/* Dec 29 (his call): month over month as a line. */}
-      <TrendChart
-        title="Month over month"
-        summary={line(mv[11], mv[10], "month", `Best of the last 12: ${format(mv[bm])}, ${months[bm].toLocaleDateString(undefined, { month: "long", year: "numeric" })}.`)}
-        kind="line"
-        points={months.map((m, i) => ({
-          key: iso(m),
-          label: m.toLocaleDateString(undefined, { month: "short" }),
-          fullLabel: `${m.toLocaleDateString(undefined, { month: "long", year: "numeric" })}${avgWord}`,
-          value: Math.round(mv[i] * 100) / 100,
-        }))}
-        format={format}
-        axisFormat={axisFormat}
-        columnLabel="Month"
-        valueLabel={what}
-      />
+    <section className="over-time" aria-label={`${what}: this week and this month against the last one and your average`}>
+      <CompareChart title="Week over week" unit="week" data={weekly} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
+      <CompareChart title="Month over month" unit="month" data={monthly} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
+    </section>
+  );
+}
+
+/** "ahead of last week by 3.2 mi", "behind your average week by 1,200", "level with last week". */
+function versus(now: number, other: number | null, label: string, format: (v: number) => string) {
+  if (other == null) return null;
+  const d = now - other;
+  if (Math.abs(d) < 1e-9) return `level with ${label}`;
+  return `${d > 0 ? "ahead of" : "behind"} ${label} by ${format(Math.abs(d))}`;
+}
+
+function CompareChart({
+  title,
+  unit,
+  data,
+  format,
+  axisFormat,
+  perDay,
+}: {
+  title: string;
+  unit: "week" | "month";
+  data: { now: Series; prev: Series; avg: Series; labels: string[]; at: number };
+  format: (v: number) => string;
+  axisFormat: (v: number) => string;
+  perDay: boolean;
+}) {
+  const id = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(520);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const n = data.labels.length;
+  const now = data.now[data.at] ?? 0;
+  const prevAt = data.prev[Math.min(data.at, data.prev.length - 1)] ?? null;
+  const avgAt = data.avg[data.at] ?? null;
+  const so = perDay ? `This ${unit} so far, average a day` : `This ${unit} so far`;
+  const parts = [versus(now, prevAt, `last ${unit}`, format), versus(now, avgAt, `your average ${unit}`, format)].filter(Boolean);
+  const summary = `${so}: ${format(now)}${parts.length ? `, ${parts.join(", and ")}` : ""}.`;
+
+  const all = [...data.now, ...data.prev, ...data.avg].filter((v): v is number => v != null);
+  const top = Math.max(1, ...all);
+  const max = top * 1.08;
+  const H = 210;
+  const pad = { l: 48, r: 12, t: 12, b: 26 };
+  const x = (i: number) => pad.l + (n === 1 ? 0 : (i / (n - 1)) * (w - pad.l - pad.r));
+  const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
+  const path = (s: Series) => {
+    let d = "";
+    let pen = false;
+    s.forEach((v, i) => {
+      if (v == null) {
+        pen = false;
+        return;
+      }
+      d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)} `;
+      pen = true;
+    });
+    return d.trim();
+  };
+  const ticks = [0, top / 2, top];
+  const every = n > 10 ? 5 : 1;
+
+  return (
+    <section className="card stat-card stat-chart over-time-chart" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <p>{summary}</p>
+      <ul className="ot-legend" aria-hidden="true">
+        <li>
+          <i className="ot-key ot-key-now" /> This {unit}
+        </li>
+        <li>
+          <i className="ot-key ot-key-prev" /> Last {unit}
+        </li>
+        <li>
+          <i className="ot-key ot-key-avg" /> Your average {unit}
+        </li>
+      </ul>
+      <div ref={wrap} className="ot-plot">
+        <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={summary}>
+          {ticks.map((v, k) => (
+            <g key={k}>
+              <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} className="ot-grid" />
+              <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" className="ot-axis">
+                {axisFormat(v >= 10 ? Math.round(v) : Math.round(v * 10) / 10)}
+              </text>
+            </g>
+          ))}
+          {data.labels.map((l, i) =>
+            i % every === 0 || i === n - 1 ? (
+              <text key={l} x={x(i)} y={H - 6} textAnchor="middle" className="ot-axis">
+                {l}
+              </text>
+            ) : null,
+          )}
+          <path d={path(data.avg)} className="ot-avg" />
+          <path d={path(data.prev)} className="ot-prev" />
+          <path d={path(data.now)} className="ot-now" />
+          {data.now[data.at] != null && <circle cx={x(data.at)} cy={y(now)} r="5.5" className="ot-dot" />}
+        </svg>
+      </div>
     </section>
   );
 }
