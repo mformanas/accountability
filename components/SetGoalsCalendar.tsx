@@ -4,6 +4,7 @@
 // he only sets his daily steps and nutrition and which weekdays are leg, push, pull and cardio days. With races, the
 // race planner (several races, A/B/C) fills the calendar too. Every day can be edited by hand.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   buildCalendar,
   defaultRaceDate,
@@ -115,6 +116,25 @@ export function SetGoalsCalendar() {
   const [pending, setPending] = useState<{ from: string; to: string; index: number; session: Session; kind: "once" | "weekly" | "race" } | null>(null);
   const [editorRev, setEditorRev] = useState(0);
   const justDragged = useRef(false);
+  // Wide screens: the day editor is a drawer at the page's right edge and the whole page narrows to make room.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 761px)");
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const drawerOpen = wide && !!picked;
+  useEffect(() => {
+    const b = document.body.style;
+    b.transition = "padding-right 0.2s ease";
+    b.paddingRight = drawerOpen ? "var(--drawer-w)" : "";
+    document.documentElement.style.setProperty("--drawer-w", "min(380px, 42vw)");
+    return () => {
+      b.paddingRight = "";
+    };
+  }, [drawerOpen]);
 
   useEffect(() => {
     Promise.all([loadRacePlan(), loadGoals()]).then(
@@ -506,7 +526,7 @@ export function SetGoalsCalendar() {
             {thisWeek.planned && <p className={styles.note}>This week&rsquo;s plan: {weekLine(thisWeek)}</p>}
           </div>
         )}
-        <div className={styles.calBody} data-open={pickedDay ? true : undefined}>
+        <div className={styles.calBody}>
           <div className={styles.calMain}>
             <div className={styles.calHead}>
               <button type="button" className="icon-button" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
@@ -592,7 +612,7 @@ export function SetGoalsCalendar() {
             <p className={styles.note}>Tap a day to change it in the side panel. Drag an item to another day to move it; on a phone, hold it for a moment first.</p>
           </div>
 
-          {pickedDay && (
+          {pickedDay && !wide && (
             <aside className={styles.side} aria-label="Edit day">
               <DayEditor
                 key={`${pickedDay.date}-${editorRev}`}
@@ -617,6 +637,34 @@ export function SetGoalsCalendar() {
               />
             </aside>
           )}
+          {pickedDay &&
+            wide &&
+            createPortal(
+              <aside className={styles.drawer} aria-label="Edit day">
+              <DayEditor
+                key={`${pickedDay.date}-${editorRev}`}
+                day={pickedDay}
+                daily={dailyLine}
+                week={weekTotals(plan, mondayOf(pickedDay.date))}
+                onSave={(list) => setEdit(pickedDay.date, list)}
+                onReset={() => setEdit(pickedDay.date, null)}
+                onMove={(to) => {
+                  setStore((st) => {
+                    if (!st) return st;
+                    const edits = { ...st.edits };
+                    const target = plan.day(to);
+                    edits[to] = [...target.sessions.filter((x) => x.sport !== "rest"), ...pickedDay.sessions.filter((x) => x.sport !== "rest")].map(({ clash, ...x }) => x);
+                    edits[pickedDay.date] = [{ sport: "rest", title: "Rest" }];
+                    return { ...st, edits };
+                  });
+                  setPicked(to);
+                  setMonth(monthOf(to));
+                }}
+                onClose={() => setPicked(null)}
+              />
+              </aside>,
+              document.body,
+            )}
         </div>
 
         {drag?.active && (
@@ -626,7 +674,7 @@ export function SetGoalsCalendar() {
         )}
 
         {pending && (
-          <div className={styles.movePrompt} role="dialog" aria-label="Move this item">
+          <div className={styles.movePrompt} role="dialog" aria-label="Move this item" data-drawer={drawerOpen || undefined}>
             <p className={styles.headline}>
               Move {pending.session.title} from {short(pending.from)} to {short(pending.to)}?
             </p>
