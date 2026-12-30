@@ -1152,6 +1152,8 @@ function MangaSlant({ days, go }: { days: { id: string; name: string; done: bool
     <div className={manga.slantWrap}>
       {list.map((d) => (
         <button key={d.id || "rest"} type="button" className={manga.slant} data-done={d.done || undefined} data-rest={!d.id || undefined} data-zoom={d.id || "restday"} onClick={(e) => go(e.currentTarget, d.id || undefined)} aria-label={d.id ? `${d.name}${d.done ? ", done" : ""}` : "Rest day"}>
+          {/* Done: the same burst of lines as every other finished panel (his Dec 30 call). */}
+          {d.done && <span className={manga.speed} aria-hidden="true" />}
           <span className={manga.slantWord}>{d.name}</span>
           <DayFigure id={d.id} />
           {d.done && <span className={manga.slantDone} aria-hidden="true">✓</span>}

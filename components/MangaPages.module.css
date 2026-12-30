@@ -341,3 +341,5 @@
 .slantFig { position: absolute; z-index: 1; left: calc(50% - 8cqh); bottom: 8px; translate: -50% 0; width: min(46%, 54px); height: auto; }
 .slant[data-rest] .slantFig { opacity: 0.85; }
 .grid[data-slant] .slant .slantWord { top: 40%; }
+.slant .speed { z-index: 0; }
+.slant .slantFig, .slant .slantDone { z-index: 2; }
