@@ -526,3 +526,37 @@
 :global(:root[data-journal]) .slant[data-done]::after { content: "✓"; display: grid; place-items: center; color: rgba(70, 70, 82, 0.85); font: 500 clamp(28px, 40cqw, 58px)/1 var(--j-hand); }
 :global(:root[data-journal]) .slant[data-done] { background: #fffef9 !important; }
 :global(:root[data-journal]) .slantDone { display: none !important; }
+/* Journal (his Dec 30 call, again): no boxes at all. Goals are written straight onto the ruled page: no cards, no
+   tape, no check boxes. A hand-drawn tick when a done-or-not goal is done; nothing when it isn't. Amounts keep a
+   highlighter stroke behind the number, like marking a line in a notebook. */
+:global(:root[data-journal]) .panel,
+:global(:root[data-journal]) .panel[data-met],
+:global(:root[data-journal]) .panel[data-yesno][data-met],
+:global(:root[data-journal]) .slant,
+:global(:root[data-journal]) .slant[data-done],
+:global(:root[data-journal]) .slant[data-rest] {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; rotate: 0deg !important; border-radius: 0 !important;
+}
+:global(:root[data-journal]) .panel::before { content: none !important; }
+:global(:root[data-journal]) .tone {
+  inset: auto auto 30% 6px !important; height: 34% !important; border-radius: 2px 14px 4px 10px / 2px 60% 40% 10px !important;
+  background-color: color-mix(in srgb, var(--ink) 34%, transparent) !important;
+}
+:global(:root[data-journal]) .toneMix { inset: auto auto 30% 6px !important; height: 34% !important; }
+:global(:root[data-journal]) .panel[data-met] .tone { opacity: 1; }
+/* Done-or-not: a pencil tick written next to the name, no box. */
+:global(:root[data-journal]) .panel[data-yesno]::after { content: none !important; border: 0 !important; }
+:global(:root[data-journal]) .panel[data-yesno][data-met]::after {
+  content: "✓" !important; display: block; position: absolute; left: 14px; top: 50%; translate: 0 -45%; width: auto; aspect-ratio: auto;
+  border: 0 !important; box-shadow: none; rotate: -6deg; background: none;
+  font: 500 clamp(34px, 62cqh, 86px)/1 var(--j-hand); color: rgba(70, 70, 82, 0.85);
+}
+:global(:root[data-journal]) .slant::after { content: none !important; }
+:global(:root[data-journal]) .slant[data-done]::after {
+  content: "✓" !important; display: block; position: absolute; left: 50%; top: 10px; translate: -50% 0; width: auto; aspect-ratio: auto;
+  border: 0 !important; background: none !important; rotate: -6deg; font: 500 clamp(30px, 44cqw, 64px)/1 var(--j-hand); color: rgba(70, 70, 82, 0.85);
+}
+/* Over a limit: underlined twice in pen instead of a circle. */
+:global(:root[data-journal]) .stamp { border: 0 !important; border-bottom: 3px double var(--j-ink) !important; border-radius: 0 !important; }
+:global(:root[data-journal]) .week { border: 0 !important; text-decoration: underline 1.5px; text-underline-offset: 3px; }
+:global(:root[data-journal]) .grid { gap: 4px 18px !important; }
