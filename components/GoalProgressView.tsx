@@ -18,7 +18,7 @@ import { getStore } from "@/lib/store";
 import { rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
-import { goalDone, loadGoals, splitsOf, type GoalData, type Goals } from "@/lib/goals";
+import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
 import { withoutSports } from "@/lib/workouts";
 import { mergedForStats } from "@/lib/healthLink";
 import { buildCalendar, loadRacePlan, plannedBetween, type CustomGoal } from "@/lib/racePlan";
@@ -268,10 +268,10 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   // Workouts: leg, push and pull days and the daily moves. Runs, rides and swims never count here (his Dec 28 call).
   const gym = goalDone("workouts", from, end, loaded.data);
   // Dec 30 (his call): a scheduled leg, push or pull day counts as done when he logged a strength workout that day,
-  // even if it came from Apple Health with no exercises listed (those can't be sorted into leg, push or pull).
+  // even one from Apple Health with no exercises listed, or one that sorts as another split than the plan said.
   if (span === "day") {
-    const unsorted = withoutSports(loaded.data.logs ?? []).filter((l) => l.date === shown && splitsOf(l).size === 0);
-    if (unsorted.length) {
+    const strength = withoutSports(loaded.data.logs ?? []).filter((l) => l.date === shown && l.items.length > 0);
+    if (strength.length) {
       const map = { "Leg day": "legsWeek", "Push day": "pushWeek", "Pull day": "pullWeek" } as const;
       for (const [title, key] of Object.entries(map)) if (loaded.strengthToday.has(title) && !gym[key]) gym[key] = 1;
     }
