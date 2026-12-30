@@ -302,9 +302,22 @@
 
 /* Dec 30 (his call): Strength reads as one slanted row. Every panel leans the same way, so the gutters run in
    parallel diagonals; the words inside stay upright. */
-.grid[data-slant] { padding: 0 26px 0 0; }
-.grid[data-slant] > .cell:not([data-cell="day"]) { transform: skewX(-9deg); }
-.grid[data-slant] > .cell:not([data-cell="day"]) :is(.caption, .num, .bubble, .week, .editCell > *) { transform: skewX(9deg); }
+/* The counts: left edges on the same diagonal as the day strip, right edges square with the page. */
+.grid[data-slant] > .cell[data-cell="counts"] { container-type: size; }
+.grid[data-slant] > .cell[data-cell="counts"] > .stack { margin-left: -7.9cqh; width: calc(100% + 7.9cqh); container-type: size; }
+.slantRow {
+  --g: calc((var(--n) - 1) * 7px);
+  --top: calc(var(--i) * ((100cqh - var(--g)) / var(--n) + 7px));
+  --bot: calc(var(--top) + (100cqh - var(--g)) / var(--n));
+  --xt: calc(15.8cqh - 0.158 * var(--top));
+  --xb: calc(15.8cqh - 0.158 * var(--bot));
+  position: relative; min-height: 0;
+  clip-path: polygon(var(--xt) 0, 100% 0, 100% 100%, var(--xb) 100%);
+}
+.slantRow > .panel { height: 100%; }
+.slantRow::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #141414; clip-path: polygon(var(--xt) 0, calc(var(--xt) + 3.5px) 0, calc(var(--xb) + 3.5px) 100%, var(--xb) 100%); }
+.slantRow .caption { left: calc(var(--xt) + 2px); }
+.slantRow .bubble { left: calc(var(--xb) + 10px); }
 /* Dec 30 (his call): the day panel's left edge stays straight with the page; only its inner edge slants, in line
    with the counts beside it. */
 .grid[data-slant] > .cell[data-cell="day"] { container-type: size; }
@@ -319,3 +332,12 @@
 .slant[data-rest] { background: #fffdf7; background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px); }
 .slant[data-done] { background: #ffe14d; }
 .slantWord { left: 50%; }
+
+/* Dec 30 (his call): the day strip in the workouts pink with ink dots, and a small figure for the day. */
+.grid[data-slant] .slant:not([data-rest]):not([data-done])::before,
+.grid[data-slant] .slant[data-done]::before { background: var(--id-workouts, #d6409f) radial-gradient(rgba(20, 20, 20, 0.28) 1.2px, transparent 1.5px) 0 0 / 7px 7px; }
+.grid[data-slant] .slant[data-done]::before { background-color: #ffe14d; }
+.grid[data-slant] .slant:not([data-rest]) .slantWord { color: #141414; -webkit-text-stroke: 0; text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7; }
+.slantFig { position: absolute; z-index: 1; left: calc(50% - 8cqh); bottom: 8px; translate: -50% 0; width: min(46%, 54px); height: auto; }
+.slant[data-rest] .slantFig { opacity: 0.85; }
+.grid[data-slant] .slant .slantWord { top: 40%; }

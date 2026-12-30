@@ -908,9 +908,16 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         span: 6,
         node: (
           <div className={manga.stack} style={layout.Strength?.flat?.counts ? { gridTemplateColumns: `repeat(${counts.length}, minmax(0, 1fr))` } : { gridTemplateRows: `repeat(${counts.length}, minmax(0, 1fr))` }} data-row={layout.Strength?.flat?.counts || undefined}>
-            {counts.map(({ d }) => (
-              <Fragment key={d.id}>{panel(d)}</Fragment>
-            ))}
+            {counts.map(({ d }, i) =>
+              // Dec 30 (his call): slanted on the left only, in line with the day strip; the right edge stays square.
+              layout.Strength?.flat?.day ? (
+                <Fragment key={d.id}>{panel(d)}</Fragment>
+              ) : (
+                <div key={d.id} className={manga.slantRow} style={{ "--i": i, "--n": counts.length } as React.CSSProperties}>
+                  {panel(d)}
+                </div>
+              ),
+            )}
           </div>
         ),
       });
@@ -1146,10 +1153,44 @@ function MangaSlant({ days, go }: { days: { id: string; name: string; done: bool
       {list.map((d) => (
         <button key={d.id || "rest"} type="button" className={manga.slant} data-done={d.done || undefined} data-rest={!d.id || undefined} data-zoom={d.id || "restday"} onClick={(e) => go(e.currentTarget, d.id || undefined)} aria-label={d.id ? `${d.name}${d.done ? ", done" : ""}` : "Rest day"}>
           <span className={manga.slantWord}>{d.name}</span>
+          <DayFigure id={d.id} />
           {d.done && <span className={manga.slantDone} aria-hidden="true">✓</span>}
         </button>
       ))}
     </div>
+  );
+}
+
+/** Dec 30 (his call): a small filled-ink figure for the day: a squat for legs, a press for push, a pull-up for pull, a moon to rest. */
+function DayFigure({ id }: { id: string }) {
+  const ink = "#141414";
+  return (
+    <svg className={manga.slantFig} viewBox="0 0 60 60" aria-hidden="true">
+      {id === "legs" ? (
+        <>
+          <rect x="4" y="12" width="52" height="5" rx="2.5" fill={ink} />
+          <rect x="2" y="7" width="7" height="15" rx="2" fill={ink} />
+          <rect x="51" y="7" width="7" height="15" rx="2" fill={ink} />
+          <path d="M22,19 C22,14 38,14 38,19 L36,30 C42,32 44,38 42,46 L48,56 L40,57 L34,46 L30,40 L26,46 L20,57 L12,56 L18,46 C16,38 18,32 24,30 Z" fill={ink} />
+          <circle cx="30" cy="9" r="0" />
+        </>
+      ) : id === "push" ? (
+        <>
+          <path d="M6,44 C14,36 22,34 30,36 L46,32 C52,31 56,35 54,40 L52,44 C50,48 44,48 40,46 L30,44 C22,46 14,50 8,52 Z" fill={ink} />
+          <circle cx="50" cy="26" r="6" fill={ink} />
+          <rect x="34" y="44" width="5" height="12" rx="2" fill={ink} />
+          <rect x="2" y="55" width="56" height="3" rx="1.5" fill={ink} />
+        </>
+      ) : id === "pull" ? (
+        <>
+          <rect x="4" y="4" width="52" height="4" rx="2" fill={ink} />
+          <path d="M18,8 C18,16 22,20 26,22 L24,36 C22,42 24,48 26,56 L32,56 L32,42 L36,56 L42,56 C42,48 40,40 36,36 L34,22 C38,20 42,16 42,8 L38,8 C37,14 34,17 30,17 C26,17 23,14 22,8 Z" fill={ink} />
+          <circle cx="30" cy="22" r="0" />
+        </>
+      ) : (
+        <path d="M38,8 C26,10 18,20 18,32 C18,44 28,54 40,54 C46,54 52,51 55,46 C50,48 45,48 40,46 C30,42 26,32 28,22 C30,16 33,11 38,8 Z" fill={ink} />
+      )}
+    </svg>
   );
 }
 
