@@ -575,3 +575,99 @@
 :global(:root[data-journal]) .tone, :global(:root[data-journal]) .toneMix {
   inset: auto auto 32% 4px !important; height: 22% !important; skew: -8deg 0deg; border-radius: 40% 70% 50% 30% / 60% 40% 70% 40% !important;
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Journal content pass (his Dec 30 call: "the content is not optimized"). Each goal is one journal line: the name on
+   the left, the figure on the right with its target in pencil, sitting on a ruled line. Progress is the highlighter
+   swept along that line as far as he got; a pencil tick closes a finished line. Every row is two rules tall (56px),
+   headings too, so the writing lands on the lines and any number of goals stacks the same way.
+   --------------------------------------------------------------------------------------------------------------- */
+:global(:root[data-journal]) .page { padding-top: 0 !important; padding-bottom: 0 !important; gap: 0 !important; justify-content: flex-start; }
+:global(:root[data-journal]) .page { background-position: 0 0, 0 0 !important; }
+:global(:root[data-journal]) .chapter { flex: 0 0 auto !important; gap: 0 !important; }
+:global(:root[data-journal]) .title {
+  height: 56px; display: flex !important; align-items: flex-end; padding-bottom: 4px !important; font-size: 1.85rem !important;
+  text-decoration: none !important;
+}
+:global(:root[data-journal]) .title::after { content: ""; flex: 1 1 auto; margin: 0 0 9px 12px; border-bottom: 1.5px solid color-mix(in srgb, var(--j-ink) 35%, transparent); }
+:global(:root[data-journal]) .grid { display: flex !important; flex-direction: column; gap: 0 !important; flex: 0 0 auto !important; }
+:global(:root[data-journal]) .cell { height: auto !important; animation-name: drop; }
+:global(:root[data-journal]) .stack,
+:global(:root[data-journal]) .slantWrap { display: flex !important; flex-direction: column; gap: 0 !important; height: auto !important; margin: 0 !important; width: 100% !important; }
+:global(:root[data-journal]) .slantRow { height: auto !important; }
+:global(:root[data-journal]) .cell[data-cell="counts"] > .stack { margin-left: 0 !important; width: 100% !important; }
+
+/* One goal, one line. */
+:global(:root[data-journal]) .panel,
+:global(:root[data-journal]) .slant {
+  display: flex !important; align-items: flex-end; gap: 10px; height: 56px !important; width: 100% !important;
+  padding: 0 46px 7px 4px !important; overflow: visible !important; container-type: normal !important;
+}
+:global(:root[data-journal]) .caption {
+  position: static !important; order: 0; flex: 0 1 auto; max-width: none !important; padding: 0 !important;
+  font: 700 1.3rem/1.2 var(--j-note) !important; text-decoration: none !important; color: var(--j-ink) !important;
+}
+/* A dotted pencil leader runs from the name to the figure. */
+:global(:root[data-journal]) .caption::after {
+  content: ""; display: inline-block; vertical-align: baseline; width: 0;
+}
+:global(:root[data-journal]) .panel::before {
+  content: "" !important; position: static !important; order: 1; flex: 1 1 auto; align-self: flex-end; height: 0 !important; width: auto !important;
+  margin: 0 4px 9px; border-bottom: 2px dotted color-mix(in srgb, var(--j-pencil) 55%, transparent); background: none !important;
+  box-shadow: none !important; clip-path: none !important; rotate: 0deg !important; translate: none !important;
+}
+:global(:root[data-journal]) .num {
+  position: static !important; order: 2; translate: none !important; flex: 0 0 auto;
+  font: 700 2rem/1 var(--j-note) !important; letter-spacing: 0 !important; color: var(--j-ink) !important;
+}
+:global(:root[data-journal]) .bubble {
+  position: static !important; order: 3; translate: none !important; flex: 0 0 auto; max-width: 11em !important;
+  font: 400 1rem/1.4 var(--j-note) !important; color: var(--j-pencil) !important;
+}
+:global(:root[data-journal]) .week {
+  position: static !important; order: 4; flex: 0 0 auto; rotate: 0deg !important; padding: 0 !important; border: 0 !important;
+  font: 400 1rem/1.4 var(--j-note) !important; color: var(--j-pencil) !important; text-decoration: none !important;
+}
+:global(:root[data-journal]) .stamp {
+  position: static !important; order: 5; translate: none !important; rotate: -3deg !important; flex: 0 0 auto; padding: 0 2px !important;
+  font: 700 1.15rem/1.2 var(--j-hand) !important;
+}
+/* Progress: the highlighter swept along the line, as far as he got. */
+:global(:root[data-journal]) .tone,
+:global(:root[data-journal]) .toneMix {
+  position: absolute !important; inset: auto auto 6px 0 !important; height: 20px !important; skew: -6deg 0deg;
+  border-radius: 30% 60% 40% 20% / 50% 40% 60% 50% !important; opacity: 0.85;
+}
+:global(:root[data-journal]) .panel[data-met] .tone { display: none !important; }
+/* Finished: a pencil tick at the end of the line (done-or-not goals, amounts he reached, the strength day). */
+:global(:root[data-journal]) .panel[data-yesno][data-met]::after,
+:global(:root[data-journal]) .slant[data-done]::after,
+:global(:root[data-journal]) .panel[data-met]:not([data-yesno])::after {
+  left: auto !important; right: 4px !important; top: auto !important; bottom: 8px !important; translate: none !important;
+  width: 36px !important;
+}
+/* A done-or-not goal shows just its name and the tick; "not yet" in pencil when it isn't done. */
+:global(:root[data-journal]) .panel[data-yesno] .num,
+:global(:root[data-journal]) .panel[data-yesno] .bubble { display: none !important; }
+:global(:root[data-journal]) .panel[data-yesno]:not([data-met])::after {
+  content: "not yet" !important; position: absolute; right: 6px; bottom: 9px; font: 400 1rem/1 var(--j-note); color: var(--j-pencil);
+  border: 0 !important; width: auto !important; background: none !important;
+}
+/* Strength's day reads as a line too: "Push day", its small figure, and a tick once it's done. */
+:global(:root[data-journal]) .slantWord {
+  position: static !important; rotate: 0deg !important; translate: none !important; order: 0;
+  font: 700 1.3rem/1.2 var(--j-note) !important; color: var(--j-ink) !important;
+}
+:global(:root[data-journal]) .slantFig { position: static !important; translate: none !important; order: 1; width: 30px !important; height: auto; opacity: 0.75; margin-bottom: 2px; }
+:global(:root[data-journal]) .slant:not([data-done]):not([data-rest])::after {
+  content: "not yet" !important; display: block; position: absolute; right: 6px; bottom: 9px; left: auto; top: auto; translate: none;
+  font: 400 1rem/1 var(--j-note); color: var(--j-pencil); border: 0 !important; background: none !important; width: auto; aspect-ratio: auto;
+}
+:global(:root[data-journal]) .slant[data-rest]::after { content: "rest" !important; display: block; position: absolute; right: 6px; bottom: 9px; font: 400 1rem/1 var(--j-note); color: var(--j-pencil); }
+/* Phones: the same lines, a little smaller. */
+@media (max-width: 899px) {
+  :global(:root[data-journal]) .page { padding-left: 34px !important; padding-right: 10px !important; }
+  :global(:root[data-journal]) .caption, :global(:root[data-journal]) .slantWord { font-size: 1.1rem !important; }
+  :global(:root[data-journal]) .num { font-size: 1.6rem !important; }
+  :global(:root[data-journal]) .bubble, :global(:root[data-journal]) .week { font-size: 0.85rem !important; }
+}
