@@ -2097,3 +2097,5 @@ p.ex-history.hint { margin: 0 0 8px; }
 .ot-plot { position: relative; }
 .ot-tip { position: absolute; top: 4px; z-index: 4; pointer-events: none; padding: 6px 9px; background: #fffdf7; border: 2px solid #141414; box-shadow: 3px 3px 0 #141414; font-size: 0.8rem; line-height: 1.35; white-space: nowrap; }
 .ot-tip strong { display: block; }
+/* Dec 30 (his call): an open date picker on a comparison chart sits above the charts below it. */
+.card:has(.ot-pick [aria-expanded="true"]), .over-time:has([aria-expanded="true"]) { position: relative; z-index: 60; }
