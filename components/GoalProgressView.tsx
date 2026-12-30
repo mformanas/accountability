@@ -272,7 +272,29 @@ function DayPicker({ date, today, onPick }: { date: string; today: string; onPic
       <button type="button" aria-label="Day before" onClick={() => onPick(addDays(date, -1))}>
         ‹
       </button>
-      <input type="date" aria-label="Pick a day" value={date} max={today} onChange={(e) => e.target.value && onPick(e.target.value)} />
+      {/* The whole date, text and icon, opens the calendar (his Dec 29 call); nothing to type into. */}
+      <input
+        type="date"
+        aria-label="Pick a day"
+        value={date}
+        max={today}
+        onChange={(e) => e.target.value && onPick(e.target.value)}
+        onClick={(e) => {
+          e.preventDefault();
+          try {
+            e.currentTarget.showPicker();
+          } catch {}
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Tab") return;
+          e.preventDefault();
+          if (e.key === "Enter" || e.key === " ") {
+            try {
+              e.currentTarget.showPicker();
+            } catch {}
+          }
+        }}
+      />
       <button type="button" aria-label="Day after" disabled={date >= today} onClick={() => onPick(addDays(date, 1))}>
         ›
       </button>

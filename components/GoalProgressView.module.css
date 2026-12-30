@@ -124,7 +124,12 @@
 }
 .picker button { min-width: 30px; padding: 0 6px; font-size: 1.1rem; line-height: 1; }
 .picker button:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
-.picker input { padding: 0 6px; font-size: 0.85rem; }
+.picker input { padding: 0 6px; font-size: 0.85rem; cursor: pointer; caret-color: transparent; user-select: none; }
+.picker input:focus, .picker input:focus-visible, .picker input:invalid { outline: none !important; border-color: #141414 !important; }
+.picker input::-webkit-datetime-edit-month-field:focus,
+.picker input::-webkit-datetime-edit-day-field:focus,
+.picker input::-webkit-datetime-edit-year-field:focus { background: transparent; color: inherit; }
+.picker input::-webkit-calendar-picker-indicator { cursor: pointer; }
 .picker .todayBtn { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--m-gold, #ffd23f); color: #111; }
 .picker button:not(:disabled):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
 
