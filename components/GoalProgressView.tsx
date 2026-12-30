@@ -14,6 +14,7 @@ import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
 import { isDemo } from "@/lib/demo";
 import { zoomBackIfReturning, zoomInto } from "@/lib/zoomPanel";
 import { getCurrentUser, rememberedName } from "@/lib/session";
+import { getStore } from "@/lib/store";
 import { rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -730,7 +731,72 @@ const rowsOf = (ws: number[]) => {
 };
 
 type Counts = (month: string) => Promise<Record<string, { done: number; set: number }>>;
+/**
+ * Dec 30 (his call): he arranges the panels himself. Within a section (never across) he drags panels to a new place,
+ * changes their width, and turns them wide or tall. Height follows the page. Saved with his account, so every
+ * day's page uses it; the demo keeps its own. Height is how many rows a panel covers (1 to 3). Turning a panel flips it
+ * between wide and tall; on Strength's two columns it lays the moves out in a row or down a list. "Reset layout" in the three-dot menu goes back to the automatic one.
+ */
+type Layout = Record<string, { order?: string[]; span?: Record<string, number>; flat?: Record<string, boolean>; tall?: Record<string, number> }>;
+const LAYOUT_KEY = "manga-layout";
+const WIDTHS = [3, 4, 6, 8, 12];
+
 function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts; onGoals?: () => void }) {
+  // The saved layout, and while editing, the draft he's working on. Nothing is kept until he presses Save (his call).
+  const [saved, setSaved] = useState<Layout>({});
+  const [layout, setLayout] = useState<Layout>({});
+  const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [toast, setToast] = useState(0);
+  const dirty = editing && JSON.stringify(layout) !== JSON.stringify(saved);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(0), 2200);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  useEffect(() => {
+    const u = getCurrentUser();
+    if (!u) return;
+    getStore()
+      .getSetting(u.id, LAYOUT_KEY)
+      .then((v) => {
+        try {
+          const o = JSON.parse(v || "{}");
+          if (o && typeof o === "object") {
+            setLayout(o as Layout);
+            setSaved(o as Layout);
+          }
+        } catch {
+          /* a bad saved layout falls back to the automatic one */
+        }
+      }, () => {});
+  }, []);
+  const saveLayout = (next: Layout) => setLayout(next);
+  const commit = () => {
+    const u = getCurrentUser();
+    const keep = layout;
+    if (!u) return;
+    getStore()
+      .setSetting(u.id, LAYOUT_KEY, JSON.stringify(keep))
+      .then(() => {
+        setSaved(keep);
+        setEditing(false);
+        setAsking(false);
+        setToast((n) => n + 1);
+      }, () => setToast(-1));
+  };
+  const discard = () => {
+    setLayout(saved);
+    setEditing(false);
+    setAsking(false);
+  };
   const book = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
   const [h, setH] = useState<number | null>(null);
@@ -822,7 +888,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         key: "counts",
         span: 6,
         node: (
-          <div className={manga.stack} style={{ gridTemplateRows: `repeat(${counts.length}, minmax(0, 1fr))` }}>
+          <div className={manga.stack} style={layout.Strength?.flat?.counts ? { gridTemplateColumns: `repeat(${counts.length}, minmax(0, 1fr))` } : { gridTemplateRows: `repeat(${counts.length}, minmax(0, 1fr))` }} data-row={layout.Strength?.flat?.counts || undefined}>
             {counts.map(({ d }) => (
               <Fragment key={d.id}>{panel(d)}</Fragment>
             ))}
@@ -834,7 +900,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       key: "day",
       span: 6,
       node: today.length ? (
-        <div className={manga.stack} style={{ gridTemplateRows: `repeat(${today.length}, minmax(0, 1fr))` }}>
+        <div className={manga.stack} style={layout.Strength?.flat?.day ? { gridTemplateColumns: `repeat(${today.length}, minmax(0, 1fr))` } : { gridTemplateRows: `repeat(${today.length}, minmax(0, 1fr))` }} data-row={layout.Strength?.flat?.day || undefined}>
           {today.map(({ d }) => (
             <Fragment key={d.id}>{panel({ ...d, label: dayName(d.id) })}</Fragment>
           ))}
@@ -861,8 +927,66 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
   const food = chapters[0][1];
   const wide = food.panels[0]?.key === "kcal" && food.panels.length > 1;
   if (wide) food.panels.forEach((p, i) => (p.span = i === 0 ? 12 : Math.max(3, Math.floor(12 / (food.panels.length - 1)))));
-  const rowsFor = (c: Chapter) => (wide && c === food ? "minmax(0, 0.6fr) minmax(0, 1fr)" : `repeat(${rowsOf(c.panels.map((p) => p.span))}, minmax(0, 1fr))`);
-  const growFor = (c: Chapter) => (wide && c === food ? 1.6 : c.title === "Strength" ? 2.2 : rowsOf(c.panels.map((p) => p.span)));
+  // His own arrangement, where he made one, on top of the automatic layout.
+  let foodWide = wide;
+  for (const pg of chapters)
+    for (const c of pg) {
+      const l = layout[c.title];
+      if (!l) continue;
+      if (c === food) foodWide = false;
+      if (l.order?.length) {
+        const at = (k: string) => {
+          const n = l.order!.indexOf(k);
+          return n < 0 ? 1e3 : n;
+        };
+        c.panels.sort((a, b) => at(a.key) - at(b.key));
+      }
+      for (const p of c.panels) if (l.span?.[p.key]) p.span = Math.max(3, Math.min(12, l.span[p.key]));
+    }
+  const flatOf = (c: Chapter, key: string, i: number) => layout[c.title]?.flat?.[key] ?? (foodWide && c === food && i === 0);
+  const tallOf = (c: Chapter, key: string) => Math.max(1, Math.min(3, layout[c.title]?.tall?.[key] ?? 1));
+  const extraRows = (c: Chapter) => c.panels.reduce((a, p) => a + tallOf(c, p.key) - 1, 0);
+  const edit = (c: Chapter, f: (l: NonNullable<Layout[string]>) => void) => {
+    const cur = layout[c.title] ?? {};
+    const l = { order: c.panels.map((p) => p.key), span: { ...(cur.span ?? Object.fromEntries(c.panels.map((p) => [p.key, p.span]))) }, flat: { ...(cur.flat ?? {}) }, tall: { ...(cur.tall ?? {}) } };
+    for (const p of c.panels) if (l.span[p.key] == null) l.span[p.key] = p.span;
+    f(l);
+    saveLayout({ ...layout, [c.title]: l });
+  };
+  const widen = (c: Chapter, key: string, dir: 1 | -1) =>
+    edit(c, (l) => {
+      const now = l.span![key] ?? 6;
+      const next = dir > 0 ? WIDTHS.find((w) => w > now) ?? 12 : [...WIDTHS].reverse().find((w) => w < now) ?? 3;
+      l.span![key] = next;
+    });
+  const taller = (c: Chapter, key: string) => edit(c, (l) => (l.tall![key] = (tallOf(c, key) % 3) + 1));
+  const turnPanel = (c: Chapter, key: string, i: number) => edit(c, (l) => (l.flat![key] = !flatOf(c, key, i)));
+  const moveTo = (c: Chapter, key: string, over: string) =>
+    edit(c, (l) => {
+      const o = l.order!.filter((k) => k !== key);
+      o.splice(o.indexOf(over) + (l.order!.indexOf(key) < l.order!.indexOf(over) ? 1 : 0), 0, key);
+      l.order = o;
+    });
+  // Pointer drag (mouse and touch): the panel follows to wherever the finger is over, within its own section.
+  const startDrag = (c: Chapter, key: string) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    setDragKey(key);
+    const move = (ev: PointerEvent) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-cell]");
+      if (el && el.dataset.chapter === c.title && el.dataset.cell && el.dataset.cell !== key) moveTo(c, key, el.dataset.cell);
+    };
+    const up = () => {
+      setDragKey(null);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+  const rowsFor = (c: Chapter) => (extraRows(c) ? "none" : foodWide && c === food ? "minmax(0, 0.6fr) minmax(0, 1fr)" : `repeat(${rowsOf(c.panels.map((p) => p.span))}, minmax(0, 1fr))`);
+  const growFor = (c: Chapter) => (foodWide && c === food ? 1.6 : c.title === "Strength" ? 2.2 : rowsOf(c.panels.map((p) => p.span))) + extraRows(c) * 0.8;
   const turn = (n: number) => {
     const el = book.current;
     const p = Math.max(0, Math.min(1, n));
@@ -881,8 +1005,45 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         </span>
         <DayPicker date={date} today={today} onPick={onPick} counts={counts} />
         {/* Dec 30 (his call): a three-dot menu at top right, for setting goals right here. */}
-        <GoalsMenu onClosed={onGoals} />
+        <GoalsMenu onClosed={onGoals} onEdit={() => setEditing(true)} onReset={() => { setLayout({}); setEditing(true); }} />
       </div>
+      {editing && (
+        <div className={manga.editBar} role="status">
+          {asking ? (
+            <span>You have changes that aren&apos;t saved. Throw them away?</span>
+          ) : (
+            <span>
+              {dirty ? "Not saved yet. " : ""}Drag a panel to move it within its section. − and + change its width (full width stacks panels), ↕ its height, ⟲ turns it.
+            </span>
+          )}
+          <span className={manga.editBtns}>
+            {asking ? (
+              <>
+                <button type="button" className={manga.quiet} onClick={() => setAsking(false)}>
+                  Keep editing
+                </button>
+                <button type="button" onClick={discard}>
+                  Throw away
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className={manga.quiet} onClick={() => (dirty ? setAsking(true) : discard())}>
+                  Cancel
+                </button>
+                <button type="button" onClick={commit} disabled={!dirty}>
+                  Save
+                </button>
+              </>
+            )}
+          </span>
+        </div>
+      )}
+      {toast !== 0 && (
+        <div className={manga.toast} role="status" data-bad={toast < 0 || undefined}>
+          {toast > 0 ? "Layout saved!" : "Couldn't save the layout. Try again."}
+        </div>
+      )}
       <div className={manga.bar}>
         <span className={manga.turn}>
           <button type="button" onClick={() => turn(page - 1)} disabled={page === 0} aria-label="Previous page">
@@ -913,10 +1074,29 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
                 <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
                   {/* Dec 30 (his call): each panel, not the section name, opens its own detail page. */}
                   <h2 className={manga.title}>{c.title}</h2>
-                  <div className={manga.grid} style={{ gridTemplateRows: rowsFor(c) }}>
+                  <div className={manga.grid} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
-                      <div key={p.key} className={manga.cell} data-wide={(wide && c === food && i === 0) || undefined} style={{ gridColumn: `span ${p.span}`, animationDelay: `${0.05 * i}s` }}>
+                      <div key={p.key} className={manga.cell} data-cell={p.key} data-chapter={c.title} data-dragging={dragKey === p.key || undefined} data-wide={flatOf(c, p.key, i) || undefined} style={{ gridColumn: `span ${p.span}`, gridRow: tallOf(c, p.key) > 1 ? `span ${tallOf(c, p.key)}` : undefined, animationDelay: editing ? undefined : `${0.05 * i}s` }}>
                         {p.node}
+                        {editing && (
+                          <div className={manga.editCell} onPointerDown={startDrag(c, p.key)}>
+                            <span className={manga.grip} aria-hidden="true">⠿ Drag</span>
+                            <span className={manga.editTools} onPointerDown={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => widen(c, p.key, -1)} disabled={p.span <= 3} aria-label="Narrower">
+                                −
+                              </button>
+                              <button type="button" onClick={() => widen(c, p.key, 1)} disabled={p.span >= 12} aria-label="Wider">
+                                +
+                              </button>
+                              <button type="button" onClick={() => taller(c, p.key)} aria-label={`Height: ${tallOf(c, p.key)} of 3`} title="Taller (goes back to short after 3)">
+                                ↕
+                              </button>
+                              <button type="button" onClick={() => turnPanel(c, p.key, i)} aria-label={flatOf(c, p.key, i) ? "Make it tall" : "Make it wide"} title={flatOf(c, p.key, i) ? "Make it tall" : "Make it wide"}>
+                                ⟲
+                              </button>
+                            </span>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -997,7 +1177,7 @@ function shoutLines(d: Row): string[] {
   return PUSH.map((p) => `${p} ${what}`);
 }
 
-function GoalsMenu({ onClosed }: { onClosed?: () => void }) {
+function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdit?: () => void; onReset?: () => void }) {
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(false);
   // The old Goals link lands here with ?goals=1 and opens them straight away.
@@ -1033,6 +1213,16 @@ function GoalsMenu({ onClosed }: { onClosed?: () => void }) {
           <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen(true); }}>
             Set goals
           </button>
+          {onEdit && (
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); onEdit(); }}>
+              Edit layout
+            </button>
+          )}
+          {onReset && (
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); onReset(); }}>
+              Reset layout
+            </button>
+          )}
           {/* Dec 30 (his call): what the old Home had, now that it's gone. */}
           <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
           <Link role="menuitem" href={`/categories/${dq0}`}>Your habits</Link>
