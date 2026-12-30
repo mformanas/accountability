@@ -1373,7 +1373,7 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
   const k = mix ? { p: mix.protein * 4, c: mix.carbs * 4, f: mix.fat * 9 } : null;
   const ks = k ? k.p + k.c + k.f || 1 : 1;
   return (
-    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-tap={tap ? tap.n % 2 : undefined} data-zoom={d.id} onClick={(e) => { if (go) return go(e.currentTarget); setOpen((o) => !o); onTap(e); }} aria-pressed={go ? undefined : open}>
+    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-yesno={(t === 1 && d.unit === "days") || undefined} data-tap={tap ? tap.n % 2 : undefined} data-zoom={d.id} onClick={(e) => { if (go) return go(e.currentTarget); setOpen((o) => !o); onTap(e); }} aria-pressed={go ? undefined : open}>
       {t &&
         (k ? (
           <span className={`${manga.tone} ${manga.toneMix}`} style={{ width: `${pct}%` }} data-full={pct >= 100 || undefined} aria-hidden="true">

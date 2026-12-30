@@ -503,3 +503,26 @@
 /* Journal: a finished goal gets a soft wash of its color, like a highlighted note. */
 :global(:root[data-journal]) .panel[data-met] { background: color-mix(in srgb, var(--ink) 20%, #fffef9) !important; }
 :global(:root[data-journal]) .panel[data-met] .tone { opacity: 0.55; }
+/* Journal (his Dec 30 call): no sound-effect words; done or not-done goals get a pencil check box, not a fill. */
+:global(:root[data-journal]) .sfx { display: none !important; }
+:global(:root[data-journal]) .panel[data-yesno] .tone,
+:global(:root[data-journal]) .panel[data-yesno] .num,
+:global(:root[data-journal]) .panel[data-yesno] .bubble { display: none !important; }
+:global(:root[data-journal]) .panel[data-yesno][data-met] { background: #fffef9 !important; }
+:global(:root[data-journal]) .panel[data-yesno]::after {
+  content: ""; position: absolute; z-index: 2; left: 14px; top: 50%; translate: 0 -40%;
+  width: clamp(26px, 42cqh, 56px); aspect-ratio: 1; border: 2px solid rgba(70, 70, 80, 0.75); border-radius: 3px 5px 2px 6px;
+  rotate: -2deg; box-shadow: 0.5px 0.5px 0 rgba(70, 70, 80, 0.35);
+}
+:global(:root[data-journal]) .panel[data-yesno][data-met]::after {
+  content: "✓"; display: grid; place-items: center; color: #4a4a55; font: 700 clamp(30px, 56cqh, 76px)/1 var(--j-hand);
+  text-shadow: 0.6px 0.4px 0 rgba(74, 74, 85, 0.5), -0.4px 0.3px 0 rgba(74, 74, 85, 0.35);
+}
+/* Strength's day card: the same pencil box, ticked when the day is done. */
+:global(:root[data-journal]) .slant:not([data-rest])::after {
+  content: ""; position: absolute; z-index: 2; left: 50%; top: 14px; translate: -50% 0; width: clamp(24px, 30cqw, 44px); aspect-ratio: 1;
+  border: 2px solid rgba(70, 70, 80, 0.75); border-radius: 3px 5px 2px 6px; rotate: -2deg; background: #fffef9;
+}
+:global(:root[data-journal]) .slant[data-done]::after { content: "✓"; display: grid; place-items: center; color: #4a4a55; font: 700 clamp(28px, 40cqw, 58px)/1 var(--j-hand); }
+:global(:root[data-journal]) .slant[data-done] { background: #fffef9 !important; }
+:global(:root[data-journal]) .slantDone { display: none !important; }
