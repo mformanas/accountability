@@ -618,7 +618,7 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
           call). The back arrow stays at top left. */}
       <div className={manga.head}>
         <BackToCalendar />
-        <h1 className={manga.name}>{name || "You"}</h1>
+        <h1 className={`app-tabs-name ${manga.name}`}>{name || "You"}!</h1>
         <span className={manga.day}>
           {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
         </span>

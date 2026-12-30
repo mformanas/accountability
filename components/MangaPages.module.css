@@ -2,8 +2,13 @@
 .wrap { display: grid; gap: 8px; }
 /* One row: back arrow, his name, the day's count, and the date picker at the right end. */
 :global(:root[data-manga-progress]) main :global(.title-row) { display: none; }
-.head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.name { margin: 0; font-family: var(--font-display), Impact, sans-serif; font-size: clamp(1.6rem, 3.4vw, 2.6rem); line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: #141414; }
+.head {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  /* Lined up with the left edge of the pages, not the narrower column above them. */
+  width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2);
+}
+/* His name uses Home's own name style (the global app-tabs-name class); this only keeps it in the row. */
+.name { flex: 0 0 auto; }
 /* Today's count sits right beside the date picker, at the right end (his Dec 29 call). */
 .head .day { margin-left: auto; }
 .bar { display: none; align-items: center; justify-content: center; gap: 10px; }
@@ -186,7 +191,7 @@
   .turn { display: inline-flex; }
   .bar { gap: 6px; }
   .day { font-size: 1.05rem; }
-  .head { gap: 8px; row-gap: 6px; }
+  .head { gap: 8px; row-gap: 6px; width: 100vw; margin-inline: calc((100% - 100vw) / 2); padding-inline: 10px; }
   .bar { display: flex; }
   .book { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 100vw; margin-inline: calc((100% - 100vw) / 2); }
   .page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 10px 10px 22px; border-width: 2px; box-shadow: none; }
