@@ -863,11 +863,22 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     );
   const mix = mixOf(day);
   let sfx = 0;
-  const panel = (d: Row, w?: Row): React.ReactElement => (
+  // Dec 30 (his call): while he arranges the page, every panel a section can hold shows, with stand-in numbers.
+  const SAMPLE: Record<string, number> = { steps: 8000, kcal: 2200, protein: 140, carbs: 250, fat: 70, run: 4, ride: 12, swim: 1000, pushups: 50, pullups: 20, squats: 50, hang: 3, legs: 1, push: 1, pull: 1 };
+  const fake = (d: Row): Row => {
+    const t = d.target || SAMPLE[d.id] || 1;
+    return { ...d, target: t, done: d.unit === "days" ? 1 : Math.round(t * 0.6 * 10) / 10 };
+  };
+  const panel = (d0: Row, w0?: Row): React.ReactElement => {
+    const d = editing ? fake(d0) : d0;
+    const w = editing && w0 ? fake(w0) : w0;
+    return panelOf(d, w);
+  };
+  const panelOf = (d: Row, w?: Row): React.ReactElement => (
     <MangaGoal d={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} sfx={SFX[sfx++ % SFX.length]} go={(el) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))} />
   );
   const list = (g: Group[]) =>
-    pairs.filter(({ d, w }) => g.includes(d.group) && (d.target || (d.group === "cardio" && w.target))).map(({ d, w }) => ({ key: d.id, node: panel(d, w), span: 0 }));
+    pairs.filter(({ d, w }) => g.includes(d.group) && (editing || d.target || (d.group === "cardio" && w.target))).map(({ d, w }) => ({ key: d.id, node: panel(d, w), span: 0 }));
   const daily = list(["daily"]);
   // Demo only: &extra=N adds N sample daily goals, to see the page reflow.
   const extra = typeof window !== "undefined" && isDemo() ? Math.min(20, Number(new URLSearchParams(window.location.search).get("extra")) || 0) : 0;
@@ -880,8 +891,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
   // Dec 30 (his call): Strength is two columns. Squats, dead hang, pull-ups and push-ups stacked in one; the day's
   // workout (push, leg or pull day) in the other, or just "Rest day" when none is on the calendar.
   function strength() {
-    const counts = ["squats", "hang", "pullups", "pushups"].map((id) => pairs.find((p) => p.d.id === id)).filter((p): p is (typeof pairs)[number] => !!p && !!p.d.target);
-    const today = pairs.filter(({ d }) => ["push", "legs", "pull"].includes(d.id) && d.target);
+    const counts = ["squats", "hang", "pullups", "pushups"].map((id) => pairs.find((p) => p.d.id === id)).filter((p): p is (typeof pairs)[number] => !!p && (editing || !!p.d.target));
+    const today = pairs.filter(({ d }) => ["push", "legs", "pull"].includes(d.id) && (editing || d.target));
     const out: { key: string; node: React.ReactElement; span: number }[] = [];
     if (counts.length)
       out.push({
@@ -911,7 +922,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     });
     return out;
   }
-  if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} go={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))} />, span: 0 });
+  const wv = weight ?? (editing ? { now: 170, start: 175, target: 165 } : undefined);
+  if (wv) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={editing ? { ...wv, now: wv.now ?? wv.start } : wv} go={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))} />, span: 0 });
   const chapters: Chapter[][] = [
     [
       { title: "Daily goals", panels: daily },
