@@ -209,6 +209,9 @@
   .bar { gap: 6px; }
   .day { font-size: 1.05rem; }
   .head { gap: 8px; row-gap: 6px; width: 100vw; margin-inline: calc((100% - 100vw) / 2); padding-inline: 10px; }
+  /* On a phone the date controls always sit on their own row, so nothing jumps when the day changes. */
+  .head { flex-wrap: wrap; }
+  .head > :last-child { flex: 1 0 100%; justify-content: flex-start; }
   .bar { display: flex; }
   .book { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 100vw; margin-inline: calc((100% - 100vw) / 2); }
   .page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 10px; border-width: 2px; box-shadow: none; }
