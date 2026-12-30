@@ -122,7 +122,7 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
   // Dec 29 (his call): on the Swimming banner, taps in a row make the sea monster play up: a wiggle, then a wave,
   // then a big leap out of the water that settles back.
   useEffect(() => {
-    if (!panel || (kind !== "swim" && kind !== "run" && kind !== "workouts" && kind !== "ride")) return;
+    if (!panel || !["swim", "run", "workouts", "ride", "weight", "water", "cooking"].includes(kind)) return;
     // Dec 29 (his call): taps build it up (levels 1 and 2), and the big move plays only once he stops tapping:
     // the runner dashes off and back, the bench snaps, the wheel shoots off, the sea monster splashes.
     let count = 0;
@@ -160,14 +160,18 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
     const tap = () => {
       window.clearTimeout(done);
       count++;
+      // The cooking flame grows with every tap (his Dec 30 call).
+      panel.style.setProperty("--taps", String(Math.min(6, count)));
       set(String(Math.min(2, count)));
       window.clearTimeout(idle);
       idle = window.setTimeout(() => {
         const big = count >= 3;
         count = 0;
+        panel.style.setProperty("--taps", "0");
         if (!big) return set(null);
         set("3");
         if (kind === "swim") window.setTimeout(splash, 450);
+        if (kind === "water") window.setTimeout(splash, 380);
         done = window.setTimeout(() => set(null), kind === "run" || kind === "ride" ? 1900 : kind === "workouts" ? 1800 : 1400);
       }, 800);
     };

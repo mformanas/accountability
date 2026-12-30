@@ -318,6 +318,11 @@ export class HabitSceneRunner {
       case "workouts":
         this.drawStrikes(I);
         break;
+      // Dec 30 (his call): no rays behind weight, water and cooking; their drawings carry the motion.
+      case "weight":
+      case "water":
+      case "cooking":
+        break;
       default:
         this.drawFocus(I);
     }

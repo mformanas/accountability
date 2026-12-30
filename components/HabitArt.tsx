@@ -375,6 +375,99 @@ function Daily({ ids }: { ids: Ids }) {
 }
 
 /** Each drawing and the band of it that a strip shows (a 600 by 150 crop of its 600 by 300 page). */
+
+/**
+ * Weight (his Dec 30 call: a new banner, no rays): an ink bathroom scale whose needle wobbles. Taps spin the needle;
+ * enough taps and it snaps off and flies out, then a fresh one pops back in.
+ */
+function Weight({ ids }: { ids: Ids }) {
+  const ticks = Array.from({ length: 11 }, (_, i) => {
+    const a = (-120 + i * 24) * (Math.PI / 180);
+    return <line key={i} x1={430 + Math.sin(a) * 30} y1={140 - Math.cos(a) * 30} x2={430 + Math.sin(a) * 38} y2={140 - Math.cos(a) * 38} stroke={INK} strokeWidth={i % 5 === 0 ? 4 : 2} strokeLinecap="round" />;
+  });
+  return (
+    <>
+      <ellipse cx="430" cy="160" rx="170" ry="110" fill={`url(#${ids.glow})`} opacity="0.5" />
+      <g className="sc-body">
+        <rect x="338" y="92" width="184" height="126" rx="26" fill={INK} />
+        <rect x="352" y="196" width="156" height="10" rx="5" fill={PAPER} opacity="0.25" />
+        <circle cx="430" cy="140" r="44" fill={PAPER} stroke="var(--tc)" strokeWidth="6" />
+        {ticks}
+        <g className="sc-needle" style={{ transformOrigin: "430px 140px" }}>
+          <path d="M427,142 L430,104 L433,142 Z" fill="var(--tc)" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+        </g>
+        <circle cx="430" cy="140" r="6" fill={INK} />
+        <rect x="352" y="214" width="26" height="10" rx="4" fill={INK} />
+        <rect x="482" y="214" width="26" height="10" rx="4" fill={INK} />
+      </g>
+    </>
+  );
+}
+
+/** Water (his Dec 30 call): an ink bottle with water gently moving inside. Enough taps and it tips over and spills. */
+function Water({ ids }: { ids: Ids }) {
+  const body = "M402,112 C402,100 412,96 416,92 L416,80 L444,80 L444,92 C448,96 458,100 458,112 L460,206 C460,216 452,222 442,222 L418,222 C408,222 400,216 400,206 Z";
+  return (
+    <>
+      <defs>
+        <clipPath id={`${ids.tone}wb`}>
+          <path d={body} />
+        </clipPath>
+      </defs>
+      <ellipse cx="430" cy="170" rx="160" ry="100" fill={`url(#${ids.glow})`} opacity="0.5" />
+      <ellipse className="wb-puddle" cx="430" cy="226" rx="70" ry="8" fill="var(--tc)" opacity="0" />
+      <g className="wb-bottle" style={{ transformOrigin: "460px 222px" }}>
+        <path d={body} fill={PAPER} />
+        <g clipPath={`url(#${ids.tone}wb)`}>
+          <g className="wb-wave">
+            <path d="M340,146 C360,138 380,154 400,146 C420,138 440,154 460,146 C480,138 500,154 520,146 L520,240 L340,240 Z" fill="var(--tc)" />
+          </g>
+        </g>
+        <path d={body} fill="none" stroke={INK} strokeWidth="7" strokeLinejoin="round" />
+        <rect x="412" y="66" width="36" height="18" rx="5" fill={INK} />
+        <path d="M414,124 C412,150 412,178 414,200" fill="none" stroke={PAPER} strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+      </g>
+    </>
+  );
+}
+
+/**
+ * Cooking (his Dec 30 call): a pan on a stove with a small flame always flickering under it and steam rising. Each
+ * tap makes the flame bigger.
+ */
+function Cooking({ ids }: { ids: Ids }) {
+  const flame = (x: number, s: number, k: number) => (
+    <path key={k} className={`ck-tongue ck-t${k}`} style={{ transformOrigin: `${x}px 206px` }} d={`M${x},206 C${x - 12 * s},196 ${x - 10 * s},180 ${x},${206 - 34 * s} C${x + 10 * s},180 ${x + 12 * s},196 ${x},206 Z`} fill={k % 2 ? "#ffd23f" : "#ff7a1a"} stroke={INK} strokeWidth="2" />
+  );
+  return (
+    <>
+      <ellipse cx="430" cy="170" rx="170" ry="100" fill={`url(#${ids.glow})`} opacity="0.45" />
+      <g className="ck-steam" fill="none" stroke={INK} strokeWidth="4" strokeLinecap="round" opacity="0.55">
+        <path className="ck-s1" d="M400,128 C392,116 408,108 400,96" />
+        <path className="ck-s2" d="M430,124 C422,110 438,102 430,88" />
+        <path className="ck-s3" d="M460,128 C452,116 468,108 460,96" />
+      </g>
+      <g className="ck-flame" style={{ transformOrigin: "430px 206px" }}>
+        {flame(404, 0.8, 0)}
+        {flame(430, 1.1, 1)}
+        {flame(456, 0.8, 2)}
+        {flame(418, 0.6, 3)}
+        {flame(442, 0.6, 4)}
+      </g>
+      <g className="ck-pan">
+        <path d="M360,150 L500,150 C498,176 478,190 430,190 C382,190 362,176 360,150 Z" fill={INK} />
+        <rect x="498" y="146" width="92" height="12" rx="6" fill={INK} />
+        <ellipse cx="430" cy="150" rx="70" ry="10" fill="var(--tc)" stroke={INK} strokeWidth="4" />
+        <circle cx="414" cy="147" r="6" fill={PAPER} stroke={INK} strokeWidth="2" />
+        <circle cx="444" cy="149" r="5" fill="#ffd23f" stroke={INK} strokeWidth="2" />
+      </g>
+      <rect x="350" y="206" width="160" height="14" rx="5" fill={INK} />
+      <rect x="370" y="220" width="12" height="10" fill={INK} />
+      <rect x="478" y="220" width="12" height="10" fill={INK} />
+    </>
+  );
+}
+
 const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, number]> = {
   steps: [Steps, 108],
   run: [Run, 112],
@@ -383,6 +476,9 @@ const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, nu
   workouts: [Workouts, 72],
   protein: [Protein, 92],
   daily: [Daily, 90],
+  weight: [Weight, 82],
+  water: [Water, 82],
+  cooking: [Cooking, 82],
 };
 
 export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boolean; run?: string }) {

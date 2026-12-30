@@ -213,8 +213,16 @@ function Section({ id, day }: { id: string; day: string }) {
   }, [ready, data, id, series, day, pick, one]);
 
   // The banner: the goal's own habit drawing, or the section's (Cardio's three when showing all).
+  // Dec 30 (his call): weight, water and cooking have banners of their own.
+  const pickLabel = items.find((x) => x.id === pick)?.label ?? "";
   const bannerKind =
-    pick === "all" || pick === "weight"
+    pick === "weight"
+      ? "weight"
+      : id === "daily" && /water/i.test(pickLabel)
+        ? "water"
+        : id === "daily" && /cook/i.test(pickLabel)
+          ? "cooking"
+          : pick === "all"
       ? BANNER[id].kind
       : id === "cardio"
         ? pick
