@@ -946,6 +946,11 @@ function shoutLines(d: Row): string[] {
 function GoalsMenu({ onClosed }: { onClosed?: () => void }) {
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(false);
+  // The old Goals link lands here with ?goals=1 and opens them straight away.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("goals") === "1") setOpen(true);
+  }, []);
+  const dq0 = isDemo() ? "?demo=1" : "";
   const box = useRef<HTMLDivElement | null>(null);
   const dlg = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
@@ -974,6 +979,12 @@ function GoalsMenu({ onClosed }: { onClosed?: () => void }) {
           <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen(true); }}>
             Set goals
           </button>
+          {/* Dec 30 (his call): what the old Home had, now that it's gone. */}
+          <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
+          <Link role="menuitem" href={`/categories/${dq0}`}>Your habits</Link>
+          <Link role="menuitem" href={`/stats/${dq0}`}>Workout stats</Link>
+          <Link role="menuitem" href={`/health/${dq0}`}>Apple Health</Link>
+          <Link role="menuitem" href={`/people/${dq0}`}>People</Link>
         </div>
       )}
       <dialog ref={dlg} className={manga.goalSheet} aria-label="Goals" onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === dlg.current && close()}>

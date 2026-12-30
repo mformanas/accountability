@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCurrentUser } from "@/lib/session";
 
+// Dec 30 (his call): the manga Goal progress page is the dashboard at "/"; the old Home is gone.
 const TABS = [
-  { href: "/", label: "Home", icon: "🏠" },
-  { href: "/progress/", label: "Goal progress", icon: "🎯" },
+  { href: "/", label: "Dashboard", icon: "🎯" },
   { href: "/stats/", label: "Workout stats", icon: "📊" },
   { href: "/health/", label: "Apple Health", icon: "❤️" },
   { href: "/people/", label: "People", icon: "👋" },
@@ -17,7 +17,7 @@ export function AppTabs() {
   const path = usePathname() || "/";
   const user = useCurrentUser();
   if (path.startsWith("/signin")) return null;
-  const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const current = (href: string) => (href === "/" ? path === "/" || path.startsWith("/progress") : path.startsWith(href));
   return (
     // Only Home shows the name across the top; every other page opens with its back arrow and title at the top
     // left (his standing rule, Dec 28 and again Dec 29: "That should be the standard for all of this web app").

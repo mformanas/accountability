@@ -50,10 +50,12 @@ type Props = {
   onMinsChange: (next: Minimums) => void;
   /** Something was logged here: the page's checklist should reload. */
   onLogged: () => void;
+  /** Dec 30: the Log page shows only the quick log. */
+  logOnly?: boolean;
 };
 
 /** Positive running totals, a quick way to log, and a friendly board with friends. The home page. */
-export function ActivityDashboard({ today, categories, onItemsChanged, userName, refreshKey, mins, onMinsChange, onLogged }: Props) {
+export function ActivityDashboard({ today, categories, onItemsChanged, userName, refreshKey, mins, onMinsChange, onLogged, logOnly }: Props) {
   const [range, setRange] = useState<Range>("month");
   const [checkIns, setCheckIns] = useState<CheckIn[] | null>(null);
   const [logs, setLogs] = useState<WorkoutLog[] | null>(null);
@@ -181,6 +183,12 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
         ? realBoard(userName || "You", finishedDays(categories, checkIns, mins, rangeStart("week", today), today), friends.people, friends.finished)
         : null;
 
+  if (logOnly)
+    return (
+      <div className="activity">
+        <QuickLog today={today} categories={categories} checkIns={checkIns ?? []} mins={mins} onLogged={logged} />
+      </div>
+    );
   return (
     <div className="activity">
       <section className="activity-card" aria-labelledby="totals-heading">

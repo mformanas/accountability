@@ -18,7 +18,7 @@ import { amountOf, loadMinimums, minimumFor, type Minimums } from "@/lib/minimum
 
 const key = (date: string, categoryId: string) => `${date}|${categoryId}`;
 
-export function Tracker() {
+export function Tracker({ logOnly = false }: { logOnly?: boolean } = {}) {
   // Always today: there is no calendar to pick another day from.
   const [selected] = useState(todayISO);
   const [month] = useState<Month>(() => monthOf(todayISO()));
@@ -191,8 +191,8 @@ export function Tracker() {
 
   return (
     <div className={`tracker${goalsView ? " goals-view" : ""}`}>
-      <h1 className="visually-hidden">Your dashboard</h1>
-      <div className="hello">
+      {!logOnly && <h1 className="visually-hidden">Your dashboard</h1>}
+      <div className="hello" hidden={logOnly}>
         <p className="hello-line">
           {greeting()}
           {user ? `, ${user.name}` : ""}! <span aria-hidden="true">🌼</span>
@@ -241,6 +241,7 @@ export function Tracker() {
             onMinsChange={setMins}
             refreshKey={changes}
             onLogged={() => setReload((n) => n + 1)}
+            logOnly={logOnly}
           />
         ))}
       <div className="day-panel-wrap" hidden={goalsView && categories?.length === 0}>

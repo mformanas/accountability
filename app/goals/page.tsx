@@ -1,19 +1,8 @@
-import { BackToCalendar } from "@/components/BackToCalendar";
-import { RequireUser } from "@/components/RequireUser";
-import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
+import { GoalsRedirect } from "@/components/GoalsRedirect";
 
 export const metadata = { title: "Goals · Accountability" };
 
+/** Dec 30 (his call): goals live in the dashboard's three-dot menu now; this old link opens them there. */
 export default function GoalsPage() {
-  return (
-    <div className="narrow">
-      <div className="title-row detail-title">
-        <BackToCalendar />
-        <h1>Goals</h1>
-      </div>
-      <RequireUser>
-        <SetGoalsCalendar />
-      </RequireUser>
-    </div>
-  );
+  return <GoalsRedirect />;
 }
