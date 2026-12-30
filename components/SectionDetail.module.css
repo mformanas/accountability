@@ -69,3 +69,22 @@ button.dayBar { display: block; width: 100%; padding: 0; cursor: pointer; font: 
 .sportBlock + .sportBlock { margin-top: 30px; }
 .sportTitle { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; letter-spacing: 0.04em; margin: 0 0 8px; text-transform: uppercase; }
 .panels > section:only-child { grid-column: 1 / -1; }
+
+/* Dec 30 (his call): Cardio blocks each carry their own period; charts are dotted bars in the sport's color. */
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.block { position: relative; margin-top: 18px; }
+.blockFilter { display: flex; justify-content: flex-end; margin-bottom: -6px; position: relative; z-index: 3; }
+.block:not([data-block="tiles"]) > .blockFilter { position: absolute; top: 14px; right: 14px; margin: 0; }
+.blockFilter :global(.period-row) button { padding: 4px 10px; font-size: 0.82rem; }
+.blockBody:empty::before { content: "Nothing logged in this stretch. Try a longer one."; display: block; padding: 46px 16px 18px; border: 3px dashed rgba(20, 20, 20, 0.35); font-weight: 700; }
+.blockBody > :global(.stat-card):first-child, .blockBody > :global(section):first-child { margin-top: 0; }
+.sportBlock :global(.tc-chart-col), .sportBlock :global(.tc-chart-dot) { stroke: #141414 !important; stroke-width: 1.5px !important; }
+.sportBlock[data-kind="run"] :global(:is(.tc-chart-col, .tc-chart-dot)) { fill: url(#dots-run) !important; }
+.sportBlock[data-kind="ride"] :global(:is(.tc-chart-col, .tc-chart-dot)) { fill: url(#dots-ride) !important; }
+.sportBlock[data-kind="swim"] :global(:is(.tc-chart-col, .tc-chart-dot)) { fill: url(#dots-swim) !important; }
+.sportBlock[data-kind="run"] { --sport: var(--id-run); }
+.sportBlock[data-kind="ride"] { --sport: var(--id-ride); }
+.sportBlock[data-kind="swim"] { --sport: var(--id-swim); }
+.sportBlock :global(.row-bar) { background: var(--sport) radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.6px) 0 0 / 6px 6px !important; border: 1.5px solid #141414; }
+.sportBlock :global(.ot-now) { stroke: var(--sport) !important; }
+.sportBlock :global(.ot-dot) { fill: var(--sport) !important; stroke: #141414 !important; }

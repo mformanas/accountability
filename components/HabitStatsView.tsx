@@ -404,8 +404,8 @@ function SessionList<T>({
 // ---------------------------------------------------------------------------------------------------------
 // Running, biking, swimming.
 
-type Place = "all" | "outdoor" | "indoor";
-const PLACES: { id: Place; label: string }[] = [
+export type Place = "all" | "outdoor" | "indoor";
+export const PLACES: { id: Place; label: string }[] = [
   { id: "all", label: "All" },
   { id: "outdoor", label: "Outdoor" },
   { id: "indoor", label: "Indoor" },
@@ -413,7 +413,13 @@ const PLACES: { id: Place; label: string }[] = [
 /** Indoors as the watch recorded it, or as picked when typed in (Treadmill run, Indoor cycling). */
 const isIndoor = (o: Outing) => o.item.indoor ?? /-indoor$/.test(o.item.exerciseId);
 
-export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange }) {
+/**
+ * only: show just these blocks (tiles, overtime, distance, pace, hr, zones, bands, bests, list), so a page can give
+ * each block its own period (his Dec 30 call on the Cardio page). placeAs: indoor/outdoor set from outside, with no
+ * switch of its own.
+ */
+export function SportStats({ sport, logs, today, range, only, placeAs }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange; only?: string[]; placeAs?: Place }) {
+  const show = (k: string) => !only || only.includes(k);
   // Dec 29 (his call): runs and rides can be seen all together, outdoors only or indoors only.
   const placed = sport === "run" || sport === "ride";
   const [place, setPlaceState] = useState<Place>("all");
@@ -426,8 +432,9 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
     setPick(`place-${sport}`, p);
   };
   const every = useMemo(() => outings(logs, sport), [logs, sport]);
-  const all = useMemo(() => (!placed || place === "all" ? every : every.filter((o) => (place === "indoor") === isIndoor(o))), [every, place, placed]);
-  const placeSwitch = placed && every.length > 0 && (
+  const shownPlace = placeAs ?? place;
+  const all = useMemo(() => (!placed || shownPlace === "all" ? every : every.filter((o) => (shownPlace === "indoor") === isIndoor(o))), [every, shownPlace, placed]);
+  const placeSwitch = placed && every.length > 0 && !placeAs && (
     <div className="range-switch place-switch" role="group" aria-label="Indoor or outdoor">
       {PLACES.map((p) => (
         <button key={p.id} type="button" aria-pressed={place === p.id} onClick={() => setPlace(p.id)}>
@@ -515,12 +522,12 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
   return (
     <>
       {placeSwitch}
-      <Tiles tiles={tiles} label={`${names.title} ${w.within}`} />
-      {before && <Compare w={w} now={t.distance} before={before.distance} show={(v) => distText(sport, v)} what="distance" />}
-      <OverTime entries={all.map((o) => [o.date, o.distance] as [string, number])} today={today} what={`Distance (${distUnit(sport)})`} format={(v) => distText(sport, v)} axisFormat={(v) => (sport === "swim" ? whole(v) : String(v))} />
-      {inW.length === 0 && <p className="hint">No {names.plural} {w.within}. Pick a longer range above to see older ones.</p>}
+      {show("tiles") && <Tiles tiles={tiles} label={`${names.title} ${w.within}`} />}
+      {show("tiles") && before && <Compare w={w} now={t.distance} before={before.distance} show={(v) => distText(sport, v)} what="distance" />}
+      {show("overtime") && <OverTime entries={all.map((o) => [o.date, o.distance] as [string, number])} today={today} what={`Distance (${distUnit(sport)})`} format={(v) => distText(sport, v)} axisFormat={(v) => (sport === "swim" ? whole(v) : String(v))} />}
+      {show("distance") && inW.length === 0 && <p className="hint">No {names.plural} {w.within}. Pick a longer range above to see older ones.</p>}
 
-      {inW.length > 0 && (
+      {show("distance") && inW.length > 0 && (
         <TrendChart
           title={`Distance per ${per}`}
           summary={`${distText(sport, t.distance)} ${w.within} over ${plural(t.count, names.noun, names.plural)}. Most in one ${per}: ${distText(sport, distances[busiest] ?? 0)}, ${buckets[busiest].full}.`}
@@ -547,7 +554,7 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
         />
       )}
 
-      {paced.length > 1 && (
+      {show("pace") && paced.length > 1 && (
         <TrendChart
           title={speed ? "Speed per ride" : `Pace per ${names.noun}`}
           summary={`Average ${speed ? "speed" : "pace"} ${w.within}: ${paceText(sport, t.pace)}.${rec.fastest ? ` Your best ever is ${paceText(sport, rec.fastest.pace)} on ${longDate(rec.fastest.date)}.` : ""}`}
@@ -566,7 +573,7 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
         />
       )}
 
-      {withHr.length > 1 && (
+      {show("hr") && withHr.length > 1 && (
         <TrendChart
           title={`Heart rate per ${names.noun}`}
           summary={`Average heart rate ${w.within}: ${t.hr} bpm over ${plural(withHr.length, names.noun, names.plural)}.`}
@@ -584,7 +591,7 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
         />
       )}
 
-      {zoned.length > 0 && (
+      {show("zones") && zoned.length > 0 && (
         <Card title="Time in heart rate zones" id="habit-zones">
           {(() => {
             const totals = [0, 1, 2, 3, 4].map((k) => zoned.reduce((n, o) => n + (o.zones?.[k] ?? 0), 0));
@@ -605,7 +612,7 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
         </Card>
       )}
 
-      {sport === "run" && inW.some((o) => o.distance > 0) && (
+      {show("bands") && sport === "run" && inW.some((o) => o.distance > 0) && (
         <Card title="Runs by distance" id="habit-bands">
           <Bars
             caption="Runs by distance"
@@ -625,6 +632,7 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
         </Card>
       )}
 
+      {show("bests") && (
       <Card title="Your bests" id="habit-records">
         <p className="hint">All time: {distText(sport, allTime.distance)} over {plural(allTime.count, names.noun, names.plural)} since {mediumDate(all[0].date)}.</p>
         <ul className="record-list">
@@ -681,7 +689,9 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
           )}
         </ul>
       </Card>
+      )}
 
+      {show("list") && (
       <Card title={`Your ${names.plural} ${w.within}`} id="habit-list">
         <SessionList
           items={[...inW].reverse()}
@@ -694,6 +704,7 @@ export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: 
           detail={detailFor}
         />
       </Card>
+      )}
     </>
   );
 }

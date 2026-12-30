@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, DayStats, SportStats, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, DayStats, type Place, PLACES, SportStats, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { type ChartDetail, DetailPanel } from "@/components/workout/DetailPanel";
 import { amountOf } from "@/lib/minimums";
 import { categoryName, isStepsCategory } from "@/lib/store/types";
@@ -238,7 +238,8 @@ function Section({ id, day }: { id: string; day: string }) {
         <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>
         <div className={css.filters}>
           {id === "cardio" && <PeriodPicker className={`range-switch ${css.range} sport-switch`} label="Show" options={SPORTS} value={sport} onPick={pickSport} />}
-          <PeriodPicker className={`range-switch ${css.range}`} label="Show stats for" options={RANGES} value={range} onPick={pick} />
+          {/* Dec 30 (his call): on Cardio each chart and the KPI cards carry their own period, so the page has none. */}
+          {id !== "cardio" && <PeriodPicker className={`range-switch ${css.range}`} label="Show stats for" options={RANGES} value={range} onPick={pick} />}
         </div>
       </div>
       {!rows ? (
@@ -256,6 +257,18 @@ function Section({ id, day }: { id: string; day: string }) {
               </dd>
             </div>
           </dl>
+          {id === "cardio" ? (
+            ready ? (
+              <>
+                {(["run", "ride", "swim"] as const)
+                  .filter((x) => !oneSport || x === oneSport)
+                  .map((x) => (
+                    <SportCharts key={x} sport={x} logs={data.logs!} day={day} titled={!oneSport} />
+                  ))}
+              </>
+            ) : null
+          ) : (
+          <>
           <h2 className={css.chapter}>
             {oneSport ? `${sec.title}: ${SPORTS.find((x) => x.id === oneSport)!.label}` : sec.title} <small>{win.within}</small>
           </h2>
@@ -286,10 +299,83 @@ function Section({ id, day }: { id: string; day: string }) {
               <div key={shownTab.key}>{shownTab.body()}</div>
             </section>
           )}
+          </>
+          )}
           {!ready && rows && <InkLoader label="Loading every chart" />}
           <DetailPanel detail={open} onClose={() => setOpen(null)} />
         </div>
       )}
+    </div>
+  );
+}
+
+/** The blocks of a sport's page, in order, and whether each has a period of its own. */
+const BLOCKS: { key: string; filter: boolean }[] = [
+  { key: "tiles", filter: true },
+  { key: "distance", filter: true },
+  { key: "pace", filter: true },
+  { key: "hr", filter: true },
+  { key: "zones", filter: true },
+  { key: "bands", filter: true },
+  { key: "overtime", filter: false },
+  { key: "bests", filter: false },
+  { key: "list", filter: true },
+];
+/** Each block's own period: Day, Week, Month, Year, or All for all time (his Dec 30 call). */
+const BLOCK_RANGES = STATS_RANGES as { id: StatsRange; label: string }[];
+const SPORT_TITLE = { run: "Running", ride: "Biking", swim: "Swimming" } as const;
+
+/**
+ * One sport on the Cardio page (his Dec 30 call): the KPI cards first, then every chart, each with its own Day,
+ * Week, Month or Year, all drawn as dotted bars in the sport's color.
+ */
+function SportCharts({ sport, logs, day, titled }: { sport: "run" | "ride" | "swim"; logs: WorkoutLog[]; day: string; titled: boolean }) {
+  const [place, setPlace] = useState<Place>("all");
+  const placed = sport !== "swim";
+  return (
+    <div className={css.sportBlock} data-kind={sport}>
+      <svg width="0" height="0" className={css.defs} aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id={`dots-${sport}`} width="6" height="6" patternUnits="userSpaceOnUse">
+            <rect width="6" height="6" fill={`var(--id-${sport})`} />
+            <circle cx="3" cy="3" r="1.3" fill="rgba(0,0,0,0.35)" />
+          </pattern>
+        </defs>
+      </svg>
+      {titled && <h2 className={css.chapter}>{SPORT_TITLE[sport]}</h2>}
+      {placed && (
+        <div className="range-switch place-switch" role="group" aria-label="Indoor or outdoor">
+          {PLACES.map((p) => (
+            <button key={p.id} type="button" aria-pressed={place === p.id} onClick={() => setPlace(p.id)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {BLOCKS.filter((b) => b.key !== "bands" || sport === "run").map((b) => (
+        <Block key={b.key} kind={b.key} filter={b.filter}>
+          {(r) => <SportStats sport={sport} logs={logs} today={day} range={r} only={[b.key]} placeAs={place} />}
+        </Block>
+      ))}
+    </div>
+  );
+}
+
+/** A block with its own period switch (folds to a filter button on phones). */
+function Block({ kind, filter, children }: { kind: string; filter: boolean; children: (r: StatsRange) => ReactNode }) {
+  const [r, setR] = useState<StatsRange>("week");
+  useEffect(() => {
+    const kept = getPick(PERIOD_KEY) as StatsRange | null;
+    if (kept && BLOCK_RANGES.some((x) => x.id === kept)) setR(kept);
+  }, []);
+  return (
+    <div className={css.block} data-block={kind}>
+      {filter && (
+        <div className={css.blockFilter}>
+          <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={BLOCK_RANGES} value={r} onPick={setR} />
+        </div>
+      )}
+      <div className={css.blockBody}>{children(r)}</div>
     </div>
   );
 }
