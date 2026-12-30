@@ -6,7 +6,7 @@
 // numbers behind its bars.
 import { PageCurl } from "./PageCurl";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, useLayoutEffect } from "react";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";

@@ -125,6 +125,8 @@ export function PageCurl({
       sheets.push({ box, strips, w });
     }
 
+    // Demo only: &slow=N plays the turn N times slower, to look at it closely.
+    const slow = isDemo() ? Math.max(1, Math.min(20, Number(new URLSearchParams(window.location.search).get("slow")) || 1)) : 1;
     const dur = (count === 1 ? 950 : 700) * slow;
     const gap = (count === 1 ? 0 : 150) * slow;
     const total = dur + gap * (count - 1);
