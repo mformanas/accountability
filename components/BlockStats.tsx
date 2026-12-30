@@ -127,7 +127,7 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
             <button type="button" className={css.navArrow} onClick={() => go(prevDay)} aria-label="Earlier">
               ‹
             </button>
-            <PeriodCal mode={r === "all" ? "year" : r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={NOW[r]} marked={marked} />
+            <PeriodCal mode={r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={NOW[r]} marked={marked} />
             <button type="button" className={css.navArrow} onClick={() => go(nextStart)} disabled={nextStart > today} aria-label="Later">
               ›
             </button>
