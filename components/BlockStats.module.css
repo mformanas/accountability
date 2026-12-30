@@ -4,6 +4,7 @@
 .block { position: relative; margin-top: 18px; }
 .blockFilter { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; position: relative; z-index: 3; }
 .block:not([data-block="tiles"]) > .blockFilter { position: absolute; top: 14px; right: 14px; margin: 0; }
+.block[data-block="progress"] > .blockFilter { position: static; margin: 0 0 8px; }
 .blockFilter :global(.period-row) button { padding: 4px 10px; font-size: 0.82rem; }
 .blockBody:empty::before { content: "Nothing logged in this stretch. Try a longer one."; display: block; padding: 52px 16px 18px; border: 3px dashed rgba(20, 20, 20, 0.35); font-weight: 700; }
 .blockBody > :first-child { margin-top: 0 !important; }
