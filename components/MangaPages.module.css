@@ -560,3 +560,18 @@
 :global(:root[data-journal]) .stamp { border: 0 !important; border-bottom: 3px double var(--j-ink) !important; border-radius: 0 !important; }
 :global(:root[data-journal]) .week { border: 0 !important; text-decoration: underline 1.5px; text-underline-offset: 3px; }
 :global(:root[data-journal]) .grid { gap: 4px 18px !important; }
+
+/* Journal: the tick is a pencil stroke (drawn, not a font glyph), and a finished amount gets one beside its number. */
+:global(:root[data-journal]) .panel[data-yesno][data-met]::after,
+:global(:root[data-journal]) .slant[data-done]::after,
+:global(:root[data-journal]) .panel[data-met]:not([data-yesno])::after {
+  content: "" !important; display: block; position: absolute; width: clamp(34px, 50cqh, 70px); aspect-ratio: 6 / 5; height: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 50'%3E%3Cpath d='M6 27 C10 30 15 36 21 43 C27 30 38 14 55 5' fill='none' stroke='%234a4a56' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='.85'/%3E%3Cpath d='M8 28 C12 32 16 37 22 41 C29 29 39 15 53 7' fill='none' stroke='%234a4a56' stroke-width='1.6' stroke-linecap='round' opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat !important; border: 0 !important; font: 0/0 a; color: transparent; rotate: -4deg;
+}
+:global(:root[data-journal]) .panel[data-yesno][data-met]::after { left: 14px; top: 50%; translate: 0 -45%; }
+:global(:root[data-journal]) .slant[data-done]::after { left: 50%; top: 10px; translate: -50% 0; width: clamp(30px, 40cqw, 60px); }
+:global(:root[data-journal]) .panel[data-met]:not([data-yesno])::after { right: 10px; top: 50%; translate: 0 -50%; width: clamp(26px, 36cqh, 52px); z-index: 3; }
+/* The highlighter: a thin, uneven marker stroke under the number, not a block. */
+:global(:root[data-journal]) .tone, :global(:root[data-journal]) .toneMix {
+  inset: auto auto 32% 4px !important; height: 22% !important; skew: -8deg 0deg; border-radius: 40% 70% 50% 30% / 60% 40% 70% 40% !important;
+}
