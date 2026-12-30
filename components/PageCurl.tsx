@@ -55,9 +55,15 @@ export function PageCurl({
     const top = r.top - wr.top;
     const left = r.left - wr.left;
     const spine = fwd ? left : left + W;
-    el.style.perspective = `${Math.max(2400, W * 3.4)}px`;
-    el.style.perspectiveOrigin = `${spine}px ${top + H / 2}px`;
     if (phone) el.style.overflow = "clip";
+    // One shared 3D stage, so every sheet sorts by depth: the top sheet turns first and the sheets under it show
+    // through as it lifts, and each landed sheet lies on the one before (a phone clips it to the screen above).
+    const host2 = el;
+    const stage = document.createElement("div");
+    stage.className = manga.curlStage;
+    stage.style.perspective = `${Math.max(2400, W * 3.4)}px`;
+    stage.style.perspectiveOrigin = `${spine}px ${top + H / 2}px`;
+    host2.appendChild(stage);
 
     const clone = (html: string, offset: number) => {
       const inner = document.createElement("div");
@@ -79,12 +85,12 @@ export function PageCurl({
       cover.className = manga.curlCover;
       cover.style.cssText = `left:${o.left - wr.left}px;top:${o.top - wr.top}px;width:${o.width}px;height:${o.height}px`;
       cover.appendChild(clone(old[other], 0));
-      el.appendChild(cover);
+      stage.appendChild(cover);
     }
     const ground = document.createElement("div");
     ground.className = manga.curlGround;
     ground.style.cssText = `left:${spine - W}px;top:${top}px;width:${W * 2}px;height:${H}px`;
-    el.appendChild(ground);
+    stage.appendChild(ground);
 
     const N = Math.max(22, Math.min(40, Math.round(W / 16)));
     type Strip = { el: HTMLElement; front: HTMLElement; back: HTMLElement };
@@ -125,7 +131,7 @@ export function PageCurl({
         box.appendChild(s);
         strips.push({ el: s, front: fs, back: bs });
       }
-      el.appendChild(box);
+      stage.appendChild(box);
       sheets.push({ box, strips, w });
     }
 

@@ -131,6 +131,7 @@
 /* Turning the page when the day changes: thin strips of the page bend around the spine (see PageCurl). */
 .bookWrap { position: relative; }
 .curl { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.curlStage { position: absolute; inset: 0; transform-style: preserve-3d; }
 .curlSheet { position: absolute; inset: 0; transform-style: preserve-3d; }
 .curlStrip { position: absolute; transform-style: preserve-3d; will-change: transform; }
 .curlFace { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: #fffdf7; }
