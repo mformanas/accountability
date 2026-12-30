@@ -343,3 +343,5 @@
 .grid[data-slant] .slant .slantWord { top: 40%; }
 .slant .speed { z-index: 0; }
 .slant .slantFig, .slant .slantDone { z-index: 2; }
+/* Dec 30 (his call): a softer pink for the day strip. */
+.grid[data-slant] .slant:not([data-rest]):not([data-done])::before { background: color-mix(in srgb, var(--id-workouts, #d6409f) 38%, #fffdf7) radial-gradient(rgba(20, 20, 20, 0.16) 1.1px, transparent 1.4px) 0 0 / 7px 7px; }
