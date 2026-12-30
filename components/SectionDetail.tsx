@@ -7,7 +7,7 @@ import { AmountStats, DayStats, SportStats, useData, WorkoutStats } from "@/comp
 import { type ChartDetail, DetailPanel } from "@/components/workout/DetailPanel";
 import { amountOf } from "@/lib/minimums";
 import { categoryName, isStepsCategory } from "@/lib/store/types";
-import { withoutSports, type WorkoutLog } from "@/lib/workouts";
+import { cardioExtras, describeItem, getExercise, sportOf, watchExtras, withoutSports, type WorkoutLog } from "@/lib/workouts";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
@@ -174,7 +174,18 @@ function Section({ id, day }: { id: string; day: string }) {
       ...(sessions
         ? {
             listTitle: "Sessions",
-            items: list.map((l) => ({ title: l.name, meta: [one ? "" : short(l.date), l.minutes ? `${Math.round(l.minutes)} min` : ""].filter(Boolean).join(" · ") })),
+            // Each exercise in those sessions: for cardio only this sport's, with distance, time, pace and heart rate.
+            items: list.flatMap((l) =>
+              l.items
+                .filter((it) => id !== "cardio" || sportOf(it.exerciseId) === row.id)
+                .map((it) => {
+                  const what = describeItem(it);
+                  return {
+                    title: `${getExercise(it.exerciseId)?.name ?? l.name}${what ? `: ${what}` : ""}`,
+                    meta: [one ? "" : short(l.date), ...cardioExtras(it), ...watchExtras(it).filter((x) => !/^Mile splits/.test(x))].filter(Boolean).join(" · "),
+                  };
+                }),
+            ),
             empty: "No sessions.",
           }
         : {}),
