@@ -647,7 +647,9 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   useLayoutEffect(() => {
     const prev = prevDate.current;
     prevDate.current = date;
-    if (prev === date || !lastPages.current.length) return;
+    if (prev === date) return;
+    window.dispatchEvent(new Event("manga-turn"));
+    if (!lastPages.current.length) return;
     const gap = Math.round((fromISO(date).getTime() - fromISO(prev).getTime()) / 86400000);
     const count = Math.abs(gap) <= 1 ? 1 : Math.min(6, Math.ceil(Math.log2(Math.abs(gap))) + 1);
     const old = lastPages.current;
@@ -792,6 +794,12 @@ type Tap = { n: number; x: number; y: number };
 type Mood = "done" | "push" | "over";
 function useTap(lines: string[] = [], mood: Mood = "push") {
   const [tap, setTap] = useState<Tap | null>(null);
+  // A page turn clears any shout or splash, so nothing pops up again on the new day (his Dec 29 call).
+  useEffect(() => {
+    const clear = () => setTap(null);
+    window.addEventListener("manga-turn", clear);
+    return () => window.removeEventListener("manga-turn", clear);
+  }, []);
   const onTap = (e: React.MouseEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX ? e.clientX - r.left : r.width / 2;
