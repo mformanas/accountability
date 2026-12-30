@@ -27,12 +27,11 @@
 .book::-webkit-scrollbar { display: none; }
 .page {
   position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0;
-  padding: 14px 14px 26px; background: #fffdf7; border: 2px solid #141414;
+  padding: 14px; background: #fffdf7; border: 2px solid #141414;
 }
 /* The fold in the middle of the spread. */
 .page:first-child { border-right-width: 1px; box-shadow: inset -18px 0 22px -18px rgba(0, 0, 0, 0.35); }
 .page:last-child { border-left-width: 1px; box-shadow: inset 18px 0 22px -18px rgba(0, 0, 0, 0.35); }
-.folio { position: absolute; bottom: 6px; left: 50%; translate: -50% 0; font: 700 0.75rem/1 system-ui, sans-serif; color: #555; }
 
 .chapter { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex-basis: 0; }
 .title {
@@ -129,34 +128,23 @@
 .cell[data-wide] .num { top: 58%; font-size: clamp(1rem, 42cqh, 2.2rem); }
 .cell[data-wide] .bubble { left: auto; right: 8px; bottom: 50%; translate: 0 50%; }
 
-/* Turning the page when the day changes. Paper sheets flip over the spine, one for the next or previous day and
-   several for a day further off, then the new day's pages settle in. */
+/* Turning the page when the day changes: thin strips of the page bend around the spine (see PageCurl). */
 .bookWrap { position: relative; }
-.flips { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-.flips > span {
-  position: absolute; top: 0; bottom: 0; width: 50%;
-  background: #fffdf7 radial-gradient(rgba(20, 20, 20, 0.12) 1px, transparent 1.3px) 0 0 / 6px 6px;
-  border: 2px solid #141414; box-shadow: 0 0 24px rgba(0, 0, 0, 0.25);
-  backface-visibility: visible; opacity: 0;
+.curl { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.curlSheet { position: absolute; inset: 0; transform-style: preserve-3d; }
+.curlStrip { position: absolute; transform-style: preserve-3d; will-change: transform; }
+.curlFace { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: #fffdf7; }
+.curlBack { transform: rotateY(180deg); }
+.curlFace > i { position: absolute; inset: 0; background: #1b1612; opacity: 0; }
+.curlInner { position: absolute; top: 0; }
+.curlInner > article { width: 100%; height: 100%; box-shadow: none !important; }
+.curlInner * { animation: none !important; transition: none !important; }
+.curlPaper { position: absolute; inset: 0; background: #fffdf7 radial-gradient(rgba(20, 20, 20, 0.09) 1px, transparent 1.3px) 0 0 / 6px 6px; border-block: 2px solid #141414; }
+.curlCover { position: absolute; overflow: hidden; transform: translateZ(-1px); }
+.curlGround {
+  position: absolute; opacity: 0; transform: translateZ(-2px);
+  background: radial-gradient(ellipse 30% 70% at 50% 50%, rgba(0, 0, 0, 0.32), transparent 70%);
 }
-.flips[data-dir="fwd"] > span { left: 50%; transform-origin: left center; animation: turnFwd 0.42s cubic-bezier(0.45, 0, 0.3, 1) both; }
-.flips[data-dir="back"] > span { left: 0; transform-origin: right center; animation: turnBack 0.42s cubic-bezier(0.45, 0, 0.3, 1) both; }
-@keyframes turnFwd {
-  0% { opacity: 1; transform: perspective(1800px) rotateY(0deg); background-color: #fffdf7; }
-  50% { background-color: #d9d4c7; }
-  90% { opacity: 1; }
-  100% { opacity: 0; transform: perspective(1800px) rotateY(-180deg); background-color: #fffdf7; }
-}
-@keyframes turnBack {
-  0% { opacity: 1; transform: perspective(1800px) rotateY(0deg); background-color: #fffdf7; }
-  50% { background-color: #d9d4c7; }
-  90% { opacity: 1; }
-  100% { opacity: 0; transform: perspective(1800px) rotateY(180deg); background-color: #fffdf7; }
-}
-.book[data-turn="0"] .page { animation: settle0 0.3s ease-out var(--settle, 0.2s) both; }
-.book[data-turn="1"] .page { animation: settle1 0.3s ease-out var(--settle, 0.2s) both; }
-@keyframes settle0 { from { opacity: 0.25; } to { opacity: 1; } }
-@keyframes settle1 { from { opacity: 0.25; } to { opacity: 1; } }
 
 /* A tap: the panel squishes and springs back, and ink drops and a heart splash out from where you tapped. */
 .panel[data-tap="0"] { animation: squish0 0.45s cubic-bezier(0.3, 1.8, 0.4, 1); }
@@ -222,10 +210,8 @@
   .day { font-size: 1.05rem; }
   .head { gap: 8px; row-gap: 6px; width: 100vw; margin-inline: calc((100% - 100vw) / 2); padding-inline: 10px; }
   .bar { display: flex; }
-  .flips > span { width: 100%; }
-  .flips[data-dir="fwd"] > span { left: 0; }
   .book { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 100vw; margin-inline: calc((100% - 100vw) / 2); }
-  .page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 10px 10px 22px; border-width: 2px; box-shadow: none; }
+  .page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 10px; border-width: 2px; box-shadow: none; }
   .grid { gap: 5px; }
   .panel { border-width: 2px; }
   .num { left: 8px; }
@@ -233,8 +219,6 @@
 @media (prefers-reduced-motion: reduce) {
   .cell, .tone, .speed, .sfx, .panel[data-tap], .splash i, .splash b { animation: none; }
   .splash { display: none; }
-  .flips { display: none; }
-  .book[data-turn] .page { animation: none; }
   .shout { animation: fadeout 1.8s steps(1, end) both; transform: translate(-50%, -50%); }
   @keyframes fadeout { to { opacity: 0; } }
 }

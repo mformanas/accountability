@@ -4,6 +4,7 @@
 // screen without scrolling. Steps and calories, protein, carbs and fat come from the goals on the Goals page; run,
 // bike and swim targets come from the race plan there. Each goal is one row in its habit's color; a tap shows the
 // numbers behind its bars.
+import { PageCurl } from "./PageCurl";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
@@ -545,15 +546,22 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   // Changing the day turns the page (his Dec 29 call): one page for the next or previous day, several in quick
   // succession for a day further away, forward for a later day and back for an earlier one.
   const prevDate = useRef(date);
-  const [flip, setFlip] = useState<{ n: number; dir: "fwd" | "back"; count: number } | null>(null);
+  const lastPages = useRef<string[]>([]);
+  const [flip, setFlip] = useState<{ n: number; dir: "fwd" | "back"; count: number; old: string[]; fresh: string[] } | null>(null);
+  const pagesHtml = () => Array.from(book.current?.querySelectorAll<HTMLElement>(":scope > article") ?? []).map((a) => a.outerHTML);
   useEffect(() => {
     const prev = prevDate.current;
     prevDate.current = date;
-    if (prev === date) return;
+    if (prev === date || !lastPages.current.length) return;
     const gap = Math.round((fromISO(date).getTime() - fromISO(prev).getTime()) / 86400000);
-    const count = Math.abs(gap) <= 1 ? 1 : Math.min(7, Math.ceil(Math.log2(Math.abs(gap))) + 1);
-    setFlip((f) => ({ n: (f?.n ?? 0) + 1, dir: gap > 0 ? "fwd" : "back", count }));
+    const count = Math.abs(gap) <= 1 ? 1 : Math.min(6, Math.ceil(Math.log2(Math.abs(gap))) + 1);
+    const old = lastPages.current;
+    setFlip((f) => ({ n: (f?.n ?? 0) + 1, dir: gap > 0 ? "fwd" : "back", count, old, fresh: pagesHtml() }));
   }, [date]);
+  // Remember how the pages look, so the next day change can turn yesterday's page over.
+  useEffect(() => {
+    lastPages.current = pagesHtml();
+  });
   useEffect(() => {
     setName(rememberedName() || getCurrentUser()?.name || "");
     // The page's own title row gives way to the row with his name.
@@ -643,25 +651,17 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
           <button type="button" onClick={() => turn(page - 1)} disabled={page === 0} aria-label="Previous page">
             ‹
           </button>
-          <span>Page {page + 1} of 2</span>
           <button type="button" onClick={() => turn(page + 1)} disabled={page === 1} aria-label="Next page">
             ›
           </button>
         </span>
       </div>
       <div className={manga.bookWrap}>
-      {flip && (
-        <div key={flip.n} className={manga.flips} data-dir={flip.dir} aria-hidden="true">
-          {Array.from({ length: flip.count }, (_, i) => (
-            <span key={i} style={{ animationDelay: `${i * 0.09}s` }} />
-          ))}
-        </div>
-      )}
+      {flip && <PageCurl key={flip.n} dir={flip.dir} count={flip.count} old={flip.old} fresh={flip.fresh} book={book} page={page} onDone={() => setFlip(null)} />}
       <div
         ref={book}
         className={manga.book}
-        data-turn={flip ? flip.n % 2 : undefined}
-        style={{ ...(h ? { height: h } : {}), ...(flip ? { "--settle": `${flip.count * 0.09 + 0.18}s` } : {}) } as React.CSSProperties}
+        style={h ? { height: h } : undefined}
         onScroll={(e) => {
           const el = e.currentTarget;
           const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
@@ -684,7 +684,6 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
                   </div>
                 </section>
               ))}
-            <span className={manga.folio}>{pi + 1}</span>
           </article>
         ))}
       </div>
