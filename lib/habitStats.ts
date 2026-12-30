@@ -322,3 +322,9 @@ export function byWeekday(dates: Iterable<[string, number]>, from: string, to: s
 }
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Dec 30 (his call): a KPI card with nothing in it for the chosen period doesn't show at all. */
+export function emptyTile(v: string | undefined | null): boolean {
+  const t = (v ?? "").trim();
+  return !t || /^[–—-]$/.test(t) || /^0(\.0+)?( [a-z%/]+)?$/i.test(t) || /^0:00( [a-z/]+)?$/i.test(t) || /^(none|no data|n\/a)$/i.test(t);
+}

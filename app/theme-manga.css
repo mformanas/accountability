@@ -2568,3 +2568,4 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 .split-pick select { min-height: 38px; padding: 4px 10px; border: 2px solid currentColor; background: var(--m-paper, #fff); color: inherit; font: inherit; font-weight: 700; box-shadow: 2px 2px 0 currentColor; max-width: 70vw; }
 .weight-plot svg { display: block; overflow: visible; }
 .weight-goal-label { font: 800 0.78rem/1 system-ui, sans-serif; fill: #141414; paint-order: stroke; stroke: #fffdf7; stroke-width: 4px; }
+.ot-picks .ot-metric { margin: 0 auto 0 0; }

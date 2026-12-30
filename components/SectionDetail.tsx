@@ -14,7 +14,7 @@ import { leavingPanelPage, zoomPanelIs } from "@/lib/zoomPanel";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
-import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
+import { bucketsFor, type StatsRange, windowFor, emptyTile } from "@/lib/habitStats";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { amountOf } from "@/lib/minimums";
 import { getCurrentUser, rememberedName } from "@/lib/session";
@@ -331,7 +331,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
       {show("tiles") && (
         <section aria-label={`${row.label} ${w.within}`}>
           <dl className="stats habit-tiles">
-            {tiles.map((t) => (
+            {tiles.filter((t) => !emptyTile(t.value)).map((t) => (
               <div key={t.label}>
                 <dt>{t.label}</dt>
                 <dd>{t.value}</dd>

@@ -139,9 +139,9 @@ function OverTimeOne({
 
   return (
     <section className="over-time" aria-label={`${what}: this week and this month against the last one and your average`}>
-      {toggle}
-      <CompareChart what={what} lowerBetter={lowerBetter} marked={marked} title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
+      <CompareChart toggle={toggle} what={what} lowerBetter={lowerBetter} marked={marked} title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
       <CompareChart
+        toggle={toggle}
         what={what}
         lowerBetter={lowerBetter}
         marked={marked}
@@ -171,6 +171,7 @@ function versus(now: number, other: number | null, label: string, format: (v: nu
 }
 
 function CompareChart({
+  toggle,
   what,
   lowerBetter,
   marked,
@@ -183,6 +184,7 @@ function CompareChart({
   axisFormat,
   perDay,
 }: {
+  toggle?: React.ReactNode;
   what: string;
   title: string;
   unit: "week" | "month";
@@ -295,6 +297,8 @@ function CompareChart({
       <h2 id={id}>{title}</h2>
       {/* Dec 30 (his call): Show and Against sit at the right, above the words. */}
       <div className="ot-picks">
+        {/* Dec 30 (his call): Distance or Pace sits inside each chart, beside Show and Against. */}
+        {toggle}
         {pick("Show", main.key, setMainKey)}
         {pick("Against", other.key, setOtherKey)}
       </div>

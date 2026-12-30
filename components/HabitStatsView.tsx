@@ -34,8 +34,7 @@ import {
   windowFor,
   workoutCalories,
   workoutKind,
-  workoutTotals,
-} from "@/lib/habitStats";
+  workoutTotals, emptyTile } from "@/lib/habitStats";
 import { readCached } from "@/lib/localCache";
 import { amountOf, loadMinimums, minimumFor, type Amount, type Minimums } from "@/lib/minimums";
 import { categoryName, isStepsCategory, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
@@ -308,7 +307,9 @@ function Part({ k, children }: { k: string; children: ReactNode }) {
 
 type Tile = { label: string; value: string; sub?: string };
 
-function Tiles({ tiles, label }: { tiles: Tile[]; label: string }) {
+function Tiles({ tiles: all, label }: { tiles: Tile[]; label: string }) {
+  const tiles = all.filter((t) => !emptyTile(t.value));
+  if (!tiles.length) return null;
   return (
     <section aria-label={label}>
       <dl className="stats habit-tiles">

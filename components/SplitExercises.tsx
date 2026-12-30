@@ -7,7 +7,7 @@ import { TrendChart } from "@/components/workout/TrendChart";
 import { describeBest } from "@/lib/exerciseHistory";
 import { addDays, fromISO } from "@/lib/dates";
 import { splitOf, splitsOf, type Split } from "@/lib/goals";
-import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
+import { bucketsFor, type StatsRange, windowFor, emptyTile } from "@/lib/habitStats";
 import { pickScope, useKept } from "@/lib/sessionPick";
 import { getExercise, setsOf, topSet, type WorkoutLog } from "@/lib/workouts";
 
@@ -89,7 +89,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
       {show("tiles") && (
         <section aria-label={`${title} ${w.within}`}>
           <dl className="stats habit-tiles">
-            {tiles.map((t) => (
+            {tiles.filter((t) => !emptyTile(t.value)).map((t) => (
               <div key={t.label}>
                 <dt>{t.label}</dt>
                 <dd>{t.value}</dd>
