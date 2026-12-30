@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import manga from "./MangaPages.module.css";
 import { isDemo } from "@/lib/demo";
 
@@ -29,7 +29,8 @@ export function PageCurl({
   const host = useRef<HTMLDivElement | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
-  useEffect(() => {
+  // Built before paint, so the turning page covers the new day from the very first frame.
+  useLayoutEffect(() => {
     const el = host.current;
     const bk = book.current;
     if (!el || !bk) return;
@@ -86,14 +87,21 @@ export function PageCurl({
     el.appendChild(ground);
 
     const N = Math.max(22, Math.min(40, Math.round(W / 16)));
-    const w = W / N;
     type Strip = { el: HTMLElement; front: HTMLElement; back: HTMLElement };
-    const sheets: { box: HTMLElement; strips: Strip[] }[] = [];
+    const sheets: { box: HTMLElement; strips: Strip[]; w: number }[] = [];
     for (let k = 0; k < count; k++) {
       const box = document.createElement("div");
       box.className = manga.curlSheet;
       const strips: Strip[] = [];
-      for (let i = 0; i < N; i++) {
+      const first = k === 0;
+      const last = k === count - 1;
+      const n = first || last ? N : Math.max(10, Math.round(N / 2.5));
+      const w = W / n;
+      // Pages riffled through on the way look filled, like real comic pages (his Dec 29 call): they carry the
+      // panels of the two days at either end, in turn.
+      const frontHtml = first ? old[turning] : (k % 2 ? fresh : old)[turning];
+      const backHtml = last && !phone ? fresh[other] : phone ? (k % 2 ? old : fresh)[turning] : (k % 2 ? old : fresh)[other];
+      for (let i = 0; i < n; i++) {
         const s = document.createElement("div");
         s.className = manga.curlStrip;
         s.style.cssText = `top:${top}px;left:${fwd ? spine : spine - w}px;width:${w + 0.8}px;height:${H}px;transform-origin:${fwd ? "left" : "right"} center`;
@@ -101,13 +109,12 @@ export function PageCurl({
         f.className = manga.curlFace;
         // Where this strip sits on the page it was cut from, and on the facing page it lands on.
         const fromOuter = W - (i + 1) * w;
-        f.appendChild(k === 0 ? clone(old[turning], fwd ? i * w : fromOuter) : paper());
+        f.appendChild(frontHtml ? clone(frontHtml, fwd ? i * w : fromOuter) : paper());
         const fs = document.createElement("i");
         f.appendChild(fs);
         const b = document.createElement("div");
         b.className = `${manga.curlFace} ${manga.curlBack}`;
-        const last = k === count - 1 && !phone && fresh[other];
-        b.appendChild(last ? clone(fresh[other], fwd ? fromOuter : i * w) : paper());
+        b.appendChild(backHtml ? clone(backHtml, fwd ? fromOuter : i * w) : paper());
         const bs = document.createElement("i");
         b.appendChild(bs);
         s.append(f, b);
@@ -115,19 +122,17 @@ export function PageCurl({
         strips.push({ el: s, front: fs, back: bs });
       }
       el.appendChild(box);
-      sheets.push({ box, strips });
+      sheets.push({ box, strips, w });
     }
 
-    // Demo only: &slow=N plays the turn N times slower, to look at it closely.
-    const slow = isDemo() ? Math.max(1, Math.min(20, Number(new URLSearchParams(window.location.search).get("slow")) || 1)) : 1;
     const dur = (count === 1 ? 950 : 700) * slow;
     const gap = (count === 1 ? 0 : 150) * slow;
     const total = dur + gap * (count - 1);
     const B = 0.75;
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     let raf = 0;
-    const t0 = performance.now();
-    const frame = (now: number) => {
+    let t0 = performance.now();
+    const frame = (now: number, once = false) => {
       const el2 = now - t0;
       let lift = 0;
       sheets.forEach((sh, k) => {
@@ -138,8 +143,9 @@ export function PageCurl({
         sh.box.style.transform = `rotateX(${(-Math.sin(Math.PI * e) * 4).toFixed(2)}deg)`;
         let X = 0;
         let Z = 0;
+        const n = sh.strips.length;
         sh.strips.forEach((s, i) => {
-          const p = (i + 0.5) / N;
+          const p = (i + 0.5) / n;
           const th = Math.PI * Math.max(0, Math.min(1, e * (1 + B) - (1 - p) * B));
           const c = Math.cos(th);
           const zOff = (c >= 0 ? -k : k + 1) * 0.7;
@@ -149,15 +155,19 @@ export function PageCurl({
           // Light from the front: the paper darkens as it turns away, and the bend catches a soft shadow.
           s.front.style.opacity = (0.55 * (1 - Math.max(0, c))).toFixed(3);
           s.back.style.opacity = (0.55 * (1 - Math.max(0, -c))).toFixed(3);
-          X += w * c;
-          Z += w * Math.sin(th);
+          X += sh.w * c;
+          Z += sh.w * Math.sin(th);
         });
       });
       ground.style.opacity = (lift * 0.9).toFixed(3);
-      if (el2 < total) raf = requestAnimationFrame(frame);
+      if (once) return;
+      if (el2 < total) raf = requestAnimationFrame((t) => frame(t));
       else done.current();
     };
-    raf = requestAnimationFrame(frame);
+    // Place every strip now, flat on the page, so the first painted frame already looks like the page itself.
+    frame(t0, true);
+    t0 = performance.now();
+    raf = requestAnimationFrame((t) => frame(t));
     return () => {
       cancelAnimationFrame(raf);
       el.replaceChildren();

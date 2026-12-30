@@ -298,11 +298,17 @@ function DayPicker({ date, today, onPick }: { date: string; today: string; onPic
       <button type="button" aria-label="Day after" disabled={date >= today} onClick={() => onPick(addDays(date, 1))}>
         ›
       </button>
-      {date !== today && (
-        <button type="button" className={styles.todayBtn} onClick={() => onPick(today)}>
-          Today
-        </button>
-      )}
+      {/* Always in place, only hidden on today, so the arrows and date never shift (his Dec 29 call). */}
+      <button
+        type="button"
+        className={styles.todayBtn}
+        onClick={() => onPick(today)}
+        style={date === today ? { visibility: "hidden" } : undefined}
+        aria-hidden={date === today || undefined}
+        tabIndex={date === today ? -1 : undefined}
+      >
+        Today
+      </button>
     </span>
   );
 }
@@ -571,7 +577,8 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   const lastPages = useRef<string[]>([]);
   const [flip, setFlip] = useState<{ n: number; dir: "fwd" | "back"; count: number; old: string[]; fresh: string[] } | null>(null);
   const pagesHtml = () => Array.from(book.current?.querySelectorAll<HTMLElement>(":scope > article") ?? []).map((a) => a.outerHTML);
-  useEffect(() => {
+  // Before the new day paints, so it never flashes ahead of the turn.
+  useLayoutEffect(() => {
     const prev = prevDate.current;
     prevDate.current = date;
     if (prev === date || !lastPages.current.length) return;
