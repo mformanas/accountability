@@ -133,12 +133,12 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
       void panel.offsetWidth;
       if (v) panel.setAttribute("data-tap", v);
     };
-    const splash = () => {
+    const splash = (at = 0.72) => {
       const r = panel.getBoundingClientRect();
       const layer = document.createElement("div");
       layer.className = "splash-layer";
       layer.setAttribute("aria-hidden", "true");
-      const ox = r.left + r.width * 0.72;
+      const ox = r.left + r.width * at;
       const oy = r.top + r.height * 0.42;
       for (let i = 0; i < 30; i++) {
         const d = document.createElement("span");
@@ -170,8 +170,9 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
         panel.style.setProperty("--taps", "0");
         if (!big) return set(null);
         set("3");
-        if (kind === "swim") window.setTimeout(splash, 450);
-        if (kind === "water") window.setTimeout(splash, 380);
+        if (kind === "swim") window.setTimeout(() => splash(), 450);
+        // Water spills to the left (his Dec 30 call).
+        if (kind === "water") window.setTimeout(() => splash(0.5), 380);
         done = window.setTimeout(() => set(null), kind === "run" || kind === "ride" ? 1900 : kind === "workouts" ? 1800 : 1400);
       }, 800);
     };

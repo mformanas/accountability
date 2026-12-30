@@ -415,8 +415,8 @@ function Water({ ids }: { ids: Ids }) {
         </clipPath>
       </defs>
       <ellipse cx="430" cy="170" rx="160" ry="100" fill={`url(#${ids.glow})`} opacity="0.5" />
-      <ellipse className="wb-puddle" cx="430" cy="226" rx="70" ry="8" fill="var(--tc)" opacity="0" />
-      <g className="wb-bottle" style={{ transformOrigin: "460px 222px" }}>
+      <ellipse className="wb-puddle" cx="330" cy="226" rx="70" ry="8" style={{ transformOrigin: "400px 226px" }} fill="var(--tc)" opacity="0" />
+      <g className="wb-bottle" style={{ transformOrigin: "400px 222px" }}>
         <path d={body} fill={PAPER} />
         <g clipPath={`url(#${ids.tone}wb)`}>
           <g className="wb-wave">
