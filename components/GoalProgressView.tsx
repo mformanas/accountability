@@ -859,7 +859,13 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       const el = book.current;
       if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY;
-      setH(Math.max(420, window.innerHeight - top - 10));
+      if (!isDemo()) return setH(Math.max(420, window.innerHeight - top - 10));
+      // Dec 30 (his call, demo first): the comic page never scrolls. Fit the spread to the window, then take off
+      // whatever still spills below it (page padding, the tab bar, the demo strip).
+      const first = Math.max(260, window.innerHeight - top - 10);
+      el.style.height = `${first}px`;
+      const spill = document.documentElement.scrollHeight - window.innerHeight;
+      setH(Math.max(260, first - Math.max(0, spill)));
     };
     fit();
     const t = setTimeout(fit, 250);
