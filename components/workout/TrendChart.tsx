@@ -321,8 +321,8 @@ export function TrendChart({
         )}
       </div>
       {note && <p className="hint">{note}</p>}
-      <details className="stat-details">
-        <summary>Show as a table</summary>
+      {/* Dec 30 (his call): no "Show as a table"; the table stays for screen readers only. */}
+      <div className="visually-hidden">
         <table className="stat-table">
           <caption className="visually-hidden">{title}</caption>
           <thead>
@@ -346,7 +346,7 @@ export function TrendChart({
             ))}
           </tbody>
         </table>
-      </details>
+      </div>
       <DetailPanel detail={open != null && points[open] ? detailFor(open) : null} onClose={() => setOpen(null)} />
     </section>
   );
