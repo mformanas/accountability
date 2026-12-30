@@ -118,7 +118,7 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
   // and the scene draws its motion and the dot number over it.
   const [comic, setComic] = useState(false);
   useEffect(() => setComic(on && !isAnime()), [on]);
-  useRunner(canvas, stat && !noNumber ? num : null, panel, kind, true, comic);
+  useRunner(canvas, stat ? num : null, panel, kind, true, comic);
   // Dec 29 (his call): on the Swimming banner, taps in a row make the sea monster play up: a wiggle, then a wave,
   // then a big leap out of the water that settles back.
   useEffect(() => {
@@ -231,11 +231,10 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
         <div className="habit-hero-text">
           <span className="habit-hero-label">{stat.label}</span>
           {/* Dec 30 (his call): the goal pages show just the name, no number. */}
-          {!noNumber && (
-            <strong ref={setNum} className="habit-hero-num">
-              {stat.value}
-            </strong>
-          )}
+          {/* The scene still runs with no number (his Dec 30 call: the swim ripples came back), it just has no digits to draw. */}
+          <strong ref={setNum} className="habit-hero-num">
+            {noNumber ? "" : stat.value}
+          </strong>
         </div>
       )}
     </div>

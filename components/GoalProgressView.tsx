@@ -907,19 +907,27 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         ),
       });
     const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
-    out.push({
-      key: "day",
-      span: 6,
-      node: today.length ? (
-        <div className={manga.stack} style={layout.Strength?.flat?.day ? { gridTemplateColumns: `repeat(${today.length}, minmax(0, 1fr))` } : { gridTemplateRows: `repeat(${today.length}, minmax(0, 1fr))` }} data-row={layout.Strength?.flat?.day || undefined}>
+    // Dec 30 (his call): the day sits in a skinny slanted panel on the left, so the four counts get most of the room.
+    // Turning it in Edit layout shows the plain panels instead.
+    const plain = layout.Strength?.flat?.day;
+    const dayNode = plain ? (
+      today.length ? (
+        <div className={manga.stack} style={{ gridTemplateRows: `repeat(${today.length}, minmax(0, 1fr))` }}>
           {today.map(({ d }) => (
             <Fragment key={d.id}>{panel({ ...d, label: dayName(d.id) })}</Fragment>
           ))}
         </div>
       ) : (
         <MangaRest go={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))} />
-      ),
-    });
+      )
+    ) : (
+      <MangaSlant
+        days={today.map(({ d }) => ({ id: d.id, name: dayName(d.id), done: (editing ? 1 : d.done) >= 1 }))}
+        go={(el, id) => zoomInto(el, id ?? "restday", () => router.push(id ? itemHref(today.find((t) => t.d.id === id)!.d, date) : `/progress/section/?s=strength&day=${date}${dq()}`))}
+      />
+    );
+    out.unshift({ key: "day", span: plain ? 6 : 3, node: dayNode });
+    if (out[1]) out[1].span = plain ? 6 : 9;
     return out;
   }
   const wv = weight ?? (editing ? { now: 170, start: 175, target: 165 } : undefined);
@@ -934,7 +942,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       { title: "Strength", panels: strength() },
     ],
   ];
-  chapters.forEach((pg) => pg.forEach((c) => (c.title === "Strength" ? c.panels.forEach((p) => (p.span = 12 / c.panels.length)) : spans(c.panels.length).forEach((w, i) => (c.panels[i].span = w)))));
+  chapters.forEach((pg) => pg.forEach((c) => (c.title === "Strength" ? (c.panels.length === 1 ? (c.panels[0].span = 12) : null) : spans(c.panels.length).forEach((w, i) => (c.panels[i].span = w)))));
   // Nutrition (his Dec 29 call): calories is one short row across the page, with protein, carbs and fat under it.
   const food = chapters[0][1];
   const wide = food.panels[0]?.key === "kcal" && food.panels.length > 1;
@@ -1118,6 +1126,24 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         ))}
       </div>
       </div>
+    </div>
+  );
+}
+
+/** Dec 30 (his call): the day's workout, or Rest day, in a slanted strip with its words running up the panel. */
+function MangaSlant({ days, go }: { days: { id: string; name: string; done: boolean }[]; go: (el: HTMLElement, id?: string) => void }) {
+  const list = days.length ? days : [{ id: "", name: "Rest day", done: false }];
+  return (
+    <div className={manga.slantWrap}>
+      {list.map((d) => (
+        <button key={d.id || "rest"} type="button" className={manga.slant} data-done={d.done || undefined} data-rest={!d.id || undefined} data-zoom={d.id || "restday"} onClick={(e) => go(e.currentTarget, d.id || undefined)} aria-label={d.id ? `${d.name}${d.done ? ", done" : ""}` : "Rest day"}>
+          <svg className={manga.slantEdge} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="1.5,1.5 98.5,1.5 70,98.5 1.5,98.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <span className={manga.slantWord}>{d.name}</span>
+          {d.done && <span className={manga.slantDone} aria-hidden="true">✓</span>}
+        </button>
+      ))}
     </div>
   );
 }

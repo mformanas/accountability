@@ -287,3 +287,15 @@
 .toast[data-bad] { background: #fffdf7; }
 @keyframes toastPop { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } to { transform: scale(1) rotate(-2deg); opacity: 1; } }
 @media (max-width: 700px) { .editBar { flex-direction: column; align-items: stretch; } .editBtns { justify-content: flex-end; } }
+
+/* The slanted day strip in Strength. */
+.slantWrap { display: grid; gap: 7px; height: 100%; grid-auto-rows: minmax(0, 1fr); }
+.slant { position: relative; width: calc(100% + 14px); height: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; container-type: size; font: inherit; color: #141414; }
+.slantEdge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.slantEdge polygon { fill: #141414; stroke: #141414; stroke-width: 3; }
+.slant[data-rest] .slantEdge polygon { fill: #fffdf7; }
+.slant[data-done] .slantEdge polygon { fill: #ffe14d; }
+.slantWord { position: absolute; left: 36%; top: 50%; translate: -50% -50%; rotate: -90deg; white-space: nowrap; font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.9rem, min(15cqh, 30cqw), 2.2rem); letter-spacing: 0.06em; text-transform: uppercase; color: #fffdf7; }
+.slant[data-rest] .slantWord, .slant[data-done] .slantWord { color: #141414; }
+.slantDone { position: absolute; left: 8px; top: 6px; font: 900 1.1rem/1 system-ui, sans-serif; }
+.slant:focus-visible { outline: 3px solid #141414; outline-offset: 2px; }
