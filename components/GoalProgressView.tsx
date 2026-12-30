@@ -5,8 +5,10 @@
 // bike and swim targets come from the race plan there. Each goal is one row in its habit's color; a tap shows the
 // numbers behind its bars.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
+import { HabitArt } from "@/components/HabitArt";
+import { HabitScene } from "@/components/HabitScene";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
 import { rangeStart } from "@/lib/activity";
@@ -27,7 +29,10 @@ type Row = { id: string; kind: string; group: Group; label: string; unit: string
 /** Three sections, in this order (his Dec 29 call): daily goals, workouts, then nutrition with the macros as bars. */
 // Dec 29 12:20 PM (his call): daily goals are only what he sets under Every day (steps and his own goals); running,
 // biking and swimming are cardio goals; the workouts are strength goals.
+const ORDER: Group[] = ["daily", "cardio", "workouts", "calories", "macros"];
+const SECTION: Record<Group, string> = { daily: "Daily goals", cardio: "Cardio goals", workouts: "Strength goals", calories: "Nutrition", macros: "Nutrition" };
 /** Units worth showing beside the numbers; steps, reps and days read fine bare. */
+const shortUnit = (u: string) => (["steps", "reps", "days", "kcal"].includes(u) ? (u === "kcal" ? u : "") : u);
 type Loaded = { goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
@@ -35,12 +40,6 @@ const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLoc
 export function GoalProgressView() {
   // New designs show only in the demo (?demo=1), on its sample data; his own page keeps the version he has.
   const [demo] = useState(() => isDemo());
-  // The demo page drops the app's comic look entirely (his Dec 29 call); his own page keeps it.
-  useEffect(() => {
-    if (!demo) return;
-    document.documentElement.setAttribute("data-plain-progress", "");
-    return () => document.documentElement.removeAttribute("data-plain-progress");
-  }, [demo]);
   if (!demo) return <GoalProgressLive />;
   return <LiveProgress />;
 }
@@ -148,8 +147,14 @@ function LiveProgress() {
     ];
   };
 
-  return <SimplePanel day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} weighIn={loaded.weights.find((w) => w.date === today)?.lb} />;
+  return <StripsPanel day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, today)} />;
 }
+
+const mixOf = (rows: Row[]): Mix | undefined => {
+  const g = (id: string) => rows.find((r) => r.id === id)?.done ?? 0;
+  const m = { protein: g("protein"), carbs: g("carbs"), fat: g("fat") };
+  return m.protein + m.carbs + m.fat > 0 ? m : undefined;
+};
 
 const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
@@ -173,97 +178,183 @@ function DayPicker({ date, today, onPick }: { date: string; today: string; onPic
   );
 }
 
-/** The three groups, in order (his Dec 29 calls). Nutrition is one line inside Daily goals. */
-const GROUPS: { title: string; groups: Group[] }[] = [
+/** The day's weigh-in against the weight goal on the Goals page (his Dec 29 call). */
+type WeightView = { now?: number; prev?: WeightEntry; last?: WeightEntry; start: number; target: number; by?: string };
+
+function weightView(goal: WeightGoal | undefined, list: WeightEntry[], day: string): WeightView | undefined {
+  if (!goal?.target || !goal.current) return undefined;
+  const upTo = list.filter((w) => w.date <= day).sort((a, b) => a.date.localeCompare(b.date));
+  const todays = upTo.find((w) => w.date === day);
+  const before = upTo.filter((w) => w.date < day);
+  return { now: todays?.lb, prev: before[before.length - 1], last: todays ? undefined : before[before.length - 1], start: goal.current, target: goal.target, by: goal.date };
+}
+
+/** Grams of protein, carbs and fat for the day, so the calorie bar can show where the calories came from. */
+type Mix = { protein: number; carbs: number; fat: number };
+
+/** The four sections, in order (his Dec 29 calls). Calories and the macros share Nutrition. */
+const SECTIONS: { title: string; groups: Group[] }[] = [
   { title: "Daily goals", groups: ["daily"] },
-  { title: "Cardio", groups: ["cardio"] },
-  { title: "Strength", groups: ["workouts"] },
+  { title: "Cardio goals", groups: ["cardio"] },
+  { title: "Strength goals", groups: ["workouts"] },
+  { title: "Nutrition", groups: ["calories", "macros"] },
 ];
 
+/** Home's habit art and scene for each goal; goals with no art of their own borrow the closest one. */
+const ART: Record<string, string> = { steps: "steps", run: "run", ride: "ride", swim: "swim", workouts: "workouts", protein: "protein", custom: "water", weight: "steps" };
+/** Each goal's hue. Macros: protein green, carbs purple, fat yellow (his Dec 29 call). */
+const HUE: Record<string, string> = { protein: "#2e9e4f", carbs: "#7c5cff", fat: "#f2c200" };
+
 /**
- * Goal progress, as simple as it can be (his Dec 29 call): plain lists, no art or effects. Each line is a goal's
- * name and today's number against its goal. Calories, carbs and fat are limits, so going over just says "over".
+ * Goal progress in Home's slanted comic strips (his Dec 29 call), grouped under Daily goals, Cardio, Strength and
+ * Nutrition. Each strip shows the number done and the goal; a tap shows how much is left.
  */
-function SimplePanel({ day, week, date, today, onPick, weighIn }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weighIn?: number }) {
-  const rows = day.map((d, i) => ({ d, w: week[i] }));
+function StripsPanel({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView }) {
+  const rows = day.map((d, i) => ({ d, w: week[i] })).filter(({ d, w }) => d.target || (d.group === "cardio" && w.target));
   const set = day.filter((r) => r.target && !r.limit);
   const done = set.filter((r) => r.done >= r.target!).length;
-  const food = ["kcal", "protein", "carbs", "fat"].map((id) => day.find((r) => r.id === id && r.target)).filter((r): r is Row => !!r);
-  const unit = (r: Row) => (r.unit === "kcal" ? "" : r.unit === "g" ? "g" : ` ${r.unit}`);
-  if (!set.length && !food.length && weighIn === undefined)
+  if (rows.length === 0 && !weight)
     return (
       <p className={styles.empty}>
-        No goals set yet. <Link href="/goals/">Set your goals</Link> to see how you&apos;re doing.
+        No goals set yet. <Link href="/goals/">Set your goals</Link> to see how much of each you&apos;ve done today.
       </p>
     );
+  const mix = mixOf(day);
   return (
-    <div className={styles.plain}>
-      <div className={styles.top}>
-        <span>
-          <b>{date === today ? "Today" : dayLabel(date)}</b> · {done} of {set.length} done
+    <div className={styles.strips}>
+      <div className={styles.dayBar}>
+        <span className={styles.col}>
+          {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
         </span>
         <DayPicker date={date} today={today} onPick={onPick} />
       </div>
-      {GROUPS.map((g) => {
-        const list = rows.filter(({ d, w }) => g.groups.includes(d.group) && (d.target || (d.group === "cardio" && w.target)));
-        const daily = g.title === "Daily goals";
-        if (!list.length && !(daily && (food.length || weighIn !== undefined))) return null;
-        return (
-          <section key={g.title} className={styles.group}>
-            <h2>{g.title}</h2>
-            <ul>
-              {list.map(({ d, w }) => {
-                const t = d.target;
-                const met = !!t && !d.limit && d.done >= t;
-                const weekPct = d.group === "cardio" && w.target ? Math.round((w.done / w.target) * 100) : null;
-                return (
-                  <li key={d.id}>
-                    <span>{d.label}</span>
-                    <span className={styles.val}>
-                      {t ? (
-                        <>
-                          {num(d.done, d.fine)} / {num(t, d.fine)}
-                          {d.unit === "steps" || d.unit === "days" ? "" : unit(d)}
-                          {met && <span className={styles.ok}> ✓</span>}
-                        </>
-                      ) : (
-                        <span className={styles.muted}>nothing planned today</span>
-                      )}
-                      {weekPct !== null && <span className={styles.muted}> · week {weekPct}%</span>}
-                    </span>
-                  </li>
-                );
-              })}
-              {daily && food.length > 0 && (
-                <li>
-                  <span>Nutrition</span>
-                  <span className={styles.val}>
-                    {food.map((r, i) => {
-                      const t = r.target!;
-                      const over = !!r.limit && r.done > t;
-                      const name = r.id === "kcal" ? "Cal" : r.label;
-                      return (
-                        <span key={r.id} className={styles.food}>
-                          {i > 0 && <span className={styles.sep}> · </span>}
-                          {name} {num(r.done)}/{num(t)}
-                          {unit(r)}
-                          {over && <span className={styles.over}> over</span>}
-                        </span>
-                      );
-                    })}
-                  </span>
-                </li>
-              )}
-              {daily && (
-                <li>
-                  <span>Weight</span>
-                  <span className={styles.val}>{weighIn !== undefined ? `${(Math.round(weighIn * 10) / 10).toLocaleString("en-US")} lb` : <span className={styles.muted}>no weigh-in</span>}</span>
-                </li>
-              )}
-            </ul>
-          </section>
-        );
-      })}
+      <div className={styles.cols}>
+        {[SECTIONS.slice(0, 2), SECTIONS.slice(2)].map((col, ci) => (
+          <div key={ci} className={styles.colStack}>
+            {col.map((sec) => {
+              const list = rows.filter(({ d }) => sec.groups.includes(d.group));
+              const withWeight = sec.title === "Daily goals" && weight;
+              if (!list.length && !withWeight) return null;
+              return (
+                <section key={sec.title} className={styles.stripSection} aria-label={sec.title}>
+                  <h2 className={styles.stripTitle}>{sec.title}</h2>
+                  <ul className="totals">
+                    {list.map(({ d, w }, i) => (
+                      <Fragment key={d.id}>
+                        <Strip r={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} />
+                        {withWeight && i === 0 && <WeightStrip v={weight} />}
+                      </Fragment>
+                    ))}
+                    {withWeight && !list.length && <WeightStrip v={weight} />}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        ))}
+      </div>
     </div>
+  );
+}
+
+function Strip({ r, w, mix }: { r: Row; w?: Row; mix?: Mix }) {
+  const [open, setOpen] = useState(false);
+  const has = !!r.target;
+  const target = r.target ?? 0;
+  const pct = has ? (r.done / target) * 100 : 0;
+  const met = has && !r.limit && r.done >= target;
+  const over = has && !!r.limit && r.done > target;
+  const u = shortUnit(r.unit) || (r.unit === "steps" || r.unit === "reps" || r.unit === "days" ? r.unit : "");
+  const hue = HUE[r.id];
+  const weekPct = w?.target ? Math.round((w.done / w.target) * 100) : null;
+  const kcal = mix ? { protein: mix.protein * 4, carbs: mix.carbs * 4, fat: mix.fat * 9 } : null;
+  const kcalSum = kcal ? kcal.protein + kcal.carbs + kcal.fat || 1 : 1;
+  return (
+    <li
+      className={`has-link ${styles.strip}`}
+      data-kind={r.kind === "custom" || r.kind === "weight" ? undefined : r.kind}
+      data-met={met || undefined}
+      data-over={over || undefined}
+      style={hue ? ({ "--tc": hue, "--hc": hue } as React.CSSProperties) : undefined}
+    >
+      <HabitScene kind={ART[r.kind] ?? "steps"} />
+      <HabitArt kind={ART[r.kind] ?? "steps"} />
+      {has &&
+        (kcal ? (
+          <span className={`${styles.fill} ${styles.mixFill}`} style={{ width: `${Math.min(100, pct)}%` }} aria-hidden="true">
+            {(["protein", "carbs", "fat"] as const).map((k) => (
+              <span key={k} style={{ width: `${(kcal[k] / kcalSum) * 100}%`, background: HUE[k] }} />
+            ))}
+          </span>
+        ) : (
+          <span className={styles.fill} style={{ width: `${Math.min(100, pct)}%` }} aria-hidden="true" />
+        ))}
+      {/* The habit scene draws this number in ink dots. */}
+      <strong>{has ? num(r.done, r.fine) : "–"}</strong>
+      <span className="total-label">
+        {r.label}
+        <span className={styles.goal}>
+          {has ? ` / ${num(target, r.fine)}${u ? ` ${u}` : ""}` : " · nothing planned today"}
+          {over && ` · ${num(r.done - target, r.fine)} over`}
+          {open && has && !over && (met ? (r.done > target ? ` · ${num(r.done - target, r.fine)} extra` : " · hit it") : ` · ${num(target - r.done, r.fine)} ${r.limit ? "left" : "to go"}`)}
+        </span>
+      </span>
+      {weekPct !== null && (
+        <span className={styles.weekTag} data-met={weekPct >= 100 || undefined}>
+          Week {weekPct}%
+        </span>
+      )}
+      {met && (
+        <span className={styles.pow} aria-hidden="true">
+          POW!
+        </span>
+      )}
+      {over && (
+        <span className={styles.overTag} aria-hidden="true">
+          Over
+        </span>
+      )}
+      <button type="button" className="total-link" aria-pressed={open} onClick={() => setOpen((o) => !o)}>
+        <span className="visually-hidden">
+          {r.label}: {has ? `${num(r.done, r.fine)} of ${num(target, r.fine)} ${r.unit}` : "nothing planned today"}. Tap to see what&apos;s left.
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** The day's weigh-in against the weight goal, as a strip. */
+function WeightStrip({ v }: { v: WeightView }) {
+  const [open, setOpen] = useState(false);
+  const losing = v.target < v.start;
+  const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
+  const short = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const now = v.now;
+  const met = now !== undefined && (losing ? now <= v.target : now >= v.target);
+  const pct = now === undefined ? 0 : Math.max(0, Math.min(100, ((v.start - now) / (v.start - v.target)) * 100));
+  const change = now !== undefined && v.prev ? now - v.prev.lb : null;
+  return (
+    <li className={`has-link ${styles.strip}`} data-met={met || undefined} style={{ "--tc": "#0e7490", "--hc": "#0e7490" } as React.CSSProperties}>
+      <HabitScene kind="steps" />
+      <HabitArt kind="steps" />
+      <span className={styles.fill} style={{ width: `${pct}%` }} aria-hidden="true" />
+      <strong>{now !== undefined ? lb(now) : "–"}</strong>
+      <span className="total-label">
+        Weight
+        <span className={styles.goal}>
+          {now !== undefined ? ` lb · goal ${lb(v.target)}${v.by ? ` by ${short(v.by)}` : ""}` : ` · no weigh-in${v.last ? `, last ${lb(v.last.lb)} on ${short(v.last.date)}` : ""}`}
+          {change !== null && (change === 0 ? " · same as last" : ` · ${change < 0 ? "▼" : "▲"} ${lb(Math.abs(change))}`)}
+          {open && now !== undefined && ` · ${met ? "goal reached" : `${lb(Math.abs(now - v.target))} lb to go`}`}
+        </span>
+      </span>
+      {met && (
+        <span className={styles.pow} aria-hidden="true">
+          POW!
+        </span>
+      )}
+      <button type="button" className="total-link" aria-pressed={open} onClick={() => setOpen((o) => !o)}>
+        <span className="visually-hidden">Weight: tap to see how far from the goal.</span>
+      </button>
+    </li>
   );
 }
