@@ -27,6 +27,17 @@ export function getCurrentUser(): CurrentUser | null {
   return null;
 }
 
+/** The name of the person who uses this browser, even while the demo is on (the demo's Goal progress page shows it). */
+export function rememberedName(): string {
+  try {
+    const v = JSON.parse(localStorage.getItem(WHO_KEY) ?? "null");
+    if (v && typeof v.typed === "string") return typeof v.shown === "string" && v.shown ? v.shown : v.typed;
+  } catch {
+    // Storage blocked or garbled.
+  }
+  return "";
+}
+
 /** Type a name to get in. A name not seen before becomes a new person with the default categories. */
 export async function enterName(raw: string): Promise<CurrentUser> {
   const display = cleanDisplayName(raw);

@@ -9,7 +9,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, rememberedName } from "@/lib/session";
 import { BackToCalendar } from "@/components/BackToCalendar";
 import { rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
@@ -541,7 +541,7 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   const [page, setPage] = useState(0);
   const [name, setName] = useState("");
   useEffect(() => {
-    setName(getCurrentUser()?.name ?? "");
+    setName(rememberedName() || getCurrentUser()?.name || "");
     // The page's own title row gives way to the row with his name.
     const root = document.documentElement;
     root.setAttribute("data-manga-progress", "");
