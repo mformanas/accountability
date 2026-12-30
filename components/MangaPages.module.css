@@ -345,3 +345,14 @@
 .slant .slantFig, .slant .slantDone { z-index: 2; }
 /* Dec 30 (his call): a softer pink for the day strip. */
 .grid[data-slant] .slant:not([data-rest]):not([data-done])::before { background: color-mix(in srgb, var(--id-workouts, #d6409f) 38%, #fffdf7) radial-gradient(rgba(20, 20, 20, 0.16) 1.1px, transparent 1.4px) 0 0 / 7px 7px; }
+/* Dec 30 (his call, again): a finished day strip looks like every other finished panel: the workouts pink in full,
+   with ink lines bursting out from the middle. Drawn into the strip's own fill so the slanted cut keeps them. */
+.grid[data-slant] .slant[data-done]::before,
+.slant[data-done] {
+  background:
+    radial-gradient(closest-side, var(--id-workouts, #d6409f) 22%, transparent 58%),
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(20, 20, 20, 0.6) 0deg 1.4deg, transparent 1.4deg 8deg),
+    var(--id-workouts, #d6409f) radial-gradient(rgba(20, 20, 20, 0.3) 1.2px, transparent 1.5px) 0 0 / 7px 7px;
+}
+.grid[data-slant] .slant[data-done] { background: #141414; }
+.slant[data-done] .speed { display: none; }
