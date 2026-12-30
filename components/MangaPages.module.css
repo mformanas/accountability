@@ -151,7 +151,7 @@
 .curlCover { position: absolute; overflow: hidden; transform: translateZ(-1px); }
 .curlGround {
   position: absolute; opacity: 0; transform: translateZ(-2px);
-  background: radial-gradient(ellipse 30% 70% at 50% 50%, rgba(0, 0, 0, 0.32), transparent 70%);
+  background: linear-gradient(to right, transparent 15%, rgba(0, 0, 0, 0.28) 50%, transparent 85%);
 }
 
 /* A tap: the panel squishes and springs back, and ink drops and a heart splash out from where you tapped. */

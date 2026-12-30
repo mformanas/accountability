@@ -151,8 +151,8 @@ export function PageCurl({
         const t = Math.max(0, Math.min(1, (el2 - k * gap) / dur));
         const e = ease(t);
         lift = Math.max(lift, Math.sin(Math.PI * e));
-        // A little sag in the middle of the turn, as paper does when it is held only at the spine.
-        sh.box.style.transform = `rotateX(${(-Math.sin(Math.PI * e) * 4).toFixed(2)}deg)`;
+        // Dec 30 (his call): no sag. Tilting the sheet pushed half of it behind the page underneath, so its shadow
+        // showed on only part of the page; the sheet now turns flat, and every shadow spans the full page height.
         let X = 0;
         let Z = 0;
         const n = sh.strips.length;
