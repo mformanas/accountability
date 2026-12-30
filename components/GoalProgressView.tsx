@@ -578,6 +578,12 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
     ],
   ];
   chapters.forEach((pg) => pg.forEach((c) => spans(c.panels.length).forEach((w, i) => (c.panels[i].span = w))));
+  // Nutrition (his Dec 29 call): calories is one short row across the page, with protein, carbs and fat under it.
+  const food = chapters[0][1];
+  const wide = food.panels[0]?.key === "kcal" && food.panels.length > 1;
+  if (wide) food.panels.forEach((p, i) => (p.span = i === 0 ? 6 : Math.max(2, Math.floor(6 / (food.panels.length - 1)))));
+  const rowsFor = (c: Chapter) => (wide && c === food ? "minmax(0, 0.6fr) minmax(0, 1fr)" : `repeat(${rowsOf(c.panels.map((p) => p.span))}, minmax(0, 1fr))`);
+  const growFor = (c: Chapter) => (wide && c === food ? 1.6 : rowsOf(c.panels.map((p) => p.span)));
   const turn = (n: number) => {
     const el = book.current;
     const p = Math.max(0, Math.min(1, n));
@@ -616,11 +622,11 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
             {pg
               .filter((c) => c.panels.length)
               .map((c) => (
-                <section key={c.title} className={manga.chapter} style={{ flexGrow: rowsOf(c.panels.map((p) => p.span)) }}>
+                <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
                   <h2 className={manga.title}>{c.title}</h2>
-                  <div className={manga.grid} style={{ gridTemplateRows: `repeat(${rowsOf(c.panels.map((p) => p.span))}, minmax(0, 1fr))` }}>
+                  <div className={manga.grid} style={{ gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
-                      <div key={p.key} className={manga.cell} style={{ gridColumn: `span ${p.span}`, animationDelay: `${0.05 * i}s` }}>
+                      <div key={p.key} className={manga.cell} data-wide={(wide && c === food && i === 0) || undefined} style={{ gridColumn: `span ${p.span}`, animationDelay: `${0.05 * i}s` }}>
                         {p.node}
                       </div>
                     ))}
