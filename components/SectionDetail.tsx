@@ -235,7 +235,7 @@ function Section({ id, day }: { id: string; day: string }) {
       ) : (
         <div className="habit-stats" data-kind={bannerKind}>
           {/* One goal picked: its own banner, as on its habit page. */}
-          <HabitHero key={`${id}-${pick}`} kind={bannerKind} kinds={bannerKinds} />
+          <HabitHero key={`${id}-${pick}`} kind={bannerKind} kinds={bannerKinds} noNumber />
           {/* The banner reads its number from here; it is the same number in words for screen readers. */}
           <dl className="stats visually-hidden">
             <div>

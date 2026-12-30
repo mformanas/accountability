@@ -91,7 +91,7 @@ export function HabitScene({ kind }: { kind: string }) {
  * kinds: several drawings side by side in one banner (his Dec 30 call: Cardio merges the running, biking and
  * swimming banners), each in its own habit color.
  */
-export function HabitHero({ kind, kinds }: { kind: string; kinds?: string[] }) {
+export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: string[]; noNumber?: boolean }) {
   const on = useManga();
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [panel, setPanel] = useState<HTMLElement | null>(null);
@@ -118,7 +118,7 @@ export function HabitHero({ kind, kinds }: { kind: string; kinds?: string[] }) {
   // and the scene draws its motion and the dot number over it.
   const [comic, setComic] = useState(false);
   useEffect(() => setComic(on && !isAnime()), [on]);
-  useRunner(canvas, stat ? num : null, panel, kind, true, comic);
+  useRunner(canvas, stat && !noNumber ? num : null, panel, kind, true, comic);
   // Dec 29 (his call): on the Swimming banner, taps in a row make the sea monster play up: a wiggle, then a wave,
   // then a big leap out of the water that settles back.
   useEffect(() => {
@@ -230,9 +230,12 @@ export function HabitHero({ kind, kinds }: { kind: string; kinds?: string[] }) {
       {stat && (
         <div className="habit-hero-text">
           <span className="habit-hero-label">{stat.label}</span>
-          <strong ref={setNum} className="habit-hero-num">
-            {stat.value}
-          </strong>
+          {/* Dec 30 (his call): the goal pages show just the name, no number. */}
+          {!noNumber && (
+            <strong ref={setNum} className="habit-hero-num">
+              {stat.value}
+            </strong>
+          )}
         </div>
       )}
     </div>
