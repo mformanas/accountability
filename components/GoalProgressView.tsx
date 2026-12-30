@@ -7,6 +7,7 @@
 import { PageCurl } from "./PageCurl";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, useLayoutEffect } from "react";
+import { useRouter } from "next/navigation";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
@@ -671,7 +672,11 @@ export const INK: Record<string, string> = {
 const SFX = ["DON!", "BAM!", "ZAN!", "GO!", "YES!", "POW!"];
 type Panel = { key: string; node: React.ReactElement; span: number };
 type Chapter = { title: string; panels: Panel[] };
-const SECTION_ID: Record<string, string> = { "Daily goals": "daily", Nutrition: "nutrition", Cardio: "cardio", Strength: "strength" };
+/** Which detail page a goal opens (his Dec 30 call): its own item page, except food, which opens the whole Nutrition page. */
+const SECTION_OF: Record<Group, string> = { daily: "daily", cardio: "cardio", workouts: "strength", calories: "nutrition", macros: "nutrition" };
+const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.id)}`}&day=${date}&demo=1`;
+/** A tap plays its reaction for a moment, then the page opens. */
+const OPEN_AFTER = 480;
 
 /**
  * Panel widths on a 12-column page, worked out from how many goals there are, so adding or removing a goal
@@ -711,6 +716,7 @@ const rowsOf = (ws: number[]) => {
 type Counts = (month: string) => Promise<Record<string, { done: number; set: number }>>;
 function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
   const book = useRef<HTMLDivElement | null>(null);
+  const router = useRouter();
   const [h, setH] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const [name, setName] = useState("");
@@ -771,7 +777,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
   const mix = mixOf(day);
   let sfx = 0;
   const panel = (d: Row, w?: Row): React.ReactElement => (
-    <MangaGoal d={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} sfx={SFX[sfx++ % SFX.length]} />
+    <MangaGoal d={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} sfx={SFX[sfx++ % SFX.length]} go={() => router.push(itemHref(d, date))} />
   );
   const list = (g: Group[]) =>
     pairs.filter(({ d, w }) => g.includes(d.group) && (d.target || (d.group === "cardio" && w.target))).map(({ d, w }) => ({ key: d.id, node: panel(d, w), span: 0 }));
@@ -784,7 +790,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
     const d: Row = { id: `extra${i}`, kind: "custom", group: "daily", label: names[i % names.length] + (i >= names.length ? ` ${Math.floor(i / names.length) + 1}` : ""), unit: "days", done: i % 2, target: t };
     daily.push({ key: d.id, node: panel(d), span: 0 });
   }
-  if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} />, span: 0 });
+  if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} go={() => router.push(`/progress/section/?s=daily&item=weight&day=${date}&demo=1`)} />, span: 0 });
   const chapters: Chapter[][] = [
     [
       { title: "Daily goals", panels: daily },
@@ -848,12 +854,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
               .filter((c) => c.panels.length)
               .map((c) => (
                 <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
-                  {/* The section name opens its detail page, with the graphs and numbers (his Dec 29 call). */}
-                  <h2 className={manga.title}>
-                    <Link href={`/progress/section/?s=${SECTION_ID[c.title]}&day=${date}&demo=1`} className={manga.titleLink}>
-                      {c.title} <span aria-hidden="true">›</span>
-                    </Link>
-                  </h2>
+                  {/* Dec 30 (his call): each panel, not the section name, opens its own detail page. */}
+                  <h2 className={manga.title}>{c.title}</h2>
                   <div className={manga.grid} style={{ gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
                       <div key={p.key} className={manga.cell} data-wide={(wide && c === food && i === 0) || undefined} style={{ gridColumn: `span ${p.span}`, animationDelay: `${0.05 * i}s` }}>
@@ -929,7 +931,7 @@ function shoutLines(d: Row): string[] {
   return PUSH.map((p) => `${p} ${what}`);
 }
 
-function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string }) {
+function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: string; go?: () => void }) {
   const [open, setOpen] = useState(false);
   const mood: Mood = d.target && d.limit && d.done > d.target ? "over" : d.target && !d.limit && d.done >= d.target ? "done" : "push";
   const { tap, onTap, splash } = useTap(shoutLines(d), mood);
@@ -943,7 +945,7 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
   const k = mix ? { p: mix.protein * 4, c: mix.carbs * 4, f: mix.fat * 9 } : null;
   const ks = k ? k.p + k.c + k.f || 1 : 1;
   return (
-    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={(e) => { setOpen((o) => !o); onTap(e); }} aria-pressed={open}>
+    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={(e) => { setOpen((o) => !o); onTap(e); if (go) window.setTimeout(go, OPEN_AFTER); }} aria-pressed={open}>
       {t &&
         (k ? (
           <span className={`${manga.tone} ${manga.toneMix}`} style={{ width: `${pct}%` }} data-full={pct >= 100 || undefined} aria-hidden="true">
@@ -979,7 +981,7 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
   );
 }
 
-function MangaWeight({ v }: { v: WeightView }) {
+function MangaWeight({ v, go }: { v: WeightView; go?: () => void }) {
   const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
   const gap = v.now !== undefined ? v.now - v.target : null;
   const reached = gap !== null && (v.target < v.start ? gap <= 0 : gap >= 0);
@@ -988,7 +990,7 @@ function MangaWeight({ v }: { v: WeightView }) {
     reached ? "done" : "push",
   );
   return (
-    <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={onTap}>
+    <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={(e) => { onTap(e); if (go) window.setTimeout(go, OPEN_AFTER); }}>
       <span className={manga.caption}>Weight</span>
       <DotNum text={v.now !== undefined ? lb(v.now) : "–"} />
       <span className={manga.bubble}>{v.now !== undefined ? `lb · goal ${lb(v.target)}` : "no weigh-in today"}</span>

@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, DayStats, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
-import { fromISO, todayISO } from "@/lib/dates";
+import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
-import { type StatsRange, windowFor } from "@/lib/habitStats";
+import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
+import { TrendChart } from "@/components/workout/TrendChart";
 import { amountOf } from "@/lib/minimums";
 import { getCurrentUser, rememberedName } from "@/lib/session";
 import { categoryName, isStepsCategory } from "@/lib/store/types";
@@ -39,14 +40,8 @@ const BANNER: Record<string, { kind: string; kinds?: string[] }> = {
   strength: { kind: "workouts" },
   nutrition: { kind: "protein" },
 };
-/** Cardio's first filter (his Dec 30 call): All, or one sport, and the whole page shows only that. */
-type Sport = "all" | "run" | "ride" | "swim";
-const SPORTS: { id: Sport; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "run", label: "Run" },
-  { id: "ride", label: "Bike" },
-  { id: "swim", label: "Swim" },
-];
+/** The first filter on a section page (his Dec 30 calls): All, or one goal of the section, and the page shows only it. */
+type Item = { id: string; label: string };
 const SPORT_TITLE = { run: "Running", ride: "Biking", swim: "Swimming" } as const;
 type Point = { day: string; done: number; target: number | null };
 type Series = { row: Row; points: Point[] };
@@ -68,11 +63,12 @@ function Section({ id, day }: { id: string; day: string }) {
   const sec = SECTIONS[id];
   const [rows, setRows] = useState<Record<string, Row[]> | null>(null);
   const [name, setName] = useState("");
-  const [sport, setSport] = useState<Sport>("all");
+  const [item, setItem] = useState("all");
   useEffect(() => {
     setName(rememberedName() || getCurrentUser()?.name || "");
-    const asked = new URLSearchParams(window.location.search).get("sport");
-    if (SPORTS.some((x) => x.id === asked)) setSport(asked as Sport);
+    const q = new URLSearchParams(window.location.search);
+    const asked = q.get("item") ?? q.get("sport");
+    if (asked) setItem(asked);
   }, []);
   // The banner's number is this week's goal days met.
   const win = windowFor("week", day, day);
@@ -83,14 +79,14 @@ function Section({ id, day }: { id: string; day: string }) {
       live = false;
     };
   }, [win.start, win.end, realToday]);
-  const pickSport = (x: Sport) => {
-    setSport(x);
+  const pickItem = (x: string) => {
+    setItem(x);
     const u = new URL(window.location.href);
-    if (x === "all") u.searchParams.delete("sport");
-    else u.searchParams.set("sport", x);
+    u.searchParams.delete("sport");
+    if (x === "all") u.searchParams.delete("item");
+    else u.searchParams.set("item", x);
     window.history.replaceState(window.history.state, "", u.toString());
   };
-  const oneSport = id === "cardio" && sport !== "all" ? sport : null;
 
   const series = useMemo<Series[]>(() => {
     if (!rows) return [];
@@ -102,21 +98,29 @@ function Section({ id, day }: { id: string; day: string }) {
         s.points.push({ day: d, done: r.done, target: r.target });
         byId.set(r.id, s);
       }
-    return [...byId.values()]
-      .filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && s.points.some((p) => p.done > 0)))
-      .filter((s) => !oneSport || s.row.id === oneSport);
-  }, [rows, sec, oneSport]);
+    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && s.points.some((p) => p.done > 0)));
+  }, [rows, sec]);
+  // The goals this section's filter offers; Nutrition always shows as a whole (his Dec 30 call).
+  const items = useMemo<Item[]>(() => {
+    if (id === "nutrition") return [];
+    const list: Item[] = [{ id: "all", label: "All" }, ...series.map((x) => ({ id: x.row.id, label: x.row.label }))];
+    if (id === "daily") list.push({ id: "weight", label: "Weight" });
+    return list;
+  }, [id, series]);
+  const pick = items.some((x) => x.id === item) ? item : "all";
+  const one = pick === "all" ? null : series.find((x) => x.row.id === pick) ?? null;
+  const shown = pick === "all" ? series : one ? [one] : [];
   const headline = useMemo(() => {
     let met = 0;
     let set = 0;
-    for (const s of series)
+    for (const s of shown)
       for (const p of s.points)
         if (p.target) {
           set++;
           if (s.row.limit ? p.done > 0 && p.done <= p.target : p.done >= p.target) met++;
         }
     return { met, set };
-  }, [series]);
+  }, [shown]);
 
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
   const { data } = useData(true, 0);
@@ -137,15 +141,22 @@ function Section({ id, day }: { id: string; day: string }) {
           {(r) => <DayStats category={c} checkIns={data.checkIns!} today={day} range={r} />}
         </PerBlock>
       );
+    const goalBody = (r: Row) => <GoalBlocks row={r} day={day} />;
     if (id === "cardio")
       for (const x of ["run", "ride", "swim"] as const)
-        if (oneSport ? x === oneSport : series.some((s) => s.row.id === x)) out.push({ key: x, label: SPORT_TITLE[x], body: <SportBlocks sport={x} logs={data.logs!} today={day} /> });
+        if ((pick === "all" || pick === x) && series.some((s) => s.row.id === x)) out.push({ key: x, label: SPORT_TITLE[x], body: <SportBlocks sport={x} logs={data.logs!} today={day} /> });
     if (id === "daily")
       for (const s of series) {
+        if (pick !== "all" && pick !== s.row.id) continue;
         const c = s.row.id === "steps" ? cats.find((x) => isStepsCategory(x.name)) : cats.find((x) => x.name.trim().toLowerCase() === s.row.label.trim().toLowerCase());
-        if (c) out.push({ key: s.row.id, label: s.row.id === "steps" ? "Steps" : categoryName(c.name), body: forCat(c, s.row.id === "steps" ? "steps" : habitKind(categoryEmoji(c.name))) });
+        out.push({
+          key: s.row.id,
+          label: s.row.id === "steps" ? "Steps" : c ? categoryName(c.name) : s.row.label,
+          body: c ? forCat(c, s.row.id === "steps" ? "steps" : habitKind(categoryEmoji(c.name))) : goalBody(s.row),
+        });
       }
-    if (id === "strength") {
+    if (id === "strength" && pick !== "all" && one) out.push({ key: one.row.id, label: one.row.label, body: goalBody(one.row) });
+    if (id === "strength" && pick === "all") {
       const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
       if (c)
         out.push({
@@ -163,7 +174,21 @@ function Section({ id, day }: { id: string; day: string }) {
       if (c) out.push({ key: "nutrients", label: "Nutrients", body: forCat(c, "protein") });
     }
     return out;
-  }, [ready, data, id, series, day, oneSport]);
+  }, [ready, data, id, series, day, pick, one]);
+
+  // The banner: the goal's own habit drawing, or the section's (Cardio's three when showing all).
+  const bannerKind =
+    pick === "all" || pick === "weight"
+      ? BANNER[id].kind
+      : id === "cardio"
+        ? pick
+        : id === "strength"
+          ? "workouts"
+          : pick === "steps"
+            ? "steps"
+            : "daily";
+  const bannerKinds = pick === "all" ? BANNER[id].kinds : undefined;
+  const bannerLabel = pick === "all" ? sec.title : items.find((x) => x.id === pick)?.label ?? sec.title;
 
   return (
     <div className={css.wrap}>
@@ -174,19 +199,19 @@ function Section({ id, day }: { id: string; day: string }) {
         <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>
         <div className={css.filters}>
           {/* Dec 30 (his call): every block carries its own period, so the page has none. */}
-          {id === "cardio" && <PeriodPicker className={`range-switch ${css.range} sport-switch`} label="Show" options={SPORTS} value={sport} onPick={pickSport} />}
+          {items.length > 2 && <PeriodPicker className={`range-switch ${css.range} item-switch`} label="Show" options={items} value={pick} onPick={pickItem} />}
         </div>
       </div>
       {!ready ? (
         <InkLoader label="Adding up your goals" />
       ) : (
-        <div className="habit-stats" data-kind={oneSport ?? BANNER[id].kind}>
-          {/* One sport picked: that sport's own banner, as on its habit page. */}
-          <HabitHero key={oneSport ?? id} kind={oneSport ?? BANNER[id].kind} kinds={oneSport ? undefined : BANNER[id].kinds} />
+        <div className="habit-stats" data-kind={bannerKind}>
+          {/* One goal picked: its own banner, as on its habit page. */}
+          <HabitHero key={`${id}-${pick}`} kind={bannerKind} kinds={bannerKinds} />
           {/* The banner reads its number from here; it is the same number in words for screen readers. */}
           <dl className="stats visually-hidden">
             <div>
-              <dt>{`${oneSport ? SPORTS.find((x) => x.id === oneSport)!.label : sec.title} goals met ${win.within}`}</dt>
+              <dt>{pick === "weight" ? "Weight" : `${bannerLabel} goals met ${win.within}`}</dt>
               <dd>
                 {headline.met}/{headline.set}
               </dd>
@@ -198,11 +223,114 @@ function Section({ id, day }: { id: string; day: string }) {
               {g.body}
             </section>
           ))}
-          {id === "daily" && <WeightBlock day={day} />}
-          {!goals.length && <p className={css.empty}>No goals here yet.</p>}
+          {id === "daily" && (pick === "all" || pick === "weight") && <WeightBlock day={day} />}
+          {!goals.length && pick !== "weight" && <p className={css.empty}>No goals here yet.</p>}
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A goal with no habit page of its own (a strength goal like push days or squats, or water): its KPI cards and its
+ * chart, each with its own period, dotted in the goal's color.
+ */
+function GoalBlocks({ row, day }: { row: Row; day: string }) {
+  return (
+    <PerBlock kind={row.group === "workouts" ? "workouts" : row.kind} blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }]}>
+      {(r) => <GoalStats row={row} day={day} range={r} />}
+    </PerBlock>
+  );
+}
+function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRange }) {
+  const only = useContext(OnlyBlocks);
+  const w = windowFor(range, day, addDays(day, -400));
+  const [pts, setPts] = useState<Point[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    setPts(null);
+    loadDayRows(w.start, w.end, todayISO()).then((r) => {
+      if (!live) return;
+      setPts(
+        Object.keys(r)
+          .sort()
+          .map((d) => {
+            const x = r[d].find((y) => y.id === row.id);
+            return { day: d, done: x?.done ?? 0, target: x?.target ?? null };
+          }),
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [w.start, w.end, row.id]);
+  if (!pts) return <InkLoader label="Adding it up" />;
+  const show = (k: string) => !only || only.includes(k);
+  const total = pts.reduce((a, p) => a + p.done, 0);
+  const goalDays = pts.filter((p) => p.target);
+  const hit = goalDays.filter((p) => (row.limit ? p.done > 0 && p.done <= p.target! : p.done >= p.target!)).length;
+  const planned = goalDays.reduce((a, p) => a + (p.target ?? 0), 0);
+  const best = pts.reduce((b, p) => (p.done > b.done ? p : b), pts[0]);
+  const days = row.unit === "days";
+  const u = row.unit;
+  const tiles = days
+    ? [
+        { label: "Days done", value: num(total), sub: planned ? `of ${num(planned)} planned` : undefined },
+        { label: "Goal met", value: `${hit} of ${goalDays.length}`, sub: "days with this goal" },
+      ]
+    : [
+        { label: "Total", value: `${num(total, row.fine)} ${u}`, sub: planned ? `of ${num(planned, row.fine)} planned` : undefined },
+        { label: "Daily average", value: `${num(total / Math.max(1, pts.length), row.fine)} ${u}` },
+        { label: row.limit ? "Within the limit" : "Goal met", value: `${hit} of ${goalDays.length}`, sub: "days" },
+        ...(best && best.done > 0 ? [{ label: "Best day", value: `${num(best.done, row.fine)} ${u}`, sub: short(best.day) }] : []),
+      ];
+  const buckets = bucketsFor(w, day);
+  const per = range === "year" || range === "all" ? "month" : "day";
+  return (
+    <>
+      {show("tiles") && (
+        <section aria-label={`${row.label} ${w.within}`}>
+          <dl className="stats habit-tiles">
+            {tiles.map((t) => (
+              <div key={t.label}>
+                <dt>{t.label}</dt>
+                <dd>{t.value}</dd>
+                {t.sub && <dd className="stat-sub">{t.sub}</dd>}
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {show("chart") && pts.length > 0 && (
+        <TrendChart
+          title={`${row.label} per ${per}`}
+          summary={`${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} days.`}
+          kind="columns"
+          points={buckets.map((b) => {
+            const inB = pts.filter((p) => p.day >= b.start && p.day <= b.end);
+            const done = inB.reduce((a, p) => a + p.done, 0);
+            const tgt = inB.reduce((a, p) => a + (p.target ?? 0), 0);
+            const met = inB.filter((p) => p.target && (row.limit ? p.done > 0 && p.done <= p.target : p.done >= p.target)).length;
+            return {
+              key: b.start,
+              label: b.label,
+              fullLabel: b.full,
+              value: b.future ? null : Math.round(done * 10) / 10,
+              detail: {
+                rows: [
+                  ...(tgt ? [{ label: row.limit ? "Limit" : "Goal", value: `${num(tgt, row.fine)} ${u}` }] : []),
+                  ...(inB.length > 1 ? [{ label: row.limit ? "Days within the limit" : "Days goal met", value: `${met} of ${inB.filter((p) => p.target).length}` }] : []),
+                ],
+              },
+            };
+          })}
+          format={(v) => `${num(v, row.fine)} ${u}`}
+          axisFormat={(v) => num(v, row.fine)}
+          columnLabel={per === "month" ? "Month" : "Day"}
+          valueLabel={u}
+        />
+      )}
+    </>
   );
 }
 
