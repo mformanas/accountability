@@ -500,3 +500,6 @@
 :global(:root[data-journal]) .slantRow .bubble { left: 12px !important; }
 :global(:root[data-journal]) .toneMix > span { opacity: 0.42 !important; }
 :global(:root[data-journal]) .stamp { top: 22% !important; translate: 0 0 !important; }
+/* Journal: a finished goal gets a soft wash of its color, like a highlighted note. */
+:global(:root[data-journal]) .panel[data-met] { background: color-mix(in srgb, var(--ink) 20%, #fffef9) !important; }
+:global(:root[data-journal]) .panel[data-met] .tone { opacity: 0.55; }
