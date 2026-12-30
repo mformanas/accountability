@@ -2644,3 +2644,5 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 @property --bot { syntax: "<length>"; inherits: true; initial-value: 0px; }
 /* Dec 30: per-exercise progress, switch on top right like Compare. */
 .progress-block .cmp-metric { justify-content: flex-end; margin: 0 0 8px auto; width: fit-content; }
+.progress-block .habit-tiles[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.progress-block > .tc-chart + .tc-chart, .progress-block > section + section { margin-top: 16px; }
