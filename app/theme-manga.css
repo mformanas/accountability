@@ -2525,15 +2525,16 @@
   z-index: 0;
   top: 0;
   right: 0;
-  width: 74%;
+  width: 80%;
   height: 100%;
   display: flex;
+  flex-direction: column;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 16%);
   mask-image: linear-gradient(to right, transparent, #000 16%);
 }
 :root[data-theme="manga"]:not([data-anime]) .habit-art-cell { position: relative; flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden; }
-:root[data-theme="manga"]:not([data-anime]) .habit-art-cell + .habit-art-cell { border-left: 4px solid #141414; }
+:root[data-theme="manga"]:not([data-anime]) .habit-art-cell + .habit-art-cell { border-top: 4px solid #141414; }
 :root[data-theme="manga"]:not([data-anime]) .habit-art-cell > .habit-art { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 @media (max-width: 759px) {
   :root[data-theme="manga"]:not([data-anime]) .habit-hero-strip > .habit-art-row { width: 100%; }
