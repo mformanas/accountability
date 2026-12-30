@@ -147,6 +147,15 @@
   100% { transform: translateY(-22px) scale(1) rotate(6deg); opacity: 0; }
 }
 
+/* Hovering the number: it breaks into ink dots (drawn on the canvas) and the solid lettering hides meanwhile. */
+.num { cursor: default; }
+.dotCanvas { position: absolute; left: -24px; top: -24px; pointer-events: none; }
+.num[data-dots] { color: transparent; -webkit-text-stroke: 0; text-shadow: none; }
+/* Symbols: a heart for done, a spark for not yet, a startled "!?" for over a limit. */
+.splash b[data-mood="push"] { font-size: 1.6rem; }
+.splash b[data-mood="over"] { left: -20px; width: 40px; font-family: var(--font-display), Impact, sans-serif; font-size: 1.7rem; color: #fffdf7; }
+.splash[data-mood="over"] i { background: #fffdf7; }
+
 /* The shout: a jagged white burst with an ink outline, lettered like an anime shout. */
 .shout {
   position: absolute; z-index: 5; left: 50%; top: 46%; max-width: 92%; pointer-events: none;

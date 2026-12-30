@@ -655,7 +655,8 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
 
 /** A tap: the panel squishes and a splash of ink drops and a little heart pop out where you tapped. */
 type Tap = { n: number; x: number; y: number };
-function useTap(lines: string[] = []) {
+type Mood = "done" | "push" | "over";
+function useTap(lines: string[] = [], mood: Mood = "push") {
   const [tap, setTap] = useState<Tap | null>(null);
   const onTap = (e: React.MouseEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -664,11 +665,11 @@ function useTap(lines: string[] = []) {
     setTap((t) => ({ n: (t?.n ?? 0) + 1, x, y }));
   };
   const splash = tap ? (
-    <span key={tap.n} className={manga.splash} style={{ left: tap.x, top: tap.y }} aria-hidden="true">
+    <span key={tap.n} className={manga.splash} data-mood={mood} style={{ left: tap.x, top: tap.y }} aria-hidden="true">
       {Array.from({ length: 8 }, (_, i) => (
         <i key={i} style={{ "--a": `${i * 45 + (tap.n % 2) * 22}deg` } as React.CSSProperties} />
       ))}
-      <b>♥</b>
+      <b data-mood={mood}>{mood === "done" ? "♥" : mood === "over" ? "!?" : "✦"}</b>
     </span>
   ) : null;
   // An anime-style shout: kudos when the goal is done, a push with what's left when it isn't (his Dec 29 call).
@@ -706,7 +707,8 @@ function shoutLines(d: Row): string[] {
 
 function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string }) {
   const [open, setOpen] = useState(false);
-  const { tap, onTap, splash } = useTap(shoutLines(d));
+  const mood: Mood = d.target && d.limit && d.done > d.target ? "over" : d.target && !d.limit && d.done >= d.target ? "done" : "push";
+  const { tap, onTap, splash } = useTap(shoutLines(d), mood);
   const t = d.target;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
   const met = !!t && !d.limit && d.done >= t;
@@ -730,7 +732,7 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
         ))}
       {met && <span className={manga.speed} aria-hidden="true" />}
       <span className={manga.caption}>{d.label}</span>
-      <span className={manga.num}>{t ? num(d.done, d.fine) : "–"}</span>
+      <DotNum text={t ? num(d.done, d.fine) : "–"} />
       <span className={manga.bubble}>
         {t ? `of ${num(t, d.fine)}${u ? ` ${u}` : ""}` : "rest day"}
         {open && t && !over && !met && <> · {num(t - d.done, d.fine)} {d.limit ? "left" : "to go"}</>}
@@ -756,15 +758,127 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
 function MangaWeight({ v }: { v: WeightView }) {
   const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
   const gap = v.now !== undefined ? v.now - v.target : null;
+  const reached = gap !== null && (v.target < v.start ? gap <= 0 : gap >= 0);
   const { tap, onTap, splash } = useTap(
-    gap === null ? ["Step on the scale!", "Weigh in today!"] : Math.abs(gap) < 0.05 ? KUDOS : [`${lb(Math.abs(gap))} lb to go. Keep going!`, `Fight-o! ${lb(Math.abs(gap))} lb left!`, "Slow and steady wins!"],
+    gap === null ? ["Step on the scale!", "Weigh in today!"] : reached ? KUDOS : [`${lb(Math.abs(gap))} lb to go. Keep going!`, `Fight-o! ${lb(Math.abs(gap))} lb left!`, "Slow and steady wins!"],
+    reached ? "done" : "push",
   );
   return (
     <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={onTap}>
       <span className={manga.caption}>Weight</span>
-      <span className={manga.num}>{v.now !== undefined ? lb(v.now) : "–"}</span>
+      <DotNum text={v.now !== undefined ? lb(v.now) : "–"} />
       <span className={manga.bubble}>{v.now !== undefined ? `lb · goal ${lb(v.target)}` : "no weigh-in today"}</span>
       {splash}
     </button>
+  );
+}
+
+/**
+ * The big number, solid at rest. Hovering or touching the digits breaks them into ink dots that dodge the pointer
+ * and settle back into solid lettering, the same effect as Home's numbers (his Dec 29 call). Only the number reacts.
+ */
+function DotNum({ text }: { text: string }) {
+  const box = useRef<HTMLSpanElement | null>(null);
+  const cv = useRef<HTMLCanvasElement | null>(null);
+  const [dots, setDots] = useState(false);
+  const st = useRef<{ pts: { x: number; y: number; tx: number; ty: number; vx: number; vy: number }[]; g: number; p: { x: number; y: number; in: boolean }; raf: number; pad: number; ink: string }>({ pts: [], g: 3, p: { x: -999, y: -999, in: false }, raf: 0, pad: 24, ink: "#888" });
+  useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
+  useEffect(() => {
+    st.current.pts = [];
+  }, [text]);
+  const build = () => {
+    const el = box.current;
+    const c = cv.current;
+    if (!el || !c) return false;
+    const s = st.current;
+    const cs = getComputedStyle(el);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const pad = s.pad;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round((w + pad * 2) * dpr);
+    c.height = Math.round((h + pad * 2) * dpr);
+    c.style.width = `${w + pad * 2}px`;
+    c.style.height = `${h + pad * 2}px`;
+    s.ink = getComputedStyle(el.closest("button, div") ?? el).getPropertyValue("--ink").trim() || "#888";
+    const fs = parseFloat(cs.fontSize) || 32;
+    const g = Math.max(2, Math.round(fs / 13));
+    s.g = g;
+    const off = document.createElement("canvas");
+    off.width = w;
+    off.height = h;
+    const o = off.getContext("2d");
+    if (!o) return false;
+    o.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    if ("letterSpacing" in o) (o as unknown as { letterSpacing: string }).letterSpacing = cs.letterSpacing;
+    o.textBaseline = "middle";
+    o.fillStyle = "#000";
+    o.fillText(text, 0, h / 2);
+    const data = o.getImageData(0, 0, w, h).data;
+    const pts: typeof s.pts = [];
+    for (let y = 0; y < h; y += g)
+      for (let x = 0; x < w; x += g) if (data[(y * w + x) * 4 + 3] > 128) pts.push({ x: x + pad, y: y + pad, tx: x + pad, ty: y + pad, vx: 0, vy: 0 });
+    s.pts = pts;
+    const ctx = c.getContext("2d");
+    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return pts.length > 0;
+  };
+  const tick = () => {
+    const s = st.current;
+    const c = cv.current;
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx) return;
+    const R = s.g * 12;
+    let off = 0;
+    for (const d of s.pts) {
+      d.vx += (d.tx - d.x) * 0.06;
+      d.vy += (d.ty - d.y) * 0.06;
+      if (s.p.in) {
+        const dx = d.x - s.p.x;
+        const dy = d.y - s.p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < R && dist > 0.01) {
+          const k = (1 - dist / R) * 3.2;
+          d.vx += (dx / dist) * k;
+          d.vy += (dy / dist) * k;
+        }
+      }
+      d.vx *= 0.8;
+      d.vy *= 0.8;
+      d.x += d.vx;
+      d.y += d.vy;
+      off += Math.abs(d.x - d.tx) + Math.abs(d.y - d.ty);
+    }
+    ctx.clearRect(0, 0, c.width, c.height);
+    const sz = s.g * 0.86;
+    ctx.fillStyle = s.ink;
+    for (const d of s.pts) ctx.fillRect(d.x + 2, d.y + 2, sz, sz);
+    ctx.fillStyle = "#141414";
+    for (const d of s.pts) ctx.fillRect(d.x, d.y, sz, sz);
+    if (!s.p.in && off / Math.max(1, s.pts.length) < 0.6) {
+      ctx.clearRect(0, 0, c.width, c.height);
+      setDots(false);
+      s.raf = 0;
+      return;
+    }
+    s.raf = requestAnimationFrame(tick);
+  };
+  const move = (e: React.PointerEvent<HTMLSpanElement>) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const s = st.current;
+    if (!s.pts.length && !build()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    s.p = { x: e.clientX - r.left + s.pad, y: e.clientY - r.top + s.pad, in: true };
+    if (!dots) setDots(true);
+    if (!s.raf) s.raf = requestAnimationFrame(tick);
+  };
+  const leave = () => {
+    st.current.p.in = false;
+  };
+  return (
+    <span ref={box} className={manga.num} data-dots={dots || undefined} onPointerMove={move} onPointerDown={move} onPointerLeave={leave} onPointerUp={(e) => e.pointerType !== "mouse" && leave()}>
+      {text}
+      <canvas ref={cv} className={manga.dotCanvas} aria-hidden="true" />
+    </span>
   );
 }
