@@ -147,6 +147,25 @@
   100% { transform: translateY(-22px) scale(1) rotate(6deg); opacity: 0; }
 }
 
+/* The shout: a jagged white burst with an ink outline, lettered like an anime shout. */
+.shout {
+  position: absolute; z-index: 5; left: 50%; top: 46%; max-width: 92%; pointer-events: none;
+  filter: drop-shadow(2px 0 0 #141414) drop-shadow(-2px 0 0 #141414) drop-shadow(0 2px 0 #141414) drop-shadow(0 -2px 0 #141414) drop-shadow(3px 3px 0 var(--ink));
+  animation: shout 1.8s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.shout > span {
+  display: block; padding: 0.9em 1.3em; background: #fffdf7; color: #141414; text-align: center;
+  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.8rem, min(15cqh, 7cqw), 1.6rem); line-height: 1.05; letter-spacing: 0.04em;
+  clip-path: polygon(0% 22%, 9% 14%, 6% 0%, 22% 9%, 34% 0%, 44% 10%, 58% 1%, 66% 12%, 82% 2%, 85% 16%, 100% 12%, 93% 32%, 100% 48%, 92% 60%, 100% 80%, 84% 82%, 88% 100%, 70% 88%, 58% 100%, 48% 88%, 34% 99%, 28% 86%, 12% 96%, 14% 80%, 0% 84%, 6% 64%, 0% 50%, 7% 36%);
+}
+@keyframes shout {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(-12deg); opacity: 0; }
+  14% { transform: translate(-50%, -50%) scale(1.12) rotate(4deg); opacity: 1; }
+  24% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); }
+  80% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); opacity: 1; }
+  100% { transform: translate(-50%, -60%) scale(0.9) rotate(-3deg); opacity: 0; }
+}
+
 /* Phones: one page at a time; swipe or use the arrows to turn. */
 @media (max-width: 899px) {
   .turn { display: inline-flex; }
@@ -161,4 +180,6 @@
 @media (prefers-reduced-motion: reduce) {
   .cell, .tone, .speed, .sfx, .panel[data-tap], .splash i, .splash b { animation: none; }
   .splash { display: none; }
+  .shout { animation: fadeout 1.8s steps(1, end) both; transform: translate(-50%, -50%); }
+  @keyframes fadeout { to { opacity: 0; } }
 }

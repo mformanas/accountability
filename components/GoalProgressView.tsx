@@ -655,7 +655,7 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
 
 /** A tap: the panel squishes and a splash of ink drops and a little heart pop out where you tapped. */
 type Tap = { n: number; x: number; y: number };
-function useTap() {
+function useTap(lines: string[] = []) {
   const [tap, setTap] = useState<Tap | null>(null);
   const onTap = (e: React.MouseEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -671,12 +671,42 @@ function useTap() {
       <b>♥</b>
     </span>
   ) : null;
-  return { tap, onTap, splash };
+  // An anime-style shout: kudos when the goal is done, a push with what's left when it isn't (his Dec 29 call).
+  const shout =
+    tap && lines.length ? (
+      <span key={`s${tap.n}`} className={manga.shout} aria-live="polite">
+        <span>{lines[(tap.n - 1) % lines.length]}</span>
+      </span>
+    ) : null;
+  return { tap, onTap, splash: (
+    <>
+      {splash}
+      {shout}
+    </>
+  ) };
+}
+
+const KUDOS = ["Sugoi!! You did it!", "Goal crushed!", "Unstoppable!", "That's the spirit!", "Hero mode: on!", "Yatta! Nailed it!"];
+const PUSH = ["Fight-o!", "You got this!", "Don't give up!", "Keep going!", "Almost there!", "Ganbatte!"];
+/** What the shout says for a goal, in a few short lines that take turns on each tap. */
+function shoutLines(d: Row): string[] {
+  const t = d.target;
+  if (!t) return ["Rest day. Recharge!", "Rest up, hero!", "Easy day. Breathe."];
+  const u = d.unit === "kcal" ? "kcal" : d.unit === "days" ? "" : d.unit;
+  const amt = (n: number) => `${num(n, d.fine)}${u ? ` ${u}` : ""}`;
+  if (d.limit) {
+    if (d.done > t) return [`${amt(d.done - t)} over. Easy now!`, `Over by ${amt(d.done - t)}. Tomorrow's a new day!`, "Over today. Reset tomorrow!"];
+    return [`${amt(t - d.done)} left. Nice control!`, `Under the limit. Steady!`, `Room for ${amt(t - d.done)} more.`];
+  }
+  if (d.done >= t) return KUDOS;
+  const left = t - d.done;
+  const what = d.unit === "days" ? "Still to do today!" : `${amt(left)} to go!`;
+  return PUSH.map((p) => `${p} ${what}`);
 }
 
 function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string }) {
   const [open, setOpen] = useState(false);
-  const { tap, onTap, splash } = useTap();
+  const { tap, onTap, splash } = useTap(shoutLines(d));
   const t = d.target;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
   const met = !!t && !d.limit && d.done >= t;
@@ -725,7 +755,10 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
 
 function MangaWeight({ v }: { v: WeightView }) {
   const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
-  const { tap, onTap, splash } = useTap();
+  const gap = v.now !== undefined ? v.now - v.target : null;
+  const { tap, onTap, splash } = useTap(
+    gap === null ? ["Step on the scale!", "Weigh in today!"] : Math.abs(gap) < 0.05 ? KUDOS : [`${lb(Math.abs(gap))} lb to go. Keep going!`, `Fight-o! ${lb(Math.abs(gap))} lb left!`, "Slow and steady wins!"],
+  );
   return (
     <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={onTap}>
       <span className={manga.caption}>Weight</span>
