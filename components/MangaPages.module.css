@@ -426,7 +426,7 @@
 :global(:root[data-journal]) .panel::before {
   content: "" !important; position: absolute; z-index: 4; top: -7px; left: 50%; width: 58px; height: 16px; translate: -50% 0; rotate: -3deg;
   background: color-mix(in srgb, var(--ink, #c9b27c) 30%, rgba(255, 250, 235, 0.75)) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); inset: auto; clip-path: polygon(3% 0, 97% 4%, 100% 100%, 0 96%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); right: auto; bottom: auto; clip-path: polygon(3% 0, 97% 4%, 100% 100%, 0 96%);
 }
 :global(:root[data-journal]) .cell:nth-child(3n + 1) .panel { rotate: -0.6deg; }
 :global(:root[data-journal]) .cell:nth-child(3n + 2) .panel { rotate: 0.5deg; }
@@ -444,10 +444,6 @@
 :global(:root[data-journal]) .toneMix > span + span { box-shadow: none !important; }
 /* Done: no ink rays; a check mark doodle and a handwritten word instead. */
 :global(:root[data-journal]) .speed { display: none !important; }
-:global(:root[data-journal]) .panel[data-met]::after {
-  content: "✓"; position: absolute; z-index: 3; right: 12px; top: 6px; font: 700 clamp(1.1rem, 26cqh, 2.2rem)/1 var(--j-hand); color: var(--ink);
-  rotate: 8deg; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.08);
-}
 :global(:root[data-journal]) .sfx {
   font-family: var(--j-hand) !important; font-weight: 700; -webkit-text-stroke: 0 !important; text-shadow: none !important;
   color: color-mix(in srgb, var(--ink) 80%, #222) !important; letter-spacing: 0 !important; text-transform: none !important; rotate: -6deg !important;
@@ -499,3 +495,8 @@
 /* The page-turn sheets carry the same paper. */
 :global(:root[data-journal]) .curlPaper,
 :global(:root[data-journal]) .curlFace { background-color: var(--j-paper) !important; }
+
+:global(:root[data-journal]) .slantRow .caption { left: 0 !important; }
+:global(:root[data-journal]) .slantRow .bubble { left: 12px !important; }
+:global(:root[data-journal]) .toneMix > span { opacity: 0.42 !important; }
+:global(:root[data-journal]) .stamp { top: 22% !important; translate: 0 0 !important; }
