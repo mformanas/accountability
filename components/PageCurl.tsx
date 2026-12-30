@@ -97,10 +97,14 @@ export function PageCurl({
       const last = k === count - 1;
       const n = first || last ? N : Math.max(10, Math.round(N / 2.5));
       const w = W / n;
-      // Pages riffled through on the way look filled, like real comic pages (his Dec 29 call): they carry the
-      // panels of the two days at either end, in turn.
-      const frontHtml = first ? old[turning] : (k % 2 ? fresh : old)[turning];
-      const backHtml = last && !phone ? fresh[other] : phone ? (k % 2 ? old : fresh)[turning] : (k % 2 ? old : fresh)[other];
+      // Pages riffled through on the way look like real, different comic pages (his Dec 29 calls): each sheet
+      // swaps layouts (Daily goals and Nutrition, then Cardio and Strength) and days, on both its front and back,
+      // so both sides of the spread keep changing as the sheets pass. The last sheet's back is the new day's
+      // facing page, so it lands exactly where that page sits.
+      const side = (x: number) => ((x % 2) + 2) % 2;
+      const frontHtml = first ? old[turning] : (k % 2 ? fresh : old)[side(turning + k)] || old[turning];
+      const backHtml =
+        last && !phone && fresh[other] ? fresh[other] : (k % 2 ? old : fresh)[side(other + k + 1)] || fresh[turning];
       for (let i = 0; i < n; i++) {
         const s = document.createElement("div");
         s.className = manga.curlStrip;
