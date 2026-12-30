@@ -43,7 +43,7 @@ import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workout
 import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, withoutSports, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
-import { getPick, PERIOD_KEY, setPick } from "@/lib/sessionPick";
+import { getPick, PERIOD_KEY, pickScope, setPick, useKept } from "@/lib/sessionPick";
 
 // ---------------------------------------------------------------------------------------------------------
 // Words and numbers.
@@ -887,7 +887,111 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
         />
       </Card>
       )}
+
+      {show("compare") && every.length > 1 && <CompareSessions sport={sport} list={all} names={names} speed={speed} detail={detailFor} />}
     </>
+  );
+}
+
+/**
+ * Dec 30 (his call): pick any number of runs (or rides, or swims) and see them side by side, with bars for the
+ * measure he picks. Only sessions of this one sport. The picks stay until a browser refresh.
+ */
+function CompareSessions({ sport, list, names, speed, detail }: { sport: "run" | "ride" | "swim"; list: Outing[]; names: { noun: string; plural: string; title: string }; speed: boolean; detail: (o: Outing) => ChartDetail }) {
+  const [scope] = useState(pickScope);
+  const [kept, setKept] = useKept<string>(`cmp:${scope}:${sport}`, "");
+  const [metric, setMetric] = useKept<string>(`cmp:${scope}:${sport}:m`, "distance");
+  const [shown, setShown] = useState(12);
+  const [open, setOpen] = useState<ChartDetail | null>(null);
+  const picked = new Set(kept ? kept.split("~") : []);
+  const newest = [...list].reverse();
+  const chosen = newest.filter((o) => picked.has(o.key));
+  const toggle = (k: string) => {
+    const next = new Set(picked);
+    if (next.has(k)) next.delete(k);
+    else next.add(k);
+    setKept([...next].join("~"));
+  };
+  const METRICS = [
+    { id: "distance", label: "Distance", of: (o: Outing) => o.distance, show: (v: number) => distText(sport, v), high: true },
+    { id: "time", label: "Time", of: (o: Outing) => o.minutes, show: (v: number) => raceTime(v), high: true },
+    { id: "pace", label: speed ? "Speed" : "Pace", of: (o: Outing) => o.pace, show: (v: number) => paceText(sport, v), high: speed },
+    { id: "hr", label: "Heart rate", of: (o: Outing) => o.hr, show: (v: number) => `${v} bpm`, high: false },
+    ...(sport !== "swim" ? [{ id: "climb", label: "Climb", of: (o: Outing) => o.climb, show: (v: number) => `${whole(v)} ft`, high: true }] : []),
+  ];
+  const m = METRICS.find((x) => x.id === metric) ?? METRICS[0];
+  const vals = chosen.map((o) => m.of(o)).filter((v) => v > 0);
+  const top = Math.max(1e-9, ...vals);
+  const best = vals.length ? (m.high ? Math.max(...vals) : Math.min(...vals)) : null;
+  const label = (o: Outing) => `${dayDate(o.date)}${o.distance ? ` · ${distText(sport, o.distance)}` : ""}`;
+  return (
+    <section className="card stat-card compare-card" aria-labelledby={`cmp-${sport}`}>
+      <h2 id={`cmp-${sport}`}>Compare {names.plural}</h2>
+      <p className="hint">Pick as many {names.plural} as you like to see them side by side.</p>
+      <ul className="cmp-pick" aria-label={`Your ${names.plural}, newest first`}>
+        {newest.slice(0, shown).map((o) => (
+          <li key={o.key}>
+            <label>
+              <input type="checkbox" checked={picked.has(o.key)} onChange={() => toggle(o.key)} />
+              <span>{label(o)}</span>
+              <small>{[o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : ""].filter(Boolean).join(" · ")}</small>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="cmp-more">
+        {shown < newest.length && (
+          <button type="button" className="link-button" onClick={() => setShown((n) => n + 12)}>
+            Show more {names.plural}
+          </button>
+        )}
+        {chosen.length > 0 && (
+          <button type="button" className="link-button" onClick={() => setKept("")}>
+            Clear picks
+          </button>
+        )}
+      </div>
+      {chosen.length > 0 && (
+        <>
+          <div className="range-switch cmp-metric" role="group" aria-label="Compare by">
+            {METRICS.map((x) => (
+              <button key={x.id} type="button" aria-pressed={x.id === m.id} onClick={() => setMetric(x.id)}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <ol className="cmp-bars">
+            {chosen.map((o, k) => {
+              const v = m.of(o);
+              return (
+                <li key={o.key}>
+                  <button type="button" onClick={() => setOpen(detail(o))} style={{ ["--shade" as string]: `${(k * 47) % 360}` }}>
+                    <span className="cmp-name">{label(o)}</span>
+                    <span className="cmp-track">
+                      <span className="cmp-fill" style={{ width: v > 0 ? `${Math.max(4, (v / top) * 100)}%` : "0%" }} />
+                    </span>
+                    <span className="cmp-val">
+                      {v > 0 ? m.show(v) : "Not recorded"}
+                      {v > 0 && v === best && chosen.length > 1 ? " ★" : ""}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="cmp-cards">
+            {chosen.map((o) => (
+              <button key={o.key} type="button" className="cmp-cardlet" onClick={() => setOpen(detail(o))}>
+                <strong>{dayDate(o.date)}</strong>
+                <span>{o.logName}</span>
+                {METRICS.map((x) => (x.of(o) > 0 ? <span key={x.id}>{x.label}: {x.show(x.of(o))}</span> : null))}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {open && <DetailPanel detail={open} onClose={() => setOpen(null)} />}
+    </section>
   );
 }
 

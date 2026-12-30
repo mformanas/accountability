@@ -1102,7 +1102,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
                 <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
                   {/* Dec 30 (his call): each panel, not the section name, opens its own detail page. */}
                   <h2 className={manga.title}>{c.title}</h2>
-                  <div className={manga.grid} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
+                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
                       <div key={p.key} className={manga.cell} data-cell={p.key} data-chapter={c.title} data-dragging={dragKey === p.key || undefined} data-wide={flatOf(c, p.key, i) || undefined} style={{ gridColumn: `span ${p.span}`, gridRow: tallOf(c, p.key) > 1 ? `span ${tallOf(c, p.key)}` : undefined, animationDelay: editing ? undefined : `${0.05 * i}s` }}>
                         {p.node}
@@ -1145,9 +1145,6 @@ function MangaSlant({ days, go }: { days: { id: string; name: string; done: bool
     <div className={manga.slantWrap}>
       {list.map((d) => (
         <button key={d.id || "rest"} type="button" className={manga.slant} data-done={d.done || undefined} data-rest={!d.id || undefined} data-zoom={d.id || "restday"} onClick={(e) => go(e.currentTarget, d.id || undefined)} aria-label={d.id ? `${d.name}${d.done ? ", done" : ""}` : "Rest day"}>
-          <svg className={manga.slantEdge} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <polygon points="1.5,1.5 98.5,1.5 70,98.5 1.5,98.5" vectorEffect="non-scaling-stroke" />
-          </svg>
           <span className={manga.slantWord}>{d.name}</span>
           {d.done && <span className={manga.slantDone} aria-hidden="true">✓</span>}
         </button>

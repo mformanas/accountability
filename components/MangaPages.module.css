@@ -299,3 +299,14 @@
 .slant[data-rest] .slantWord, .slant[data-done] .slantWord { color: #141414; }
 .slantDone { position: absolute; left: 8px; top: 6px; font: 900 1.1rem/1 system-ui, sans-serif; }
 .slant:focus-visible { outline: 3px solid #141414; outline-offset: 2px; }
+
+/* Dec 30 (his call): Strength reads as one slanted row. Every panel leans the same way, so the gutters run in
+   parallel diagonals; the words inside stay upright. */
+.grid[data-slant] { padding: 0 26px; }
+.grid[data-slant] > .cell { transform: skewX(-9deg); }
+.grid[data-slant] :is(.caption, .num, .bubble, .week, .slantWord, .slantDone, .editCell > *) { transform: skewX(9deg); }
+.grid[data-slant] .slantWord { transform: skewX(9deg) rotate(-90deg); rotate: none; }
+.slant { width: 100%; border: 3px solid #141414; background: #141414; }
+.slant[data-rest] { background: #fffdf7; background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px); }
+.slant[data-done] { background: #ffe14d; }
+.slantWord { left: 50%; }

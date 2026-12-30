@@ -2610,3 +2610,23 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 @keyframes ck-steam { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
 @keyframes ck-flare { 0% { transform: scale(2.4); } 30% { transform: scale(2.9); } 100% { transform: scale(0.7); } }
 @keyframes ck-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
+
+/* Dec 30 (his call): comparing sessions. */
+.cmp-pick { list-style: none; margin: 8px 0; padding: 0; max-height: 260px; overflow: auto; border: 2px solid #141414; }
+.cmp-pick li + li { border-top: 1px solid rgba(0, 0, 0, 0.12); }
+.cmp-pick label { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; cursor: pointer; font-weight: 700; }
+.cmp-pick small { font-weight: 600; opacity: 0.75; }
+.cmp-pick input { width: 18px; height: 18px; accent-color: #141414; }
+.cmp-more { display: flex; gap: 16px; margin: 0 0 12px; }
+.cmp-metric { margin: 6px 0 10px; flex-wrap: wrap; }
+.cmp-bars { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.cmp-bars button { display: grid; grid-template-columns: minmax(8em, 13em) minmax(0, 1fr) 8.5em; gap: 10px; align-items: center; width: 100%; padding: 4px 6px; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.cmp-bars button:hover { background: rgba(255, 225, 77, 0.35); }
+.cmp-name { font-weight: 700; font-size: 0.85rem; }
+.cmp-track { height: 16px; border: 2px solid #141414; background: #fffdf7; }
+.cmp-fill { display: block; height: 100%; background: hsl(var(--shade) 70% 55%); border-right: 2px solid #141414; }
+.cmp-val { text-align: right; font-weight: 800; font-size: 0.85rem; }
+.cmp-cards { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; }
+.cmp-cardlet { flex: 0 0 180px; display: flex; flex-direction: column; gap: 3px; padding: 10px; text-align: left; background: #fffdf7; border: 2.5px solid #141414; box-shadow: 3px 3px 0 #141414; font: inherit; font-size: 0.82rem; cursor: pointer; color: inherit; }
+.cmp-cardlet strong { font-size: 0.95rem; }
+@media (max-width: 600px) { .cmp-bars button { grid-template-columns: 1fr auto; } .cmp-track { grid-column: 1 / -1; grid-row: 2; } }

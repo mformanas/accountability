@@ -28,6 +28,8 @@ export const BLOCKS: Record<"sport" | "workouts" | "amount" | "days", BlockDef[]
     { key: "overtime", filter: false },
     { key: "bests", filter: false },
     { key: "list", filter: true },
+    // Dec 30 (his call): pick sessions of this sport to compare.
+    { key: "compare", filter: false },
   ],
   workouts: [
     { key: "tiles", filter: true },
