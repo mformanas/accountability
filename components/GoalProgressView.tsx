@@ -811,6 +811,40 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     const d: Row = { id: `extra${i}`, kind: "custom", group: "daily", label: names[i % names.length] + (i >= names.length ? ` ${Math.floor(i / names.length) + 1}` : ""), unit: "days", done: i % 2, target: t };
     daily.push({ key: d.id, node: panel(d), span: 0 });
   }
+  // Dec 30 (his call): Strength is two columns. Squats, dead hang, pull-ups and push-ups stacked in one; the day's
+  // workout (push, leg or pull day) in the other, or just "Rest day" when none is on the calendar.
+  function strength() {
+    const counts = ["squats", "hang", "pullups", "pushups"].map((id) => pairs.find((p) => p.d.id === id)).filter((p): p is (typeof pairs)[number] => !!p && !!p.d.target);
+    const today = pairs.filter(({ d }) => ["push", "legs", "pull"].includes(d.id) && d.target);
+    const out: { key: string; node: React.ReactElement; span: number }[] = [];
+    if (counts.length)
+      out.push({
+        key: "counts",
+        span: 6,
+        node: (
+          <div className={manga.stack} style={{ gridTemplateRows: `repeat(${counts.length}, minmax(0, 1fr))` }}>
+            {counts.map(({ d }) => (
+              <Fragment key={d.id}>{panel(d)}</Fragment>
+            ))}
+          </div>
+        ),
+      });
+    const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
+    out.push({
+      key: "day",
+      span: 6,
+      node: today.length ? (
+        <div className={manga.stack} style={{ gridTemplateRows: `repeat(${today.length}, minmax(0, 1fr))` }}>
+          {today.map(({ d }) => (
+            <Fragment key={d.id}>{panel({ ...d, label: dayName(d.id) })}</Fragment>
+          ))}
+        </div>
+      ) : (
+        <MangaRest go={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))} />
+      ),
+    });
+    return out;
+  }
   if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} go={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))} />, span: 0 });
   const chapters: Chapter[][] = [
     [
@@ -819,16 +853,16 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     ],
     [
       { title: "Cardio", panels: list(["cardio"]) },
-      { title: "Strength", panels: list(["workouts"]) },
+      { title: "Strength", panels: strength() },
     ],
   ];
-  chapters.forEach((pg) => pg.forEach((c) => spans(c.panels.length).forEach((w, i) => (c.panels[i].span = w))));
+  chapters.forEach((pg) => pg.forEach((c) => (c.title === "Strength" ? c.panels.forEach((p) => (p.span = 12 / c.panels.length)) : spans(c.panels.length).forEach((w, i) => (c.panels[i].span = w)))));
   // Nutrition (his Dec 29 call): calories is one short row across the page, with protein, carbs and fat under it.
   const food = chapters[0][1];
   const wide = food.panels[0]?.key === "kcal" && food.panels.length > 1;
   if (wide) food.panels.forEach((p, i) => (p.span = i === 0 ? 12 : Math.max(3, Math.floor(12 / (food.panels.length - 1)))));
   const rowsFor = (c: Chapter) => (wide && c === food ? "minmax(0, 0.6fr) minmax(0, 1fr)" : `repeat(${rowsOf(c.panels.map((p) => p.span))}, minmax(0, 1fr))`);
-  const growFor = (c: Chapter) => (wide && c === food ? 1.6 : rowsOf(c.panels.map((p) => p.span)));
+  const growFor = (c: Chapter) => (wide && c === food ? 1.6 : c.title === "Strength" ? 2.2 : rowsOf(c.panels.map((p) => p.span)));
   const turn = (n: number) => {
     const el = book.current;
     const p = Math.max(0, Math.min(1, n));
@@ -893,6 +927,15 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       </div>
       </div>
     </div>
+  );
+}
+
+/** Dec 30 (his call): no workout on the calendar today, so the Strength column just says so. */
+function MangaRest({ go }: { go: (el: HTMLElement) => void }) {
+  return (
+    <button type="button" className={manga.panel} style={{ "--ink": "#141414" } as React.CSSProperties} data-rest data-zoom="restday" onClick={(e) => go(e.currentTarget)}>
+      <span className={manga.restWord}>Rest day</span>
+    </button>
   );
 }
 

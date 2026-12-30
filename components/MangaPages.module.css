@@ -257,3 +257,8 @@
 @media (max-width: 640px) {
   .goalSheet { border-left: 0; }
 }
+
+/* Dec 30 (his call): Strength's two columns; each column stacks its panels. */
+.stack { display: grid; gap: 7px; height: 100%; min-height: 0; }
+.stack > * { min-height: 0; }
+.restWord { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display, inherit); font-weight: 900; font-size: clamp(1.3rem, 18cqw, 2.6rem); letter-spacing: 0.02em; text-transform: uppercase; color: #141414; z-index: 1; }

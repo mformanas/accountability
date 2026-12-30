@@ -257,7 +257,7 @@ export function TrendChart({
           }
         }}
       >
-        <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="presentation">
+        <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="presentation" className={hover != null ? "has-hover" : undefined}>
           {ticks.map((t) => (
             <g key={t}>
               <line className="tc-chart-grid" x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />
@@ -304,11 +304,19 @@ export function TrendChart({
             )}
           {average && <path className="tc-chart-average" d={path(average)} />}
           {hover != null && tip?.value != null && kind !== "columns" && (
-            <circle className="tc-chart-focus" cx={tipX} cy={y(tip.value)} r={6} />
+            <circle className="tc-chart-focus" cx={tipX} cy={y(tip.value)} r={7.5} />
           )}
         </svg>
         {tip && (
-          <div className="tc-chart-tip" style={{ left: Math.min(Math.max(tipX, 70), width - 70) }}>
+          // Dec 30 (his call): the bubble sits beside the point it describes, never over it, and flips near the edge.
+          <div
+            className={`tc-chart-tip side-tip ${tipX > width / 2 ? "on-left" : "on-right"}`}
+            style={{
+              left: tipX > width / 2 ? undefined : tipX + 16,
+              right: tipX > width / 2 ? width - tipX + 16 : undefined,
+              top: Math.min(Math.max((tip.value != null ? y(tip.value) : PAD.top + plotH / 2) - 34, 0), HEIGHT - 90),
+            }}
+          >
             <strong>{tip.fullLabel}</strong>
             <span>{tip.value != null ? format(tip.value) : "None"}</span>
             {average && average[hover!] != null && averageLabel && (

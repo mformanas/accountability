@@ -205,7 +205,11 @@ function WeightChart({ points }: { points: TrendPoint[] }) {
   useEffect(() => setHover(null), [points]);
 
   const h = hover === null ? null : points[hover];
-  const tipLeft = h ? `${(x(h.date) / W) * 100}%` : undefined;
+  // Dec 30 (his call): the bubble sits beside the hovered weigh-in, never over it.
+  const tipFlip = h ? x(h.date) > W / 2 : false;
+  const tipLeft = h && !tipFlip ? `calc(${(x(h.date) / W) * 100}% + 16px)` : undefined;
+  const tipRight = h && tipFlip ? `calc(${(1 - x(h.date) / W) * 100}% + 16px)` : undefined;
+  const tipTop = h ? `${Math.max(0, Math.min(y(h.lb) / H * 100 - 18, 55))}%` : undefined;
 
   return (
     <div className="weight-chart">
@@ -254,7 +258,7 @@ function WeightChart({ points }: { points: TrendPoint[] }) {
           {h && <circle className="chart-dot is-hover" cx={x(h.date)} cy={y(h.lb)} r={6} />}
         </svg>
         {h && (
-          <div className="chart-tip" style={{ left: tipLeft }} aria-hidden="true">
+          <div className={`chart-tip side-tip ${tipFlip ? "on-left" : "on-right"}`} style={{ left: tipLeft, right: tipRight, top: tipTop }} aria-hidden="true">
             <strong>{shortDate(h.date)}</strong>
             <span>{formatLb(h.lb)}</span>
             <span className="hint-inline">Trend {formatLb(h.trend)}</span>

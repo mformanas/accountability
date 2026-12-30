@@ -311,7 +311,7 @@ function CompareChart({
         </li>
       </ul>
       <div ref={wrap} className="ot-plot">
-        <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={summary}>
+        <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={summary} className={hover != null ? "has-hover" : undefined}>
           {ticks.map((v, k) => (
             <g key={k}>
               <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} className="ot-grid" />
@@ -334,7 +334,7 @@ function CompareChart({
           {hover != null && (
             <g pointerEvents="none">
               <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="ot-grid" strokeDasharray="4 3" />
-              {[data.now, data.prev, data.avg].map((sr, k) => (sr[hover] != null ? <circle key={k} cx={x(hover)} cy={y(sr[hover]!)} r="4.5" className="ot-dot" /> : null))}
+              {[data.now, data.prev, data.avg].map((sr, k) => (sr[hover] != null ? <circle key={k} cx={x(hover)} cy={y(sr[hover]!)} r={k === 0 ? 7 : 5} className={`ot-dot ot-dot-on ot-dot-${["now", "prev", "avg"][k]}`} /> : null))}
             </g>
           )}
           {tappable && data.labels.map((l, i) => (
@@ -365,9 +365,14 @@ function CompareChart({
         {hover != null && (() => {
           const a = data.now[hover];
           const b = data.prev[hover];
-          const left = Math.min(Math.max(0, x(hover) - 90), Math.max(0, w - 190));
+          // Dec 30 (his call): beside the hovered day, never on top of its dots; flips near the edge.
+          const px = x(hover);
+          const flip = px > w / 2;
+          const vals = [a, b, data.avg[hover]].filter((v): v is number => v != null).map(y);
+          const mid = vals.length ? (Math.min(...vals) + Math.max(...vals)) / 2 : H / 2;
+          const top = Math.min(Math.max(mid - 40, 0), H - 96);
           return (
-            <div className="ot-tip" style={{ left }} aria-hidden="true">
+            <div className={`ot-tip side-tip ${flip ? "on-left" : "on-right"}`} style={{ left: flip ? undefined : px + 16, right: flip ? w - px + 16 : undefined, top }} aria-hidden="true">
               <strong>{dayWord(hover)}</strong>
               {main.label}: {a != null ? format(a) : "Not yet"}
               <br />

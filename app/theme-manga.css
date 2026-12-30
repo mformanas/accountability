@@ -2549,3 +2549,17 @@
 .over-time > .ot-metric { display: inline-flex; margin: 0 0 10px auto; }
 .over-time:has(> .ot-metric) { display: flex; flex-direction: column; }
 .over-time > .ot-metric { align-self: flex-end; }
+
+/* Dec 30 (his call): hover bubbles sit beside the point, never on it; the hovered point stands out, the rest fade. */
+.side-tip { transform: none !important; }
+:root[data-theme="manga"] .side-tip::after { display: none !important; }
+.side-tip::before { content: ""; position: absolute; top: 30px; width: 10px; height: 10px; background: inherit; border: inherit; border-width: 0; }
+:root[data-theme="manga"] .side-tip.on-right::before { left: -7px; border-left: 2.5px solid var(--m-ink); border-bottom: 2.5px solid var(--m-ink); transform: rotate(45deg); }
+:root[data-theme="manga"] .side-tip.on-left::before { right: -7px; border-right: 2.5px solid var(--m-ink); border-top: 2.5px solid var(--m-ink); transform: rotate(45deg); }
+svg.has-hover :is(.tc-chart-dot:not(.is-on), .tc-chart-col:not(.is-on)) { opacity: 0.3; transition: opacity 0.12s; }
+svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
+:root[data-theme="manga"] .tc-chart-focus { stroke-width: 3; }
+:root[data-theme="manga"] .tc-chart-dot.is-on { stroke-width: 2.5; }
+:root[data-theme="manga"] .tc-chart-col.is-on { stroke: var(--m-ink); stroke-width: 2.5; }
+.ot-dot-on { stroke: #141414; stroke-width: 2.5; }
+.ot-dot-now { fill: #ffe14d; }
