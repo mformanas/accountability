@@ -333,7 +333,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
       )}
       {show("chart") && pts.length > 0 && (
         <TrendChart
-          title={`${row.label} per ${per}`}
+          title={row.label}
           summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} days.`}
           kind="columns"
           points={buckets.map((b) => {

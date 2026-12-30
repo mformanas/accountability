@@ -540,7 +540,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
 
       {show("distance") && inW.length > 0 && (
         <TrendChart
-          title={`Distance per ${per}`}
+          title="Distance"
           summary={`${distText(sport, t.distance)} ${w.within} over ${plural(t.count, names.noun, names.plural)}. Most in one ${per}: ${distText(sport, distances[busiest] ?? 0)}, ${buckets[busiest].full}.`}
           kind="columns"
           points={buckets.map((b, k) => {
@@ -800,7 +800,7 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
 
       {inW.length > 0 && (
         <TrendChart
-          title={`Workouts per ${per}`}
+          title="Workouts"
           summary={`${plural(t.count, "workout")} ${w.within} on ${plural(t.days, "day")}${t.minutes ? `, ${hoursMinutes(t.minutes)} in all` : ""}.`}
           kind="columns"
           wholeNumbers
@@ -1027,7 +1027,7 @@ export function AmountStats({
 
       {t.logged > 0 && (
         <TrendChart
-          title={daily ? `${cap(words.noun)} each day` : `Daily average per ${per}`}
+          title={daily ? cap(words.noun) : "Daily average"}
           summary={`${words.total(t.total)} ${w.within}, ${words.show(t.average)} a day on average. You reached your minimum of ${words.show(min)} on ${plural(t.atMin, "day")}.`}
           kind="columns"
           points={points}
@@ -1143,7 +1143,7 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
       </Part>
       <Part k="chart">
       <TrendChart
-        title={`${cap(nouns)} per ${per}`}
+        title={cap(nouns)}
         summary={`${plural(inW.length, noun, nouns)} ${w.within}.`}
         kind="columns"
         wholeNumbers
