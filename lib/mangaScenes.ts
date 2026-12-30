@@ -225,8 +225,9 @@ export class HabitSceneRunner {
       d.vx += (dx / dist) * f;
       d.vy += (dy / dist) * f - rand(0, 3);
     }
-    this.boost = 1;
-    this.shake = 1;
+    // Dec 30 (his call): each tap rushes the lines faster; taps in a row stack a little, then it eases back.
+    this.boost = Math.min(2.5, this.boost + 1);
+    this.shake = this.o.kind === "run" || this.o.kind === "ride" ? 0.3 : 1;
     const k = this.o.kind;
     if (k === "workouts") this.bursts.push(this.strike(x, y, 1.6));
     else this.bursts.push({ x, y, t0: this.t, big: 1.3 });
@@ -431,7 +432,8 @@ export class HabitSceneRunner {
         const ad = Math.abs(dy);
         if (ad < 46 && l.x < p.x + 60 && l.x + l.len > p.x - 120) y += Math.sign(dy || 1) * (46 - ad) * 0.7;
       }
-      ctx.strokeStyle = l.hot ? this.mix(0.85) : this.line(0.18 + l.w * 0.12);
+      // Kept light (his Dec 30 call).
+      ctx.strokeStyle = l.hot ? this.mix(0.35) : this.line(0.07 + l.w * 0.05);
       ctx.lineWidth = l.w;
       ctx.beginPath();
       ctx.moveTo(l.x, y);
@@ -591,15 +593,25 @@ export class HabitSceneRunner {
     const R = Math.min(h * 0.42, w * 0.3);
     // Road speed lines, faster with the wheel.
     const n = this.o.hero ? 30 : 16;
-    while (this.lines.length < n) this.lines.push({ x: rand(0, w), y: rand(cy + R * 0.2, h), len: rand(20, 90), spd: rand(3, 8), w: rand(0.6, 2), hot: Math.random() < 0.3 });
+    while (this.lines.length < n) this.lines.push({ x: rand(0, w), y: rand(8, h - 8), len: rand(30, 110), spd: rand(3, 8), w: rand(0.6, 2), hot: Math.random() < 0.2 });
+    // Dec 30 (his call): curvy, light road lines that rush back faster with each tap.
     for (const l of this.lines) {
-      l.x -= l.spd * this.omega * 0.25 * f;
-      if (l.x + l.len < 0) l.x = w + rand(0, 60);
-      ctx.strokeStyle = l.hot ? this.mix(0.7) : this.line(0.22);
+      l.x -= l.spd * (this.omega * 0.25 + 0.6) * (1 + this.boost * 4) * f;
+      const len = l.len * 1.6 * (1 + this.boost * 1.5);
+      if (l.x + len < 0) {
+        l.x = w + rand(0, 80);
+        l.y = rand(8, h - 8);
+      }
+      ctx.strokeStyle = l.hot ? this.mix(0.32) : this.line(0.07 + l.w * 0.05);
       ctx.lineWidth = l.w;
       ctx.beginPath();
-      ctx.moveTo(l.x, l.y);
-      ctx.lineTo(l.x + l.len, l.y);
+      const amp = 6 + l.w * 3;
+      for (let k = 0; k <= 12; k++) {
+        const x = l.x + (len * k) / 12;
+        const y = l.y + amp * Math.sin(x * 0.03 + l.spd);
+        if (k) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      }
       ctx.stroke();
     }
     // The comic drawing already has the spinning wheel; keep only the road lines over it.

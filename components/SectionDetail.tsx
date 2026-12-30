@@ -231,7 +231,7 @@ function Section({ id, day }: { id: string; day: string }) {
     <div className={`${css.wrap} ${ready ? css.onBanner : ""}`}>
       {/* Dec 30 (his call): the banner starts the page; his name, the back arrow and the switcher sit on it. */}
       <div className={css.head}>
-        <Link href={`/progress/?day=${day}${isDemo() ? "&demo=1" : ""}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
+        <Link href={`/?day=${day}${isDemo() ? "&demo=1" : ""}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
         <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>

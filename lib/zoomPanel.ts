@@ -110,7 +110,8 @@ export function leavingPanelPage() {
   };
   // Only the way back to the comic pages zooms; anywhere else, take the paper away at once.
   window.setTimeout(() => {
-    if (!/\/progress\/?$/.test(window.location.pathname)) {
+    // The dashboard lives at the app's root and at /progress/.
+    if (!/^(\/accountability)?\/(progress\/?)?$/.test(window.location.pathname)) {
       write({ key: s.key, t: s.t });
       lift();
     }

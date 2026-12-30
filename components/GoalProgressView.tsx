@@ -129,6 +129,8 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
   };
 }
 
+let lastLoaded: { demo: boolean; data: Loaded } | null = null;
+
 function LiveProgress() {
   const realToday = todayISO();
   // The day shown: today, or any day before it, never a later one (his Dec 29 call).
@@ -147,7 +149,13 @@ function LiveProgress() {
   useEffect(() => {
     setPick("manga-day", today);
   }, [today]);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  // Dec 30 (his call): coming back from a detail page shows the spread at once (kept from the last visit), so the
+  // zoom back starts straight away instead of after a blank screen; fresh numbers load underneath.
+  const [loaded, setLoadedState] = useState<Loaded | null>(() => (lastLoaded && lastLoaded.demo === isDemo() && lastLoaded.data.day === today ? lastLoaded.data : null));
+  const setLoaded = (d: Loaded) => {
+    lastLoaded = { demo: isDemo(), data: d };
+    setLoadedState(d);
+  };
   const [failed, setFailed] = useState(false);
   const monthCache = useRef(new Map<string, Record<string, { done: number; set: number }>>());
   // Dec 30 (his call): goals can be set from the page's own menu; closing it reloads the numbers.
@@ -822,7 +830,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
   }, [date]);
   // Coming back from a goal's page: shrink into its panel (his Dec 30 call). After the page has sized itself.
   useEffect(() => {
-    const t = window.setTimeout(() => requestAnimationFrame(() => zoomBackIfReturning(book.current)), 300);
+    const t = window.setTimeout(() => requestAnimationFrame(() => zoomBackIfReturning(book.current)), 40);
     return () => window.clearTimeout(t);
   }, []);
   // Remember how the pages look, so the next day change can turn yesterday's page over.
