@@ -852,7 +852,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     // The page's own title row gives way to the row with his name.
     const root = document.documentElement;
     root.setAttribute("data-manga-progress", "");
-    return () => root.removeAttribute("data-manga-progress");
+    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); };
   }, []);
   useEffect(() => {
     const fit = () => {
@@ -862,10 +862,11 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       if (!isDemo()) return setH(Math.max(420, window.innerHeight - top - 10));
       // Dec 30 (his call, demo first): the comic page never scrolls. Fit the spread to the window, then take off
       // whatever still spills below it (page padding, the tab bar, the demo strip).
+      document.documentElement.setAttribute("data-manga-fit", "");
       const first = Math.max(260, window.innerHeight - top - 10);
-      el.style.height = `${first}px`;
+      const cur = el.getBoundingClientRect().height;
       const spill = document.documentElement.scrollHeight - window.innerHeight;
-      setH(Math.max(260, first - Math.max(0, spill)));
+      setH(Math.max(260, Math.min(first, spill > 0 ? cur - spill : first)));
     };
     fit();
     const t = setTimeout(fit, 250);
