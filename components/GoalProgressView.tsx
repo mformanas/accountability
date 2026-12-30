@@ -18,7 +18,8 @@ import { getStore } from "@/lib/store";
 import { rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
-import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
+import { goalDone, loadGoals, splitsOf, type GoalData, type Goals } from "@/lib/goals";
+import { withoutSports } from "@/lib/workouts";
 import { mergedForStats } from "@/lib/healthLink";
 import { buildCalendar, loadRacePlan, plannedBetween, type CustomGoal } from "@/lib/racePlan";
 import type { WeightEntry } from "@/lib/weight";
@@ -266,6 +267,15 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   const food = goalDone("protein", from, end, loaded.data);
   // Workouts: leg, push and pull days and the daily moves. Runs, rides and swims never count here (his Dec 28 call).
   const gym = goalDone("workouts", from, end, loaded.data);
+  // Dec 30 (his call): a scheduled leg, push or pull day counts as done when he logged a strength workout that day,
+  // even if it came from Apple Health with no exercises listed (those can't be sorted into leg, push or pull).
+  if (span === "day") {
+    const unsorted = withoutSports(loaded.data.logs ?? []).filter((l) => l.date === shown && splitsOf(l).size === 0);
+    if (unsorted.length) {
+      const map = { "Leg day": "legsWeek", "Push day": "pushWeek", "Pull day": "pullWeek" } as const;
+      for (const [title, key] of Object.entries(map)) if (loaded.strengthToday.has(title) && !gym[key]) gym[key] = 1;
+    }
+  }
   const dist = (k: "run" | "ride" | "swim") => goalDone(k, from, end, loaded.data)[`${k}Week`] ?? 0;
   const p = loaded.planned[span];
   const daily = (v: number | undefined) => (v ? v * days : null);
@@ -1109,7 +1119,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
                 <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
                   {/* Dec 30 (his call): each panel, not the section name, opens its own detail page. */}
                   <h2 className={manga.title}>{c.title}</h2>
-                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
+                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day && c.panels.length > 1) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
                       <div key={p.key} className={manga.cell} data-cell={p.key} data-chapter={c.title} data-dragging={dragKey === p.key || undefined} data-wide={flatOf(c, p.key, i) || undefined} style={{ gridColumn: `span ${p.span}`, gridRow: tallOf(c, p.key) > 1 ? `span ${tallOf(c, p.key)}` : undefined, animationDelay: editing ? undefined : `${0.05 * i}s` }}>
                         {p.node}

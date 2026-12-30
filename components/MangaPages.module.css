@@ -356,3 +356,6 @@
 }
 .grid[data-slant] .slant[data-done] { background: #141414; }
 .slant[data-done] .speed { display: none; }
+/* With no daily counts beside it, the day panel fills Strength as a plain, square panel in the same soft pink. */
+.slant:not([data-rest]):not([data-done]) { background: color-mix(in srgb, var(--id-workouts, #d6409f) 38%, #fffdf7) radial-gradient(rgba(20, 20, 20, 0.16) 1.1px, transparent 1.4px) 0 0 / 7px 7px; }
+.slant:not([data-rest]) .slantWord { color: #141414; text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7; }
