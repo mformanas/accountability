@@ -244,7 +244,7 @@ function SimplePanel({ day, week, date, today, onPick, weighIn }: { day: Row[]; 
                       const name = r.id === "kcal" ? "Cal" : r.label;
                       return (
                         <span key={r.id} className={styles.food}>
-                          {i > 0 && " · "}
+                          {i > 0 && <span className={styles.sep}> · </span>}
                           {name} {num(r.done)}/{num(t)}
                           {unit(r)}
                           {over && <span className={styles.over}> over</span>}
