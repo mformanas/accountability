@@ -137,6 +137,12 @@ export function zoomBackIfReturning(root: HTMLElement | null) {
     papers.forEach((p) => (p.style.opacity = "0"));
     return window.setTimeout(done, 320);
   }
+  // On a phone the panel may sit on the other page of the spread: show that page first, with no slide.
+  const page = el.closest("article");
+  if (root && page) {
+    const shift = page.getBoundingClientRect().left - root.getBoundingClientRect().left;
+    if (Math.abs(shift) > 2) root.scrollTo({ left: root.scrollLeft + shift, behavior: "instant" as ScrollBehavior });
+  }
   const r = el.getBoundingClientRect();
   const c = cloneAt(el, r);
   const inside = Array.from(c.children) as HTMLElement[];
