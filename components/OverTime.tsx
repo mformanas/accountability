@@ -197,6 +197,7 @@ function CompareChart({
           align="left"
           name={`${label}: ${unit}`}
           label={c.label}
+          nowLabel={unit === "week" ? "This week" : "This month"}
           onPick={(d) => {
             const key = unit === "week" ? weekStart(d) : `${d.slice(0, 7)}-01`;
             if (choices.some((x) => x.key === key)) set(key);

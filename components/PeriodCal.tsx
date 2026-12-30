@@ -23,6 +23,7 @@ export function PeriodCal({
   label,
   name,
   align = "right",
+  nowLabel,
 }: {
   mode: CalMode;
   /** Any day inside the period shown now. */
@@ -36,6 +37,8 @@ export function PeriodCal({
   /** What the picker is for, read out to screen readers, e.g. "Week to show". */
   name: string;
   align?: "left" | "right";
+  /** Dec 30 (his call): a one-tap way back to the current period, e.g. "This week". */
+  nowLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const v = fromISO(value);
@@ -169,6 +172,11 @@ export function PeriodCal({
       {open && (
         <div className={css.pop} data-align={align} role="dialog" aria-label={name}>
           {body}
+          {nowLabel && (
+            <button type="button" className={css.now} onClick={() => pick(max)}>
+              {nowLabel}
+            </button>
+          )}
         </div>
       )}
     </div>

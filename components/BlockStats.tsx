@@ -77,6 +77,8 @@ export function PerBlock({ kind, blocks, children }: { kind: string; blocks: Blo
 }
 
 /** One block with its own period switch (it folds into a filter button on phones). */
+const NOW: Record<StatsRange, string> = { day: "Today", week: "This week", month: "This month", year: "This year", all: "Now" };
+
 /** The last day of the period that holds `d`, never after today. */
 function periodEnd(r: StatsRange, d: string, today: string) {
   const t = fromISO(d);
@@ -120,10 +122,16 @@ export function Block({ kind, filter, children }: { kind: string; filter: boolea
             <button type="button" className={css.navArrow} onClick={() => go(prevDay)} aria-label="Earlier">
               ‹
             </button>
-            <PeriodCal mode={r === "all" ? "year" : r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" />
+            <PeriodCal mode={r === "all" ? "year" : r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={NOW[r]} />
             <button type="button" className={css.navArrow} onClick={() => go(nextStart)} disabled={nextStart > today} aria-label="Later">
               ›
             </button>
+            {/* Dec 30 (his call): one tap back to the current day, week, month or year. Hidden when already there. */}
+            {at && (
+              <button type="button" className={css.navNow} onClick={() => go(null)}>
+                {NOW[r]}
+              </button>
+            )}
           </span>
           <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={RANGES} value={r} onPick={(x) => { setR(x); if (at) go(at, x); }} />
         </div>
