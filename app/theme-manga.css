@@ -2630,3 +2630,10 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 .cmp-cardlet { flex: 0 0 180px; display: flex; flex-direction: column; gap: 3px; padding: 10px; text-align: left; background: #fffdf7; border: 2.5px solid #141414; box-shadow: 3px 3px 0 #141414; font: inherit; font-size: 0.82rem; cursor: pointer; color: inherit; }
 .cmp-cardlet strong { font-size: 0.95rem; }
 @media (max-width: 600px) { .cmp-bars button { grid-template-columns: 1fr auto; } .cmp-track { grid-column: 1 / -1; grid-row: 2; } }
+
+.cmp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cmp-which { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-weight: 700; }
+.cmp-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 0; }
+.cmp-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 2px solid #141414; background: #fffdf7; box-shadow: 2px 2px 0 #141414; font-weight: 700; font-size: 0.85rem; }
+.cmp-chips li:last-child { border: 0; box-shadow: none; background: none; }
+.cmp-chips li > button:not(.link-button) { width: 24px; height: 24px; border: 0; background: #141414; color: #fffdf7; font: 900 0.9rem/1 system-ui, sans-serif; cursor: pointer; }

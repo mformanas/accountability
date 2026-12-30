@@ -11,6 +11,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { BackToCalendar } from "@/components/BackToCalendar";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { TrendChart } from "@/components/workout/TrendChart";
+import { PeriodCal } from "@/components/PeriodCal";
 import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -898,19 +899,29 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
  * measure he picks. Only sessions of this one sport. The picks stay until a browser refresh.
  */
 function CompareSessions({ sport, list, names, speed, detail }: { sport: "run" | "ride" | "swim"; list: Outing[]; names: { noun: string; plural: string; title: string }; speed: boolean; detail: (o: Outing) => ChartDetail }) {
+  // Dec 30 (his calls): add sessions with the date picker (days with one are marked), any number of them, shown in
+  // the same dotted chart as the rest of the page. Picks stay until a browser refresh.
   const [scope] = useState(pickScope);
   const [kept, setKept] = useKept<string>(`cmp:${scope}:${sport}`, "");
   const [metric, setMetric] = useKept<string>(`cmp:${scope}:${sport}:m`, "distance");
-  const [shown, setShown] = useState(12);
-  const [open, setOpen] = useState<ChartDetail | null>(null);
+  const [day, setDay] = useState<string | null>(null);
   const picked = new Set(kept ? kept.split("~") : []);
-  const newest = [...list].reverse();
-  const chosen = newest.filter((o) => picked.has(o.key));
-  const toggle = (k: string) => {
+  const chosen = list.filter((o) => picked.has(o.key)).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const set = (next: Set<string>) => setKept([...next].join("~"));
+  const add = (k: string) => set(new Set([...picked, k]));
+  const remove = (k: string) => {
     const next = new Set(picked);
-    if (next.has(k)) next.delete(k);
-    else next.add(k);
-    setKept([...next].join("~"));
+    next.delete(k);
+    set(next);
+  };
+  const marked = new Set(list.map((o) => o.date));
+  const onDay = day ? list.filter((o) => o.date === day) : [];
+  const pick = (d: string) => {
+    const that = list.filter((o) => o.date === d);
+    if (that.length === 1) {
+      add(that[0].key);
+      setDay(null);
+    } else setDay(d);
   };
   const METRICS = [
     { id: "distance", label: "Distance", of: (o: Outing) => o.distance, show: (v: number) => distText(sport, v), high: true },
@@ -921,38 +932,47 @@ function CompareSessions({ sport, list, names, speed, detail }: { sport: "run" |
   ];
   const m = METRICS.find((x) => x.id === metric) ?? METRICS[0];
   const vals = chosen.map((o) => m.of(o)).filter((v) => v > 0);
-  const top = Math.max(1e-9, ...vals);
   const best = vals.length ? (m.high ? Math.max(...vals) : Math.min(...vals)) : null;
-  const label = (o: Outing) => `${dayDate(o.date)}${o.distance ? ` · ${distText(sport, o.distance)}` : ""}`;
+  const bestOne = best != null ? chosen.find((o) => m.of(o) === best) : undefined;
+  const short = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const today = list.length ? list.reduce((a, o) => (o.date > a ? o.date : a), list[0].date) : "";
+  const last = chosen[chosen.length - 1]?.date ?? today;
   return (
     <section className="card stat-card compare-card" aria-labelledby={`cmp-${sport}`}>
-      <h2 id={`cmp-${sport}`}>Compare {names.plural}</h2>
-      <p className="hint">Pick as many {names.plural} as you like to see them side by side.</p>
-      <ul className="cmp-pick" aria-label={`Your ${names.plural}, newest first`}>
-        {newest.slice(0, shown).map((o) => (
-          <li key={o.key}>
-            <label>
-              <input type="checkbox" checked={picked.has(o.key)} onChange={() => toggle(o.key)} />
-              <span>{label(o)}</span>
-              <small>{[o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : ""].filter(Boolean).join(" · ")}</small>
-            </label>
-          </li>
-        ))}
-      </ul>
-      <div className="cmp-more">
-        {shown < newest.length && (
-          <button type="button" className="link-button" onClick={() => setShown((n) => n + 12)}>
-            Show more {names.plural}
-          </button>
-        )}
-        {chosen.length > 0 && (
-          <button type="button" className="link-button" onClick={() => setKept("")}>
-            Clear picks
-          </button>
-        )}
+      <div className="cmp-head">
+        <h2 id={`cmp-${sport}`}>Compare {names.plural}</h2>
+        <PeriodCal mode="day" value={last || today} max={todayISO()} onPick={pick} label={`Add a ${names.noun}`} name={`Add a ${names.noun} to compare`} marked={marked} />
       </div>
-      {chosen.length > 0 && (
+      {day && onDay.length > 1 && (
+        <div className="cmp-which" role="group" aria-label={`${names.plural} on ${short(day)}`}>
+          <span>{cap(names.plural)} on {short(day)}:</span>
+          {onDay.map((o) => (
+            <button key={o.key} type="button" className="quick-chip" onClick={() => { add(o.key); setDay(null); }} disabled={picked.has(o.key)}>
+              {o.distance ? distText(sport, o.distance) : o.logName}
+              {o.minutes ? `, ${raceTime(o.minutes)}` : ""}
+            </button>
+          ))}
+        </div>
+      )}
+      {chosen.length === 0 ? (
+        <p className="hint">Pick days in the calendar to add {names.plural}. Days with a {names.noun} have a dot.</p>
+      ) : (
         <>
+          <ul className="cmp-chips" aria-label={`${cap(names.plural)} being compared`}>
+            {chosen.map((o) => (
+              <li key={o.key}>
+                <span>{short(o.date)}{o.distance ? ` · ${distText(sport, o.distance)}` : ""}</span>
+                <button type="button" onClick={() => remove(o.key)} aria-label={`Take out ${short(o.date)}`}>
+                  ×
+                </button>
+              </li>
+            ))}
+            <li>
+              <button type="button" className="link-button" onClick={() => setKept("")}>
+                Clear all
+              </button>
+            </li>
+          </ul>
           <div className="range-switch cmp-metric" role="group" aria-label="Compare by">
             {METRICS.map((x) => (
               <button key={x.id} type="button" aria-pressed={x.id === m.id} onClick={() => setMetric(x.id)}>
@@ -960,37 +980,19 @@ function CompareSessions({ sport, list, names, speed, detail }: { sport: "run" |
               </button>
             ))}
           </div>
-          <ol className="cmp-bars">
-            {chosen.map((o, k) => {
-              const v = m.of(o);
-              return (
-                <li key={o.key}>
-                  <button type="button" onClick={() => setOpen(detail(o))} style={{ ["--shade" as string]: `${(k * 47) % 360}` }}>
-                    <span className="cmp-name">{label(o)}</span>
-                    <span className="cmp-track">
-                      <span className="cmp-fill" style={{ width: v > 0 ? `${Math.max(4, (v / top) * 100)}%` : "0%" }} />
-                    </span>
-                    <span className="cmp-val">
-                      {v > 0 ? m.show(v) : "Not recorded"}
-                      {v > 0 && v === best && chosen.length > 1 ? " ★" : ""}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          <div className="cmp-cards">
-            {chosen.map((o) => (
-              <button key={o.key} type="button" className="cmp-cardlet" onClick={() => setOpen(detail(o))}>
-                <strong>{dayDate(o.date)}</strong>
-                <span>{o.logName}</span>
-                {METRICS.map((x) => (x.of(o) > 0 ? <span key={x.id}>{x.label}: {x.show(x.of(o))}</span> : null))}
-              </button>
-            ))}
-          </div>
+          <TrendChart
+            plain
+            title={m.label}
+            summary={bestOne && chosen.length > 1 ? `Best ${m.label.toLowerCase()}: ${m.show(best!)} on ${longDate(bestOne.date)}.` : `${chosen.length} ${chosen.length === 1 ? names.noun : names.plural} picked.`}
+            kind="columns"
+            points={chosen.map((o) => ({ key: o.key, label: short(o.date), fullLabel: longDate(o.date), value: m.of(o) || null, detail: detail(o) }))}
+            format={m.show}
+            axisFormat={(v) => (m.id === "pace" && !speed ? clock(v) : m.id === "time" ? raceTime(v) : String(Math.round(v * 10) / 10))}
+            columnLabel={cap(names.noun)}
+            valueLabel={m.label}
+          />
         </>
       )}
-      {open && <DetailPanel detail={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }
