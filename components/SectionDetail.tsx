@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
@@ -20,7 +20,10 @@ import { amountOf } from "@/lib/minimums";
 import { getCurrentUser, rememberedName } from "@/lib/session";
 import { categoryName, isStepsCategory } from "@/lib/store/types";
 import type { WeightEntry } from "@/lib/weight";
+import type { WeightGoal } from "@/lib/weightGoal";
+import { loadRacePlan } from "@/lib/racePlan";
 import { withoutSports } from "@/lib/workouts";
+import { SplitBlocks } from "@/components/SplitExercises";
 import css from "./SectionDetail.module.css";
 
 /**
@@ -182,7 +185,13 @@ function Section({ id, day }: { id: string; day: string }) {
           body: c ? forCat(c, s.row.id === "steps" ? "steps" : habitKind(categoryEmoji(c.name))) : goalBody(s.row),
         });
       }
-    if (id === "strength" && pick !== "all" && one) out.push({ key: one.row.id, label: one.row.label, body: goalBody(one.row) });
+    if (id === "strength" && pick !== "all" && one)
+      out.push({
+        key: one.row.id,
+        label: one.row.label,
+        // Dec 30 (his call): leg, push and pull days can narrow to one exercise.
+        body: ["legs", "push", "pull"].includes(one.row.id) && data.logs ? <SplitBlocks split={one.row.id as "legs" | "push" | "pull"} logs={withoutSports(data.logs)} day={day} /> : goalBody(one.row),
+      });
     if (id === "strength" && pick === "all") {
       const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
       if (c)
@@ -399,36 +408,115 @@ function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) 
 const short = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange }) {
-  const pts = [...list].filter((w) => w.lb > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
+  // Dec 30 (his call): the old chart stretched to fit (squashed dots, no scale). Now it draws to its real width with
+  // a weight scale, the current weigh-in highlighted, his goal as a labelled line, and a star where he reached it.
+  const [goal, setGoal] = useState<WeightGoal | null>(null);
+  const [w, setW] = useState(600);
+  const [hover, setHover] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    loadRacePlan().then((rp) => setGoal(rp?.weight ?? null), () => {});
+  }, []);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const pts = [...list].filter((x) => x.lb > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
   if (!pts.length) return null;
   const first = pts[0];
   const last = pts[pts.length - 1];
-  const lo = Math.min(...pts.map((p) => p.lb)) - 1;
-  const hi = Math.max(...pts.map((p) => p.lb)) + 1;
-  const W = 600;
-  const H = 150;
+  const target = goal?.target;
+  const losing = target != null && goal?.current != null ? target < goal.current : target != null && target < first.lb;
+  const vals = [...pts.map((p) => p.lb), ...(target != null ? [target] : [])];
+  const pad = { l: 44, r: 16, t: 14, b: 26 };
+  const H = 210;
+  const rawLo = Math.min(...vals);
+  const rawHi = Math.max(...vals);
+  const step = rawHi - rawLo > 20 ? 5 : rawHi - rawLo > 8 ? 2 : 1;
+  const lo = Math.floor((rawLo - 0.5) / step) * step;
+  const hi = Math.ceil((rawHi + 0.5) / step) * step;
+  const ticks: number[] = [];
+  for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v);
+  while (ticks.length > 6) ticks.splice(1, 1);
   const t0 = fromISO(first.date).getTime();
   const span = Math.max(1, fromISO(last.date).getTime() - t0);
-  const xy = pts.map((p) => [pts.length === 1 ? W / 2 : ((fromISO(p.date).getTime() - t0) / span) * W, H - ((p.lb - lo) / (hi - lo)) * H] as const);
+  const X = (d: string) => (pts.length === 1 ? (pad.l + w - pad.r) / 2 : pad.l + ((fromISO(d).getTime() - t0) / span) * (w - pad.l - pad.r));
+  const Y = (lb: number) => pad.t + (1 - (lb - lo) / Math.max(1e-9, hi - lo)) * (H - pad.t - pad.b);
+  const reached = target != null ? pts.find((p) => (losing ? p.lb <= target : p.lb >= target)) : undefined;
   const diff = last.lb - first.lb;
+  const h = hover != null ? pts[hover] : null;
+  const labels = pts.length <= 1 ? [0] : [0, Math.floor((pts.length - 1) / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i);
   return (
     <section className={css.panel} style={{ "--ink": INK.weight } as React.CSSProperties}>
       <span className={css.caption}>Weight</span>
       <div className={css.top}>
         <span className={css.big}>{num(last.lb, true)}</span>
-        <span className={css.unit}>lb on {short(last.date)}</span>
+        <span className={css.unit}>
+          lb on {short(last.date)}
+          {target != null ? ` · goal ${num(target, true)} lb` : ""}
+        </span>
       </div>
-      <svg className={css.chart} viewBox={`0 0 ${W} ${H + 18}`} preserveAspectRatio="none" role="img" aria-label="Weight over time">
-        <polyline points={xy.map(([x, yy]) => `${x},${yy}`).join(" ")} fill="none" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />
-        {xy.map(([x, yy], i) => (
-          <circle key={i} cx={x} cy={yy} r="5" fill="#fffdf7" stroke="#141414" strokeWidth="2">
-            <title>{`${short(pts[i].date)}: ${num(pts[i].lb, true)} lb`}</title>
-          </circle>
-        ))}
-      </svg>
-      {range !== "day" && pts.length > 1 && (
+      <div ref={box} className="weight-plot" style={{ position: "relative" }} onMouseLeave={() => setHover(null)}>
+        <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={`Weight from ${short(first.date)} to ${short(last.date)}`}>
+          {ticks.map((v) => (
+            <g key={v}>
+              <line x1={pad.l} x2={w - pad.r} y1={Y(v)} y2={Y(v)} stroke="#141414" strokeOpacity="0.12" />
+              <text x={pad.l - 6} y={Y(v) + 4} textAnchor="end" className="ot-axis">
+                {v}
+              </text>
+            </g>
+          ))}
+          {labels.map((i) => (
+            <text key={i} x={X(pts[i].date)} y={H - 6} textAnchor={i === 0 && pts.length > 1 ? "start" : i === pts.length - 1 && pts.length > 1 ? "end" : "middle"} className="ot-axis">
+              {short(pts[i].date)}
+            </text>
+          ))}
+          {target != null && (
+            <g>
+              <line x1={pad.l} x2={w - pad.r} y1={Y(target)} y2={Y(target)} stroke="#141414" strokeWidth="2" strokeDasharray="7 5" />
+              <text x={w - pad.r} y={Y(target) - 6} textAnchor="end" className="weight-goal-label">
+                Goal {num(target, true)} lb
+              </text>
+            </g>
+          )}
+          {pts.length > 1 && <polyline points={pts.map((p) => `${X(p.date)},${Y(p.lb)}`).join(" ")} fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
+          {pts.map((p, i) => (
+            <circle key={p.date} cx={X(p.date)} cy={Y(p.lb)} r={hover === i ? 6.5 : 3.5} fill={hover === i ? "#ffe14d" : "#fffdf7"} stroke="#141414" strokeWidth={hover === i ? 2.5 : 1.5} opacity={hover != null && hover !== i ? 0.4 : 1} />
+          ))}
+          {reached && (
+            <text x={X(reached.date)} y={Y(reached.lb) - 12} textAnchor="middle" fontSize="20" aria-label={`Reached your goal on ${short(reached.date)}`}>
+              ★
+            </text>
+          )}
+          {/* The latest weigh-in, highlighted. */}
+          <circle cx={X(last.date)} cy={Y(last.lb)} r="8" fill="#ffe14d" stroke="#141414" strokeWidth="3" />
+          {pts.map((p, i) => {
+            const prev = i ? X(pts[i - 1].date) : pad.l;
+            const next = i < pts.length - 1 ? X(pts[i + 1].date) : w - pad.r;
+            const x0 = i ? (prev + X(p.date)) / 2 : pad.l;
+            const x1 = i < pts.length - 1 ? (X(p.date) + next) / 2 : w - pad.r;
+            return <rect key={`h${p.date}`} x={x0} y={pad.t} width={Math.max(1, x1 - x0)} height={H - pad.t - pad.b} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />;
+          })}
+        </svg>
+        {h && (() => {
+          const px = X(h.date);
+          const flip = px > w / 2;
+          return (
+            <div className={`ot-tip side-tip ${flip ? "on-left" : "on-right"}`} style={{ left: flip ? undefined : px + 16, right: flip ? w - px + 16 : undefined, top: Math.min(Math.max(Y(h.lb) - 30, 0), H - 70) }} aria-hidden="true">
+              <strong>{short(h.date)}</strong>
+              {num(h.lb, true)} lb
+              {target != null && <><br />{Math.abs(h.lb - target) < 0.05 ? "At your goal" : `${num(Math.abs(h.lb - target), true)} lb ${h.lb > target ? "above" : "below"} goal`}</>}
+            </div>
+          );
+        })()}
+      </div>
+      {range !== "day" && (
         <ul className={css.facts}>
-          <li>{`${diff <= 0 ? "Down" : "Up"} ${num(Math.abs(diff), true)} lb since ${short(first.date)}`}</li>
+          {pts.length > 1 && <li>{`${diff <= 0 ? "Down" : "Up"} ${num(Math.abs(diff), true)} lb since ${short(first.date)}`}</li>}
+          {target != null && <li>{reached ? `★ Reached your ${num(target, true)} lb goal on ${short(reached.date)}` : `${num(Math.abs(last.lb - target), true)} lb to your goal`}</li>}
           <li>{`${pts.length} weigh-ins`}</li>
         </ul>
       )}

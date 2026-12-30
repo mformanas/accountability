@@ -79,7 +79,7 @@ export async function saveGoals(g: Goals): Promise<void> {
 // ---------------------------------------------------------------------------------------------------------
 // Workouts: which days were leg, push or pull days, and the day's push-ups, pull-ups, squats and dead hang.
 
-type Split = "legs" | "push" | "pull";
+export type Split = "legs" | "push" | "pull";
 
 const setsOf = (i: WorkoutItem) => i.setList?.length || i.sets || 1;
 const repsOf = (i: WorkoutItem) =>
@@ -87,7 +87,7 @@ const repsOf = (i: WorkoutItem) =>
 const secondsOf = (i: WorkoutItem) =>
   i.setList?.length ? i.setList.reduce((s, x) => s + (x.seconds ?? 0), 0) : (i.seconds ?? 0) * (i.sets || 1) + (i.minutes ?? 0) * 60;
 
-function splitOf(exerciseId: string): Split | null {
+export function splitOf(exerciseId: string): Split | null {
   const e = getExercise(exerciseId);
   if (!e || e.id === "dead-hang") return null;
   if (e.group === "Legs") return "legs";
