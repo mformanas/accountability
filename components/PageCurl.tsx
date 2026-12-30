@@ -163,5 +163,5 @@ export function PageCurl({
       el.replaceChildren();
     };
   }, [dir, count, old, fresh, book, page]);
-  return <div ref={host} className={manga.curl} aria-hidden="true" {...{ inert: "" }} />;
+  return <div ref={host} className={manga.curl} aria-hidden="true" inert />;
 }
