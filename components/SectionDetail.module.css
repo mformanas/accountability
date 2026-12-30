@@ -28,6 +28,9 @@
 .big {
   font-family: var(--font-display), Impact, sans-serif; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1; color: #141414;
   text-shadow: 3px 3px 0 var(--ink), -1px -1px 0 #fffdf7;
+  /* Dec 30 (his call): the same white edge as every other big number, so it reads on the dark color. */
+  -webkit-text-stroke: 1px #141414; paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7, 4px 4px 0 var(--ink);
 }
 .unit { font: 700 0.85rem/1.2 system-ui, sans-serif; opacity: 0.8; }
 .chart { width: 100%; height: 150px; display: block; overflow: visible; }

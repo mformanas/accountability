@@ -302,10 +302,19 @@
 
 /* Dec 30 (his call): Strength reads as one slanted row. Every panel leans the same way, so the gutters run in
    parallel diagonals; the words inside stay upright. */
-.grid[data-slant] { padding: 0 26px; }
-.grid[data-slant] > .cell { transform: skewX(-9deg); }
-.grid[data-slant] :is(.caption, .num, .bubble, .week, .slantWord, .slantDone, .editCell > *) { transform: skewX(9deg); }
-.grid[data-slant] .slantWord { transform: skewX(9deg) rotate(-90deg); rotate: none; }
+.grid[data-slant] { padding: 0 26px 0 0; }
+.grid[data-slant] > .cell:not([data-cell="day"]) { transform: skewX(-9deg); }
+.grid[data-slant] > .cell:not([data-cell="day"]) :is(.caption, .num, .bubble, .week, .editCell > *) { transform: skewX(9deg); }
+/* Dec 30 (his call): the day panel's left edge stays straight with the page; only its inner edge slants, in line
+   with the counts beside it. */
+.grid[data-slant] > .cell[data-cell="day"] { container-type: size; }
+.grid[data-slant] .slant { width: calc(100% + 7.9cqh); border: 0; background: #141414; clip-path: polygon(0 0, 100% 0, calc(100% - 15.8cqh) 100%, 0 100%); }
+.grid[data-slant] .slant::before { content: ""; position: absolute; inset: 3px; background: inherit; clip-path: polygon(0 0, calc(100% - 3px) 0, calc(100% - 15.8cqh - 3px) 100%, 0 100%); }
+.grid[data-slant] .slant[data-rest]::before { background: #fffdf7 repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px); }
+.grid[data-slant] .slant[data-rest], .grid[data-slant] .slant[data-done] { background: #141414; }
+.grid[data-slant] .slant[data-done]::before { background: #ffe14d; }
+.grid[data-slant] .slant:not([data-rest]):not([data-done])::before { background: #141414; }
+.grid[data-slant] .slantWord { z-index: 1; left: calc(50% - 4cqh); }
 .slant { width: 100%; border: 3px solid #141414; background: #141414; }
 .slant[data-rest] { background: #fffdf7; background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px); }
 .slant[data-done] { background: #ffe14d; }
