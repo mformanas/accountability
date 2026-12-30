@@ -241,7 +241,8 @@ function Section({ id, day }: { id: string; day: string }) {
             : "daily";
   const bannerKinds = pick === "all" ? BANNER[id].kinds : undefined;
   const SPORT_NAME: Record<string, string> = { run: "Running", ride: "Biking", swim: "Swimming" };
-  const bannerLabel = pick === "all" ? sec.title : (SPORT_NAME[pick] ?? items.find((x) => x.id === pick)?.label ?? sec.title);
+  // Dec 30 (his call): the Others tab reads "Other workouts" on the banner.
+  const bannerLabel = pick === "others" ? "Other workouts" : pick === "all" ? sec.title : (SPORT_NAME[pick] ?? items.find((x) => x.id === pick)?.label ?? sec.title);
 
   return (
     <div className={`${css.wrap} ${ready ? css.onBanner : ""}`}>
