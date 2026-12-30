@@ -24,6 +24,7 @@ export function PeriodCal({
   name,
   align = "right",
   nowLabel,
+  marked,
 }: {
   mode: CalMode;
   /** Any day inside the period shown now. */
@@ -39,6 +40,8 @@ export function PeriodCal({
   align?: "left" | "right";
   /** Dec 30 (his call): a one-tap way back to the current period, e.g. "This week". */
   nowLabel?: string;
+  /** Dec 30 (his call): the days that have data; periods with data get a dot, empty ones are faded. */
+  marked?: Set<string> | null;
 }) {
   const [open, setOpen] = useState(false);
   const v = fromISO(value);
@@ -61,6 +64,20 @@ export function PeriodCal({
   }, [open, value]);
 
   const lo = min ?? "2000-01-01";
+  const sets = (() => {
+    if (!marked) return null;
+    const wk = new Set<string>();
+    const mo = new Set<string>();
+    const yr = new Set<string>();
+    for (const d of marked) {
+      wk.add(weekStart(d));
+      mo.add(d.slice(0, 7));
+      yr.add(d.slice(0, 4));
+    }
+    return { wk, mo, yr };
+  })();
+  const has = (kind: "day" | "week" | "month" | "year", d: string) =>
+    !sets ? undefined : kind === "day" ? marked!.has(d) : kind === "week" ? sets.wk.has(weekStart(d)) : kind === "month" ? sets.mo.has(d.slice(0, 7)) : sets.yr.has(d.slice(0, 4));
   const pick = (d: string) => {
     onPick(d);
     setOpen(false);
@@ -95,7 +112,7 @@ export function PeriodCal({
             const ws = row[0];
             const on = mode === "week" && ws === selWeek;
             return (
-              <div key={ws} className={css.week} data-on={on || undefined} role="row">
+              <div key={ws} className={css.week} data-on={on || undefined} data-has={mode === "week" ? has("week", ws) : undefined} role="row">
                 {row.map((d) => {
                   const off = d > max || (mode === "day" ? d < lo : addDays(d, 6 - fromISO(d).getDay()) < lo);
                   const out = fromISO(d).getMonth() !== view.m;
@@ -107,6 +124,7 @@ export function PeriodCal({
                       data-out={out || undefined}
                       data-on={(mode === "day" && d === value) || undefined}
                       data-today={d === max || undefined}
+                      data-has={has(mode === "day" ? "day" : "day", d)}
                       disabled={off}
                       onClick={() => pick(mode === "week" ? weekStart(d) : d)}
                       aria-label={
@@ -138,7 +156,7 @@ export function PeriodCal({
             const s = toISO(new Date(view.y, i, 1));
             const e = toISO(new Date(view.y, i + 1, 0));
             return (
-              <button key={m} type="button" className={css.cell} disabled={s > max || e < lo} data-on={value.slice(0, 7) === s.slice(0, 7) || undefined} onClick={() => pick(s)} aria-label={new Date(view.y, i, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })}>
+              <button key={m} type="button" className={css.cell} data-has={has("month", s)} disabled={s > max || e < lo} data-on={value.slice(0, 7) === s.slice(0, 7) || undefined} onClick={() => pick(s)} aria-label={new Date(view.y, i, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })}>
                 {m}
               </button>
             );
@@ -152,7 +170,7 @@ export function PeriodCal({
     body = (
       <div className={css.months}>
         {years.map((y) => (
-          <button key={y} type="button" className={css.cell} data-on={value.slice(0, 4) === String(y) || undefined} onClick={() => pick(`${y}-01-01`)}>
+          <button key={y} type="button" className={css.cell} data-has={has("year", `${y}-01-01`)} data-on={value.slice(0, 4) === String(y) || undefined} onClick={() => pick(`${y}-01-01`)}>
             {y}
           </button>
         ))}
@@ -172,6 +190,11 @@ export function PeriodCal({
       {open && (
         <div className={css.pop} data-align={align} role="dialog" aria-label={name}>
           {body}
+          {sets && (
+            <p className={css.legend}>
+              <i aria-hidden="true" /> has data
+            </p>
+          )}
           {nowLabel && (
             <button type="button" className={css.now} onClick={() => pick(max)}>
               {nowLabel}

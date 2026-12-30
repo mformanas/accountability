@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useEffect, useId, useState } from "react";
-import { BlockDay, OnlyBlocks, type Place, PLACES, SportStats } from "@/components/HabitStatsView";
+import { BlockDates, BlockDay, OnlyBlocks, type Place, PLACES, SportStats } from "@/components/HabitStatsView";
 import { PeriodCal } from "@/components/PeriodCal";
 import { addDays, fromISO, toISO, todayISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
@@ -102,6 +102,7 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
   const [r, setR] = useState<StatsRange>("week");
   // Dec 30 (his call): each chart can look back at a past day, week, month or year. Null means the current one.
   const [at, setAt] = useState<string | null>(null);
+  const [marked, setMarked] = useState<Set<string> | null>(null);
   useEffect(() => {
     const kept = getPick(PERIOD_KEY) as StatsRange | null;
     if (kept && ranges.some((x) => x.id === kept)) setR(kept);
@@ -125,7 +126,7 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
             <button type="button" className={css.navArrow} onClick={() => go(prevDay)} aria-label="Earlier">
               ‹
             </button>
-            <PeriodCal mode={r === "all" ? "year" : r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={NOW[r]} />
+            <PeriodCal mode={r === "all" ? "year" : r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={NOW[r]} marked={marked} />
             <button type="button" className={css.navArrow} onClick={() => go(nextStart)} disabled={nextStart > today} aria-label="Later">
               ›
             </button>
@@ -139,9 +140,11 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
           <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={ranges} value={r} onPick={(x) => { setR(x); if (at) go(at, x); }} />
         </div>
       )}
-      <BlockDay.Provider value={at}>
-        <div className={css.blockBody}>{children(r)}</div>
-      </BlockDay.Provider>
+      <BlockDates.Provider value={setMarked}>
+        <BlockDay.Provider value={at}>
+          <div className={css.blockBody}>{children(r)}</div>
+        </BlockDay.Provider>
+      </BlockDates.Provider>
     </div>
   );
 }

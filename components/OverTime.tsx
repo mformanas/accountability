@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { addDays, fromISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
 import { type ChartDetail, DetailPanel } from "@/components/workout/DetailPanel";
-import { isDemo } from "@/lib/demo";
 import { PeriodCal } from "@/components/PeriodCal";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -39,6 +38,7 @@ export function OverTime({
   const byDay = new Map<string, number>();
   for (const [d, v] of entries) byDay.set(d, (byDay.get(d) ?? 0) + v);
   const first = [...byDay.keys()].sort()[0];
+  const marked = new Set([...byDay.entries()].filter(([, v]) => v > 0).map(([d]) => d));
 
   // A period's line: running total (or running daily average) by day, up to `upTo` days.
   const line = (p: Period, upTo = p.days): Series => {
@@ -112,8 +112,9 @@ export function OverTime({
 
   return (
     <section className="over-time" aria-label={`${what}: this week and this month against the last one and your average`}>
-      <CompareChart title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
+      <CompareChart marked={marked} title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
       <CompareChart
+        marked={marked}
         title="Month over month"
         unit="month"
         choices={months}
@@ -139,6 +140,7 @@ function versus(now: number, other: number | null, label: string, format: (v: nu
 }
 
 function CompareChart({
+  marked,
   title,
   unit,
   choices,
@@ -156,6 +158,7 @@ function CompareChart({
   format: (v: number) => string;
   axisFormat: (v: number) => string;
   perDay: boolean;
+  marked: Set<string>;
 }) {
   const id = useId();
   const wrap = useRef<HTMLDivElement>(null);
@@ -198,6 +201,7 @@ function CompareChart({
           name={`${label}: ${unit}`}
           label={c.label}
           nowLabel={unit === "week" ? "This week" : "This month"}
+          marked={marked}
           onPick={(d) => {
             const key = unit === "week" ? weekStart(d) : `${d.slice(0, 7)}-01`;
             if (choices.some((x) => x.key === key)) set(key);
@@ -231,9 +235,8 @@ function CompareChart({
   // Dec 30 (his call): tap a day on the chart to see it in the details panel, this one against the other and the average.
   const [hover, setHover] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  // Demo only for now, while he tries it out.
-  const [tappable, setTappable] = useState(false);
-  useEffect(() => setTappable(isDemo()), []);
+  // Dec 30 (his call): hover shows the numbers, a tap opens the details; on every detail page.
+  const tappable = true;
   const step = n > 1 ? (w - pad.l - pad.r) / (n - 1) : w - pad.l - pad.r;
   const dayWord = unit === "week" ? (i: number) => labels[i] : (i: number) => `Day ${labels[i]}`;
   const detailFor = (i: number): ChartDetail => {
@@ -321,6 +324,25 @@ function CompareChart({
             />
           ))}
         </svg>
+        {hover != null && (() => {
+          const a = data.now[hover];
+          const b = data.prev[hover];
+          const left = Math.min(Math.max(0, x(hover) - 90), Math.max(0, w - 190));
+          return (
+            <div className="ot-tip" style={{ left }} aria-hidden="true">
+              <strong>{dayWord(hover)}</strong>
+              {main.label}: {a != null ? format(a) : "Not yet"}
+              <br />
+              {other.label}: {b != null ? format(b) : "No data"}
+              {a != null && b != null && (
+                <>
+                  <br />
+                  {a >= b ? "Ahead" : "Behind"} by {format(Math.abs(a - b))}
+                </>
+              )}
+            </div>
+          );
+        })()}
       </div>
       {tappable && <DetailPanel detail={open != null ? detailFor(open) : null} onClose={() => setOpen(null)} />}
     </section>

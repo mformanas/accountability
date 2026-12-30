@@ -35,3 +35,16 @@
   .pop { width: min(268px, calc(100vw - 40px)); }
 }
 .now { display: block; width: 100%; margin-top: 8px; padding: 7px 0; background: #ffe14d; border: 2px solid #141414; font-weight: 900; border-radius: 0; }
+
+/* Dec 30 (his call): a dot under periods with data; empty ones fade. */
+.day, .cell { position: relative; }
+.day[data-has="true"]::after, .cell[data-has="true"]::after {
+  content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%;
+  background: var(--hc, #141414);
+  box-shadow: 0 0 0 1px #141414;
+}
+.day[data-on]::after, .grid[data-mode="week"] .week[data-on] > .day::after, .cell[data-on]::after { background: #fffdf7; }
+.day[data-has="false"]:not(:disabled), .cell[data-has="false"]:not(:disabled) { opacity: 0.45; }
+.day[data-has="false"][data-out]:not(:disabled) { opacity: 0.3; }
+.legend { margin: 8px 0 0; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; gap: 6px; opacity: 0.8; }
+.legend i { width: 6px; height: 6px; border-radius: 50%; background: var(--hc, #141414); box-shadow: 0 0 0 1px #141414; display: inline-block; }

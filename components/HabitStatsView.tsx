@@ -291,6 +291,16 @@ export function HabitStatsView() {
 export const OnlyBlocks = createContext<string[] | null>(null);
 /** The day a block looks back from, when its own date picker moved it to a past day, week, month or year. */
 export const BlockDay = createContext<string | null>(null);
+/** Dec 30 (his call): each chart tells its date picker which days have data, so the picker can mark them. */
+export const BlockDates = createContext<((d: Set<string>) => void) | null>(null);
+export function useMarkDates(dates: string[]) {
+  const set = useContext(BlockDates);
+  const key = `${dates.length}|${dates[0] ?? ""}|${dates[dates.length - 1] ?? ""}`;
+  useEffect(() => {
+    set?.(new Set(dates));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [set, key]);
+}
 function Part({ k, children }: { k: string; children: ReactNode }) {
   const only = useContext(OnlyBlocks);
   return !only || only.includes(k) ? <>{children}</> : null;
@@ -314,6 +324,28 @@ function Tiles({ tiles, label }: { tiles: Tile[]; label: string }) {
   );
 }
 
+function BandBests({ rows }: { rows: { label: string; time: string; sub: string; detail: ChartDetail }[] }) {
+  const [open, setOpen] = useState<ChartDetail | null>(null);
+  if (!rows.length) return null;
+  return (
+    <>
+      <h3 className="band-bests-title">Your best times</h3>
+      <ul className="record-list band-bests">
+        {rows.map((r) => (
+          <li key={r.label}>
+            <button type="button" className="band-best" onClick={() => setOpen(r.detail)}>
+              <span>{r.label}</span>
+              <strong>{r.time}</strong>
+              <span className="hint-inline">{r.sub}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <DetailPanel detail={open} onClose={() => setOpen(null)} />
+    </>
+  );
+}
+
 /** "Up 12% on the same days last month (40.2 mi)." */
 function Compare({ w, now, before, show, what }: { w: Window; now: number; before: number; show: (v: number) => string; what: string }) {
   if (!w.prev) return null;
@@ -328,17 +360,29 @@ function Compare({ w, now, before, show, what }: { w: Window; now: number; befor
 }
 
 /** A real table whose number cells also draw a bar, so it reads the same with or without sight. */
-function Bars({ caption, rows }: { caption: string; rows: { label: string; value: number; shown: string; tag?: string }[] }) {
+function Bars({ caption, rows }: { caption: string; rows: { label: string; value: number; shown: string; tag?: string; detail?: ChartDetail }[] }) {
   const top = Math.max(1e-9, ...rows.map((r) => r.value));
+  // Dec 30 (his call): a bar with details opens them in the side panel.
+  const [open, setOpen] = useState<ChartDetail | null>(null);
   return (
+    <>
     <table className="row-bars">
       <caption className="visually-hidden">{caption}</caption>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.label}>
+          <tr key={r.label} className={r.detail ? "row-open" : undefined} onClick={r.detail ? () => setOpen(r.detail!) : undefined}>
             <th scope="row">
-              {r.label}
-              {r.tag && <span className="row-tag"> · {r.tag}</span>}
+              {r.detail ? (
+                <button type="button" className="row-open-btn" onClick={(e) => { e.stopPropagation(); setOpen(r.detail!); }}>
+                  {r.label}
+                  {r.tag && <span className="row-tag"> · {r.tag}</span>}
+                </button>
+              ) : (
+                <>
+                  {r.label}
+                  {r.tag && <span className="row-tag"> · {r.tag}</span>}
+                </>
+              )}
             </th>
             <td>
               <span className="row-bar-wrap">
@@ -350,6 +394,8 @@ function Bars({ caption, rows }: { caption: string; rows: { label: string; value
         ))}
       </tbody>
     </table>
+    {rows.some((r) => r.detail) && <DetailPanel detail={open} onClose={() => setOpen(null)} />}
+    </>
   );
 }
 
@@ -445,6 +491,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
   const every = useMemo(() => outings(logs, sport), [logs, sport]);
   const shownPlace = placeAs ?? place;
   const all = useMemo(() => (!placed || shownPlace === "all" ? every : every.filter((o) => (shownPlace === "indoor") === isIndoor(o))), [every, shownPlace, placed]);
+  useMarkDates(useMemo(() => all.map((o) => o.date).sort(), [all]));
   const placeSwitch = placed && every.length > 0 && !placeAs && (
     <div className="range-switch place-switch" role="group" aria-label="Indoor or outdoor">
       {PLACES.map((p) => (
@@ -530,6 +577,35 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
             items: splits.map((s, k) => ({ title: `Mile ${k + 1}: ${mmss(s)}`, meta: s === fastest && splits.length > 1 ? "Fastest mile" : undefined })),
           }
         : {}),
+    };
+  };
+
+  // Dec 30 (his call): several runs together: totals, averages and zones, then each run to open.
+  const summaryOf = (list: Outing[], title: string): ChartDetail => {
+    const dist = list.reduce((a, o) => a + o.distance, 0);
+    const timed = list.filter((o) => o.minutes);
+    const paced = list.filter((o) => o.pace && o.distance);
+    const pd = paced.reduce((a, o) => a + o.distance, 0);
+    const avgPace = pd ? paced.reduce((a, o) => a + o.pace! * o.distance, 0) / pd : 0;
+    const climbs = list.filter((o) => o.climb >= 1);
+    const zoneSum = [0, 0, 0, 0, 0];
+    for (const o of list) o.zones?.forEach((v, z) => (zoneSum[z] = (zoneSum[z] ?? 0) + v));
+    const zt = zoneSum.reduce((a, b) => a + b, 0);
+    const zn = ["Endurance", "Moderate", "Tempo", "Threshold", "Anaerobic"];
+    const zc = Math.max(1, list.filter((o) => o.zones).length);
+    return {
+      title,
+      ownRows: true,
+      rows: [
+        { label: cap(names.plural), value: String(list.length) },
+        { label: "Total distance", value: distText(sport, dist) },
+        ...(timed.length ? [{ label: "Average time", value: raceTime(timed.reduce((a, o) => a + o.minutes!, 0) / timed.length) }] : []),
+        ...(avgPace ? [{ label: speed ? "Average speed" : "Average pace", value: paceText(sport, avgPace) }] : []),
+        ...(climbs.length && sport !== "swim" ? [{ label: `Average climb a ${names.noun}`, value: `${whole(climbs.reduce((a, o) => a + o.climb, 0) / climbs.length)} ft` }] : []),
+      ],
+      ...(zt ? { barsTitle: "Heart rate zones, average", bars: zoneSum.map((v, z) => ({ label: `Zone ${z + 1} · ${zn[z]}`, value: `${mmss(v / zc)} · ${Math.round((v / zt) * 100)}%`, pct: (v / zt) * 100 })) } : {}),
+      listTitle: cap(names.plural),
+      items: [...list].reverse().map((o) => ({ title: `${distText(sport, o.distance)}, ${dayDate(o.date)}`, meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : ""].filter(Boolean).join(" · "), detail: detailFor(o) })),
     };
   };
 
@@ -660,10 +736,27 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
               { label: "20 mi and up", tag: "Marathon", min: 20, max: Infinity },
             ]
               .map((b) => {
-                const n = inW.filter((o) => o.distance > 0 && o.distance >= b.min && o.distance < b.max).length;
-                return { label: b.label, tag: b.tag, value: n, shown: plural(n, "run") };
+                const list = inW.filter((o) => o.distance > 0 && o.distance >= b.min && o.distance < b.max);
+                const n = list.length;
+                return { label: b.label, tag: b.tag, value: n, shown: plural(n, "run"), detail: n === 1 ? detailFor(list[0]) : summaryOf(list, `${b.label} runs ${w.within}`) };
               })
               .filter((r) => r.value > 0)}
+          />
+          {/* Dec 30 (his call): his best time for each kind of run, with the date; tap one for that run. */}
+          <BandBests
+            rows={[
+              { label: "5K", min: 3, max: 5 },
+              { label: "10K", min: 5, max: 9 },
+              { label: "Half marathon", min: 9, max: 20 },
+              { label: "Marathon", min: 20, max: Infinity },
+            ]
+              .map((b) => {
+                const fits = all.filter((o) => o.distance >= b.min && o.distance < b.max && o.pace && o.minutes);
+                if (!fits.length) return null;
+                const best = fits.reduce((x, o) => (o.pace! < x.pace! ? o : x));
+                return { label: b.label, time: raceTime(best.minutes!), sub: `${distText(sport, best.distance)} at ${paceText(sport, best.pace!)}, ${mediumDate(best.date)}`, detail: detailFor(best) };
+              })
+              .filter((r): r is NonNullable<typeof r> => !!r)}
           />
         </Card>
       )}
@@ -751,6 +844,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
 export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { logs: WorkoutLog[]; categoryId: string; today: string; range: StatsRange }) {
   const today = useContext(BlockDay) ?? todayProp;
   const sorted = useMemo(() => [...logs].sort((a, b) => a.date.localeCompare(b.date)), [logs]);
+  useMarkDates(useMemo(() => sorted.map((l) => l.date), [sorted]));
   if (!sorted.length)
     return (
       <div className="card stats-empty">
@@ -840,7 +934,7 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
               detail: {
                 rows: min ? [{ label: "Time", value: hoursMinutes(min) }] : [],
                 listTitle: "Workouts",
-                items: list.map((l) => ({ title: l.name, meta: [dayDate(l.date), workoutMinutes(l) ? hoursMinutes(workoutMinutes(l)!) : ""].filter(Boolean).join(" · ") })),
+                items: list.map((l) => ({ title: l.name, meta: [dayDate(l.date), workoutMinutes(l) ? hoursMinutes(workoutMinutes(l)!) : ""].filter(Boolean).join(" · "), detail: detailFor(l) })),
                 empty: "No workouts.",
               },
             };
@@ -968,6 +1062,7 @@ export function AmountStats({
     return m;
   }, [checkIns, category.id, nutrients, health]);
   const dates = [...values.keys()].sort();
+  useMarkDates(dates.filter((d) => (values.get(d) ?? 0) > 0));
   const name = a.kind === "steps" ? "steps" : categoryName(category.name).toLowerCase();
   if (nutrients && !health) return <InkLoader label="Loading your nutrients" />;
   const kcalDays = nutrients ? healthByDay(health, "dietary_energy") : new Map<string, number>();
@@ -1126,6 +1221,7 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
   const today = useContext(BlockDay) ?? todayProp;
   const done = useMemo(() => new Set(checkIns.filter((r) => r.categoryId === category.id && r.done).map((r) => r.date)), [checkIns, category.id]);
   const dates = [...done].sort();
+  useMarkDates(dates);
   const cooking = /cook/i.test(category.name);
   const noun = cooking ? "home-cooked day" : `day of ${category.name}`;
   const nouns = cooking ? "home-cooked days" : `days of ${category.name}`;

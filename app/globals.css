@@ -2087,3 +2087,12 @@ p.ex-history.hint { margin: 0 0 8px; }
 .detail-bar-track { height: 12px; background: rgba(20, 20, 20, 0.08); border: 1.5px solid #141414; overflow: hidden; }
 .detail-bar-fill { display: block; height: 100%; background: var(--sport, var(--hc, #888)) radial-gradient(rgba(0, 0, 0, 0.35) 1.2px, transparent 1.5px) 0 0 / 5px 5px; }
 .detail-bar-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.band-bests-title { margin: 16px 0 8px; font-size: 1rem; }
+.band-best { display: contents; font: inherit; color: inherit; cursor: pointer; }
+.band-bests li { cursor: pointer; }
+.row-bars tr.row-open { cursor: pointer; }
+.row-open-btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; outline: none; }
+.row-open-btn:focus-visible { box-shadow: inset 0 -2px 0 currentColor; }
+.ot-plot { position: relative; }
+.ot-tip { position: absolute; top: 4px; z-index: 4; pointer-events: none; padding: 6px 9px; background: #fffdf7; border: 2px solid #141414; box-shadow: 3px 3px 0 #141414; font-size: 0.8rem; line-height: 1.35; white-space: nowrap; }
+.ot-tip strong { display: block; }
