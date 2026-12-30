@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { HabitHero } from "@/components/HabitScene";
+import { AmountStats, DayStats, SportStats, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { type ChartDetail, DetailPanel } from "@/components/workout/DetailPanel";
+import { amountOf } from "@/lib/minimums";
+import { categoryName, isStepsCategory } from "@/lib/store/types";
+import { withoutSports, type WorkoutLog } from "@/lib/workouts";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
@@ -23,6 +29,14 @@ const SECTIONS: Record<string, { title: string; groups: string[] }> = {
   cardio: { title: "Cardio", groups: ["cardio"] },
   strength: { title: "Strength", groups: ["workouts"] },
   nutrition: { title: "Nutrition", groups: ["calories", "macros"] },
+};
+/** The banner's drawing and color for each section (his Dec 30 call): Cardio merges running, biking and swimming;
+ * Strength and Nutrition keep their habit pages' banners; Daily goals has its own new one. */
+const BANNER: Record<string, { kind: string; kinds?: string[] }> = {
+  daily: { kind: "daily" },
+  cardio: { kind: "run", kinds: ["run", "ride", "swim"] },
+  strength: { kind: "workouts" },
+  nutrition: { kind: "protein" },
 };
 const RANGES = STATS_RANGES.filter((r) => r.id !== "all") as { id: StatsRange; label: string }[];
 type Point = { day: string; done: number; target: number | null };
@@ -69,6 +83,11 @@ function Section({ id, day }: { id: string; day: string }) {
     setRange(r);
     setPick(PERIOD_KEY, r);
   };
+  // Everything the habit pages read, so each goal also gets all of their charts (heart rate, zones, week over week,
+  // month over month, bests, every session).
+  const { data } = useData(true, 0);
+  const [tab, setTab] = useState(0);
+  const [open, setOpen] = useState<ChartDetail | null>(null);
 
   const series = useMemo<Series[]>(() => {
     if (!rows) return [];
@@ -85,6 +104,83 @@ function Section({ id, day }: { id: string; day: string }) {
     return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && s.points.some((p) => p.done > 0)));
   }, [rows, sec]);
 
+  // The goals' full habit pages, one tab each.
+  const ready = !!(data.categories && data.checkIns && data.logs && data.mins && data.health);
+  const tabs = useMemo<{ key: string; label: string; body: () => ReactNode }[]>(() => {
+    if (!ready) return [];
+    const cats = data.categories!;
+    const common = { today: day, range };
+    const forCat = (c: (typeof cats)[number]) =>
+      amountOf(c) ? <AmountStats category={c} checkIns={data.checkIns!} mins={data.mins!} health={data.health} {...common} /> : <DayStats category={c} checkIns={data.checkIns!} {...common} />;
+    const out: { key: string; label: string; body: () => ReactNode }[] = [];
+    if (id === "daily")
+      for (const s of series) {
+        const c = s.row.id === "steps" ? cats.find((x) => isStepsCategory(x.name)) : cats.find((x) => x.name.trim().toLowerCase() === s.row.label.trim().toLowerCase());
+        if (c) out.push({ key: s.row.id, label: s.row.id === "steps" ? "Steps" : categoryName(c.name), body: () => forCat(c) });
+      }
+    if (id === "cardio")
+      for (const sport of ["run", "ride", "swim"] as const)
+        if (series.some((s) => s.row.id === sport)) out.push({ key: sport, label: sport === "run" ? "Running" : sport === "ride" ? "Biking" : "Swimming", body: () => <SportStats sport={sport} logs={data.logs!} {...common} /> });
+    if (id === "strength") {
+      const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
+      if (c) out.push({ key: "workouts", label: "Workouts", body: () => <WorkoutStats logs={withoutSports(data.logs!)} categoryId={c.id} {...common} /> });
+    }
+    if (id === "nutrition") {
+      const c = cats.find((x) => /protein/i.test(x.name));
+      if (c) out.push({ key: "nutrients", label: "Nutrients", body: () => forCat(c) });
+    }
+    return out;
+  }, [ready, data, id, series, day, range]);
+  const shownTab = tabs[Math.min(tab, Math.max(0, tabs.length - 1))];
+
+  // The banner's number: how many goal days were met in this stretch.
+  const headline = useMemo(() => {
+    let met = 0;
+    let set = 0;
+    for (const s of series)
+      for (const p of s.points)
+        if (p.target) {
+          set++;
+          if (s.row.limit ? p.done > 0 && p.done <= p.target : p.done >= p.target) met++;
+        }
+    return { met, set };
+  }, [series]);
+
+  // What a tapped bar opens: the day (or month) with its numbers, and for cardio and strength the sessions in it.
+  const sportLogs = (logs: WorkoutLog[]) => {
+    const gym = new Set(withoutSports(logs).map((l) => l.id));
+    return id === "strength" ? logs.filter((l) => gym.has(l.id)) : id === "cardio" ? logs.filter((l) => !gym.has(l.id)) : [];
+  };
+  const openBar = (row: Row, title: string, pts: Point[]) => {
+    const done = pts.reduce((a, p) => a + p.done, 0);
+    const tDays = pts.filter((p) => p.target);
+    const target = tDays.reduce((a, p) => a + (p.target ?? 0), 0);
+    const met = tDays.filter((p) => (row.limit ? p.done > 0 && p.done <= p.target! : p.done >= p.target!)).length;
+    const one = pts.length === 1;
+    const perDay = row.group === "calories" || row.group === "macros";
+    const rows: { label: string; value: string }[] = [];
+    rows.push({ label: one ? "Done" : perDay ? "Average a day" : "Total", value: `${num(one || !perDay ? done : done / pts.length, row.fine)} ${row.unit}` });
+    if (target) rows.push({ label: row.limit ? "Limit" : "Goal", value: `${num(one || !perDay ? target : target / tDays.length, row.fine)} ${row.unit}` });
+    if (one && pts[0].target) {
+      const t = pts[0].target;
+      rows.push({ label: "Result", value: row.limit ? (done > t ? `${num(done - t, row.fine)} ${row.unit} over the limit` : `${num(t - done, row.fine)} ${row.unit} under the limit`) : done >= t ? `Goal met, ${num(done - t, row.fine)} ${row.unit} extra` : `${num(t - done, row.fine)} ${row.unit} to go` });
+    } else if (!one && tDays.length) rows.push({ label: row.limit ? "Days within the limit" : "Days goal met", value: `${met} of ${tDays.length}` });
+    const days = new Set(pts.map((p) => p.day));
+    const list = data.logs ? sportLogs(data.logs).filter((l) => days.has(l.date)) : [];
+    const sessions = id === "cardio" || id === "strength";
+    setOpen({
+      title: `${row.label}, ${title}`,
+      rows,
+      ...(sessions
+        ? {
+            listTitle: "Sessions",
+            items: list.map((l) => ({ title: l.name, meta: [one ? "" : short(l.date), l.minutes ? `${Math.round(l.minutes)} min` : ""].filter(Boolean).join(" · ") })),
+            empty: "No sessions.",
+          }
+        : {}),
+    });
+  };
+
   return (
     <div className={css.wrap}>
       <div className={css.head}>
@@ -94,18 +190,52 @@ function Section({ id, day }: { id: string; day: string }) {
         <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>
         <PeriodPicker className={`range-switch ${css.range}`} label="Show stats for" options={RANGES} value={range} onPick={pick} />
       </div>
-      <h2 className={css.chapter}>
-        {sec.title} <small>{win.within}</small>
-      </h2>
       {!rows ? (
         <InkLoader label="Adding up your goals" />
       ) : (
-        <div className={css.panels}>
-          {series.map((s) => (
-            <GoalDetail key={s.row.id} s={s} range={range} />
-          ))}
-          {id === "daily" && weights.length > 0 && <WeightDetail list={weights} range={range} />}
-          {!series.length && <p className={css.empty}>No goals here for this stretch.</p>}
+        <div className="habit-stats" data-kind={BANNER[id].kind}>
+          <HabitHero kind={BANNER[id].kind} kinds={BANNER[id].kinds} />
+          {/* The banner reads its number from here; it is the same number in words for screen readers. */}
+          <dl className="stats visually-hidden">
+            <div>
+              <dt>{sec.title}</dt>
+              <dd>
+                {headline.met}/{headline.set}
+              </dd>
+            </div>
+          </dl>
+          <h2 className={css.chapter}>
+            {sec.title} <small>{win.within}</small>
+          </h2>
+          <p className={css.lead}>
+            Goal met on {headline.met} of {headline.set} goal days {win.within}.
+          </p>
+          <div className={css.panels}>
+            {series.map((s) => (
+              <GoalDetail key={s.row.id} s={s} range={range} onPick={(title, pts) => openBar(s.row, title, pts)} />
+            ))}
+            {id === "daily" && weights.length > 0 && <WeightDetail list={weights} range={range} />}
+            {!series.length && <p className={css.empty}>No goals here for this stretch.</p>}
+          </div>
+          {tabs.length > 0 && (
+            <section className={css.more} aria-label="Every chart">
+              <h2 className={css.chapter}>
+                Every chart <small>{win.within}</small>
+              </h2>
+              {tabs.length > 1 && (
+                <div className={css.tabs} role="group" aria-label="Pick a goal">
+                  {tabs.map((t, i) => (
+                    <button key={t.key} type="button" aria-pressed={t === shownTab} onClick={() => setTab(i)}>
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div key={shownTab.key}>{shownTab.body()}</div>
+            </section>
+          )}
+          {!ready && rows && <InkLoader label="Loading every chart" />}
+          <DetailPanel detail={open} onClose={() => setOpen(null)} />
         </div>
       )}
     </div>
@@ -113,7 +243,7 @@ function Section({ id, day }: { id: string; day: string }) {
 }
 
 /** A goal's numbers and chart for the stretch picked. */
-function GoalDetail({ s, range }: { s: Series; range: StatsRange }) {
+function GoalDetail({ s, range, onPick }: { s: Series; range: StatsRange; onPick: (title: string, pts: Point[]) => void }) {
   const r = s.row;
   const ink = INK[r.id] ?? INK[r.kind] ?? INK.custom;
   const pts = s.points;
@@ -155,7 +285,7 @@ function GoalDetail({ s, range }: { s: Series; range: StatsRange }) {
           {range === "day" && pts[0]?.target ? ` of ${num(pts[0].target, r.fine)}` : ""}
         </span>
       </div>
-      <Bars points={pts} range={range} limit={!!r.limit} fine={!!r.fine} unit={unit} perDay={perDay} />
+      <Bars points={pts} range={range} limit={!!r.limit} fine={!!r.fine} unit={unit} perDay={perDay} onPick={onPick} />
       {facts.length > 0 && (
         <ul className={css.facts}>
           {facts.map((f) => (
@@ -167,6 +297,7 @@ function GoalDetail({ s, range }: { s: Series; range: StatsRange }) {
   );
 }
 
+const long = (d: string) => (d ? fromISO(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "");
 const short = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
@@ -174,18 +305,18 @@ const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
  * Bars in the goal's color: one a day for a week or a month, one a month for a year (its daily average), and one
  * long bar for a single day. Each day's goal shows as an ink tick; a limit gone over keeps its color, with words.
  */
-function Bars({ points, range, limit, fine, unit, perDay }: { points: Point[]; range: StatsRange; limit: boolean; fine: boolean; unit: string; perDay: boolean }) {
+function Bars({ points, range, limit, fine, unit, perDay, onPick }: { points: Point[]; range: StatsRange; limit: boolean; fine: boolean; unit: string; perDay: boolean; onPick: (title: string, pts: Point[]) => void }) {
   if (range === "day") {
     const p = points[0];
     const t = p?.target ?? 0;
     const pct = t ? Math.min(100, (p.done / t) * 100) : p?.done ? 100 : 0;
     return (
-      <div className={css.dayBar} aria-hidden="true">
+      <button type="button" className={css.dayBar} aria-label={`Details for ${long(p?.day ?? "")}`} onClick={() => p && onPick(long(p.day), [p])}>
         <i style={{ width: `${pct}%` }} />
-      </div>
+      </button>
     );
   }
-  let bars: { key: string; label: string; done: number; target: number | null; title: string }[];
+  let bars: { key: string; label: string; done: number; target: number | null; title: string; full: string; pts: Point[] }[];
   if (range === "year") {
     const byMonth = new Map<number, Point[]>();
     for (const p of points) {
@@ -201,7 +332,7 @@ function Bars({ points, range, limit, fine, unit, perDay }: { points: Point[]; r
       const done = days ? sum : sum / ps.length;
       const target = tDays.length ? (days ? tSum : tSum / ps.length) : null;
       const month = fromISO(ps[0].day).toLocaleDateString("en-US", { month: "long" });
-      return { key: String(m), label: MONTHS[m], done, target, title: days ? `${month}: ${num(sum)} of ${num(tSum)} days` : `${month}: ${num(done, fine)} ${unit} a day` };
+      return { key: String(m), label: MONTHS[m], done, target, full: fromISO(ps[0].day).toLocaleDateString("en-US", { month: "long", year: "numeric" }), pts: ps, title: days ? `${month}: ${num(sum)} of ${num(tSum)} days` : `${month}: ${num(done, fine)} ${unit} a day` };
     });
   } else {
     bars = points.map((p, i) => ({
@@ -209,6 +340,8 @@ function Bars({ points, range, limit, fine, unit, perDay }: { points: Point[]; r
       label: range === "week" ? fromISO(p.day).toLocaleDateString("en-US", { weekday: "narrow" }) : i === 0 || (i + 1) % 5 === 0 ? String(fromISO(p.day).getDate()) : "",
       done: p.done,
       target: p.target,
+      full: long(p.day),
+      pts: [p],
       title: `${short(p.day)}: ${num(p.done, fine)}${p.target ? ` of ${num(p.target, fine)}` : ""} ${unit}`,
     }));
   }
@@ -231,8 +364,22 @@ function Bars({ points, range, limit, fine, unit, perDay }: { points: Point[]; r
         const x = i * slot + (slot - bw) / 2;
         const met = b.target ? (limit ? b.done <= b.target && b.done > 0 : b.done >= b.target) : false;
         return (
-          <g key={b.key}>
+          <g
+            key={b.key}
+            className={css.bar}
+            role="button"
+            tabIndex={0}
+            aria-label={`${b.title}. Show details`}
+            onClick={() => onPick(b.full, b.pts)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onPick(b.full, b.pts);
+              }
+            }}
+          >
             <title>{b.title}</title>
+            <rect x={i * slot} y={0} width={slot} height={H + 18} fill="transparent" />
             {b.done > 0 && (
               <>
                 <rect x={x} y={y(b.done)} width={bw} height={H - y(b.done)} fill="var(--ink)" opacity={met || !b.target ? 0.9 : 0.55} stroke="#141414" strokeWidth="1.5" />

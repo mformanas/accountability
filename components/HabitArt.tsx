@@ -341,6 +341,39 @@ function Focus({ ids }: { ids: Ids }) {
   );
 }
 
+/**
+ * Daily goals (his Dec 30 call, a new banner): a day rising over a dark horizon, with one big brush check mark
+ * sweeping across the sun. Filled ink shapes only.
+ */
+function Daily({ ids }: { ids: Ids }) {
+  const tick =
+    "M268,140 C284,146 300,164 318,190 C356,138 414,98 498,72 C510,68 516,80 506,86 C442,124 384,178 330,236 C322,244 312,244 306,236 C292,210 278,184 262,162 C254,150 258,136 268,140 Z";
+  return (
+    <>
+      <g className="art-pulse">{focusLines(430, 190, 46, 90, 560, 4)}</g>
+      <ellipse cx="430" cy="196" rx="190" ry="150" fill={`url(#${ids.glow})`} />
+      <path d="M346,206 A84,84 0 0 1 514,206 Z" fill="var(--tc)" stroke={INK} strokeWidth="5" className="art-acc" />
+      <path d="M372,206 A58,58 0 0 1 430,148" fill="none" stroke={PAPER} strokeWidth="5" strokeLinecap="round" opacity="0.8" />
+      <path d="M0,214 C140,200 300,196 640,206 L640,320 L0,320 Z" fill={INK} />
+      <path d="M0,232 C160,220 320,218 640,226 L640,320 L0,320 Z" fill={`url(#${ids.tone})`} opacity="0.5" />
+      <g className="art-bob">
+        <path d={tick} transform="translate(8 8)" fill="var(--tc)" opacity="0.55" />
+        <path d={tick} fill={INK} />
+        <path d="M276,150 C290,160 304,178 318,200 M330,196 C370,148 420,112 488,86" fill="none" stroke={PAPER} strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+      </g>
+      {[
+        [196, 120, 9],
+        [560, 120, 7],
+        [150, 170, 5],
+        [580, 170, 5],
+        [236, 92, 4],
+      ].map(([x, y, r], i) => (
+        <path key={i} d={`M${x},${y - r * 2} L${x + r * 0.5},${y - r * 0.5} L${x + r * 2},${y} L${x + r * 0.5},${y + r * 0.5} L${x},${y + r * 2} L${x - r * 0.5},${y + r * 0.5} L${x - r * 2},${y} L${x - r * 0.5},${y - r * 0.5} Z`} fill={PAPER} stroke={INK} strokeWidth="1.5" className="art-acc" />
+      ))}
+    </>
+  );
+}
+
 /** Each drawing and the band of it that a strip shows (a 600 by 150 crop of its 600 by 300 page). */
 const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, number]> = {
   steps: [Steps, 108],
@@ -349,6 +382,7 @@ const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, nu
   swim: [Swim, 50],
   workouts: [Workouts, 72],
   protein: [Protein, 92],
+  daily: [Daily, 90],
 };
 
 export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boolean; run?: string }) {

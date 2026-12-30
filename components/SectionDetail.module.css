@@ -44,3 +44,24 @@
   .chart { height: 120px; }
 }
 @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+
+/* Dec 30: the banner sits under the header like on the habit pages, then the goals, then every chart. */
+.lead { margin: 4px 0 14px; font-weight: 700; }
+.bar { cursor: pointer; outline: none; }
+.bar:hover rect:not([fill="transparent"]), .bar:focus-visible rect:not([fill="transparent"]) { stroke-width: 3; }
+.bar:focus-visible rect[fill="transparent"] { stroke: #141414; stroke-width: 2; stroke-dasharray: 4 3; }
+button.dayBar { display: block; width: 100%; padding: 0; cursor: pointer; font: inherit; }
+.more { margin-top: 28px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+.tabs button {
+  font: inherit;
+  font-weight: 800;
+  padding: 6px 14px;
+  border: 3px solid #141414;
+  background: #fffdf7;
+  color: #141414;
+  box-shadow: 3px 3px 0 #141414;
+  cursor: pointer;
+}
+.tabs button[aria-pressed="true"] { background: #141414 !important; color: #fffdf7 !important; }
+.tabs button:focus-visible { outline: 3px solid var(--hc, #141414) !important; outline-offset: 2px; }

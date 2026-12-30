@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { currentTheme, isAnime } from "@/lib/theme";
 import { HabitArt } from "@/components/HabitArt";
 import { EggHero } from "@/components/EggHero";
@@ -87,7 +87,11 @@ export function HabitScene({ kind }: { kind: string }) {
  * The big scene at the top of a habit's own page. It shows the page's first stat (its label and number),
  * read from the tiles below, as a scene you can tap and drag.
  */
-export function HabitHero({ kind }: { kind: string }) {
+/**
+ * kinds: several drawings side by side in one banner (his Dec 30 call: Cardio merges the running, biking and
+ * swimming banners), each in its own habit color.
+ */
+export function HabitHero({ kind, kinds }: { kind: string; kinds?: string[] }) {
   const on = useManga();
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [panel, setPanel] = useState<HTMLElement | null>(null);
@@ -208,7 +212,20 @@ export function HabitHero({ kind }: { kind: string }) {
   if (!on) return null;
   return (
     <div ref={setPanel} className={comic ? "habit-hero habit-hero-strip" : "habit-hero"} data-kind={kind} aria-hidden="true">
-      {comic && (kind === "protein" ? <EggHero /> : <HabitArt kind={kind} hero />)}
+      {comic &&
+        (kinds ? (
+          <div className="habit-art-row">
+            {kinds.map((k) => (
+              <span key={k} className="habit-art-cell" data-kind={k} style={{ "--tc": `var(--id-${k})` } as CSSProperties}>
+                <HabitArt kind={k} hero />
+              </span>
+            ))}
+          </div>
+        ) : kind === "protein" ? (
+          <EggHero />
+        ) : (
+          <HabitArt kind={kind} hero />
+        ))}
       <canvas ref={setCanvas} className="habit-scene" />
       {stat && (
         <div className="habit-hero-text">

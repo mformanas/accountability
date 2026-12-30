@@ -97,7 +97,7 @@ function amountWords(a: Amount) {
 type Data = { categories: Category[] | null; checkIns: CheckIn[] | null; logs: WorkoutLog[] | null; mins: Minimums | null; health: HealthRows | null };
 
 /** Everything a habit page reads, loaded once when the page opens. */
-function useData(withHealth: boolean, attempt: number) {
+export function useData(withHealth: boolean, attempt: number) {
   const today = todayISO();
   const [data, setData] = useState<Data>(() => ({
     categories: readCached<Category[]>("categories") ?? null,
@@ -413,7 +413,7 @@ const PLACES: { id: Place; label: string }[] = [
 /** Indoors as the watch recorded it, or as picked when typed in (Treadmill run, Indoor cycling). */
 const isIndoor = (o: Outing) => o.item.indoor ?? /-indoor$/.test(o.item.exerciseId);
 
-function SportStats({ sport, logs, today, range }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange }) {
+export function SportStats({ sport, logs, today, range }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange }) {
   // Dec 29 (his call): runs and rides can be seen all together, outdoors only or indoors only.
   const placed = sport === "run" || sport === "ride";
   const [place, setPlaceState] = useState<Place>("all");
@@ -701,7 +701,7 @@ function SportStats({ sport, logs, today, range }: { sport: Sport; logs: Workout
 // ---------------------------------------------------------------------------------------------------------
 // Workouts of every kind.
 
-function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; categoryId: string; today: string; range: StatsRange }) {
+export function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; categoryId: string; today: string; range: StatsRange }) {
   const sorted = useMemo(() => [...logs].sort((a, b) => a.date.localeCompare(b.date)), [logs]);
   if (!sorted.length)
     return (
@@ -877,7 +877,7 @@ const healthSum = (rows: HealthRows | null, metric: string, from: string, to: st
   return any ? n : null;
 };
 
-function AmountStats({
+export function AmountStats({
   category,
   checkIns,
   mins,
@@ -1047,7 +1047,7 @@ function AmountStats({
 // ---------------------------------------------------------------------------------------------------------
 // Yes-or-no days: home-cooked days and anything else.
 
-function DayStats({ category, checkIns, today, range }: { category: Category; checkIns: CheckIn[]; today: string; range: StatsRange }) {
+export function DayStats({ category, checkIns, today, range }: { category: Category; checkIns: CheckIn[]; today: string; range: StatsRange }) {
   const done = useMemo(() => new Set(checkIns.filter((r) => r.categoryId === category.id && r.done).map((r) => r.date)), [checkIns, category.id]);
   const dates = [...done].sort();
   const cooking = /cook/i.test(category.name);

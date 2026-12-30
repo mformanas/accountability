@@ -2515,3 +2515,26 @@
 .demo-banner strong { margin: 0; }
 .demo-banner-actions { flex-wrap: nowrap; gap: 4px; }
 .demo-banner button { min-height: 28px; padding: 0 0.6rem; font-size: 0.75rem; }
+
+/* Dec 30 (his call): a banner holding several drawings side by side (Cardio merges running, biking and swimming),
+   and the new Daily goals color. */
+:root[data-theme="manga"] { --id-daily: #8a63ff; }
+:root[data-theme="manga"]:not([data-anime]):has(.habit-stats[data-kind="daily"]) { --tc: var(--id-daily); --hc: var(--id-daily); }
+:root[data-theme="manga"]:not([data-anime]) .habit-hero-strip > .habit-art-row {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  width: 74%;
+  height: 100%;
+  display: flex;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 16%);
+  mask-image: linear-gradient(to right, transparent, #000 16%);
+}
+:root[data-theme="manga"]:not([data-anime]) .habit-art-cell { position: relative; flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden; }
+:root[data-theme="manga"]:not([data-anime]) .habit-art-cell + .habit-art-cell { border-left: 4px solid #141414; }
+:root[data-theme="manga"]:not([data-anime]) .habit-art-cell > .habit-art { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 759px) {
+  :root[data-theme="manga"]:not([data-anime]) .habit-hero-strip > .habit-art-row { width: 100%; }
+}
