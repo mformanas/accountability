@@ -128,11 +128,18 @@ function GoalDetail({ s, range }: { s: Series; range: StatsRange }) {
   const big = perDay && range !== "day" ? avg : total;
   const unit = r.unit;
   const facts: string[] = [];
+  // Goals counted in days (leg, push and pull days, or a daily yes/no goal) read as days done against days planned.
+  const isDays = unit === "days";
   if (range !== "day") {
-    if (!perDay) facts.push(`${num(avg, r.fine)} ${unit} a day on average`);
-    if (planned && !perDay) facts.push(`${num(total, r.fine)} of ${num(planned, r.fine)} ${unit} planned`);
-    if (goalDays.length) facts.push(`${r.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}`);
-    if (best && best.done > 0 && !r.limit) facts.push(`Best: ${num(best.done, r.fine)} on ${short(best.day)}`);
+    if (isDays) {
+      if (planned) facts.push(`${num(total)} of ${num(planned)} planned days done`);
+      else facts.push(`Done on ${num(total)} ${total === 1 ? "day" : "days"}`);
+    } else {
+      if (!perDay) facts.push(`${num(avg, r.fine)} ${unit} a day on average`);
+      if (planned && !perDay) facts.push(`${num(total, r.fine)} of ${num(planned, r.fine)} ${unit} planned`);
+      if (goalDays.length) facts.push(`${r.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}`);
+      if (best && best.done > 0 && !r.limit) facts.push(`Best: ${num(best.done, r.fine)} on ${short(best.day)}`);
+    }
   } else {
     const t = pts[0]?.target;
     if (t) facts.push(r.limit ? (pts[0].done > t ? `${num(pts[0].done - t, r.fine)} ${unit} over the limit` : `${num(t - pts[0].done, r.fine)} ${unit} left within the limit`) : pts[0].done >= t ? "Goal met" : `${num(t - pts[0].done, r.fine)} ${unit} to go`);
@@ -185,11 +192,16 @@ function Bars({ points, range, limit, fine, unit, perDay }: { points: Point[]; r
       const m = fromISO(p.day).getMonth();
       byMonth.set(m, [...(byMonth.get(m) ?? []), p]);
     }
+    // A month's bar is its daily average, or for goals counted in days, the days done that month.
+    const days = unit === "days";
     bars = [...byMonth.entries()].map(([m, ps]) => {
-      const done = ps.reduce((a, p) => a + p.done, 0) / ps.length;
+      const sum = ps.reduce((a, p) => a + p.done, 0);
       const tDays = ps.filter((p) => p.target);
-      const target = tDays.length ? tDays.reduce((a, p) => a + (p.target ?? 0), 0) / ps.length : null;
-      return { key: String(m), label: MONTHS[m], done, target, title: `${fromISO(ps[0].day).toLocaleDateString("en-US", { month: "long" })}: ${num(done, fine)} ${unit} a day` };
+      const tSum = tDays.reduce((a, p) => a + (p.target ?? 0), 0);
+      const done = days ? sum : sum / ps.length;
+      const target = tDays.length ? (days ? tSum : tSum / ps.length) : null;
+      const month = fromISO(ps[0].day).toLocaleDateString("en-US", { month: "long" });
+      return { key: String(m), label: MONTHS[m], done, target, title: days ? `${month}: ${num(sum)} of ${num(tSum)} days` : `${month}: ${num(done, fine)} ${unit} a day` };
     });
   } else {
     bars = points.map((p, i) => ({
