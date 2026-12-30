@@ -26,7 +26,7 @@ import manga from "./MangaPages.module.css";
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 /** limit: a ceiling, not a target (calories, carbs, fat: his Dec 29 call). Going over is a warning, never a win. */
-type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean };
+export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean };
 /** Three sections, in this order (his Dec 29 call): daily goals, workouts, then nutrition with the macros as bars. */
 // Dec 29 12:20 PM (his call): daily goals are only what he sets under Every day (steps and his own goals); running,
 // biking and swimming are cardio goals; the workouts are strength goals.
@@ -36,7 +36,7 @@ const SECTION: Record<Group, string> = { daily: "Daily goals", cardio: "Cardio g
 const shortUnit = (u: string) => (["steps", "reps", "days", "kcal"].includes(u) ? (u === "kcal" ? u : "") : u);
 type Loaded = { day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
-const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
+export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
 /** ?preview=sample: made-up numbers so the page can be seen full before there is real data. Nothing is read or saved. */
 const SAMPLE: { day: Row[]; week: Row[] } = {
@@ -128,7 +128,11 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
 function LiveProgress() {
   const realToday = todayISO();
   // The day shown: today, or any day before it, never a later one (his Dec 29 call).
-  const [today, setDay] = useState(realToday);
+  const [today, setDay] = useState(() => {
+    // Coming back from a section's detail page lands on the day it was opened from.
+    const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("day") : null;
+    return asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= realToday ? asked : realToday;
+  });
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const monthCache = useRef(new Map<string, Record<string, { done: number; set: number }>>());
@@ -183,29 +187,8 @@ function LiveProgress() {
     const last = end < realToday ? end : realToday;
     const out: Record<string, { done: number; set: number }> = {};
     if (from > realToday) return out;
-    const wFrom = rangeStart("week", from);
-    const [categories, checkIns, logs, healthDaily, g, rp] = await Promise.all([
-      api.categories(),
-      api.checkIns(wFrom, last),
-      workoutApi.history(),
-      api.healthRows(wFrom, last).then((h) => h.daily, () => []),
-      loadGoals(),
-      loadRacePlan().catch(() => null),
-    ]);
-    const plan = rp ? buildCalendar(rp, rp.split) : null;
-    const none = { run: 0, ride: 0, swim: 0 };
-    const data = { categories, checkIns, logs: mergedForStats(logs), healthDaily };
-    for (let d = from; d <= last; d = addDays(d, 1)) {
-      const wk = rangeStart("week", d);
-      const rows = buildRows("day", d, realToday, {
-        day: d,
-        goals: g.saved ? g.goals : {},
-        data,
-        custom: (rp?.custom ?? []).filter((c) => c.name.trim()),
-        weights: [],
-        strengthToday: new Set(plan ? plan.day(d).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
-        planned: { day: plan ? plannedBetween(plan, d, d) : none, week: plan ? plannedBetween(plan, wk, addDays(wk, 6)) : none },
-      });
+    const days = await loadDayRows(from, last, realToday);
+    for (const [d, rows] of Object.entries(days)) {
       const set = rows.filter((r) => r.target && !r.limit);
       out[d] = { done: set.filter((r) => r.done >= r.target!).length, set: set.length };
     }
@@ -214,6 +197,37 @@ function LiveProgress() {
   };
 
   return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} counts={counts} />;
+}
+
+/** Each day's goal rows from `from` to `last`, worked out the same way as the page itself (calendar, detail pages). */
+export async function loadDayRows(from: string, last: string, realToday: string): Promise<Record<string, Row[]>> {
+  const out: Record<string, Row[]> = {};
+  if (from > last) return out;
+  const wFrom = rangeStart("week", from);
+  const [categories, checkIns, logs, healthDaily, g, rp] = await Promise.all([
+    api.categories(),
+    api.checkIns(wFrom, last),
+    workoutApi.history(),
+    api.healthRows(wFrom, last).then((h) => h.daily, () => []),
+    loadGoals(),
+    loadRacePlan().catch(() => null),
+  ]);
+  const plan = rp ? buildCalendar(rp, rp.split) : null;
+  const none = { run: 0, ride: 0, swim: 0 };
+  const data = { categories, checkIns, logs: mergedForStats(logs), healthDaily };
+  for (let d = from; d <= last; d = addDays(d, 1)) {
+    const wk = rangeStart("week", d);
+    out[d] = buildRows("day", d, realToday, {
+      day: d,
+      goals: g.saved ? g.goals : {},
+      data,
+      custom: (rp?.custom ?? []).filter((c) => c.name.trim()),
+      weights: [],
+      strengthToday: new Set(plan ? plan.day(d).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
+      planned: { day: plan ? plannedBetween(plan, d, d) : none, week: plan ? plannedBetween(plan, wk, addDays(wk, 6)) : none },
+    });
+  }
+  return out;
 }
 
 function buildRows(span: "day" | "week", shown: string, realToday: string, loaded: Loaded): Row[] {
@@ -650,13 +664,14 @@ function GoalRow({ d, w, gap, mix }: { d: Row; w: Row; gap: boolean; mix?: Mix }
    effect once it's done. On a laptop the two pages sit side by side like an open book; on a phone you swipe or
    tap the arrows to turn the page. Each page fills the screen, so nothing scrolls.
    ------------------------------------------------------------------------------------------------------------ */
-const INK: Record<string, string> = {
+export const INK: Record<string, string> = {
   steps: "#ff8a1f", run: "#ff5a36", ride: "#1fb89a", swim: "#12b5d8", workouts: "#d6409f",
   kcal: "#ff8a1f", protein: "#2e9e4f", carbs: "#7c5cff", fat: "#e6b400", weight: "#0e7490", custom: "#1a5fb4",
 };
 const SFX = ["DON!", "BAM!", "ZAN!", "GO!", "YES!", "POW!"];
 type Panel = { key: string; node: React.ReactElement; span: number };
 type Chapter = { title: string; panels: Panel[] };
+const SECTION_ID: Record<string, string> = { "Daily goals": "daily", Nutrition: "nutrition", Cardio: "cardio", Strength: "strength" };
 
 /**
  * Panel widths on a 12-column page, worked out from how many goals there are, so adding or removing a goal
@@ -833,7 +848,12 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
               .filter((c) => c.panels.length)
               .map((c) => (
                 <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
-                  <h2 className={manga.title}>{c.title}</h2>
+                  {/* The section name opens its detail page, with the graphs and numbers (his Dec 29 call). */}
+                  <h2 className={manga.title}>
+                    <Link href={`/progress/section/?s=${SECTION_ID[c.title]}&day=${date}&demo=1`} className={manga.titleLink}>
+                      {c.title} <span aria-hidden="true">›</span>
+                    </Link>
+                  </h2>
                   <div className={manga.grid} style={{ gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
                       <div key={p.key} className={manga.cell} data-wide={(wide && c === food && i === 0) || undefined} style={{ gridColumn: `span ${p.span}`, animationDelay: `${0.05 * i}s` }}>

@@ -1,0 +1,46 @@
+/* A section of the Goal progress demo in full: the same manga page look, with a chart for every goal. */
+.wrap { width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2); padding-bottom: 24px; }
+.head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.back { flex: 0 0 auto; }
+.name { flex: 0 0 auto; margin: 0; }
+.head :global(.period-row), .head :global(.period-menu) { margin-left: auto; }
+.range { margin: 0; }
+.chapter {
+  display: inline-flex; align-items: baseline; gap: 10px; margin: 4px 0 12px; padding: 3px 18px 2px 12px;
+  font-family: var(--font-display), Impact, sans-serif; font-size: 1.4rem; letter-spacing: 0.06em; text-transform: uppercase;
+  background: #141414; color: #fffdf7; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+.chapter small { font-family: system-ui, sans-serif; font-size: 0.8rem; letter-spacing: 0.02em; text-transform: none; opacity: 0.85; }
+.panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.panel {
+  position: relative; display: flex; flex-direction: column; gap: 8px; padding: 30px 14px 12px; min-width: 0;
+  background: #fffdf7; border: 3px solid #141414; box-shadow: 4px 4px 0 #141414; color: #141414;
+  animation: drop 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.panel:nth-child(2n) { animation-delay: 0.06s; }
+@keyframes drop { from { opacity: 0; transform: translateY(-10px) rotate(-0.6deg); } to { opacity: 1; transform: none; } }
+.caption {
+  position: absolute; top: 0; left: 0; padding: 3px 10px 2px; background: #141414; color: #fffdf7;
+  font: 800 0.75rem/1.2 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+  box-shadow: 4px 0 0 var(--ink);
+}
+.top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.big {
+  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1; color: #141414;
+  text-shadow: 3px 3px 0 var(--ink), -1px -1px 0 #fffdf7;
+}
+.unit { font: 700 0.85rem/1.2 system-ui, sans-serif; opacity: 0.8; }
+.chart { width: 100%; height: 150px; display: block; overflow: visible; }
+.tick { font: 700 11px system-ui, sans-serif; fill: #141414; opacity: 0.7; }
+.dayBar { height: 26px; border: 2px solid #141414; background: #fffdf7 radial-gradient(rgba(20, 20, 20, 0.08) 1px, transparent 1.3px) 0 0 / 6px 6px; }
+.dayBar > i { display: block; height: 100%; background: var(--ink) radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.6px) 0 0 / 6px 6px; border-right: 2px solid #141414; }
+.facts { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.facts li { font: 600 0.78rem/1.2 system-ui, sans-serif; padding: 3px 9px; border: 2px solid #141414; border-radius: 999px; background: #fffdf7; }
+.empty { font-weight: 700; }
+
+@media (max-width: 899px) {
+  .wrap { width: 100%; margin-inline: 0; }
+  .panels { grid-template-columns: 1fr; }
+  .chart { height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }

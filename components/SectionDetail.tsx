@@ -1,0 +1,282 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
+import { InkLoader } from "@/components/InkLoader";
+import { PeriodPicker } from "@/components/PeriodPicker";
+import { api } from "@/lib/api";
+import { addDays, fromISO, todayISO } from "@/lib/dates";
+import { STATS_RANGES, type StatsRange, windowFor } from "@/lib/habitStats";
+import { getCurrentUser, rememberedName } from "@/lib/session";
+import { getPick, PERIOD_KEY, setPick } from "@/lib/sessionPick";
+import type { WeightEntry } from "@/lib/weight";
+import css from "./SectionDetail.module.css";
+
+/**
+ * One section of the manga Goal progress demo in full (his Dec 29 call): every goal in Daily goals, Cardio,
+ * Strength or Nutrition with its chart and its numbers, for a day, a week, a month or a year. Opened by tapping the
+ * section's name on the Goal progress pages. Demo only for now.
+ */
+const SECTIONS: Record<string, { title: string; groups: string[] }> = {
+  daily: { title: "Daily goals", groups: ["daily"] },
+  cardio: { title: "Cardio", groups: ["cardio"] },
+  strength: { title: "Strength", groups: ["workouts"] },
+  nutrition: { title: "Nutrition", groups: ["calories", "macros"] },
+};
+const RANGES = STATS_RANGES.filter((r) => r.id !== "all") as { id: StatsRange; label: string }[];
+type Point = { day: string; done: number; target: number | null };
+type Series = { row: Row; points: Point[] };
+
+export function SectionDetail() {
+  const [where, setWhere] = useState<{ id: string; day: string } | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const t = todayISO();
+    const asked = q.get("day");
+    setWhere({ id: SECTIONS[q.get("s") ?? ""] ? (q.get("s") as string) : "daily", day: asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= t ? asked : t });
+  }, []);
+  if (!where) return <InkLoader label="Adding up your goals" />;
+  return <Section id={where.id} day={where.day} />;
+}
+
+function Section({ id, day }: { id: string; day: string }) {
+  const realToday = todayISO();
+  const sec = SECTIONS[id];
+  const [range, setRange] = useState<StatsRange>("week");
+  const [rows, setRows] = useState<Record<string, Row[]> | null>(null);
+  const [weights, setWeights] = useState<WeightEntry[]>([]);
+  const [name, setName] = useState("");
+  useEffect(() => {
+    setName(rememberedName() || getCurrentUser()?.name || "");
+    const kept = getPick(PERIOD_KEY) as StatsRange | null;
+    if (kept && RANGES.some((r) => r.id === kept)) setRange(kept);
+  }, []);
+  const win = windowFor(range, day, day);
+  useEffect(() => {
+    let live = true;
+    setRows(null);
+    Promise.all([loadDayRows(win.start, win.end, realToday), id === "daily" ? api.weights(win.start, win.end).catch(() => [] as WeightEntry[]) : Promise.resolve([] as WeightEntry[])]).then(([r, w]) => {
+      if (!live) return;
+      setRows(r);
+      setWeights(w);
+    });
+    return () => {
+      live = false;
+    };
+  }, [win.start, win.end, realToday, id]);
+  const pick = (r: StatsRange) => {
+    setRange(r);
+    setPick(PERIOD_KEY, r);
+  };
+
+  const series = useMemo<Series[]>(() => {
+    if (!rows) return [];
+    const days = Object.keys(rows).sort();
+    const byId = new Map<string, Series>();
+    for (const d of days)
+      for (const r of rows[d]) {
+        if (!sec.groups.includes(r.group)) continue;
+        const s = byId.get(r.id) ?? { row: r, points: [] };
+        s.points.push({ day: d, done: r.done, target: r.target });
+        byId.set(r.id, s);
+      }
+    // A goal shows when it has a target on any day here, or (cardio) something was done.
+    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && s.points.some((p) => p.done > 0)));
+  }, [rows, sec]);
+
+  return (
+    <div className={css.wrap}>
+      <div className={css.head}>
+        <Link href={`/progress/?day=${day}&demo=1`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
+          <span aria-hidden="true">←</span>
+        </Link>
+        <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>
+        <PeriodPicker className={`range-switch ${css.range}`} label="Show stats for" options={RANGES} value={range} onPick={pick} />
+      </div>
+      <h2 className={css.chapter}>
+        {sec.title} <small>{win.within}</small>
+      </h2>
+      {!rows ? (
+        <InkLoader label="Adding up your goals" />
+      ) : (
+        <div className={css.panels}>
+          {series.map((s) => (
+            <GoalDetail key={s.row.id} s={s} range={range} />
+          ))}
+          {id === "daily" && weights.length > 0 && <WeightDetail list={weights} range={range} />}
+          {!series.length && <p className={css.empty}>No goals here for this stretch.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A goal's numbers and chart for the stretch picked. */
+function GoalDetail({ s, range }: { s: Series; range: StatsRange }) {
+  const r = s.row;
+  const ink = INK[r.id] ?? INK[r.kind] ?? INK.custom;
+  const pts = s.points;
+  const total = pts.reduce((a, p) => a + p.done, 0);
+  const goalDays = pts.filter((p) => p.target);
+  const hit = goalDays.filter((p) => (r.limit ? p.done <= p.target! && p.done > 0 : p.done >= p.target!)).length;
+  const planned = goalDays.reduce((a, p) => a + (p.target ?? 0), 0);
+  const avg = total / Math.max(1, pts.length);
+  const best = pts.reduce((b, p) => (p.done > b.done ? p : b), pts[0]);
+  // Food is read per day (an average); everything else adds up over the stretch.
+  const perDay = r.group === "calories" || r.group === "macros";
+  const big = perDay && range !== "day" ? avg : total;
+  const unit = r.unit;
+  const facts: string[] = [];
+  if (range !== "day") {
+    if (!perDay) facts.push(`${num(avg, r.fine)} ${unit} a day on average`);
+    if (planned && !perDay) facts.push(`${num(total, r.fine)} of ${num(planned, r.fine)} ${unit} planned`);
+    if (goalDays.length) facts.push(r.limit ? `Within the limit on ${hit} of ${goalDays.length} days` : `Goal met on ${hit} of ${goalDays.length} days`);
+    if (best && best.done > 0 && !r.limit) facts.push(`Best: ${num(best.done, r.fine)} on ${short(best.day)}`);
+  } else {
+    const t = pts[0]?.target;
+    if (t) facts.push(r.limit ? (pts[0].done > t ? `${num(pts[0].done - t, r.fine)} ${unit} over the limit` : `${num(t - pts[0].done, r.fine)} ${unit} left within the limit`) : pts[0].done >= t ? "Goal met" : `${num(t - pts[0].done, r.fine)} ${unit} to go`);
+  }
+  return (
+    <section className={css.panel} style={{ "--ink": ink } as React.CSSProperties}>
+      <span className={css.caption}>{r.label}</span>
+      <div className={css.top}>
+        <span className={css.big}>{num(big, r.fine)}</span>
+        <span className={css.unit}>
+          {unit}
+          {perDay && range !== "day" ? " a day" : ""}
+          {range === "day" && pts[0]?.target ? ` of ${num(pts[0].target, r.fine)}` : ""}
+        </span>
+      </div>
+      <Bars points={pts} range={range} limit={!!r.limit} fine={!!r.fine} unit={unit} perDay={perDay} />
+      {facts.length > 0 && (
+        <ul className={css.facts}>
+          {facts.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const short = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+/**
+ * Bars in the goal's color: one a day for a week or a month, one a month for a year (its daily average), and one
+ * long bar for a single day. Each day's goal shows as an ink tick; a limit gone over keeps its color, with words.
+ */
+function Bars({ points, range, limit, fine, unit, perDay }: { points: Point[]; range: StatsRange; limit: boolean; fine: boolean; unit: string; perDay: boolean }) {
+  if (range === "day") {
+    const p = points[0];
+    const t = p?.target ?? 0;
+    const pct = t ? Math.min(100, (p.done / t) * 100) : p?.done ? 100 : 0;
+    return (
+      <div className={css.dayBar} aria-hidden="true">
+        <i style={{ width: `${pct}%` }} />
+      </div>
+    );
+  }
+  let bars: { key: string; label: string; done: number; target: number | null; title: string }[];
+  if (range === "year") {
+    const byMonth = new Map<number, Point[]>();
+    for (const p of points) {
+      const m = fromISO(p.day).getMonth();
+      byMonth.set(m, [...(byMonth.get(m) ?? []), p]);
+    }
+    bars = [...byMonth.entries()].map(([m, ps]) => {
+      const done = ps.reduce((a, p) => a + p.done, 0) / ps.length;
+      const tDays = ps.filter((p) => p.target);
+      const target = tDays.length ? tDays.reduce((a, p) => a + (p.target ?? 0), 0) / ps.length : null;
+      return { key: String(m), label: MONTHS[m], done, target, title: `${fromISO(ps[0].day).toLocaleDateString("en-US", { month: "long" })}: ${num(done, fine)} ${unit} a day` };
+    });
+  } else {
+    bars = points.map((p, i) => ({
+      key: p.day,
+      label: range === "week" ? fromISO(p.day).toLocaleDateString("en-US", { weekday: "narrow" }) : i === 0 || (i + 1) % 5 === 0 ? String(fromISO(p.day).getDate()) : "",
+      done: p.done,
+      target: p.target,
+      title: `${short(p.day)}: ${num(p.done, fine)}${p.target ? ` of ${num(p.target, fine)}` : ""} ${unit}`,
+    }));
+  }
+  const W = 600;
+  const H = 150;
+  const top = Math.max(1, ...bars.map((b) => Math.max(b.done, b.target ?? 0))) * 1.12;
+  const slot = W / Math.max(1, bars.length);
+  const bw = Math.max(3, slot * 0.68);
+  const y = (v: number) => H - (v / top) * H;
+  void perDay;
+  return (
+    <svg className={css.chart} viewBox={`0 0 ${W} ${H + 18}`} preserveAspectRatio="none" role="img" aria-label={`Chart of ${unit} by ${range === "year" ? "month" : "day"}`}>
+      <defs>
+        <pattern id="tone" width="6" height="6" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.3" fill="rgba(0,0,0,0.35)" />
+        </pattern>
+      </defs>
+      <line x1="0" x2={W} y1={H} y2={H} stroke="#141414" strokeWidth="2" />
+      {bars.map((b, i) => {
+        const x = i * slot + (slot - bw) / 2;
+        const met = b.target ? (limit ? b.done <= b.target && b.done > 0 : b.done >= b.target) : false;
+        return (
+          <g key={b.key}>
+            <title>{b.title}</title>
+            {b.done > 0 && (
+              <>
+                <rect x={x} y={y(b.done)} width={bw} height={H - y(b.done)} fill="var(--ink)" opacity={met || !b.target ? 0.9 : 0.55} stroke="#141414" strokeWidth="1.5" />
+                <rect x={x} y={y(b.done)} width={bw} height={H - y(b.done)} fill="url(#tone)" />
+              </>
+            )}
+            {b.target ? <line x1={x - 2} x2={x + bw + 2} y1={y(b.target)} y2={y(b.target)} stroke="#141414" strokeWidth="3" strokeDasharray={limit ? "5 3" : undefined} /> : null}
+            {b.label && (
+              <text x={x + bw / 2} y={H + 14} textAnchor="middle" className={css.tick}>
+                {b.label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Weight across the stretch: a line of weigh-ins with the first and latest. */
+function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange }) {
+  const pts = [...list].filter((w) => w.lb > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (!pts.length) return null;
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  const lo = Math.min(...pts.map((p) => p.lb)) - 1;
+  const hi = Math.max(...pts.map((p) => p.lb)) + 1;
+  const W = 600;
+  const H = 150;
+  const t0 = fromISO(first.date).getTime();
+  const span = Math.max(1, fromISO(last.date).getTime() - t0);
+  const xy = pts.map((p) => [pts.length === 1 ? W / 2 : ((fromISO(p.date).getTime() - t0) / span) * W, H - ((p.lb - lo) / (hi - lo)) * H] as const);
+  const diff = last.lb - first.lb;
+  return (
+    <section className={css.panel} style={{ "--ink": INK.weight } as React.CSSProperties}>
+      <span className={css.caption}>Weight</span>
+      <div className={css.top}>
+        <span className={css.big}>{num(last.lb, true)}</span>
+        <span className={css.unit}>lb on {short(last.date)}</span>
+      </div>
+      <svg className={css.chart} viewBox={`0 0 ${W} ${H + 18}`} preserveAspectRatio="none" role="img" aria-label="Weight over time">
+        <polyline points={xy.map(([x, yy]) => `${x},${yy}`).join(" ")} fill="none" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />
+        {xy.map(([x, yy], i) => (
+          <circle key={i} cx={x} cy={yy} r="5" fill="#fffdf7" stroke="#141414" strokeWidth="2">
+            <title>{`${short(pts[i].date)}: ${num(pts[i].lb, true)} lb`}</title>
+          </circle>
+        ))}
+      </svg>
+      {range !== "day" && pts.length > 1 && (
+        <ul className={css.facts}>
+          <li>{`${diff <= 0 ? "Down" : "Up"} ${num(Math.abs(diff), true)} lb since ${short(first.date)}`}</li>
+          <li>{`${pts.length} weigh-ins`}</li>
+        </ul>
+      )}
+    </section>
+  );
+}
+
+void addDays;
