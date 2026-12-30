@@ -113,6 +113,14 @@ function Section({ id, day }: { id: string; day: string }) {
   const headline = useMemo(() => {
     let met = 0;
     let set = 0;
+    // One weekly goal (push days): days done against days planned this week.
+    if (one && one.row.unit === "days" && one.row.group === "workouts") {
+      for (const p of one.points) {
+        met += p.done;
+        set += p.target ?? 0;
+      }
+      return { met, set };
+    }
     for (const s of shown)
       for (const p of s.points)
         if (p.target) {
@@ -120,7 +128,7 @@ function Section({ id, day }: { id: string; day: string }) {
           if (s.row.limit ? p.done > 0 && p.done <= p.target : p.done >= p.target) met++;
         }
     return { met, set };
-  }, [shown]);
+  }, [shown, one]);
 
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
   const { data } = useData(true, 0);
@@ -211,7 +219,7 @@ function Section({ id, day }: { id: string; day: string }) {
           {/* The banner reads its number from here; it is the same number in words for screen readers. */}
           <dl className="stats visually-hidden">
             <div>
-              <dt>{pick === "weight" ? "Weight" : `${bannerLabel} goals met ${win.within}`}</dt>
+              <dt>{pick === "weight" ? "Weight" : !one ? `${bannerLabel} goals met ${win.within}` : one.row.unit === "days" && one.row.group === "workouts" ? `${bannerLabel} done ${win.within}` : `${bannerLabel} goal met ${win.within}`}</dt>
               <dd>
                 {headline.met}/{headline.set}
               </dd>
@@ -273,10 +281,12 @@ function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRan
   const best = pts.reduce((b, p) => (p.done > b.done ? p : b), pts[0]);
   const days = row.unit === "days";
   const u = row.unit;
+  // A weekly goal (push days, leg days) counts days done against the days planned, not a goal on each day.
+  const last = [...pts].reverse().find((p) => p.done > 0);
   const tiles = days
     ? [
         { label: "Days done", value: num(total), sub: planned ? `of ${num(planned)} planned` : undefined },
-        { label: "Goal met", value: `${hit} of ${goalDays.length}`, sub: "days with this goal" },
+        ...(last ? [{ label: "Last one", value: short(last.day) }] : []),
       ]
     : [
         { label: "Total", value: `${num(total, row.fine)} ${u}`, sub: planned ? `of ${num(planned, row.fine)} planned` : undefined },
@@ -304,7 +314,7 @@ function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRan
       {show("chart") && pts.length > 0 && (
         <TrendChart
           title={`${row.label} per ${per}`}
-          summary={`${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} days.`}
+          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}${planned ? ` of ${num(planned)} planned` : ""}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} days.`}
           kind="columns"
           points={buckets.map((b) => {
             const inB = pts.filter((p) => p.day >= b.start && p.day <= b.end);
@@ -319,7 +329,7 @@ function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRan
               detail: {
                 rows: [
                   ...(tgt ? [{ label: row.limit ? "Limit" : "Goal", value: `${num(tgt, row.fine)} ${u}` }] : []),
-                  ...(inB.length > 1 ? [{ label: row.limit ? "Days within the limit" : "Days goal met", value: `${met} of ${inB.filter((p) => p.target).length}` }] : []),
+                  ...(inB.length > 1 && !days ? [{ label: row.limit ? "Days within the limit" : "Days goal met", value: `${met} of ${inB.filter((p) => p.target).length}` }] : []),
                 ],
               },
             };
@@ -328,6 +338,7 @@ function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRan
           axisFormat={(v) => num(v, row.fine)}
           columnLabel={per === "month" ? "Month" : "Day"}
           valueLabel={u}
+          wholeNumbers={days || u === "reps"}
         />
       )}
     </>
