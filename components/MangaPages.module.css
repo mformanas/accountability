@@ -262,3 +262,7 @@
 .stack { display: grid; gap: 7px; height: 100%; min-height: 0; }
 .stack > * { min-height: 0; }
 .restWord { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display, inherit); font-weight: 900; font-size: clamp(1.3rem, 18cqw, 2.6rem); letter-spacing: 0.02em; text-transform: uppercase; color: #141414; z-index: 1; }
+/* Strength's stacked counts are short rows: label top left, goal bottom left, the number on the right. */
+.stack .num { left: auto; right: 12px; top: 50%; translate: 0 -50%; font-size: clamp(1rem, min(46cqh, 14cqw), 2.2rem); }
+.stack .bubble { bottom: 5px; max-width: 60%; }
+.stack .splash, .stack .sfx { display: none; }
