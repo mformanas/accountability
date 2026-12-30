@@ -363,3 +363,139 @@
 :global(:root[data-manga-progress][data-manga-fit]) main { padding-bottom: 0; }
 :global(:root[data-manga-progress][data-manga-fit]) { overflow-y: hidden; }
 @media (max-width: 899px) { :global(:root[data-manga-progress][data-manga-fit]) { overflow-y: auto; } }
+
+/*
+ * Dec 30 (his call, demo only for now): the home page as a journal instead of a comic. Same spread, same page turns,
+ * riffle and zooms; only the look changes. Lives under :root[data-journal], set by the page in demo mode.
+ * The comic look is untouched underneath, so taking the attribute away brings it back.
+ */
+:global(:root[data-journal]) {
+  --j-ink: #2d3142;
+  --j-pencil: #6b6b78;
+  --j-paper: #fdfaf1;
+  --j-rule: rgba(110, 150, 200, 0.28);
+  --j-hand: "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive;
+  --j-note: "Kalam", "Caveat", "Segoe Print", cursive;
+}
+:global(:root[data-journal]) body { background: #e8dcc4 radial-gradient(rgba(120, 90, 50, 0.08) 1px, transparent 1.4px) 0 0 / 5px 5px !important; }
+
+/* His name, written by hand on the cover. */
+:global(:root[data-journal] .app-tabs-name) {
+  font-family: var(--j-hand) !important; font-weight: 700; color: var(--j-ink) !important; letter-spacing: 0.01em !important;
+  -webkit-text-stroke: 0 !important; text-shadow: none !important; transform: rotate(-3deg) !important; text-transform: none !important;
+}
+:global(:root[data-journal] .app-tabs-name)::before { content: none !important; }
+:global(:root[data-journal] .app-tabs-name)::after {
+  content: ""; position: absolute; left: 4%; right: 8%; bottom: 0.02em; height: 0.12em; border-radius: 99px;
+  background: color-mix(in srgb, #ffd84d 75%, transparent); z-index: -1; transform: rotate(-1deg);
+}
+
+/* The day and its count in pen. */
+:global(:root[data-journal]) .day { font-family: var(--j-hand) !important; font-size: 1.9rem !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--j-ink) !important; }
+
+/* The spread: two ruled pages with a red margin, a soft spine and paper edges. */
+:global(:root[data-journal]) .book {
+  filter: drop-shadow(0 10px 18px rgba(60, 40, 20, 0.28));
+  border-radius: 6px;
+}
+:global(:root[data-journal]) .page {
+  background-color: var(--j-paper) !important;
+  background-image:
+    linear-gradient(90deg, transparent 30px, rgba(220, 90, 90, 0.45) 30px 31.5px, transparent 31.5px),
+    repeating-linear-gradient(180deg, transparent 0 27px, var(--j-rule) 27px 28px) !important;
+  border: 0 !important; padding: 16px 16px 16px 40px !important;
+}
+:global(:root[data-journal]) .page:first-child { border-radius: 6px 0 0 6px; box-shadow: inset -26px 0 26px -22px rgba(80, 60, 30, 0.45) !important; }
+:global(:root[data-journal]) .page:last-child { border-radius: 0 6px 6px 0; box-shadow: inset 26px 0 26px -22px rgba(80, 60, 30, 0.45) !important; padding-left: 40px !important; }
+
+/* Section headings: handwritten, underlined with a wavy pen line. */
+:global(:root[data-journal]) .title {
+  background: none !important; clip-path: none !important; color: var(--j-ink) !important; padding: 0 !important;
+  font-family: var(--j-hand) !important; font-size: 1.7rem !important; font-weight: 700; letter-spacing: 0 !important; text-transform: none !important; line-height: 1 !important;
+  text-decoration: underline wavy color-mix(in srgb, var(--j-ink) 45%, transparent); text-underline-offset: 5px; text-decoration-thickness: 1.5px;
+}
+:global(:root[data-journal]) .titleLink,
+:global(:root[data-journal]) .titleLink:visited { color: var(--j-ink) !important; }
+
+/* Each goal is a note card taped onto the page. */
+:global(:root[data-journal]) .grid { gap: 12px !important; }
+:global(:root[data-journal]) .panel {
+  background: #fffef9 !important; background-image: none !important; border: 1px solid rgba(70, 60, 45, 0.22) !important; border-radius: 4px;
+  box-shadow: 1px 2px 0 rgba(70, 60, 45, 0.08), 2px 6px 12px rgba(70, 60, 45, 0.12); color: var(--j-ink) !important; overflow: visible !important;
+}
+:global(:root[data-journal]) .panel::before {
+  content: "" !important; position: absolute; z-index: 4; top: -7px; left: 50%; width: 58px; height: 16px; translate: -50% 0; rotate: -3deg;
+  background: color-mix(in srgb, var(--ink, #c9b27c) 30%, rgba(255, 250, 235, 0.75)) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); inset: auto; clip-path: polygon(3% 0, 97% 4%, 100% 100%, 0 96%);
+}
+:global(:root[data-journal]) .cell:nth-child(3n + 1) .panel { rotate: -0.6deg; }
+:global(:root[data-journal]) .cell:nth-child(3n + 2) .panel { rotate: 0.5deg; }
+:global(:root[data-journal]) .cell:nth-child(3n) .panel { rotate: -0.25deg; }
+:global(:root[data-journal]) .panel:focus-visible { outline: 2px dashed var(--j-ink); outline-offset: 4px; }
+
+/* How far along: a highlighter stroke in the goal's color, filling from the left. */
+:global(:root[data-journal]) .tone {
+  background-color: color-mix(in srgb, var(--ink) 30%, transparent) !important; background-image: none !important; border-right: 0 !important;
+  border-radius: 3px 10px 8px 3px / 3px 40% 60% 3px; inset: 6% auto 6% 0 !important;
+  -webkit-mask-image: linear-gradient(90deg, #000 92%, rgba(0, 0, 0, 0.55));
+  mask-image: linear-gradient(90deg, #000 92%, rgba(0, 0, 0, 0.55));
+}
+:global(:root[data-journal]) .toneMix > span { opacity: 0.6 !important; background-image: none !important; }
+:global(:root[data-journal]) .toneMix > span + span { box-shadow: none !important; }
+/* Done: no ink rays; a check mark doodle and a handwritten word instead. */
+:global(:root[data-journal]) .speed { display: none !important; }
+:global(:root[data-journal]) .panel[data-met]::after {
+  content: "✓"; position: absolute; z-index: 3; right: 12px; top: 6px; font: 700 clamp(1.1rem, 26cqh, 2.2rem)/1 var(--j-hand); color: var(--ink);
+  rotate: 8deg; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.08);
+}
+:global(:root[data-journal]) .sfx {
+  font-family: var(--j-hand) !important; font-weight: 700; -webkit-text-stroke: 0 !important; text-shadow: none !important;
+  color: color-mix(in srgb, var(--ink) 80%, #222) !important; letter-spacing: 0 !important; text-transform: none !important; rotate: -6deg !important;
+}
+
+/* The goal's name, a small label in pen; the number written big; the target in pencil. */
+:global(:root[data-journal]) .caption {
+  background: none !important; color: var(--j-ink) !important; box-shadow: none !important; padding: 6px 10px 0 !important;
+  font: 700 clamp(0.85rem, 1.3vw, 1.05rem)/1.1 var(--j-note) !important; letter-spacing: 0.02em !important; text-transform: none !important;
+  text-decoration: underline 3px color-mix(in srgb, var(--ink) 55%, transparent); text-underline-offset: 3px;
+}
+:global(:root[data-journal]) .num {
+  font-family: var(--j-hand) !important; font-weight: 700; -webkit-text-stroke: 0 !important; text-shadow: none !important; color: var(--j-ink) !important;
+  font-size: clamp(1.3rem, min(44cqh, 20cqw), 3.4rem) !important; letter-spacing: 0 !important; left: 12px !important;
+}
+:global(:root[data-journal]) .bubble {
+  background: none !important; border: 0 !important; color: var(--j-pencil) !important; padding: 0 2px !important;
+  font: 400 clamp(0.75rem, 1.1vw, 0.95rem)/1.2 var(--j-note) !important;
+}
+:global(:root[data-journal]) .week {
+  background: none !important; border: 1.5px solid color-mix(in srgb, var(--j-ink) 60%, transparent) !important; border-radius: 50% / 45%;
+  top: 4px !important; right: 6px !important; padding: 0 9px !important; font: 700 clamp(0.85rem, 1.3vw, 1.05rem)/1.4 var(--j-hand) !important;
+  letter-spacing: 0 !important; text-transform: none !important; color: var(--j-ink) !important; rotate: 3deg;
+}
+/* Over a limit: circled and underlined in pen, never red (his rule). */
+:global(:root[data-journal]) .stamp {
+  background: none !important; border: 2px solid var(--j-ink) !important; border-radius: 50% / 46%; padding: 0 10px !important;
+  font: 700 clamp(1rem, 2.2vh, 1.4rem)/1.3 var(--j-hand) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--j-ink) !important;
+}
+
+/* Strength's day: a plain card like the rest. */
+:global(:root[data-journal]) .slant {
+  border: 1px solid rgba(70, 60, 45, 0.22) !important; border-radius: 4px; clip-path: none !important; width: 100% !important;
+  background: #fffef9 !important; box-shadow: 1px 2px 0 rgba(70, 60, 45, 0.08), 2px 6px 12px rgba(70, 60, 45, 0.12);
+}
+:global(:root[data-journal]) .slant[data-done] { background: color-mix(in srgb, var(--id-workouts, #d6409f) 26%, #fffef9) !important; }
+:global(:root[data-journal]) .slant[data-rest] { background: #fffef9 repeating-linear-gradient(135deg, rgba(90, 90, 110, 0.12) 0 1px, transparent 1px 8px) !important; }
+:global(:root[data-journal]) .slant::before { content: none !important; }
+:global(:root[data-journal]) .slantWord {
+  font-family: var(--j-hand) !important; font-weight: 700; text-transform: none !important; letter-spacing: 0 !important; color: var(--j-ink) !important;
+  text-shadow: none !important; -webkit-text-stroke: 0 !important; font-size: clamp(1.2rem, min(18cqh, 34cqw), 2.6rem) !important; left: 50% !important;
+}
+:global(:root[data-journal]) .slantFig { left: 50% !important; opacity: 0.8; }
+:global(:root[data-journal]) .slantEdge { display: none; }
+:global(:root[data-journal]) .slantRow { clip-path: none !important; }
+:global(:root[data-journal]) .slantRow::after { content: none !important; }
+:global(:root[data-journal]) .restWord { font-family: var(--j-hand) !important; text-transform: none !important; }
+
+/* The page-turn sheets carry the same paper. */
+:global(:root[data-journal]) .curlPaper,
+:global(:root[data-journal]) .curlFace { background-color: var(--j-paper) !important; }
