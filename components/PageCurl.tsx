@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import manga from "./MangaPages.module.css";
+import { isDemo } from "@/lib/demo";
 
 /**
  * A real page turn for the manga Goal progress demo (his Dec 29 calls). The page is cut into thin vertical strips
@@ -117,8 +118,10 @@ export function PageCurl({
       sheets.push({ box, strips });
     }
 
-    const dur = count === 1 ? 950 : 700;
-    const gap = count === 1 ? 0 : 150;
+    // Demo only: &slow=N plays the turn N times slower, to look at it closely.
+    const slow = isDemo() ? Math.max(1, Math.min(20, Number(new URLSearchParams(window.location.search).get("slow")) || 1)) : 1;
+    const dur = (count === 1 ? 950 : 700) * slow;
+    const gap = (count === 1 ? 0 : 150) * slow;
     const total = dur + gap * (count - 1);
     const B = 0.75;
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -160,5 +163,5 @@ export function PageCurl({
       el.replaceChildren();
     };
   }, [dir, count, old, fresh, book, page]);
-  return <div ref={host} className={manga.curl} aria-hidden="true" />;
+  return <div ref={host} className={manga.curl} aria-hidden="true" {...{ inert: "" }} />;
 }
