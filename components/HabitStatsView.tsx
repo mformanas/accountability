@@ -508,8 +508,12 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
       ...(i.powerAvg ? [{ label: "Avg power", value: `${whole(i.powerAvg)} W` }] : []),
       ...(i.strokeRate ? [{ label: "Stroke rate", value: `${one(i.strokeRate)} a min` }] : []),
       ...(i.swolf ? [{ label: "SWOLF", value: String(i.swolf) }] : []),
-      ...(o.zones ? [{ label: "Heart rate zones", value: o.zones.map((s, k) => `Z${k + 1} ${mmss(s)}`).join(", ") }] : []),
     ];
+    // Dec 30 (his call): the zone split as bars, and a quiet word for what this one didn't record.
+    const zoneTotal = o.zones ? o.zones.reduce((a, b) => a + b, 0) : 0;
+    const zoneNames = ["Endurance", "Moderate", "Tempo", "Threshold", "Anaerobic"];
+    const bars = o.zones && zoneTotal ? o.zones.map((sec, k) => ({ label: `Zone ${k + 1} · ${zoneNames[k] ?? ""}`.trim(), value: `${mmss(sec)} · ${Math.round((sec / zoneTotal) * 100)}%`, pct: (sec / zoneTotal) * 100 })) : undefined;
+    const missing = [!o.pace && (speed ? "speed" : "pace"), o.climb < 1 && sport !== "swim" && "elevation", !bars && "heart rate zones"].filter(Boolean) as string[];
     const extras = watchExtras(i).filter((x) => !/^(Heart rate zones|Mile splits)/.test(x));
     if (extras.length) rows.push({ label: "Also recorded", value: extras.join(", ") });
     if (i.note) rows.push({ label: "Note", value: i.note });
@@ -518,6 +522,8 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
     return {
       title: `${dayDate(o.date)}: ${o.logName}`,
       rows,
+      ...(bars ? { bars, barsTitle: "Heart rate zones" } : {}),
+      ...(missing.length ? { note: `This ${names.noun} didn't record ${missing.join(" or ")}.` } : {}),
       ...(splits.length
         ? {
             listTitle: "Mile splits",
@@ -550,12 +556,31 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
               label: b.label,
               fullLabel: b.full,
               value: distances[k] == null ? null : Math.round(distances[k]! * 100) / 100,
-              detail: {
-                rows: [{ label: cap(names.plural), value: String(list.length) }],
-                listTitle: cap(names.plural),
-                items: list.map((o) => ({ title: `${distText(sport, o.distance)}, ${dayDate(o.date)}`, meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : ""].filter(Boolean).join(" · ") })),
-                empty: `No ${names.plural}.`,
-              },
+              detail: (() => {
+                // Dec 30 (his call): the bar's totals and averages, then each run to open.
+                const dist = list.reduce((a, o) => a + o.distance, 0);
+                const paced = list.filter((o) => o.pace && o.distance);
+                const pd = paced.reduce((a, o) => a + o.distance, 0);
+                const avgPace = pd ? paced.reduce((a, o) => a + o.pace! * o.distance, 0) / pd : 0;
+                const climbs = list.filter((o) => o.climb >= 1);
+                const zoneSum = [0, 0, 0, 0, 0];
+                for (const o of list) o.zones?.forEach((v, z) => (zoneSum[z] = (zoneSum[z] ?? 0) + v));
+                const zt = zoneSum.reduce((a, b) => a + b, 0);
+                const zn = ["Endurance", "Moderate", "Tempo", "Threshold", "Anaerobic"];
+                return {
+                  ownRows: true,
+                  rows: [
+                    { label: "Total distance", value: distText(sport, dist) },
+                    { label: cap(names.plural), value: String(list.length) },
+                    ...(avgPace ? [{ label: speed ? "Average speed" : "Average pace", value: paceText(sport, avgPace) }] : []),
+                    ...(climbs.length && sport !== "swim" ? [{ label: `Average climb a ${names.noun}`, value: `${whole(climbs.reduce((a, o) => a + o.climb, 0) / climbs.length)} ft` }] : []),
+                  ],
+                  ...(zt ? { barsTitle: "Heart rate zones, all together", bars: zoneSum.map((v, z) => ({ label: `Zone ${z + 1} · ${zn[z]}`, value: `${mmss(v / Math.max(1, list.filter((o) => o.zones).length))} avg · ${Math.round((v / zt) * 100)}%`, pct: (v / zt) * 100 })) } : {}),
+                  listTitle: cap(names.plural),
+                items: list.map((o) => ({ title: `${distText(sport, o.distance)}, ${dayDate(o.date)}`, meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : ""].filter(Boolean).join(" · "), detail: detailFor(o) })),
+                  empty: `No ${names.plural}.`,
+                };
+              })(),
             };
           })}
           format={(v) => distText(sport, v)}

@@ -2076,3 +2076,14 @@ p.ex-history.hint { margin: 0 0 8px; }
 .habit-sessions button:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 1px; }
 .habit-session-title { font-weight: 800; }
 .habit-session-meta { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+
+/* Dec 30 (his call): a workout in a chart's list opens its own details; zones as bars. */
+.detail-list-open { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 0; margin: 0; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; position: relative; padding-right: 22px; outline: none; }
+.detail-list-open:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }
+.detail-list-more { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: 1.2rem; }
+.detail-panel-back { margin-right: 6px; }
+.detail-bars { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.detail-bars li { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; }
+.detail-bar-track { height: 12px; background: rgba(20, 20, 20, 0.08); border: 1.5px solid #141414; overflow: hidden; }
+.detail-bar-fill { display: block; height: 100%; background: var(--sport, var(--hc, #888)) radial-gradient(rgba(0, 0, 0, 0.35) 1.2px, transparent 1.5px) 0 0 / 5px 5px; }
+.detail-bar-value { font-variant-numeric: tabular-nums; white-space: nowrap; }

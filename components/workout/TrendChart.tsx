@@ -222,7 +222,7 @@ export function TrendChart({
     const p = points[i];
     const rows = [{ label: valueLabel, value: p.value != null ? format(p.value) : "None" }];
     if (average && averageLabel && average[i] != null) rows.push({ label: averageLabel, value: format(average[i]!) });
-    return { ...p.detail, title: p.detail?.title ?? p.fullLabel, rows: [...rows, ...(p.detail?.rows ?? [])] };
+    return { ...p.detail, title: p.detail?.title ?? p.fullLabel, rows: p.detail?.ownRows ? (p.detail.rows ?? []) : [...rows, ...(p.detail?.rows ?? [])] };
   };
 
   return (

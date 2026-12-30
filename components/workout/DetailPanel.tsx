@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 /** What a tapped chart point opens: facts as label and value, then a list (say, the workouts that week). */
 export type ChartDetail = {
@@ -8,7 +8,14 @@ export type ChartDetail = {
   rows?: { label: string; value: string }[];
   /** A heading for the list, e.g. "Workouts". */
   listTitle?: string;
-  items?: { title: string; meta?: string }[];
+  items?: { title: string; meta?: string; detail?: ChartDetail }[];
+  /** Bars with a share of the whole, e.g. time in each heart rate zone. */
+  bars?: { label: string; value: string; pct: number }[];
+  barsTitle?: string;
+  /** The rows say it all: the chart adds no value row of its own. */
+  ownRows?: boolean;
+  /** A quiet line, e.g. what this workout didn't record. */
+  note?: string;
   /** Shown when the list is empty, e.g. "No workouts this week." */
   empty?: string;
 };
@@ -18,9 +25,13 @@ export type ChartDetail = {
  * Built on <dialog>, so focus stays inside, Escape closes it and focus goes back to where it was. Tapping outside
  * closes it too.
  */
-export function DetailPanel({ detail, onClose }: { detail: ChartDetail | null; onClose: () => void }) {
+export function DetailPanel({ detail: top, onClose }: { detail: ChartDetail | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Dec 30 (his call): picking one workout in the list opens its own details, with a way back to the list.
+  const [sub, setSub] = useState<ChartDetail | null>(null);
+  useEffect(() => setSub(null), [top]);
+  const detail = sub ?? top;
 
   useEffect(() => {
     const d = ref.current;
@@ -47,6 +58,11 @@ export function DetailPanel({ detail, onClose }: { detail: ChartDetail | null; o
       {detail && (
         <div className="detail-panel-body">
           <div className="detail-panel-head">
+            {sub && (
+              <button type="button" className="icon-button detail-panel-back" aria-label="Back to the list" onClick={() => setSub(null)}>
+                ←
+              </button>
+            )}
             <h2 id={titleId}>{detail.title}</h2>
             <button type="button" className="icon-button detail-panel-close" aria-label="Close details" onClick={onClose} autoFocus>
               ×
@@ -62,6 +78,23 @@ export function DetailPanel({ detail, onClose }: { detail: ChartDetail | null; o
               ))}
             </dl>
           )}
+          {detail.bars && detail.bars.length > 0 && (
+            <>
+              {detail.barsTitle && <h3>{detail.barsTitle}</h3>}
+              <ul className="detail-bars">
+                {detail.bars.map((b) => (
+                  <li key={b.label}>
+                    <span className="detail-bar-label">{b.label}</span>
+                    <span className="detail-bar-track" aria-hidden="true">
+                      <span className="detail-bar-fill" style={{ width: `${Math.max(0, Math.min(100, b.pct))}%` }} />
+                    </span>
+                    <span className="detail-bar-value">{b.value}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {detail.note && <p className="hint">{detail.note}</p>}
           {(detail.items || detail.empty) && (
             <>
               {detail.listTitle && <h3>{detail.listTitle}</h3>}
@@ -69,8 +102,20 @@ export function DetailPanel({ detail, onClose }: { detail: ChartDetail | null; o
                 <ul className="detail-list">
                   {detail.items.map((it, i) => (
                     <li key={i}>
-                      <strong>{it.title}</strong>
-                      {it.meta && <span>{it.meta}</span>}
+                      {it.detail ? (
+                        <button type="button" className="detail-list-open" onClick={() => setSub(it.detail!)}>
+                          <strong>{it.title}</strong>
+                          {it.meta && <span>{it.meta}</span>}
+                          <span className="detail-list-more" aria-hidden="true">
+                            ›
+                          </span>
+                        </button>
+                      ) : (
+                        <>
+                          <strong>{it.title}</strong>
+                          {it.meta && <span>{it.meta}</span>}
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>

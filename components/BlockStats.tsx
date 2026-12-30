@@ -21,7 +21,7 @@ export const BLOCKS: Record<"sport" | "workouts" | "amount" | "days", BlockDef[]
     { key: "tiles", filter: true },
     // Dec 30 (his call): a day makes no sense for the distance chart.
     { key: "distance", filter: true, noDay: true },
-    { key: "pace", filter: true },
+    { key: "pace", filter: true, noDay: true },
     { key: "hr", filter: true },
     { key: "zones", filter: true },
     { key: "bands", filter: true },
