@@ -1,6 +1,12 @@
 /* Goal progress (demo) as manga pages (Dec 29 evening, his call). Ink on paper; each goal's color is its accent. */
 .wrap { display: grid; gap: 8px; }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+/* One row: back arrow, his name, the day's count, and the date picker at the right end. */
+:global(:root[data-manga-progress]) main :global(.title-row) { display: none; }
+.head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.name { margin: 0; font-family: var(--font-display), Impact, sans-serif; font-size: clamp(1.6rem, 3.4vw, 2.6rem); line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: #141414; }
+.head .day { margin-left: 6px; }
+.head > :last-child { margin-left: auto; }
+.bar { display: none; align-items: center; justify-content: center; gap: 10px; }
 .day { font-family: var(--font-display), Impact, sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; text-transform: uppercase; color: #141414; }
 .day small { margin-left: 6px; font-size: 0.62em; opacity: 0.7; }
 .turn { display: none; align-items: center; gap: 6px; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #141414; }
@@ -179,7 +185,10 @@
 @media (max-width: 899px) {
   .turn { display: inline-flex; }
   .bar { gap: 6px; }
-  .day { font-size: 1.15rem; flex-basis: 100%; }
+  .day { font-size: 1.05rem; }
+  .head { gap: 8px; row-gap: 6px; }
+  .head .day { margin-left: 0; }
+  .bar { display: flex; }
   .book { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 100vw; margin-inline: calc((100% - 100vw) / 2); }
   .page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 10px 10px 22px; border-width: 2px; box-shadow: none; }
   .grid { gap: 5px; }

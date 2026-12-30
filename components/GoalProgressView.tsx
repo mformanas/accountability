@@ -9,6 +9,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
+import { getCurrentUser } from "@/lib/session";
+import { BackToCalendar } from "@/components/BackToCalendar";
 import { rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -537,6 +539,14 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   const book = useRef<HTMLDivElement | null>(null);
   const [h, setH] = useState<number | null>(null);
   const [page, setPage] = useState(0);
+  const [name, setName] = useState("");
+  useEffect(() => {
+    setName(getCurrentUser()?.name ?? "");
+    // The page's own title row gives way to the row with his name.
+    const root = document.documentElement;
+    root.setAttribute("data-manga-progress", "");
+    return () => root.removeAttribute("data-manga-progress");
+  }, []);
   useEffect(() => {
     const fit = () => {
       const el = book.current;
@@ -604,10 +614,17 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   };
   return (
     <div className={manga.wrap}>
-      <div className={manga.bar}>
+      {/* His name in place of the page title, with the day's count and the date picker on the same row (his Dec 29
+          call). The back arrow stays at top left. */}
+      <div className={manga.head}>
+        <BackToCalendar />
+        <h1 className={manga.name}>{name || "You"}</h1>
         <span className={manga.day}>
           {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
         </span>
+        <DayPicker date={date} today={today} onPick={onPick} />
+      </div>
+      <div className={manga.bar}>
         <span className={manga.turn}>
           <button type="button" onClick={() => turn(page - 1)} disabled={page === 0} aria-label="Previous page">
             ‹
@@ -617,7 +634,6 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
             ›
           </button>
         </span>
-        <DayPicker date={date} today={today} onPick={onPick} />
       </div>
       <div
         ref={book}
