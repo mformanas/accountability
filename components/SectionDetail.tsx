@@ -182,7 +182,7 @@ function Section({ id, day }: { id: string; day: string }) {
                   const what = describeItem(it);
                   return {
                     title: `${getExercise(it.exerciseId)?.name ?? l.name}${what ? `: ${what}` : ""}`,
-                    meta: [one ? "" : short(l.date), ...cardioExtras(it), ...watchExtras(it).filter((x) => !/^Mile splits/.test(x))].filter(Boolean).join(" · "),
+                    meta: [...new Set([one ? "" : short(l.date), ...cardioExtras(it), ...watchExtras(it).filter((x) => !/^Mile splits/.test(x))])].filter(Boolean).join(" · "),
                   };
                 }),
             ),
