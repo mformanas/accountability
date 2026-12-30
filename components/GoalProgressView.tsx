@@ -870,8 +870,14 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     fit();
     const t = setTimeout(fit, 250);
     window.addEventListener("resize", fit);
+    // Demo: fit again whenever the page around the spread changes size (it loads after this runs).
+    let raf = 0;
+    const ro = isDemo() ? new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); }) : null;
+    ro?.observe(document.body);
     return () => {
       clearTimeout(t);
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
       window.removeEventListener("resize", fit);
     };
   }, []);
