@@ -50,7 +50,7 @@
   --done: var(--m-green);
   --done-soft: #dcf3ea;
   --danger: #b00020;
-  --focus: var(--m-red);
+  --focus: var(--m-ink);
   --chart-avg: var(--m-red);
   --tone-fill: url(#md-tone-blue);
   --hatch-fill: url(#md-hatch-blue);
@@ -193,7 +193,7 @@
   color: var(--m-paper);
   box-shadow: inset 0 -4px 0 var(--m-red);
 }
-:root[data-theme="manga"] .app-tab:focus-visible { outline-color: var(--m-red); }
+:root[data-theme="manga"] .app-tab:focus-visible { outline-color: var(--m-ink); }
 @media (max-width: 560px) {
   :root[data-theme="manga"] .app-tabs ul { padding: 3px; gap: 2px; border-width: 2px; }
   :root[data-theme="manga"] .app-tab { padding: 0 8px; font-size: 0.85rem; gap: 4px; }
@@ -2539,3 +2539,10 @@
 @media (max-width: 759px) {
   :root[data-theme="manga"]:not([data-anime]) .habit-hero-strip > .habit-art-row { width: 100%; }
 }
+
+/* Dec 30 (his call): no red line or outline on any filter, dropdown or date picker. Keyboard focus shows as ink. */
+:root[data-theme="manga"] :is(input, select, textarea, .range-switch button, .period-row button, .ot-pick select):focus,
+:root[data-theme="manga"] :is(input, select, textarea, .range-switch button, .period-row button, .ot-pick select):focus-visible { outline: none !important; }
+:root[data-theme="manga"] :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 2px var(--m-ink) !important; }
+:root[data-theme="manga"] :is(.range-switch button, .period-row button):focus-visible { box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
+:root[data-theme="manga"] :is(input, select, textarea):invalid { box-shadow: none; border-color: var(--m-ink); }

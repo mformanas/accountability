@@ -1,7 +1,10 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useEffect, useId, useState } from "react";
-import { OnlyBlocks, type Place, PLACES, SportStats } from "@/components/HabitStatsView";
+import { BlockDay, OnlyBlocks, type Place, PLACES, SportStats } from "@/components/HabitStatsView";
+import { PeriodCal } from "@/components/PeriodCal";
+import { addDays, fromISO, toISO, todayISO } from "@/lib/dates";
+import { weekStart } from "@/lib/workoutStats";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { STATS_RANGES, type StatsRange } from "@/lib/habitStats";
 import { getPick, PERIOD_KEY } from "@/lib/sessionPick";
@@ -74,20 +77,60 @@ export function PerBlock({ kind, blocks, children }: { kind: string; blocks: Blo
 }
 
 /** One block with its own period switch (it folds into a filter button on phones). */
+/** The last day of the period that holds `d`, never after today. */
+function periodEnd(r: StatsRange, d: string, today: string) {
+  const t = fromISO(d);
+  const end = r === "day" ? d : r === "week" ? addDays(weekStart(d), 6) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0)) : `${t.getFullYear()}-12-31`;
+  return end > today ? today : end;
+}
+function periodLabel(r: StatsRange, d: string, today: string) {
+  const t = fromISO(d);
+  if (r === "day") return d === today ? "Today" : t.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  if (r === "week") {
+    const s = weekStart(d);
+    return s === weekStart(today) ? "This week" : `Week of ${fromISO(s).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  }
+  if (r === "month") return d.slice(0, 7) === today.slice(0, 7) ? "This month" : t.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  return d.slice(0, 4) === today.slice(0, 4) ? "This year" : String(t.getFullYear());
+}
+
 export function Block({ kind, filter, children }: { kind: string; filter: boolean; children: (r: StatsRange) => ReactNode }) {
   const [r, setR] = useState<StatsRange>("week");
+  // Dec 30 (his call): each chart can look back at a past day, week, month or year. Null means the current one.
+  const [at, setAt] = useState<string | null>(null);
   useEffect(() => {
     const kept = getPick(PERIOD_KEY) as StatsRange | null;
     if (kept && RANGES.some((x) => x.id === kept)) setR(kept);
   }, []);
+  const today = todayISO();
+  const base = at ?? today;
+  const go = (d: string | null, range = r) => {
+    if (!d) return setAt(null);
+    const end = periodEnd(range, d, today);
+    setAt(end === today ? null : end);
+  };
+  const t = fromISO(base);
+  const prevDay = r === "day" ? addDays(base, -1) : r === "week" ? addDays(weekStart(base), -1) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth(), 0)) : `${t.getFullYear() - 1}-12-31`;
+  const nextStart = r === "day" ? addDays(base, 1) : r === "week" ? addDays(weekStart(base), 7) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 1)) : `${t.getFullYear() + 1}-01-01`;
   return (
     <div className={css.block} data-block={kind}>
       {filter && (
         <div className={css.blockFilter}>
-          <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={RANGES} value={r} onPick={setR} />
+          <span className={css.nav}>
+            <button type="button" className={css.navArrow} onClick={() => go(prevDay)} aria-label="Earlier">
+              ‹
+            </button>
+            <PeriodCal mode={r === "all" ? "year" : r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" />
+            <button type="button" className={css.navArrow} onClick={() => go(nextStart)} disabled={nextStart > today} aria-label="Later">
+              ›
+            </button>
+          </span>
+          <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={RANGES} value={r} onPick={(x) => { setR(x); if (at) go(at, x); }} />
         </div>
       )}
-      <div className={css.blockBody}>{children(r)}</div>
+      <BlockDay.Provider value={at}>
+        <div className={css.blockBody}>{children(r)}</div>
+      </BlockDay.Provider>
     </div>
   );
 }

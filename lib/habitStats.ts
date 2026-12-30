@@ -1,5 +1,5 @@
 // Numbers for one habit's own stats page (tap a card under Your habits on Home). Pure functions, no loading.
-import { addDays, fromISO, toISO } from "./dates";
+import { addDays, fromISO, toISO, todayISO } from "./dates";
 import { convert, paceOf, weekStart, workoutMinutes } from "./workoutStats";
 import { elevationUnit, getExercise, type Sport, UNITS, unitOf, type WorkoutItem, type WorkoutLog } from "./workouts";
 
@@ -48,7 +48,7 @@ export function windowFor(range: StatsRange, today: string, first: string): Wind
       range,
       start,
       end: today,
-      within: "this week",
+      within: weekStart(todayISO()) === start ? "this week" : `the week of ${fromISO(start).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`,
       prev: { start: addDays(start, -7), end: addDays(today, -7), words: "the same days last week" },
       days: daysBetween(start, today) + 1,
     };
@@ -58,13 +58,13 @@ export function windowFor(range: StatsRange, today: string, first: string): Wind
     const prevStart = toISO(new Date(t.getFullYear(), t.getMonth() - 1, 1));
     const prevLast = new Date(t.getFullYear(), t.getMonth(), 0);
     const prevEnd = toISO(new Date(prevLast.getFullYear(), prevLast.getMonth(), Math.min(t.getDate(), prevLast.getDate())));
-    return { range, start, end: today, within: "this month", prev: { start: prevStart, end: prevEnd, words: "the same days last month" }, days: t.getDate() };
+    return { range, start, end: today, within: todayISO().slice(0, 7) === start.slice(0, 7) ? "this month" : `in ${t.toLocaleDateString(undefined, { month: "long", year: "numeric" })}`, prev: { start: prevStart, end: prevEnd, words: "the same days last month" }, days: t.getDate() };
   }
   if (range === "year") {
     const start = toISO(new Date(t.getFullYear(), 0, 1));
     const prevStart = toISO(new Date(t.getFullYear() - 1, 0, 1));
     const prevEnd = toISO(new Date(t.getFullYear() - 1, t.getMonth(), Math.min(t.getDate(), new Date(t.getFullYear() - 1, t.getMonth() + 1, 0).getDate())));
-    return { range, start, end: today, within: "this year", prev: { start: prevStart, end: prevEnd, words: "the same stretch last year" }, days: daysBetween(start, today) + 1 };
+    return { range, start, end: today, within: todayISO().slice(0, 4) === start.slice(0, 4) ? "this year" : `in ${t.getFullYear()}`, prev: { start: prevStart, end: prevEnd, words: "the same stretch last year" }, days: daysBetween(start, today) + 1 };
   }
   const start = first && first < today ? first : today;
   const when = fromISO(start).toLocaleDateString(undefined, { month: "long", year: "numeric" });

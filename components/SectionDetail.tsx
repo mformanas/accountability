@@ -5,7 +5,7 @@ import { type ReactNode, useContext, useEffect, useMemo, useState } from "react"
 import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, BlockDay, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
@@ -269,7 +269,8 @@ function GoalBlocks({ row, day }: { row: Row; day: string }) {
     </PerBlock>
   );
 }
-function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRange }) {
+function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range: StatsRange }) {
+  const day = useContext(BlockDay) ?? dayProp;
   const only = useContext(OnlyBlocks);
   const w = windowFor(range, day, addDays(day, -400));
   const [pts, setPts] = useState<Point[] | null>(null);
@@ -375,7 +376,8 @@ function WeightBlock({ day, titled }: { day: string; titled: boolean }) {
     </section>
   );
 }
-function WeightFor({ day, range }: { day: string; range: StatsRange }) {
+function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) {
+  const day = useContext(BlockDay) ?? dayProp;
   const [list, setList] = useState<WeightEntry[] | null>(null);
   const w = windowFor(range, day, "2024-01-01");
   useEffect(() => {

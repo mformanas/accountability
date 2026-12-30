@@ -289,6 +289,8 @@ export function HabitStatsView() {
  * Wrap a body in OnlyBlocks with the keys to show; with none, every block shows.
  */
 export const OnlyBlocks = createContext<string[] | null>(null);
+/** The day a block looks back from, when its own date picker moved it to a past day, week, month or year. */
+export const BlockDay = createContext<string | null>(null);
 function Part({ k, children }: { k: string; children: ReactNode }) {
   const only = useContext(OnlyBlocks);
   return !only || only.includes(k) ? <>{children}</> : null;
@@ -424,7 +426,8 @@ const isIndoor = (o: Outing) => o.item.indoor ?? /-indoor$/.test(o.item.exercise
  * each block its own period (his Dec 30 call on the Cardio page). placeAs: indoor/outdoor set from outside, with no
  * switch of its own.
  */
-export function SportStats({ sport, logs, today, range, only, placeAs }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange; only?: string[]; placeAs?: Place }) {
+export function SportStats({ sport, logs, today: todayProp, range, only, placeAs }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange; only?: string[]; placeAs?: Place }) {
+  const today = useContext(BlockDay) ?? todayProp;
   const ctx = useContext(OnlyBlocks);
   const pickOnly = only ?? ctx;
   const show = (k: string) => !pickOnly || pickOnly.includes(k);
@@ -720,7 +723,8 @@ export function SportStats({ sport, logs, today, range, only, placeAs }: { sport
 // ---------------------------------------------------------------------------------------------------------
 // Workouts of every kind.
 
-export function WorkoutStats({ logs, categoryId, today, range }: { logs: WorkoutLog[]; categoryId: string; today: string; range: StatsRange }) {
+export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { logs: WorkoutLog[]; categoryId: string; today: string; range: StatsRange }) {
+  const today = useContext(BlockDay) ?? todayProp;
   const sorted = useMemo(() => [...logs].sort((a, b) => a.date.localeCompare(b.date)), [logs]);
   if (!sorted.length)
     return (
@@ -915,7 +919,7 @@ export function AmountStats({
   checkIns,
   mins,
   health,
-  today,
+  today: todayProp,
   range,
 }: {
   category: Category;
@@ -925,6 +929,7 @@ export function AmountStats({
   today: string;
   range: StatsRange;
 }) {
+  const today = useContext(BlockDay) ?? todayProp;
   const a = amountOf(category)!;
   const words = amountWords(a);
   const min = minimumFor(category, mins);
@@ -1092,7 +1097,8 @@ export function AmountStats({
 // ---------------------------------------------------------------------------------------------------------
 // Yes-or-no days: home-cooked days and anything else.
 
-export function DayStats({ category, checkIns, today, range }: { category: Category; checkIns: CheckIn[]; today: string; range: StatsRange }) {
+export function DayStats({ category, checkIns, today: todayProp, range }: { category: Category; checkIns: CheckIn[]; today: string; range: StatsRange }) {
+  const today = useContext(BlockDay) ?? todayProp;
   const done = useMemo(() => new Set(checkIns.filter((r) => r.categoryId === category.id && r.done).map((r) => r.date)), [checkIns, category.id]);
   const dates = [...done].sort();
   const cooking = /cook/i.test(category.name);

@@ -2,7 +2,7 @@
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .range { margin: 0; }
 .block { position: relative; margin-top: 18px; }
-.blockFilter { display: flex; justify-content: flex-end; margin-bottom: 8px; position: relative; z-index: 3; }
+.blockFilter { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; position: relative; z-index: 3; }
 .block:not([data-block="tiles"]) > .blockFilter { position: absolute; top: 14px; right: 14px; margin: 0; }
 .blockFilter :global(.period-row) button { padding: 4px 10px; font-size: 0.82rem; }
 .blockBody:empty::before { content: "Nothing logged in this stretch. Try a longer one."; display: block; padding: 52px 16px 18px; border: 3px dashed rgba(20, 20, 20, 0.35); font-weight: 700; }
@@ -11,3 +11,15 @@
 .dotted :global(.row-bar) { background: var(--sport) radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.6px) 0 0 / 6px 6px !important; border: 1.5px solid #141414; }
 .dotted :global(.ot-now) { stroke: var(--sport) !important; }
 .dotted :global(.ot-dot) { fill: var(--sport) !important; stroke: #141414 !important; }
+
+.nav { display: inline-flex; align-items: center; gap: 4px; }
+.navArrow {
+  width: 30px; height: 30px; font: inherit; font-weight: 900; font-size: 1.1rem; line-height: 1; color: #141414; background: #fffdf7;
+  border: 2px solid #141414; box-shadow: 2px 2px 0 #141414; cursor: pointer; outline: none !important; border-radius: 0;
+}
+.navArrow:disabled { opacity: 0.3; cursor: default; box-shadow: none; }
+.navArrow:focus-visible { box-shadow: inset 0 0 0 2px #141414; }
+/* Phone: the period controls sit above the chart instead of over its title. */
+@media (max-width: 640px) {
+  .block:not([data-block="tiles"]) > .blockFilter { position: static; margin: 0 0 8px; }
+}

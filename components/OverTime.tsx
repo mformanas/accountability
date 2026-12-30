@@ -5,6 +5,7 @@ import { addDays, fromISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
 import { type ChartDetail, DetailPanel } from "@/components/workout/DetailPanel";
 import { isDemo } from "@/lib/demo";
+import { PeriodCal } from "@/components/PeriodCal";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -180,19 +181,30 @@ function CompareChart({
   const so = main === choices[0] ? `${main.label} so far` : main.label;
   const parts = [versus(now, prevAt, other.words, format), versus(now, avgAt, `your average ${unit}`, format)].filter(Boolean);
   const summary = `${so}${perDay ? ", average a day" : ""}: ${format(now)}${parts.length ? `, ${parts.join(", and ")}` : ""}.`;
-  const pick = (label: string, value: string, set: (v: string) => void) => (
-    <label className="ot-pick">
-      <span>{label}</span>
-      <select value={value} onChange={(e) => set(e.target.value)}>
-        {choices.map((c) => (
-          <option key={c.key} value={c.key}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-
+  // Dec 30 (his call): pick the week or month on a calendar, so he sees which one it is.
+  const lastDay = addDays(choices[0].key, choices[0].at);
+  const oldest = choices[choices.length - 1].key;
+  const pick = (label: string, value: string, set: (v: string) => void) => {
+    const c = choices.find((x) => x.key === value) ?? choices[0];
+    return (
+      <div className="ot-pick">
+        <span>{label}</span>
+        <PeriodCal
+          mode={unit}
+          value={value}
+          min={oldest}
+          max={lastDay}
+          align="left"
+          name={`${label}: ${unit}`}
+          label={c.label}
+          onPick={(d) => {
+            const key = unit === "week" ? weekStart(d) : `${d.slice(0, 7)}-01`;
+            if (choices.some((x) => x.key === key)) set(key);
+          }}
+        />
+      </div>
+    );
+  };
   const all = [...data.now, ...data.prev, ...data.avg].filter((v): v is number => v != null);
   const top = Math.max(1, ...all);
   const max = top * 1.08;

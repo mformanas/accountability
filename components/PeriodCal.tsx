@@ -1,0 +1,190 @@
+"use client";
+
+/**
+ * Dec 30 (his calls): a date picker for a chart's period. He sees the calendar and picks a day, a whole week, a
+ * month of the year or a year, past ones only. Used by each chart's own Day/Week/Month/Year filter and by the
+ * week-over-week and month-over-month comparisons. No red outline anywhere, only an ink cue for the keyboard.
+ */
+import { useEffect, useRef, useState } from "react";
+import { addDays, fromISO, toISO } from "@/lib/dates";
+import { weekStart } from "@/lib/workoutStats";
+import css from "./PeriodCal.module.css";
+
+export type CalMode = "day" | "week" | "month" | "year";
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function PeriodCal({
+  mode,
+  value,
+  min,
+  max,
+  onPick,
+  label,
+  name,
+  align = "right",
+}: {
+  mode: CalMode;
+  /** Any day inside the period shown now. */
+  value: string;
+  min?: string;
+  /** The last day that can be picked, usually today. */
+  max: string;
+  /** Gets the first day of the period picked (the day itself in day mode). */
+  onPick: (day: string) => void;
+  label: string;
+  /** What the picker is for, read out to screen readers, e.g. "Week to show". */
+  name: string;
+  align?: "left" | "right";
+}) {
+  const [open, setOpen] = useState(false);
+  const v = fromISO(value);
+  const [view, setView] = useState({ y: v.getFullYear(), m: v.getMonth() });
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const t = fromISO(value);
+    setView({ y: t.getFullYear(), m: t.getMonth() });
+    const away = (e: Event) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open, value]);
+
+  const lo = min ?? "2000-01-01";
+  const pick = (d: string) => {
+    onPick(d);
+    setOpen(false);
+  };
+  const maxD = fromISO(max);
+
+  let body: React.ReactNode = null;
+  if (mode === "day" || mode === "week") {
+    const first = new Date(view.y, view.m, 1);
+    const start = addDays(toISO(first), -first.getDay());
+    const rows: string[][] = [];
+    for (let r = 0; r < 6; r++) {
+      const row = Array.from({ length: 7 }, (_, i) => addDays(start, r * 7 + i));
+      if (r > 3 && fromISO(row[0]).getMonth() !== view.m) break;
+      rows.push(row);
+    }
+    const selWeek = weekStart(value);
+    body = (
+      <>
+        <Head
+          title={first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+          prev={toISO(new Date(view.y, view.m, 0)) >= lo ? () => setView(({ y, m }) => (m ? { y, m: m - 1 } : { y: y - 1, m: 11 })) : undefined}
+          next={toISO(new Date(view.y, view.m + 1, 1)) <= max ? () => setView(({ y, m }) => (m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 })) : undefined}
+        />
+        <div className={css.grid} role="grid" data-mode={mode}>
+          {DAYS.map((d) => (
+            <span key={d} className={css.dow} aria-hidden="true">
+              {d.slice(0, 2)}
+            </span>
+          ))}
+          {rows.map((row) => {
+            const ws = row[0];
+            const on = mode === "week" && ws === selWeek;
+            return (
+              <div key={ws} className={css.week} data-on={on || undefined} role="row">
+                {row.map((d) => {
+                  const off = d > max || (mode === "day" ? d < lo : addDays(d, 6 - fromISO(d).getDay()) < lo);
+                  const out = fromISO(d).getMonth() !== view.m;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      className={css.day}
+                      data-out={out || undefined}
+                      data-on={(mode === "day" && d === value) || undefined}
+                      data-today={d === max || undefined}
+                      disabled={off}
+                      onClick={() => pick(mode === "week" ? weekStart(d) : d)}
+                      aria-label={
+                        mode === "week"
+                          ? `Week of ${fromISO(weekStart(d)).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`
+                          : fromISO(d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
+                      }
+                    >
+                      {fromISO(d).getDate()}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </>
+    );
+  } else if (mode === "month") {
+    body = (
+      <>
+        <Head
+          title={String(view.y)}
+          prev={`${view.y - 1}-12-31` >= lo ? () => setView((x) => ({ ...x, y: x.y - 1 })) : undefined}
+          next={view.y < maxD.getFullYear() ? () => setView((x) => ({ ...x, y: x.y + 1 })) : undefined}
+        />
+        <div className={css.months}>
+          {MONTHS.map((m, i) => {
+            const s = toISO(new Date(view.y, i, 1));
+            const e = toISO(new Date(view.y, i + 1, 0));
+            return (
+              <button key={m} type="button" className={css.cell} disabled={s > max || e < lo} data-on={value.slice(0, 7) === s.slice(0, 7) || undefined} onClick={() => pick(s)} aria-label={new Date(view.y, i, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })}>
+                {m}
+              </button>
+            );
+          })}
+        </div>
+      </>
+    );
+  } else {
+    const years: number[] = [];
+    for (let y = maxD.getFullYear(); y >= Math.max(fromISO(lo).getFullYear(), maxD.getFullYear() - 11); y--) years.push(y);
+    body = (
+      <div className={css.months}>
+        {years.map((y) => (
+          <button key={y} type="button" className={css.cell} data-on={value.slice(0, 4) === String(y) || undefined} onClick={() => pick(`${y}-01-01`)}>
+            {y}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className={css.wrap} ref={box}>
+      <button type="button" className={css.trigger} aria-haspopup="dialog" aria-expanded={open} aria-label={`${name}: ${label}`} onClick={() => setOpen((o) => !o)}>
+        <span>{label}</span>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <rect x="1.5" y="2.5" width="13" height="12" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M1.5 6h13M5 1v3M11 1v3" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+      </button>
+      {open && (
+        <div className={css.pop} data-align={align} role="dialog" aria-label={name}>
+          {body}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Head({ title, prev, next }: { title: string; prev?: () => void; next?: () => void }) {
+  return (
+    <div className={css.head}>
+      <button type="button" className={css.arrow} onClick={prev} disabled={!prev} aria-label="Earlier">
+        ‹
+      </button>
+      <strong>{title}</strong>
+      <button type="button" className={css.arrow} onClick={next} disabled={!next} aria-label="Later">
+        ›
+      </button>
+    </div>
+  );
+}
