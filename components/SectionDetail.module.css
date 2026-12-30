@@ -3,7 +3,7 @@
 .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .back { flex: 0 0 auto; }
 .name { flex: 0 0 auto; margin: 0; }
-.head :global(.period-row), .head :global(.period-menu) { margin-left: auto; }
+.filters { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .range { margin: 0; }
 .chapter {
   display: inline-flex; align-items: baseline; gap: 10px; margin: 4px 0 12px; padding: 3px 18px 2px 12px;
@@ -65,3 +65,6 @@ button.dayBar { display: block; width: 100%; padding: 0; cursor: pointer; font: 
 }
 .tabs button[aria-pressed="true"] { background: #141414 !important; color: #fffdf7 !important; }
 .tabs button:focus-visible { outline: 3px solid var(--hc, #141414) !important; outline-offset: 2px; }
+
+.sportBlock + .sportBlock { margin-top: 30px; }
+.sportTitle { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; letter-spacing: 0.04em; margin: 0 0 8px; text-transform: uppercase; }

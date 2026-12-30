@@ -38,6 +38,14 @@ const BANNER: Record<string, { kind: string; kinds?: string[] }> = {
   strength: { kind: "workouts" },
   nutrition: { kind: "protein" },
 };
+/** Cardio's first filter (his Dec 30 call): All, or one sport, and the whole page shows only that. */
+type Sport = "all" | "run" | "ride" | "swim";
+const SPORTS: { id: Sport; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "run", label: "Run" },
+  { id: "ride", label: "Bike" },
+  { id: "swim", label: "Swim" },
+];
 const RANGES = STATS_RANGES.filter((r) => r.id !== "all") as { id: StatsRange; label: string }[];
 type Point = { day: string; done: number; target: number | null };
 type Series = { row: Row; points: Point[] };
@@ -61,8 +69,11 @@ function Section({ id, day }: { id: string; day: string }) {
   const [rows, setRows] = useState<Record<string, Row[]> | null>(null);
   const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [name, setName] = useState("");
+  const [sport, setSport] = useState<Sport>("all");
   useEffect(() => {
     setName(rememberedName() || getCurrentUser()?.name || "");
+    const asked = new URLSearchParams(window.location.search).get("sport");
+    if (SPORTS.some((x) => x.id === asked)) setSport(asked as Sport);
     const kept = getPick(PERIOD_KEY) as StatsRange | null;
     if (kept && RANGES.some((r) => r.id === kept)) setRange(kept);
   }, []);
@@ -83,6 +94,14 @@ function Section({ id, day }: { id: string; day: string }) {
     setRange(r);
     setPick(PERIOD_KEY, r);
   };
+  const pickSport = (x: Sport) => {
+    setSport(x);
+    const u = new URL(window.location.href);
+    if (x === "all") u.searchParams.delete("sport");
+    else u.searchParams.set("sport", x);
+    window.history.replaceState(window.history.state, "", u.toString());
+  };
+  const oneSport = id === "cardio" && sport !== "all" ? sport : null;
   // Everything the habit pages read, so each goal also gets all of their charts (heart rate, zones, week over week,
   // month over month, bests, every session).
   const { data } = useData(true, 0);
@@ -101,8 +120,10 @@ function Section({ id, day }: { id: string; day: string }) {
         byId.set(r.id, s);
       }
     // A goal shows when it has a target on any day here, or (cardio) something was done.
-    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && s.points.some((p) => p.done > 0)));
-  }, [rows, sec]);
+    return [...byId.values()]
+      .filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && s.points.some((p) => p.done > 0)))
+      .filter((s) => !oneSport || s.row.id === oneSport);
+  }, [rows, sec, oneSport]);
 
   // The goals' full habit pages, one tab each.
   const ready = !!(data.categories && data.checkIns && data.logs && data.mins && data.health);
@@ -118,9 +139,25 @@ function Section({ id, day }: { id: string; day: string }) {
         const c = s.row.id === "steps" ? cats.find((x) => isStepsCategory(x.name)) : cats.find((x) => x.name.trim().toLowerCase() === s.row.label.trim().toLowerCase());
         if (c) out.push({ key: s.row.id, label: s.row.id === "steps" ? "Steps" : categoryName(c.name), body: () => forCat(c) });
       }
-    if (id === "cardio")
-      for (const sport of ["run", "ride", "swim"] as const)
-        if (series.some((s) => s.row.id === sport)) out.push({ key: sport, label: sport === "run" ? "Running" : sport === "ride" ? "Biking" : "Swimming", body: () => <SportStats sport={sport} logs={data.logs!} {...common} /> });
+    // Cardio: the filter picks the sport, so every chart follows it; All shows running, biking and swimming in turn.
+    if (id === "cardio") {
+      const list = (["run", "ride", "swim"] as const).filter((x) => (oneSport ? x === oneSport : series.some((s) => s.row.id === x)));
+      if (list.length)
+        out.push({
+          key: oneSport ?? "all",
+          label: "Cardio",
+          body: () => (
+            <>
+              {list.map((x) => (
+                <div key={x} className={css.sportBlock} data-kind={x}>
+                  {list.length > 1 && <h3 className={css.sportTitle}>{x === "run" ? "Running" : x === "ride" ? "Biking" : "Swimming"}</h3>}
+                  <SportStats sport={x} logs={data.logs!} {...common} />
+                </div>
+              ))}
+            </>
+          ),
+        });
+    }
     if (id === "strength") {
       const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
       if (c) out.push({ key: "workouts", label: "Workouts", body: () => <WorkoutStats logs={withoutSports(data.logs!)} categoryId={c.id} {...common} /> });
@@ -130,7 +167,7 @@ function Section({ id, day }: { id: string; day: string }) {
       if (c) out.push({ key: "nutrients", label: "Nutrients", body: () => forCat(c) });
     }
     return out;
-  }, [ready, data, id, series, day, range]);
+  }, [ready, data, id, series, day, range, oneSport]);
   const shownTab = tabs[Math.min(tab, Math.max(0, tabs.length - 1))];
 
   // The banner's number: how many goal days were met in this stretch.
@@ -199,24 +236,28 @@ function Section({ id, day }: { id: string; day: string }) {
           <span aria-hidden="true">←</span>
         </Link>
         <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>
-        <PeriodPicker className={`range-switch ${css.range}`} label="Show stats for" options={RANGES} value={range} onPick={pick} />
+        <div className={css.filters}>
+          {id === "cardio" && <PeriodPicker className={`range-switch ${css.range} sport-switch`} label="Show" options={SPORTS} value={sport} onPick={pickSport} />}
+          <PeriodPicker className={`range-switch ${css.range}`} label="Show stats for" options={RANGES} value={range} onPick={pick} />
+        </div>
       </div>
       {!rows ? (
         <InkLoader label="Adding up your goals" />
       ) : (
-        <div className="habit-stats" data-kind={BANNER[id].kind}>
-          <HabitHero kind={BANNER[id].kind} kinds={BANNER[id].kinds} />
+        <div className="habit-stats" data-kind={oneSport ?? BANNER[id].kind}>
+          {/* One sport picked: that sport's own banner, as on its habit page. */}
+          <HabitHero key={oneSport ?? id} kind={oneSport ?? BANNER[id].kind} kinds={oneSport ? undefined : BANNER[id].kinds} />
           {/* The banner reads its number from here; it is the same number in words for screen readers. */}
           <dl className="stats visually-hidden">
             <div>
-              <dt>{sec.title}</dt>
+              <dt>{oneSport ? SPORTS.find((x) => x.id === oneSport)!.label : sec.title}</dt>
               <dd>
                 {headline.met}/{headline.set}
               </dd>
             </div>
           </dl>
           <h2 className={css.chapter}>
-            {sec.title} <small>{win.within}</small>
+            {oneSport ? `${sec.title}: ${SPORTS.find((x) => x.id === oneSport)!.label}` : sec.title} <small>{win.within}</small>
           </h2>
           <p className={css.lead}>
             Goal met on {headline.met} of {headline.set} goal days {win.within}.
