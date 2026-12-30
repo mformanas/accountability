@@ -120,11 +120,12 @@ function Section({ id, day }: { id: string; day: string }) {
   // The goals this section's filter offers; Nutrition always shows as a whole (his Dec 30 call).
   const items = useMemo<Item[]>(() => {
     if (id === "nutrition") return [];
-    const list: Item[] = [{ id: "all", label: "All" }, ...series.map((x) => ({ id: x.row.id, label: x.row.label }))];
+    // Dec 30 (his call): no All here; the page is always one goal.
+    const list: Item[] = series.map((x) => ({ id: x.row.id, label: x.row.label }));
     if (id === "daily") list.push({ id: "weight", label: "Weight" });
     return list;
   }, [id, series]);
-  const pick = items.some((x) => x.id === item) ? item : "all";
+  const pick = items.some((x) => x.id === item) ? item : (items[0]?.id ?? "all");
   const one = pick === "all" ? null : series.find((x) => x.row.id === pick) ?? null;
   const shown = pick === "all" ? series : one ? [one] : [];
   const headline = useMemo(() => {
@@ -213,10 +214,12 @@ function Section({ id, day }: { id: string; day: string }) {
             ? "steps"
             : "daily";
   const bannerKinds = pick === "all" ? BANNER[id].kinds : undefined;
-  const bannerLabel = pick === "all" ? sec.title : items.find((x) => x.id === pick)?.label ?? sec.title;
+  const SPORT_NAME: Record<string, string> = { run: "Running", ride: "Biking", swim: "Swimming" };
+  const bannerLabel = pick === "all" ? sec.title : (SPORT_NAME[pick] ?? items.find((x) => x.id === pick)?.label ?? sec.title);
 
   return (
-    <div className={css.wrap}>
+    <div className={`${css.wrap} ${ready ? css.onBanner : ""}`}>
+      {/* Dec 30 (his call): the banner starts the page; his name, the back arrow and the switcher sit on it. */}
       <div className={css.head}>
         <Link href={`/progress/?day=${day}&demo=1`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
@@ -224,7 +227,7 @@ function Section({ id, day }: { id: string; day: string }) {
         <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>
         <div className={css.filters}>
           {/* Dec 30 (his call): every block carries its own period, so the page has none. */}
-          {items.length > 2 && <PeriodPicker className={`range-switch ${css.range} item-switch`} label="Show" options={items} value={pick} onPick={pickItem} />}
+          {items.length > 1 && <PeriodPicker className={`range-switch ${css.range} item-switch`} label="Show" options={items} value={pick} onPick={pickItem} />}
         </div>
       </div>
       {!ready ? (
@@ -236,7 +239,8 @@ function Section({ id, day }: { id: string; day: string }) {
           {/* The banner reads its number from here; it is the same number in words for screen readers. */}
           <dl className="stats visually-hidden">
             <div>
-              <dt>{pick === "weight" ? (lastWeight ? `Weight on ${short(lastWeight.date)}, lb` : "Weight, lb") : !one ? `${bannerLabel} goals met ${win.within}` : one.row.unit === "days" && one.row.group === "workouts" ? `${bannerLabel} done ${win.within}` : `${bannerLabel} goal met ${win.within}`}</dt>
+              {/* Dec 30 (his call): the banner says just the goal's name, like "Running". */}
+              <dt>{bannerLabel}</dt>
               <dd>{pick === "weight" ? (lastWeight ? String(Math.round(lastWeight.lb * 10) / 10) : "–") : `${headline.met}/${headline.set}`}</dd>
             </div>
           </dl>

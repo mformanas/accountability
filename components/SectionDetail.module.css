@@ -91,3 +91,18 @@ button.dayBar { display: block; width: 100%; padding: 0; cursor: pointer; font: 
 
 .goal { margin-top: 26px; }
 .goal > .chapter { margin-bottom: 4px; }
+
+/* The banner starts the page, and the header row sits on top of it (his Dec 30 call). */
+.onBanner { position: relative; margin-top: -24px; }
+.onBanner > .head { position: absolute; top: 14px; left: 0; right: 0; z-index: 6; margin: 0; flex-wrap: nowrap; }
+.onBanner :global(.habit-hero.habit-hero-strip) {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 34px)) !important;
+  height: clamp(280px, 40vw, 420px) !important;
+}
+.onBanner > .head :global(.app-tabs-name) { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
+@media (max-width: 640px) {
+  .onBanner > .head { top: 10px; }
+}
+/* The banner shows just the goal's name, no number (his Dec 30 call). */
+.onBanner :global(.habit-hero-num) { display: none !important; }
+.onBanner :global(.habit-hero-label) { font-size: clamp(1.4rem, 4vw, 2.4rem) !important; padding: 6px 22px 4px 14px !important; }
