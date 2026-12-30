@@ -79,6 +79,19 @@ function Section({ id, day }: { id: string; day: string }) {
       live = false;
     };
   }, [win.start, win.end, realToday]);
+  // Weight's banner shows the latest weigh-in up to the day shown.
+  const [lastWeight, setLastWeight] = useState<WeightEntry | null | undefined>(undefined);
+  useEffect(() => {
+    if (id !== "daily") return;
+    let live = true;
+    api.weights(addDays(day, -90), day).then(
+      (x) => live && setLastWeight([...x].sort((a, b) => (a.date < b.date ? -1 : 1)).pop() ?? null),
+      () => live && setLastWeight(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [id, day]);
   const pickItem = (x: string) => {
     setItem(x);
     const u = new URL(window.location.href);
@@ -219,10 +232,8 @@ function Section({ id, day }: { id: string; day: string }) {
           {/* The banner reads its number from here; it is the same number in words for screen readers. */}
           <dl className="stats visually-hidden">
             <div>
-              <dt>{pick === "weight" ? "Weight" : !one ? `${bannerLabel} goals met ${win.within}` : one.row.unit === "days" && one.row.group === "workouts" ? `${bannerLabel} done ${win.within}` : `${bannerLabel} goal met ${win.within}`}</dt>
-              <dd>
-                {headline.met}/{headline.set}
-              </dd>
+              <dt>{pick === "weight" ? (lastWeight ? `Weight on ${short(lastWeight.date)}, lb` : "Weight, lb") : !one ? `${bannerLabel} goals met ${win.within}` : one.row.unit === "days" && one.row.group === "workouts" ? `${bannerLabel} done ${win.within}` : `${bannerLabel} goal met ${win.within}`}</dt>
+              <dd>{pick === "weight" ? (lastWeight ? String(Math.round(lastWeight.lb * 10) / 10) : "–") : `${headline.met}/${headline.set}`}</dd>
             </div>
           </dl>
           {goals.map((g) => (
@@ -231,7 +242,7 @@ function Section({ id, day }: { id: string; day: string }) {
               {g.body}
             </section>
           ))}
-          {id === "daily" && (pick === "all" || pick === "weight") && <WeightBlock day={day} />}
+          {id === "daily" && (pick === "all" || pick === "weight") && <WeightBlock day={day} titled={pick === "all"} />}
           {!goals.length && pick !== "weight" && <p className={css.empty}>No goals here yet.</p>}
         </div>
       )}
@@ -346,10 +357,10 @@ function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRan
 }
 
 /** Weight on Daily goals, with its own period like every other block. */
-function WeightBlock({ day }: { day: string }) {
+function WeightBlock({ day, titled }: { day: string; titled: boolean }) {
   return (
     <section className={css.goal} aria-label="Weight">
-      <h2 className={css.chapter}>Weight</h2>
+      {titled && <h2 className={css.chapter}>Weight</h2>}
       <Block kind="weight" filter>
         {(r) => <WeightFor day={day} range={r} />}
       </Block>
