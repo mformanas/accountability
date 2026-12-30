@@ -15,11 +15,12 @@ import css from "./BlockStats.module.css";
  * Dec 30 (his call): on every detail page each block (the KPI cards and every chart) has its own Day, Week, Month,
  * Year or All, in place of one filter for the page, and the bars and dots are drawn dotted in the habit's color.
  */
-export type BlockDef = { key: string; filter: boolean };
+export type BlockDef = { key: string; filter: boolean; noDay?: boolean };
 export const BLOCKS: Record<"sport" | "workouts" | "amount" | "days", BlockDef[]> = {
   sport: [
     { key: "tiles", filter: true },
-    { key: "distance", filter: true },
+    // Dec 30 (his call): a day makes no sense for the distance chart.
+    { key: "distance", filter: true, noDay: true },
     { key: "pace", filter: true },
     { key: "hr", filter: true },
     { key: "zones", filter: true },
@@ -68,7 +69,7 @@ export function PerBlock({ kind, blocks, children }: { kind: string; blocks: Blo
         </defs>
       </svg>
       {blocks.map((b) => (
-        <Block key={b.key} kind={b.key} filter={b.filter}>
+        <Block key={b.key} kind={b.key} filter={b.filter} noDay={b.noDay}>
           {(r) => <OnlyBlocks.Provider value={[b.key]}>{children(r)}</OnlyBlocks.Provider>}
         </Block>
       ))}
@@ -96,13 +97,15 @@ function periodLabel(r: StatsRange, d: string, today: string) {
   return d.slice(0, 4) === today.slice(0, 4) ? "This year" : String(t.getFullYear());
 }
 
-export function Block({ kind, filter, children }: { kind: string; filter: boolean; children: (r: StatsRange) => ReactNode }) {
+export function Block({ kind, filter, noDay, children }: { kind: string; filter: boolean; noDay?: boolean; children: (r: StatsRange) => ReactNode }) {
+  const ranges = noDay ? RANGES.filter((x) => x.id !== "day") : RANGES;
   const [r, setR] = useState<StatsRange>("week");
   // Dec 30 (his call): each chart can look back at a past day, week, month or year. Null means the current one.
   const [at, setAt] = useState<string | null>(null);
   useEffect(() => {
     const kept = getPick(PERIOD_KEY) as StatsRange | null;
-    if (kept && RANGES.some((x) => x.id === kept)) setR(kept);
+    if (kept && ranges.some((x) => x.id === kept)) setR(kept);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const today = todayISO();
   const base = at ?? today;
@@ -133,7 +136,7 @@ export function Block({ kind, filter, children }: { kind: string; filter: boolea
               </button>
             )}
           </span>
-          <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={RANGES} value={r} onPick={(x) => { setR(x); if (at) go(at, x); }} />
+          <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={ranges} value={r} onPick={(x) => { setR(x); if (at) go(at, x); }} />
         </div>
       )}
       <BlockDay.Provider value={at}>

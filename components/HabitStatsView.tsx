@@ -540,7 +540,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
 
       {show("distance") && inW.length > 0 && (
         <TrendChart
-          title="Distance"
+          title={w.within.startsWith("the ") ? `Distance, ${w.within.slice(4)}` : `Distance ${w.within}`}
           summary={`${distText(sport, t.distance)} ${w.within} over ${plural(t.count, names.noun, names.plural)}. Most in one ${per}: ${distText(sport, distances[busiest] ?? 0)}, ${buckets[busiest].full}.`}
           kind="columns"
           points={buckets.map((b, k) => {
