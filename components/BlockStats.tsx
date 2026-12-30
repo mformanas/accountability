@@ -52,8 +52,8 @@ export const BLOCKS: Record<"sport" | "workouts" | "amount" | "days", BlockDef[]
     { key: "overtime", filter: false },
   ],
 };
-// Dec 30 (his call): Day, Week, Month and Year on every chart, no All.
-const RANGES = (STATS_RANGES as { id: StatsRange; label: string }[]).filter((x) => x.id !== "all");
+// Dec 30 (his calls): Day, Week, Month, Year and All on every chart (All came back: he meant only the top switcher).
+const RANGES = STATS_RANGES as { id: StatsRange; label: string }[];
 
 /** A stats body shown block by block, each block with its own period, dotted in the habit's color. */
 export function PerBlock({ kind, blocks, children }: { kind: string; blocks: BlockDef[]; children: (r: StatsRange) => ReactNode }) {
@@ -122,6 +122,7 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
     <div className={css.block} data-block={kind}>
       {filter && (
         <div className={css.blockFilter}>
+          {r !== "all" && (
           <span className={css.nav}>
             <button type="button" className={css.navArrow} onClick={() => go(prevDay)} aria-label="Earlier">
               ‹
@@ -137,7 +138,8 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
               </button>
             )}
           </span>
-          <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={ranges} value={r} onPick={(x) => { setR(x); if (at) go(at, x); }} />
+          )}
+          <PeriodPicker className={`range-switch ${css.range} chart-range`} label="Show" options={ranges} value={r} onPick={(x) => { setR(x); if (x === "all") setAt(null); else if (at) go(at, x); }} />
         </div>
       )}
       <BlockDates.Provider value={setMarked}>
