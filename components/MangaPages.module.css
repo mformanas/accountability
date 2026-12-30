@@ -233,3 +233,26 @@
   .shout { animation: fadeout 1.8s steps(1, end) both; transform: translate(-50%, -50%); }
   @keyframes fadeout { to { opacity: 0; } }
 }
+
+/* Dec 30 (his call): the three-dot menu at top right, and goal setting in a sheet over the page. */
+.menuWrap { position: relative; }
+.kebab {
+  width: 36px; height: 36px; display: grid; place-items: center; font-size: 1.4rem; font-weight: 900; line-height: 1; color: #141414;
+  background: #fffdf7; border: 2px solid #141414; box-shadow: 2px 2px 0 #141414; border-radius: 0; cursor: pointer; outline: none !important;
+}
+.kebab:focus-visible { box-shadow: inset 0 0 0 2px #141414; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 160px; background: #fffdf7; border: 3px solid #141414; box-shadow: 4px 4px 0 #141414; padding: 4px; }
+.menu button { display: block; width: 100%; padding: 10px 12px; text-align: left; font: inherit; font-weight: 800; color: #141414; background: none; border: 0; cursor: pointer; outline: none; }
+.menu button:hover, .menu button:focus-visible { background: #ffe14d; }
+.goalSheet {
+  margin: 0 0 0 auto; padding: 0; width: min(760px, 100vw); height: 100dvh; max-height: 100dvh; max-width: 100vw;
+  border: 0; border-left: 3px solid #141414; background: #fffdf7; color: #141414; overflow: auto;
+}
+.goalSheet::backdrop { background: rgba(20, 20, 20, 0.45); }
+.goalBody { padding: 16px 18px 40px; }
+.goalHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.goalHead h2 { margin: 0; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; font-size: 1.6rem; }
+.goalClose { width: 36px; height: 36px; font-size: 1.4rem; font-weight: 900; background: #fffdf7; border: 2px solid #141414; box-shadow: 2px 2px 0 #141414; cursor: pointer; outline: none; }
+@media (max-width: 640px) {
+  .goalSheet { border-left: 0; }
+}

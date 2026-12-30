@@ -9,6 +9,7 @@ import { AmountStats, BlockDay, DayStats, OnlyBlocks, useData, WorkoutStats } fr
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
+import { isDemo } from "@/lib/demo";
 import { leavingPanelPage, zoomPanelIs } from "@/lib/zoomPanel";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
@@ -221,7 +222,7 @@ function Section({ id, day }: { id: string; day: string }) {
     <div className={`${css.wrap} ${ready ? css.onBanner : ""}`}>
       {/* Dec 30 (his call): the banner starts the page; his name, the back arrow and the switcher sit on it. */}
       <div className={css.head}>
-        <Link href={`/progress/?day=${day}&demo=1`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
+        <Link href={`/progress/?day=${day}${isDemo() ? "&demo=1" : ""}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
         <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>

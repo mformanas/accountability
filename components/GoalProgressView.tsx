@@ -8,8 +8,8 @@ import { PageCurl } from "./PageCurl";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, useLayoutEffect } from "react";
 import { useRouter } from "next/navigation";
-import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
+import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
 import { isDemo } from "@/lib/demo";
 import { zoomBackIfReturning, zoomInto } from "@/lib/zoomPanel";
 import { getCurrentUser, rememberedName } from "@/lib/session";
@@ -80,9 +80,9 @@ const SAMPLE: { day: Row[]; week: Row[] } = {
 
 export function GoalProgressView() {
   // New designs show only in the demo (?demo=1), on its sample data; his own page keeps the version he has.
-  const [demo] = useState(() => isDemo());
+  // Dec 30 (his call): two links of the manga pages, his real data at /progress/ and sample data at ?demo=1. The old
+  // dashboard (GoalProgressLive) is no longer shown; it stays in the code and in git.
   const [sample] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "sample");
-  if (!demo) return <GoalProgressLive />;
   return sample ? <SamplePreview /> : <LiveProgress />;
 }
 
@@ -138,8 +138,11 @@ function LiveProgress() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const monthCache = useRef(new Map<string, Record<string, { done: number; set: number }>>());
+  // Dec 30 (his call): goals can be set from the page's own menu; closing it reloads the numbers.
+  const [rev, setRev] = useState(0);
 
   useEffect(() => {
+    if (rev) monthCache.current.clear();
     const from = rangeStart("week", today);
     const to = addDays(from, 6);
     const last = to < realToday ? to : realToday;
@@ -170,7 +173,7 @@ function LiveProgress() {
       },
       () => setFailed(true),
     );
-  }, [today, realToday]);
+  }, [today, realToday, rev]);
 
   if (failed) return <p className="error">Couldn&apos;t load your goals. Try refreshing the page.</p>;
   const pick = (d: string) => setDay(d > realToday ? realToday : d);
@@ -198,7 +201,7 @@ function LiveProgress() {
     return out;
   };
 
-  return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} counts={counts} />;
+  return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} counts={counts} onGoals={() => setRev((r) => r + 1)} />;
 }
 
 /** Each day's goal rows from `from` to `last`, worked out the same way as the page itself (calendar, detail pages). */
@@ -675,7 +678,9 @@ type Panel = { key: string; node: React.ReactElement; span: number };
 type Chapter = { title: string; panels: Panel[] };
 /** Which detail page a goal opens (his Dec 30 call): its own item page, except food, which opens the whole Nutrition page. */
 const SECTION_OF: Record<Group, string> = { daily: "daily", cardio: "cardio", workouts: "strength", calories: "nutrition", macros: "nutrition" };
-const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.id)}`}&day=${date}&demo=1`;
+/** Keeps the demo link on the demo, and his own link on his real data. */
+const dq = () => (isDemo() ? "&demo=1" : "");
+const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.id)}`}&day=${date}${dq()}`;
 /** A tap flies into the panel and opens its page (his Dec 30 call: no reaction any more). */
 
 /**
@@ -714,7 +719,7 @@ const rowsOf = (ws: number[]) => {
 };
 
 type Counts = (month: string) => Promise<Record<string, { done: number; set: number }>>;
-function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
+function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts; onGoals?: () => void }) {
   const book = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
   const [h, setH] = useState<number | null>(null);
@@ -795,7 +800,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
     const d: Row = { id: `extra${i}`, kind: "custom", group: "daily", label: names[i % names.length] + (i >= names.length ? ` ${Math.floor(i / names.length) + 1}` : ""), unit: "days", done: i % 2, target: t };
     daily.push({ key: d.id, node: panel(d), span: 0 });
   }
-  if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} go={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}&demo=1`))} />, span: 0 });
+  if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} go={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))} />, span: 0 });
   const chapters: Chapter[][] = [
     [
       { title: "Daily goals", panels: daily },
@@ -830,6 +835,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
           {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
         </span>
         <DayPicker date={date} today={today} onPick={onPick} counts={counts} />
+        {/* Dec 30 (his call): a three-dot menu at top right, for setting goals right here. */}
+        <GoalsMenu onClosed={onGoals} />
       </div>
       <div className={manga.bar}>
         <span className={manga.turn}>
@@ -934,6 +941,56 @@ function shoutLines(d: Row): string[] {
   const left = t - d.done;
   const what = d.unit === "days" ? "Still to do today!" : `${amt(left)} to go!`;
   return PUSH.map((p) => `${p} ${what}`);
+}
+
+function GoalsMenu({ onClosed }: { onClosed?: () => void }) {
+  const [menu, setMenu] = useState(false);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement | null>(null);
+  const dlg = useRef<HTMLDialogElement | null>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: Event) => box.current && !box.current.contains(e.target as Node) && setMenu(false);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [menu]);
+  useEffect(() => {
+    const d = dlg.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+    onClosed?.();
+  };
+  return (
+    <div className={manga.menuWrap} ref={box}>
+      <button type="button" className={manga.kebab} aria-label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+        <span aria-hidden="true">⋮</span>
+      </button>
+      {menu && (
+        <div className={manga.menu} role="menu">
+          <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen(true); }}>
+            Set goals
+          </button>
+        </div>
+      )}
+      <dialog ref={dlg} className={manga.goalSheet} aria-label="Goals" onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === dlg.current && close()}>
+        {open && (
+          <div className={manga.goalBody}>
+            <div className={manga.goalHead}>
+              <h2>Goals</h2>
+              <button type="button" className={manga.goalClose} aria-label="Close goals" onClick={close}>
+                ×
+              </button>
+            </div>
+            <SetGoalsCalendar />
+          </div>
+        )}
+      </dialog>
+    </div>
+  );
 }
 
 function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: string; go?: (el: HTMLElement) => void }) {
