@@ -131,6 +131,7 @@ function LiveProgress() {
   const [today, setDay] = useState(realToday);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
+  const monthCache = useRef(new Map<string, Record<string, { done: number; set: number }>>());
 
   useEffect(() => {
     const from = rangeStart("week", today);
@@ -171,42 +172,83 @@ function LiveProgress() {
   // The day the loaded numbers belong to (the next one may still be loading).
   const shown = loaded.day;
 
-  const rowsFor = (span: "day" | "week"): Row[] => {
-    const from = span === "day" ? shown : rangeStart("week", shown);
-    // The week counts up to its last day, or up to shown for this week.
-    const weekEnd = addDays(rangeStart("week", shown), 6);
-    const end = span === "day" ? shown : weekEnd < realToday ? weekEnd : realToday;
-    const days = span === "day" ? 1 : 7;
-    const g = loaded.goals;
-    const steps = goalDone("steps", from, end, loaded.data);
-    const food = goalDone("protein", from, end, loaded.data);
-    // Workouts: leg, push and pull days and the daily moves. Runs, rides and swims never count here (his Dec 28 call).
-    const gym = goalDone("workouts", from, end, loaded.data);
-    const dist = (k: "run" | "ride" | "swim") => goalDone(k, from, end, loaded.data)[`${k}Week`] ?? 0;
-    const p = loaded.planned[span];
-    const daily = (v: number | undefined) => (v ? v * days : null);
-    const planned = (v: number) => (v > 0 ? v : null);
-    return [
-      { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
-      ...loaded.custom.map((c) => customRow(c, from, end, days, loaded.data)),
-      { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
-      { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
-      { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), target: planned(p.swim) },
-      { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: gym.legsWeek ?? 0, target: span === "week" ? g.legsWeek || null : loaded.strengthToday.has("Leg day") ? 1 : null, weekly: true },
-      { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: gym.pushWeek ?? 0, target: span === "week" ? g.pushWeek || null : loaded.strengthToday.has("Push day") ? 1 : null, weekly: true },
-      { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: gym.pullWeek ?? 0, target: span === "week" ? g.pullWeek || null : loaded.strengthToday.has("Pull day") ? 1 : null, weekly: true },
-      { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: gym.pushups ?? 0, target: daily(g.pushups) },
-      { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: gym.pullups ?? 0, target: daily(g.pullups) },
-      { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: gym.squats ?? 0, target: daily(g.squats) },
-      { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: gym.hangMin ?? 0, target: daily(g.hangMin), fine: true },
-      { id: "kcal", limit: true, group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: food.kcal ?? 0, target: daily(g.kcal) },
-      { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: food.protein ?? 0, target: daily(g.protein) },
-      { id: "carbs", limit: true, group: "macros", kind: "protein", label: "Carbs", unit: "g", done: food.carbs ?? 0, target: daily(g.carbs) },
-      { id: "fat", limit: true, group: "macros", kind: "protein", label: "Fat", unit: "g", done: food.fat ?? 0, target: daily(g.fat) },
-    ];
+  const rowsFor = (span: "day" | "week") => buildRows(span, shown, realToday, loaded);
+  // The calendar shows how many goals were done on each day of a month (his Dec 29 call).
+  const counts = async (month: string) => {
+    const hit = monthCache.current.get(month);
+    if (hit) return hit;
+    const from = `${month}-01`;
+    const [yy, mm] = month.split("-").map(Number);
+    const end = `${month}-${String(new Date(yy, mm, 0).getDate()).padStart(2, "0")}`;
+    const last = end < realToday ? end : realToday;
+    const out: Record<string, { done: number; set: number }> = {};
+    if (from > realToday) return out;
+    const wFrom = rangeStart("week", from);
+    const [categories, checkIns, logs, healthDaily, g, rp] = await Promise.all([
+      api.categories(),
+      api.checkIns(wFrom, last),
+      workoutApi.history(),
+      api.healthRows(wFrom, last).then((h) => h.daily, () => []),
+      loadGoals(),
+      loadRacePlan().catch(() => null),
+    ]);
+    const plan = rp ? buildCalendar(rp, rp.split) : null;
+    const none = { run: 0, ride: 0, swim: 0 };
+    const data = { categories, checkIns, logs: mergedForStats(logs), healthDaily };
+    for (let d = from; d <= last; d = addDays(d, 1)) {
+      const wk = rangeStart("week", d);
+      const rows = buildRows("day", d, realToday, {
+        day: d,
+        goals: g.saved ? g.goals : {},
+        data,
+        custom: (rp?.custom ?? []).filter((c) => c.name.trim()),
+        weights: [],
+        strengthToday: new Set(plan ? plan.day(d).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
+        planned: { day: plan ? plannedBetween(plan, d, d) : none, week: plan ? plannedBetween(plan, wk, addDays(wk, 6)) : none },
+      });
+      const set = rows.filter((r) => r.target && !r.limit);
+      out[d] = { done: set.filter((r) => r.done >= r.target!).length, set: set.length };
+    }
+    monthCache.current.set(month, out);
+    return out;
   };
 
-  return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} />;
+  return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} counts={counts} />;
+}
+
+function buildRows(span: "day" | "week", shown: string, realToday: string, loaded: Loaded): Row[] {
+  const from = span === "day" ? shown : rangeStart("week", shown);
+  // The week counts up to its last day, or up to shown for this week.
+  const weekEnd = addDays(rangeStart("week", shown), 6);
+  const end = span === "day" ? shown : weekEnd < realToday ? weekEnd : realToday;
+  const days = span === "day" ? 1 : 7;
+  const g = loaded.goals;
+  const steps = goalDone("steps", from, end, loaded.data);
+  const food = goalDone("protein", from, end, loaded.data);
+  // Workouts: leg, push and pull days and the daily moves. Runs, rides and swims never count here (his Dec 28 call).
+  const gym = goalDone("workouts", from, end, loaded.data);
+  const dist = (k: "run" | "ride" | "swim") => goalDone(k, from, end, loaded.data)[`${k}Week`] ?? 0;
+  const p = loaded.planned[span];
+  const daily = (v: number | undefined) => (v ? v * days : null);
+  const planned = (v: number) => (v > 0 ? v : null);
+  return [
+    { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
+    ...loaded.custom.map((c) => customRow(c, from, end, days, loaded.data)),
+    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
+    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
+    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), target: planned(p.swim) },
+    { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: gym.legsWeek ?? 0, target: span === "week" ? g.legsWeek || null : loaded.strengthToday.has("Leg day") ? 1 : null, weekly: true },
+    { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: gym.pushWeek ?? 0, target: span === "week" ? g.pushWeek || null : loaded.strengthToday.has("Push day") ? 1 : null, weekly: true },
+    { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: gym.pullWeek ?? 0, target: span === "week" ? g.pullWeek || null : loaded.strengthToday.has("Pull day") ? 1 : null, weekly: true },
+    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: gym.pushups ?? 0, target: daily(g.pushups) },
+    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: gym.pullups ?? 0, target: daily(g.pullups) },
+    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: gym.squats ?? 0, target: daily(g.squats) },
+    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: gym.hangMin ?? 0, target: daily(g.hangMin), fine: true },
+    { id: "kcal", limit: true, group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: food.kcal ?? 0, target: daily(g.kcal) },
+    { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: food.protein ?? 0, target: daily(g.protein) },
+    { id: "carbs", limit: true, group: "macros", kind: "protein", label: "Carbs", unit: "g", done: food.carbs ?? 0, target: daily(g.carbs) },
+    { id: "fat", limit: true, group: "macros", kind: "protein", label: "Fat", unit: "g", done: food.fat ?? 0, target: daily(g.fat) },
+  ];
 }
 
 function ProgressPanel({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date?: string; today?: string; onPick?: (d: string) => void; weight?: WeightView }) {
@@ -266,13 +308,13 @@ const mixOf = (rows: Row[]): Mix | undefined => {
 const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
 /** Back a day, forward a day (not past today), or any earlier date from the calendar. */
-function DayPicker({ date, today, onPick }: { date: string; today: string; onPick: (d: string) => void }) {
+function DayPicker({ date, today, onPick, counts }: { date: string; today: string; onPick: (d: string) => void; counts?: Counts }) {
   return (
     <span className={styles.picker}>
       <button type="button" aria-label="Day before" onClick={() => onPick(addDays(date, -1))}>
         ‹
       </button>
-      <CalendarPick date={date} today={today} onPick={onPick} />
+      <CalendarPick date={date} today={today} onPick={onPick} counts={counts} />
       <button type="button" aria-label="Day after" disabled={date >= today} onClick={() => onPick(addDays(date, 1))}>
         ›
       </button>
@@ -295,9 +337,18 @@ function DayPicker({ date, today, onPick }: { date: string; today: string; onPic
  * The date button and its calendar (his Dec 29 calls). Tapping anywhere on the date opens a month view; moving
  * between months only changes the view, and nothing is picked (and no page turns) until a day is tapped.
  */
-function CalendarPick({ date, today, onPick }: { date: string; today: string; onPick: (d: string) => void }) {
+function CalendarPick({ date, today, onPick, counts }: { date: string; today: string; onPick: (d: string) => void; counts?: Counts }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => date.slice(0, 7));
+  const [tally, setTally] = useState<Record<string, { done: number; set: number }>>({});
+  useEffect(() => {
+    if (!open || !counts) return;
+    let live = true;
+    counts(view).then((c) => live && setTally((t) => ({ ...t, ...c })), () => {});
+    return () => {
+      live = false;
+    };
+  }, [open, view, counts]);
   const box = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
     if (!open) return;
@@ -368,7 +419,17 @@ function CalendarPick({ date, today, onPick }: { date: string; today: string; on
                     if (d !== date) onPick(d);
                   }}
                 >
-                  {i + 1}
+                  <span>{i + 1}</span>
+                  {tally[d] && tally[d].set > 0 && d <= today && (
+                    <span className={styles.calTally} data-all={tally[d].done >= tally[d].set || undefined} aria-label={`${tally[d].done} of ${tally[d].set} goals done`}>
+                      <span className={styles.calTrack}>
+                        <i style={{ width: `${(tally[d].done / tally[d].set) * 100}%` }} />
+                      </span>
+                      <small>
+                        {tally[d].done}/{tally[d].set}
+                      </small>
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -632,7 +693,8 @@ const rowsOf = (ws: number[]) => {
   return Math.max(1, r);
 };
 
-function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView }) {
+type Counts = (month: string) => Promise<Record<string, { done: number; set: number }>>;
+function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
   const book = useRef<HTMLDivElement | null>(null);
   const [h, setH] = useState<number | null>(null);
   const [page, setPage] = useState(0);
@@ -741,7 +803,7 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
         <span className={manga.day}>
           {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
         </span>
-        <DayPicker date={date} today={today} onPick={onPick} />
+        <DayPicker date={date} today={today} onPick={onPick} counts={counts} />
       </div>
       <div className={manga.bar}>
         <span className={manga.turn}>

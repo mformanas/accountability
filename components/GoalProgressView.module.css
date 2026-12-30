@@ -134,14 +134,23 @@
 .cal { position: relative; display: inline-flex; }
 .picker .calBtn { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 0.85rem; white-space: nowrap; }
 .calPop {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 252px; padding: 8px;
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 292px; padding: 8px;
   background: #fffdf7; border: 2px solid #141414; border-radius: 3px; box-shadow: 4px 4px 0 #141414; color: #141414;
 }
 .calHead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
 .calHead strong { font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.95rem; }
 .calGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
 .calDow { text-align: center; font-size: 0.7rem; font-weight: 800; opacity: 0.6; padding-bottom: 2px; }
-.picker .calGrid button { min-width: 0; height: 30px; padding: 0; font-size: 0.85rem; box-shadow: none; }
+.picker .calGrid button { min-width: 0; height: 42px; padding: 2px 0 3px; font-size: 0.85rem; line-height: 1; box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+/* How many of that day's goals were done: a little ink bar and the count. */
+.calTally { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 80%; }
+.calTrack { display: block; width: 100%; height: 5px; border: 1px solid #141414; border-radius: 2px; overflow: hidden; background: #fffdf7; }
+.calTrack > i { display: block; height: 100%; background: #141414; }
+.calTally > small { font-size: 0.6rem; font-weight: 700; opacity: 0.75; letter-spacing: 0.02em; }
+.calTally[data-all] .calTrack > i { background: var(--m-gold, #ffd23f); }
+.picker .calGrid button[data-on] .calTrack { border-color: #fffdf7; background: #141414; }
+.picker .calGrid button[data-on] .calTrack > i { background: #fffdf7; }
+.picker .calGrid button[data-on] .calTally[data-all] .calTrack > i { background: var(--m-gold, #ffd23f); }
 .picker .calGrid button[data-today] { box-shadow: inset 0 0 0 2px var(--m-gold, #ffd23f); }
 .picker .calGrid button[data-on] { background: #141414 !important; color: #fffdf7 !important; }
 .picker .calGrid button:disabled { opacity: 0.25; }
@@ -206,7 +215,7 @@
   .picker button, .picker input { height: 28px; }
   .picker input { width: 118px; font-size: 0.75rem; }
   .picker .calBtn { font-size: 0.75rem; padding: 0 6px; }
-  .calPop { right: auto; left: 0; }
+  .calPop { right: auto; left: 0; width: min(292px, calc(100vw - 24px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .burst, .burst::before, .row[data-met] .bar > span, .row[data-met] .swatch, .warn { animation: none; }
