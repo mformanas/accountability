@@ -926,13 +926,13 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
     <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={(e) => { setOpen((o) => !o); onTap(e); }} aria-pressed={open}>
       {t &&
         (k ? (
-          <span className={`${manga.tone} ${manga.toneMix}`} style={{ width: `${pct}%` }} aria-hidden="true">
+          <span className={`${manga.tone} ${manga.toneMix}`} style={{ width: `${pct}%` }} data-full={pct >= 100 || undefined} aria-hidden="true">
             <span style={{ width: `${(k.p / ks) * 100}%`, background: INK.protein }} />
             <span style={{ width: `${(k.c / ks) * 100}%`, background: INK.carbs }} />
             <span style={{ width: `${(k.f / ks) * 100}%`, background: INK.fat }} />
           </span>
         ) : (
-          <span className={manga.tone} style={{ width: `${pct}%` }} aria-hidden="true" />
+          <span className={manga.tone} style={{ width: `${pct}%` }} data-full={pct >= 100 || undefined} aria-hidden="true" />
         ))}
       {met && <span className={manga.speed} aria-hidden="true" />}
       <span className={manga.caption}>{d.label}</span>
