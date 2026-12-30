@@ -10,6 +10,7 @@ import { splitOf, splitsOf, type Split } from "@/lib/goals";
 import { bucketsFor, type StatsRange, windowFor, emptyTile } from "@/lib/habitStats";
 import { pickScope, useKept } from "@/lib/sessionPick";
 import { getExercise, setsOf, topSet, type WorkoutLog } from "@/lib/workouts";
+import { isDemo } from "@/lib/demo";
 
 /**
  * Dec 30 (his call): on a leg, push or pull day page he can pick one exercise and see just its numbers. All shows
@@ -36,7 +37,12 @@ export function SplitBlocks({ split, logs, day }: { split: Split; logs: WorkoutL
         </label>
       )}
       {ids.length === 0 && <p className="hint">No exercises logged for this day type yet. Workouts from Apple Health carry no exercises, so only ones logged here show.</p>}
-      <PerBlock key={pick} kind="workouts" blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }]}>
+      <PerBlock
+        key={pick}
+        kind="workouts"
+        // Dec 30 (his ask): one exercise shows its progress (volume, weight, reps). Demo only until he says it's ready.
+        blocks={[{ key: "tiles", filter: true }, ...(pick !== "all" && isDemo() ? [{ key: "progress", filter: true, noDay: true }] : []), { key: "chart", filter: true }]}
+      >
         {(r) => <SplitStats split={split} logs={logs} day={day} range={r} pick={pick} />}
       </PerBlock>
     </>
@@ -86,6 +92,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
   const title = pick === "all" ? measure : `${name(pick)}: ${measure.toLowerCase()}`;
   return (
     <>
+      {show("progress") && pick !== "all" && <Progress id={pick} sessions={sessions} within={w.within} />}
       {show("tiles") && (
         <section aria-label={`${title} ${w.within}`}>
           <dl className="stats habit-tiles">
@@ -127,5 +134,86 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
         />
       )}
     </>
+  );
+}
+
+type Session = { date: string; sets: { weight?: number; reps?: number; seconds?: number }[] };
+
+const PROGRESS = [
+  { id: "volume", label: "Volume", unit: "lb", of: (s: Session) => s.sets.reduce((a, x) => a + (x.weight ?? 0) * (x.reps ?? 0), 0) },
+  { id: "weight", label: "Weight", unit: "lb", of: (s: Session) => Math.max(0, ...s.sets.map((x) => x.weight ?? 0)) },
+  { id: "reps", label: "Reps", unit: "reps", of: (s: Session) => s.sets.reduce((a, x) => a + (x.reps ?? 0), 0) },
+] as const;
+
+/**
+ * Dec 30 (his ask): "for a specific exercise I should be able to see my progress, volume progress (weight*reps), how
+ * much weight I was doing exercise with progress, reps progress." One dot per session, a three-session trend line,
+ * and the change from the first session in the range to the latest. Measures with nothing logged (no weight on a
+ * bodyweight move) drop out of the switch.
+ */
+function Progress({ id, sessions, within }: { id: string; sessions: Session[]; within: string }) {
+  const [scope] = useState(pickScope);
+  const kinds = PROGRESS.filter((m) => sessions.some((s) => m.of(s) > 0));
+  const [metric, setMetric] = useKept<string>(`progress:${scope}:${id}`, kinds[0]?.id ?? "reps", (v) => kinds.some((m) => m.id === v));
+  if (!kinds.length) return null;
+  const m = kinds.find((x) => x.id === metric) ?? kinds[0];
+  const done = sessions.filter((s) => m.of(s) > 0);
+  if (!done.length) return null;
+  const vals = done.map((s) => m.of(s));
+  const fmt = (v: number) => `${Math.round(v).toLocaleString()} ${m.unit}`;
+  const long = (d: string) => fromISO(d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const short = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const first = vals[0];
+  const last = vals[vals.length - 1];
+  const bestAt = vals.indexOf(Math.max(...vals));
+  const change = first ? Math.round(((last - first) / first) * 100) : 0;
+  const trend = vals.map((_, i) => {
+    const part = vals.slice(Math.max(0, i - 2), i + 1);
+    return part.reduce((a, v) => a + v, 0) / part.length;
+  });
+  const tiles = [
+    { label: "Latest", value: fmt(last), sub: short(done[done.length - 1].date) },
+    { label: "Best", value: fmt(vals[bestAt]), sub: short(done[bestAt].date) },
+    ...(done.length > 1 ? [{ label: "Change", value: `${change > 0 ? "+" : ""}${change}%`, sub: `since ${short(done[0].date)}` }] : []),
+  ];
+  return (
+    <section className="progress-block" aria-label={`${name(id)} progress ${within}`}>
+      <div className="range-switch cmp-metric" role="group" aria-label="Progress by">
+        {kinds.map((x) => (
+          <button key={x.id} type="button" aria-pressed={x.id === m.id} onClick={() => setMetric(x.id)}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <dl className="stats habit-tiles">
+        {tiles.map((t) => (
+          <div key={t.label}>
+            <dt>{t.label}</dt>
+            <dd>{t.value}</dd>
+            <dd className="stat-sub">{t.sub}</dd>
+          </div>
+        ))}
+      </dl>
+      <TrendChart
+        title={`${name(id)}: ${m.label.toLowerCase()} progress`}
+        summary={done.length > 1 ? `${m.label} went from ${fmt(first)} to ${fmt(last)} over ${done.length} sessions ${within}.` : `One session ${within}.`}
+        kind="line"
+        points={done.map((s, i) => ({
+          key: s.date + i,
+          label: short(s.date),
+          fullLabel: long(s.date),
+          value: vals[i],
+          detail: { title: long(s.date), ownRows: true, rows: [{ label: m.label, value: fmt(vals[i]) }, { label: "Sets", value: s.sets.map((x) => (x.weight ? `${x.weight}×${x.reps ?? ""}` : `${x.reps ?? ""}`)).join(", ") }] },
+        }))}
+        average={done.length > 2 ? trend : undefined}
+        averageLabel="Trend"
+        seriesLabel="Each session"
+        format={fmt}
+        axisFormat={(v) => Math.round(v).toLocaleString()}
+        columnLabel="Session"
+        valueLabel={m.label}
+        wholeNumbers
+      />
+    </section>
   );
 }
