@@ -131,7 +131,7 @@ function GoalDetail({ s, range }: { s: Series; range: StatsRange }) {
   if (range !== "day") {
     if (!perDay) facts.push(`${num(avg, r.fine)} ${unit} a day on average`);
     if (planned && !perDay) facts.push(`${num(total, r.fine)} of ${num(planned, r.fine)} ${unit} planned`);
-    if (goalDays.length) facts.push(r.limit ? `Within the limit on ${hit} of ${goalDays.length} days` : `Goal met on ${hit} of ${goalDays.length} days`);
+    if (goalDays.length) facts.push(`${r.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}`);
     if (best && best.done > 0 && !r.limit) facts.push(`Best: ${num(best.done, r.fine)} on ${short(best.day)}`);
   } else {
     const t = pts[0]?.target;
