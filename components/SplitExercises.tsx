@@ -2,7 +2,7 @@
 
 import { useContext, useState } from "react";
 import { PerBlock } from "@/components/BlockStats";
-import { BlockDay, OnlyBlocks } from "@/components/HabitStatsView";
+import { BlockDay, OnlyBlocks, WorkoutStats } from "@/components/HabitStatsView";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { describeBest } from "@/lib/exerciseHistory";
 import { addDays, fromISO } from "@/lib/dates";
@@ -231,3 +231,45 @@ function Progress({ id, sessions, within }: { id: string; sessions: Session[]; w
     </section>
   );
 }
+
+/**
+ * Dec 30 (his ask): "Others" on the Strength page lists every workout that isn't a leg, push or pull day and has data,
+ * with Week, Month, Year and All. A picker narrows it to one kind of workout (core, yoga…).
+ */
+export function OtherWorkouts({ logs, categoryId, day }: { logs: WorkoutLog[]; categoryId: string; day: string }) {
+  const [scope] = useState(pickScope);
+  const kinds = [...new Set(logs.map((l) => l.name.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const [pick, setPick] = useKept<string>(`others:${scope}`, "all", (v) => v === "all" || kinds.includes(v));
+  const shown = pick === "all" ? logs : logs.filter((l) => l.name.trim() === pick);
+  const blocks = BLOCKS_OTHERS.filter((b) => pick === "all" || b.key !== "kinds");
+  return (
+    <>
+      {kinds.length > 1 && (
+        <label className="split-pick">
+          <span>Workout</span>
+          <select value={pick} onChange={(e) => setPick(e.target.value)}>
+            <option value="all">All others</option>
+            {kinds.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <PerBlock key={pick} kind="workouts" blocks={blocks}>
+        {(r) => <WorkoutStats logs={shown} categoryId={categoryId} today={day} range={r} />}
+      </PerBlock>
+    </>
+  );
+}
+
+// Week, Month, Year and All on each (no Day: one day rarely holds more than one of these).
+const BLOCKS_OTHERS = [
+  { key: "tiles", filter: true, noDay: true },
+  { key: "chart", filter: true, noDay: true },
+  { key: "kinds", filter: true, noDay: true },
+  { key: "weekdays", filter: true, noDay: true },
+  { key: "overtime", filter: false },
+  { key: "list", filter: true, noDay: true },
+];

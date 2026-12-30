@@ -23,7 +23,8 @@ import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
 import { loadRacePlan } from "@/lib/racePlan";
 import { withoutSports } from "@/lib/workouts";
-import { SplitBlocks } from "@/components/SplitExercises";
+import { OtherWorkouts, SplitBlocks } from "@/components/SplitExercises";
+import { splitsOf } from "@/lib/goals";
 import css from "./SectionDetail.module.css";
 
 /**
@@ -121,14 +122,19 @@ function Section({ id, day }: { id: string; day: string }) {
       }
     return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && s.points.some((p) => p.done > 0)));
   }, [rows, sec]);
+  // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
+  const { data } = useData(true, 0);
+  // Dec 30 (his ask): Strength's Others holds every workout that is no leg, push or pull day (core, yoga, mobility…).
+  const others = useMemo(() => (id === "strength" && isDemo() && data.logs ? withoutSports(data.logs).filter((l) => splitsOf(l).size === 0) : []), [id, data.logs]);
   // The goals this section's filter offers; Nutrition always shows as a whole (his Dec 30 call).
   const items = useMemo<Item[]>(() => {
     if (id === "nutrition") return [];
     // Dec 30 (his call): no All here; the page is always one goal.
     const list: Item[] = series.map((x) => ({ id: x.row.id, label: x.row.label }));
     if (id === "daily") list.push({ id: "weight", label: "Weight" });
+    if (others.length) list.push({ id: "others", label: "Others" });
     return list;
-  }, [id, series]);
+  }, [id, series, others]);
   const pick = items.some((x) => x.id === item) ? item : (items[0]?.id ?? "all");
   const one = pick === "all" ? null : series.find((x) => x.row.id === pick) ?? null;
   const shown = pick === "all" ? series : one ? [one] : [];
@@ -152,8 +158,6 @@ function Section({ id, day }: { id: string; day: string }) {
     return { met, set };
   }, [shown, one]);
 
-  // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
-  const { data } = useData(true, 0);
   const ready = !!(rows && data.categories && data.checkIns && data.logs && data.mins && data.health);
 
   // Each goal of the section, in order: its title, its color and its blocks.
@@ -185,6 +189,10 @@ function Section({ id, day }: { id: string; day: string }) {
           body: c ? forCat(c, s.row.id === "steps" ? "steps" : habitKind(categoryEmoji(c.name))) : goalBody(s.row),
         });
       }
+    if (id === "strength" && pick === "others" && others.length) {
+      const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
+      out.push({ key: "others", label: "Others", body: <OtherWorkouts logs={others} categoryId={c?.id ?? ""} day={day} /> });
+    }
     if (id === "strength" && pick !== "all" && one)
       out.push({
         key: one.row.id,
@@ -210,7 +218,7 @@ function Section({ id, day }: { id: string; day: string }) {
       if (c) out.push({ key: "nutrients", label: "Nutrients", body: forCat(c, "protein") });
     }
     return out;
-  }, [ready, data, id, series, day, pick, one]);
+  }, [ready, data, id, series, day, pick, one, others]);
 
   // The banner: the goal's own habit drawing, or the section's (Cardio's three when showing all).
   // Dec 30 (his call): weight, water and cooking have banners of their own.
