@@ -1,0 +1,13 @@
+/* Dec 30 (his call): each block has its own period; bars and dots are dotted in the habit's color. */
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.range { margin: 0; }
+.block { position: relative; margin-top: 18px; }
+.blockFilter { display: flex; justify-content: flex-end; margin-bottom: 8px; position: relative; z-index: 3; }
+.block:not([data-block="tiles"]) > .blockFilter { position: absolute; top: 14px; right: 14px; margin: 0; }
+.blockFilter :global(.period-row) button { padding: 4px 10px; font-size: 0.82rem; }
+.blockBody:empty::before { content: "Nothing logged in this stretch. Try a longer one."; display: block; padding: 52px 16px 18px; border: 3px dashed rgba(20, 20, 20, 0.35); font-weight: 700; }
+.blockBody > :first-child { margin-top: 0 !important; }
+.dotted :global(:is(.tc-chart-col, .tc-chart-dot)) { fill: var(--dot-fill) !important; stroke: #141414 !important; stroke-width: 1.5px !important; }
+.dotted :global(.row-bar) { background: var(--sport) radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.6px) 0 0 / 6px 6px !important; border: 1.5px solid #141414; }
+.dotted :global(.ot-now) { stroke: var(--sport) !important; }
+.dotted :global(.ot-dot) { fill: var(--sport) !important; stroke: #141414 !important; }

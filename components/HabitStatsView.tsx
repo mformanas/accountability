@@ -3,10 +3,11 @@
 import { habitHeat, heatOf } from "@/lib/heat";
 import { habitKind } from "@/lib/habitKind";
 import { HabitHero } from "@/components/HabitScene";
+import { BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { currentTheme, isAnime } from "@/lib/theme";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { BackToCalendar } from "@/components/BackToCalendar";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { TrendChart } from "@/components/workout/TrendChart";
@@ -240,16 +241,23 @@ export function HabitStatsView() {
     );
   else if (!category || !data.checkIns || !data.logs || !data.mins) body = <InkLoader label="Loading your stats" />;
   else {
-    const common = { today: range === "day" ? shownDay : today, range };
+    // Dec 30 (his call): each block (the KPI cards and every chart) has its own Day, Week, Month, Year or All.
+    const kind = habitKind(emoji);
     body =
       view === "run" || view === "ride" || view === "swim" ? (
-        <SportStats sport={view} logs={data.logs} {...common} />
+        <SportBlocks sport={view} logs={data.logs} today={shownDay} />
       ) : view === "workouts" ? (
-        <WorkoutStats logs={withoutSports(data.logs)} categoryId={category.id} {...common} />
+        <PerBlock kind={kind} blocks={BLOCKS.workouts}>
+          {(r) => <WorkoutStats logs={withoutSports(data.logs!)} categoryId={category.id} today={shownDay} range={r} />}
+        </PerBlock>
       ) : view === "amount" ? (
-        <AmountStats category={category} checkIns={data.checkIns} mins={data.mins} health={data.health} {...common} />
+        <PerBlock kind={kind} blocks={BLOCKS.amount}>
+          {(r) => <AmountStats category={category} checkIns={data.checkIns!} mins={data.mins!} health={data.health} today={shownDay} range={r} />}
+        </PerBlock>
       ) : (
-        <DayStats category={category} checkIns={data.checkIns} {...common} />
+        <PerBlock kind={kind} blocks={BLOCKS.days}>
+          {(r) => <DayStats category={category} checkIns={data.checkIns!} today={shownDay} range={r} />}
+        </PerBlock>
       );
   }
 
@@ -264,18 +272,6 @@ export function HabitStatsView() {
           {title}
         </h1>
       </div>
-      <PeriodPicker className="range-switch habit-range" label="Show stats for" options={STATS_RANGES} value={range} onPick={pick} />
-      {range === "day" && (
-        <div className="day-step">
-          <button type="button" className="day-step-btn" onClick={() => stepDay(-1)} aria-label="Day before">
-            ‹
-          </button>
-          <span className="day-step-label">{shownDay === today ? "Today" : fromISO(shownDay).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
-          <button type="button" className="day-step-btn" onClick={() => stepDay(1)} disabled={shownDay >= today} aria-label="Next day">
-            ›
-          </button>
-        </div>
-      )}
       <div className="habit-stats" data-kind={habitKind(emoji)} data-heat={pageHeat}>
         {/* Dec 29 (his call): while the numbers load, only the loading animation shows; the banner comes with the data. */}
         {category && data.checkIns && data.logs && data.mins && !(healthNow && !data.health) && <HabitHero kind={habitKind(emoji)} />}
@@ -287,6 +283,16 @@ export function HabitStatsView() {
 
 // ---------------------------------------------------------------------------------------------------------
 // Pieces shared by every page.
+
+/**
+ * Dec 30 (his call): a page can show one block of a stats body at a time, so each block gets its own period.
+ * Wrap a body in OnlyBlocks with the keys to show; with none, every block shows.
+ */
+export const OnlyBlocks = createContext<string[] | null>(null);
+function Part({ k, children }: { k: string; children: ReactNode }) {
+  const only = useContext(OnlyBlocks);
+  return !only || only.includes(k) ? <>{children}</> : null;
+}
 
 type Tile = { label: string; value: string; sub?: string };
 
@@ -419,7 +425,9 @@ const isIndoor = (o: Outing) => o.item.indoor ?? /-indoor$/.test(o.item.exercise
  * switch of its own.
  */
 export function SportStats({ sport, logs, today, range, only, placeAs }: { sport: Sport; logs: WorkoutLog[]; today: string; range: StatsRange; only?: string[]; placeAs?: Place }) {
-  const show = (k: string) => !only || only.includes(k);
+  const ctx = useContext(OnlyBlocks);
+  const pickOnly = only ?? ctx;
+  const show = (k: string) => !pickOnly || pickOnly.includes(k);
   // Dec 29 (his call): runs and rides can be seen all together, outdoors only or indoors only.
   const placed = sport === "run" || sport === "ride";
   const [place, setPlaceState] = useState<Place>("all");
@@ -764,6 +772,7 @@ export function WorkoutStats({ logs, categoryId, today, range }: { logs: Workout
 
   return (
     <>
+      <Part k="tiles">
       <Tiles
         label={`Workouts ${w.within}`}
         tiles={[
@@ -775,8 +784,14 @@ export function WorkoutStats({ logs, categoryId, today, range }: { logs: Workout
           { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
         ]}
       />
+      </Part>
+      <Part k="overtime">
       <OverTime entries={sorted.map((l) => [l.date, 1] as [string, number])} today={today} what="Workouts" format={(v) => plural(Math.round(v * 10) / 10, "workout")} axisFormat={(v) => String(v)} />
+      </Part>
+      <Part k="tiles">
       {before && <Compare w={w} now={t.count} before={before.count} show={(v) => plural(v, "workout")} what="workouts" />}
+      </Part>
+      <Part k="chart">
       {inW.length === 0 && <p className="hint">No workouts {w.within}. Pick a longer range above to see older ones.</p>}
 
       {inW.length > 0 && (
@@ -807,7 +822,9 @@ export function WorkoutStats({ logs, categoryId, today, range }: { logs: Workout
           valueLabel="Workouts"
         />
       )}
+      </Part>
 
+      <Part k="kinds">
       {kinds.size > 0 && (
         <Card title="What you did" id="habit-kinds">
           <Bars
@@ -818,13 +835,17 @@ export function WorkoutStats({ logs, categoryId, today, range }: { logs: Workout
           />
         </Card>
       )}
+      </Part>
 
+      <Part k="weekdays">
       {inW.length > 2 && (
         <Card title="Busiest days of the week" id="habit-weekdays">
           <Bars caption={`Workouts by weekday ${w.within}`} rows={WEEKDAYS.map((d, k) => ({ label: d, value: perWeekday[k], shown: whole(perWeekday[k]) }))} />
         </Card>
       )}
+      </Part>
 
+      <Part k="list">
       <Card title={`Your workouts ${w.within}`} id="habit-list">
         <SessionList
           items={[...inW].reverse()}
@@ -840,6 +861,7 @@ export function WorkoutStats({ logs, categoryId, today, range }: { logs: Workout
           <Link href="/stats/">See every workout chart on Workout stats</Link>
         </p>
       </Card>
+      </Part>
     </>
   );
 }
@@ -971,6 +993,7 @@ export function AmountStats({
 
   return (
     <>
+      <Part k="tiles">
       {food.length > 0 && <Tiles label={`Nutrients from Apple Health ${w.within}`} tiles={food} />}
       {nutrients && !food.length && <p className="hint">No calories from Apple Health {w.within}. Log food in MyFitnessPal, then open Health Sync on your iPhone.</p>}
       <Tiles
@@ -986,11 +1009,15 @@ export function AmountStats({
         ]}
       />
       {before && <Compare w={w} now={t.total} before={before.total} show={words.total} what={`total ${words.noun}`} />}
+      </Part>
+      <Part k="overtime">
       {nutrients && kcalDays.size > 0 ? (
         <OverTime entries={[...kcalDays].filter(([, v]) => v > 0)} today={today} what="Calories, average a day" format={(v) => `${whole(v)} kcal`} axisFormat={(v) => whole(v)} perDay />
       ) : (
         <OverTime entries={[...values]} today={today} what={`${cap(words.noun)}, average a day`} format={words.show} axisFormat={words.axis} perDay />
       )}
+      </Part>
+      <Part k="chart">
       {t.logged === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
 
       {t.logged > 0 && (
@@ -1008,14 +1035,18 @@ export function AmountStats({
           valueLabel={cap(words.noun)}
         />
       )}
+      </Part>
 
+      <Part k="weekdays">
       {t.logged > 2 && (
         <Card title="By day of the week" id="habit-weekdays">
           <p className="stat-summary">Your average on each day of the week, {w.within}.</p>
           <Bars caption={`Average ${words.noun} by weekday`} rows={WEEKDAYS.map((d, k) => ({ label: d, value: wd[k], shown: wd[k] ? words.show(Math.round(wd[k] * 10) / 10) : "None" }))} />
         </Card>
       )}
+      </Part>
 
+      <Part k="best">
       {top.length > 0 && (
         <Card title={`Best days ${w.within}`} id="habit-best">
           <ul className="record-list">
@@ -1034,7 +1065,9 @@ export function AmountStats({
           )}
         </Card>
       )}
+      </Part>
 
+      <Part k="list">
       <Card title={`Every day ${w.within}`} id="habit-list">
         <SessionList
           items={[...values].filter(([d]) => d >= w.start && d <= w.end).sort((x, y) => y[0].localeCompare(x[0]))}
@@ -1051,6 +1084,7 @@ export function AmountStats({
           })}
         />
       </Card>
+      </Part>
     </>
   );
 }
@@ -1086,6 +1120,7 @@ export function DayStats({ category, checkIns, today, range }: { category: Categ
 
   return (
     <>
+      <Part k="tiles">
       <Tiles
         label={`${category.name} ${w.within}`}
         tiles={[
@@ -1096,7 +1131,11 @@ export function DayStats({ category, checkIns, today, range }: { category: Categ
         ]}
       />
       {w.prev && <Compare w={w} now={inW.length} before={before} show={(v) => plural(v, "day")} what={nouns} />}
+      </Part>
+      <Part k="overtime">
       <OverTime entries={dates.map((d) => [d, 1] as [string, number])} today={today} what="Days" format={(v) => plural(v, "day")} axisFormat={(v) => String(v)} />
+      </Part>
+      <Part k="chart">
       <TrendChart
         title={`${cap(nouns)} per ${per}`}
         summary={`${plural(inW.length, noun, nouns)} ${w.within}.`}
@@ -1117,14 +1156,19 @@ export function DayStats({ category, checkIns, today, range }: { category: Categ
         columnLabel={cap(per)}
         valueLabel="Days"
       />
+      </Part>
+      <Part k="weekdays">
       {inW.length > 2 && (
         <Card title="By day of the week" id="habit-weekdays">
           <Bars caption={`${cap(nouns)} by weekday`} rows={WEEKDAYS.map((d, k) => ({ label: d, value: wd[k], shown: whole(wd[k]) }))} />
         </Card>
       )}
+      </Part>
+      <Part k="chart">
       <p className="hint">
         <Link href={`/category/?id=${encodeURIComponent(category.id)}`}>See the longer trend for {category.name}</Link>
       </p>
+      </Part>
     </>
   );
 }

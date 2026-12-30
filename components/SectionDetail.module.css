@@ -88,3 +88,6 @@ button.dayBar { display: block; width: 100%; padding: 0; cursor: pointer; font: 
 .sportBlock :global(.row-bar) { background: var(--sport) radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.6px) 0 0 / 6px 6px !important; border: 1.5px solid #141414; }
 .sportBlock :global(.ot-now) { stroke: var(--sport) !important; }
 .sportBlock :global(.ot-dot) { fill: var(--sport) !important; stroke: #141414 !important; }
+
+.goal { margin-top: 26px; }
+.goal > .chapter { margin-bottom: 4px; }
