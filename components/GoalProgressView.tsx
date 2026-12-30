@@ -498,33 +498,37 @@ const SFX = ["DON!", "BAM!", "ZAN!", "GO!", "YES!", "POW!"];
 type Panel = { key: string; node: React.ReactElement; span: number };
 type Chapter = { title: string; panels: Panel[] };
 
-/** Panel widths across a 6-column page, so rows look like a manga layout rather than a table. */
+/**
+ * Panel widths on a 12-column page, worked out from how many goals there are, so adding or removing a goal
+ * reflows the page (his Dec 29 call: "it should be dynamic"). More goals means more panels to a row; rows are kept
+ * even, and widths alternate so the rows look like a manga page rather than a table.
+ */
 function spans(n: number): number[] {
-  const rows: Record<number, number[]> = { 1: [6], 2: [4, 2], 3: [3, 3, 6], 4: [4, 2, 3, 3], 5: [4, 2, 2, 2, 2], 6: [4, 2, 3, 3, 2, 4] };
-  const out: number[] = [];
-  let left = n;
-  while (left > 0) {
-    const take = Math.min(left, 6);
-    out.push(...(rows[take] ?? rows[6]).slice(0, take));
-    left -= take;
-  }
-  // The last panel stretches to close its row.
-  let used = 0;
-  out.forEach((w, i) => {
-    used = (used % 6) + w > 6 ? w : (used % 6) + w;
-    if (i === out.length - 1 && used % 6 !== 0) out[i] = w + (6 - used);
+  if (n <= 0) return [];
+  const per = n <= 2 ? n : n <= 4 ? 2 : n <= 9 ? 3 : 4;
+  const rows = Math.ceil(n / per);
+  const counts = Array.from({ length: rows }, (_, i) => Math.floor(n / rows) + (i < n % rows ? 1 : 0));
+  const shapes: Record<number, number[][]> = {
+    1: [[12]],
+    2: [[8, 4], [5, 7], [4, 8], [7, 5]],
+    3: [[5, 4, 3], [3, 5, 4], [4, 3, 5], [4, 4, 4]],
+    4: [[3, 3, 3, 3]],
+  };
+  return counts.flatMap((c, r) => {
+    const list = shapes[c] ?? [Array.from({ length: c }, () => 12 / c)];
+    return list[r % list.length];
   });
-  return out;
 }
+/** How many rows a list of widths fills on the 12-column page. */
 const rowsOf = (ws: number[]) => {
   let r = 0;
   let x = 0;
   for (const w of ws) {
-    if (x + w > 6 || x === 0) {
+    if (x === 0 || x + w > 12) {
       r += 1;
       x = 0;
     }
-    x = (x + w) % 6;
+    x = (x + w) % 12;
   }
   return Math.max(1, r);
 };
@@ -566,6 +570,14 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   const list = (g: Group[]) =>
     pairs.filter(({ d, w }) => g.includes(d.group) && (d.target || (d.group === "cardio" && w.target))).map(({ d, w }) => ({ key: d.id, node: panel(d, w), span: 0 }));
   const daily = list(["daily"]);
+  // Demo only: &extra=N adds N sample daily goals, to see the page reflow.
+  const extra = typeof window !== "undefined" && isDemo() ? Math.min(20, Number(new URLSearchParams(window.location.search).get("extra")) || 0) : 0;
+  const names = ["Read", "Stretch", "Floss", "Journal", "Meditate", "Walk dog", "Vitamins", "No sugar", "Sleep by 11", "Practice"];
+  for (let i = 0; i < extra; i++) {
+    const t = 1;
+    const d: Row = { id: `extra${i}`, kind: "custom", group: "daily", label: names[i % names.length] + (i >= names.length ? ` ${Math.floor(i / names.length) + 1}` : ""), unit: "days", done: i % 2, target: t };
+    daily.push({ key: d.id, node: panel(d), span: 0 });
+  }
   if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} />, span: 0 });
   const chapters: Chapter[][] = [
     [
@@ -581,7 +593,7 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   // Nutrition (his Dec 29 call): calories is one short row across the page, with protein, carbs and fat under it.
   const food = chapters[0][1];
   const wide = food.panels[0]?.key === "kcal" && food.panels.length > 1;
-  if (wide) food.panels.forEach((p, i) => (p.span = i === 0 ? 6 : Math.max(2, Math.floor(6 / (food.panels.length - 1)))));
+  if (wide) food.panels.forEach((p, i) => (p.span = i === 0 ? 12 : Math.max(3, Math.floor(12 / (food.panels.length - 1)))));
   const rowsFor = (c: Chapter) => (wide && c === food ? "minmax(0, 0.6fr) minmax(0, 1fr)" : `repeat(${rowsOf(c.panels.map((p) => p.span))}, minmax(0, 1fr))`);
   const growFor = (c: Chapter) => (wide && c === food ? 1.6 : rowsOf(c.panels.map((p) => p.span)));
   const turn = (n: number) => {
@@ -641,8 +653,30 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   );
 }
 
+/** A tap: the panel squishes and a splash of ink drops and a little heart pop out where you tapped. */
+type Tap = { n: number; x: number; y: number };
+function useTap() {
+  const [tap, setTap] = useState<Tap | null>(null);
+  const onTap = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX ? e.clientX - r.left : r.width / 2;
+    const y = e.clientY ? e.clientY - r.top : r.height / 2;
+    setTap((t) => ({ n: (t?.n ?? 0) + 1, x, y }));
+  };
+  const splash = tap ? (
+    <span key={tap.n} className={manga.splash} style={{ left: tap.x, top: tap.y }} aria-hidden="true">
+      {Array.from({ length: 8 }, (_, i) => (
+        <i key={i} style={{ "--a": `${i * 45 + (tap.n % 2) * 22}deg` } as React.CSSProperties} />
+      ))}
+      <b>♥</b>
+    </span>
+  ) : null;
+  return { tap, onTap, splash };
+}
+
 function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string }) {
   const [open, setOpen] = useState(false);
+  const { tap, onTap, splash } = useTap();
   const t = d.target;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
   const met = !!t && !d.limit && d.done >= t;
@@ -653,7 +687,7 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
   const k = mix ? { p: mix.protein * 4, c: mix.carbs * 4, f: mix.fat * 9 } : null;
   const ks = k ? k.p + k.c + k.f || 1 : 1;
   return (
-    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} onClick={() => setOpen((o) => !o)} aria-pressed={open}>
+    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={(e) => { setOpen((o) => !o); onTap(e); }} aria-pressed={open}>
       {t &&
         (k ? (
           <span className={`${manga.tone} ${manga.toneMix}`} style={{ width: `${pct}%` }} aria-hidden="true">
@@ -683,6 +717,7 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
           Over
         </span>
       )}
+      {splash}
       <span className="visually-hidden">{met ? "Done." : over ? "Over the limit." : ""}</span>
     </button>
   );
@@ -690,11 +725,13 @@ function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string
 
 function MangaWeight({ v }: { v: WeightView }) {
   const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
+  const { tap, onTap, splash } = useTap();
   return (
-    <div className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined}>
+    <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={onTap}>
       <span className={manga.caption}>Weight</span>
       <span className={manga.num}>{v.now !== undefined ? lb(v.now) : "–"}</span>
       <span className={manga.bubble}>{v.now !== undefined ? `lb · goal ${lb(v.target)}` : "no weigh-in today"}</span>
-    </div>
+      {splash}
+    </button>
   );
 }

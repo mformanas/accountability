@@ -29,7 +29,7 @@
   font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase;
   background: #141414; color: #fffdf7; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
-.grid { flex: 1 1 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; min-height: 0; }
+.grid { flex: 1 1 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 7px; min-height: 0; }
 .cell { min-width: 0; min-height: 0; animation: drop 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes drop { from { opacity: 0; translate: 0 -10px; } to { opacity: 1; translate: 0 0; } }
 
@@ -40,6 +40,7 @@
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 30%, transparent) 1.1px, transparent 1.4px);
   background-size: 6px 6px; background-position: 0 0;
   -webkit-mask-image: none;
+  container-type: size;
 }
 /* Plain paper on the left, screentone in the far corner. */
 .panel::before { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, #fffdf7 55%, transparent 100%); pointer-events: none; }
@@ -81,7 +82,7 @@
 /* The number, lettered big with a white outline so it reads over the tone. */
 .num {
   position: absolute; z-index: 2; left: 10px; top: 50%; translate: 0 -46%;
-  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(1.4rem, 3.6vh, 2.7rem); line-height: 1; letter-spacing: 0.02em; color: #141414;
+  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.95rem, min(34cqh, 16cqw), 2.7rem); line-height: 1; letter-spacing: 0.02em; color: #141414;
   -webkit-text-stroke: 1px #141414; paint-order: stroke fill;
   text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7, 4px 4px 0 var(--ink);
 }
@@ -100,7 +101,7 @@
 /* Sound effect for a goal that's done. */
 .sfx {
   position: absolute; z-index: 3; right: 10px; bottom: 4px; rotate: -10deg;
-  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(1.2rem, 3.4vh, 2.4rem); line-height: 1; letter-spacing: 0.04em;
+  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.9rem, min(28cqh, 14cqw), 2.4rem); line-height: 1; letter-spacing: 0.04em;
   color: var(--ink); -webkit-text-stroke: 2px #141414; paint-order: stroke fill; text-shadow: 3px 3px 0 #141414;
   animation: slam 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) 0.6s both;
 }
@@ -114,8 +115,37 @@
 }
 
 /* Calories as a short row across the page: the number on the left, the goal in its bubble on the right. */
-.cell[data-wide] .num { top: 58%; font-size: clamp(1.3rem, 3vh, 2.2rem); }
+.cell[data-wide] .num { top: 58%; font-size: clamp(1rem, 42cqh, 2.2rem); }
 .cell[data-wide] .bubble { left: auto; right: 8px; bottom: 50%; translate: 0 50%; }
+
+/* A tap: the panel squishes and springs back, and ink drops and a heart splash out from where you tapped. */
+.panel[data-tap="0"] { animation: squish0 0.45s cubic-bezier(0.3, 1.8, 0.4, 1); }
+.panel[data-tap="1"] { animation: squish1 0.45s cubic-bezier(0.3, 1.8, 0.4, 1); }
+@keyframes squish0 { 0% { scale: 1; } 30% { scale: 1.06 0.9; } 60% { scale: 0.97 1.05; } 100% { scale: 1; } }
+@keyframes squish1 { 0% { scale: 1; } 30% { scale: 1.06 0.9; } 60% { scale: 0.97 1.05; } 100% { scale: 1; } }
+.splash { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; }
+.splash i {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50% 50% 50% 0;
+  background: var(--ink); border: 2px solid #141414; rotate: calc(var(--a) - 45deg);
+  animation: drop-out 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.splash i:nth-child(even) { width: 8px; height: 8px; left: -4px; top: -4px; }
+@keyframes drop-out {
+  from { transform: translate(0, 0) scale(0.4); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: translate(calc(cos(var(--a)) * 46px), calc(sin(var(--a)) * 46px)) scale(1); opacity: 0; }
+}
+.splash b {
+  position: absolute; left: -14px; top: -34px; width: 28px; text-align: center; font-size: 1.8rem; line-height: 1;
+  color: var(--ink); -webkit-text-stroke: 2px #141414; paint-order: stroke fill;
+  animation: heart 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes heart {
+  0% { transform: translateY(14px) scale(0); opacity: 0; }
+  35% { transform: translateY(0) scale(1.25); opacity: 1; }
+  60% { transform: translateY(-4px) scale(0.95) rotate(-8deg); }
+  100% { transform: translateY(-22px) scale(1) rotate(6deg); opacity: 0; }
+}
 
 /* Phones: one page at a time; swipe or use the arrows to turn. */
 @media (max-width: 899px) {
@@ -129,5 +159,6 @@
   .num { left: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cell, .tone, .speed, .sfx { animation: none; }
+  .cell, .tone, .speed, .sfx, .panel[data-tap], .splash i, .splash b { animation: none; }
+  .splash { display: none; }
 }
