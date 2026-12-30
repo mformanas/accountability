@@ -1,0 +1,129 @@
+/* Goal progress (demo) as manga pages (Dec 29 evening, his call). Ink on paper; each goal's color is its accent. */
+.wrap { display: grid; gap: 8px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.day { font-family: var(--font-display), Impact, sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; text-transform: uppercase; color: #141414; }
+.day small { margin-left: 6px; font-size: 0.62em; opacity: 0.7; }
+.turn { display: none; align-items: center; gap: 6px; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #141414; }
+.turn button { width: 32px; height: 30px; border: 2px solid #141414; border-radius: 3px; background: #fffdf7; color: #141414; font-size: 1.2rem; line-height: 1; box-shadow: 2px 2px 0 #141414; cursor: pointer; }
+.turn button:disabled { opacity: 0.3; box-shadow: none; cursor: default; }
+
+/* The book: an open spread on a laptop, one page at a time on a phone. */
+.book {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2);
+  overflow: hidden; scrollbar-width: none;
+}
+.book::-webkit-scrollbar { display: none; }
+.page {
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0;
+  padding: 14px 14px 26px; background: #fffdf7; border: 2px solid #141414;
+}
+/* The fold in the middle of the spread. */
+.page:first-child { border-right-width: 1px; box-shadow: inset -18px 0 22px -18px rgba(0, 0, 0, 0.35); }
+.page:last-child { border-left-width: 1px; box-shadow: inset 18px 0 22px -18px rgba(0, 0, 0, 0.35); }
+.folio { position: absolute; bottom: 6px; left: 50%; translate: -50% 0; font: 700 0.75rem/1 system-ui, sans-serif; color: #555; }
+
+.chapter { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex-basis: 0; }
+.title {
+  align-self: flex-start; margin: 0; padding: 2px 14px 1px 10px;
+  font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase;
+  background: #141414; color: #fffdf7; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.grid { flex: 1 1 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; min-height: 0; }
+.cell { min-width: 0; min-height: 0; animation: drop 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes drop { from { opacity: 0; translate: 0 -10px; } to { opacity: 1; translate: 0 0; } }
+
+/* A panel. */
+.panel {
+  position: relative; display: block; width: 100%; height: 100%; overflow: hidden; padding: 0; margin: 0; text-align: left;
+  background: #fffdf7; border: 3px solid #141414; color: #141414; font: inherit; cursor: pointer;
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 30%, transparent) 1.1px, transparent 1.4px);
+  background-size: 6px 6px; background-position: 0 0;
+  -webkit-mask-image: none;
+}
+/* Plain paper on the left, screentone in the far corner. */
+.panel::before { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, #fffdf7 55%, transparent 100%); pointer-events: none; }
+.panel[data-rest] { background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px); }
+.panel[data-rest]::before { background: linear-gradient(120deg, #fffdf7 30%, rgba(255, 253, 247, 0.4)); }
+.panel:focus-visible { outline: 3px solid #141414; outline-offset: 2px; }
+
+/* How far along: screentone in the goal's color fills the panel from the left, with an ink edge. */
+.tone {
+  position: absolute; inset: 0 auto 0 0; z-index: 0; pointer-events: none;
+  background-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 85%, #000) 1.4px, transparent 1.7px);
+  background-size: 6px 6px; border-right: 3px solid #141414;
+  animation: fill 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) 0.15s both; transform-origin: left;
+}
+.panel[data-met] .tone { border-right: 0; }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.toneMix { display: flex; background: none; }
+.toneMix > span { display: block; height: 100%; opacity: 0.45; background-image: radial-gradient(rgba(0, 0, 0, 0.45) 1.3px, transparent 1.6px); background-size: 6px 6px; }
+.toneMix > span + span { box-shadow: -2px 0 0 #141414; }
+
+/* Done: speed lines burst from behind the number. */
+.speed {
+  position: absolute; inset: -40%; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(20, 20, 20, 0.85) 0deg 1.2deg, transparent 1.2deg 7deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 30%, #000 62%, #000 100%);
+  mask-image: radial-gradient(closest-side, transparent 30%, #000 62%, #000 100%);
+  opacity: 0.55; animation: burst 0.5s ease-out 0.5s both;
+}
+@keyframes burst { from { opacity: 0; scale: 0.6; } to { opacity: 0.55; scale: 1; } }
+
+/* Narration box: the goal's name, top left. */
+.caption {
+  position: absolute; z-index: 2; top: 0; left: 0; max-width: 85%; padding: 2px 8px 3px;
+  background: #141414; color: #fffdf7; font: 800 clamp(0.66rem, 1.1vw, 0.82rem)/1.15 var(--font-body, system-ui), system-ui, sans-serif;
+  letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 3px 0 0 var(--ink);
+}
+/* The number, lettered big with a white outline so it reads over the tone. */
+.num {
+  position: absolute; z-index: 2; left: 10px; top: 50%; translate: 0 -46%;
+  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(1.4rem, 3.6vh, 2.7rem); line-height: 1; letter-spacing: 0.02em; color: #141414;
+  -webkit-text-stroke: 1px #141414; paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7, 4px 4px 0 var(--ink);
+}
+/* The goal in a speech bubble, bottom left, with a tail toward the number. */
+.bubble {
+  position: absolute; z-index: 2; left: 8px; bottom: 6px; max-width: calc(100% - 16px); padding: 2px 9px;
+  background: #fffdf7; border: 2px solid #141414; border-radius: 999px; color: #141414;
+  font: 700 clamp(0.62rem, 1vw, 0.8rem)/1.2 var(--font-body, system-ui), system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bubble::before { content: ""; position: absolute; top: -8px; left: 14px; border: 4px solid transparent; border-bottom: 6px solid #141414; }
+/* Cardio: the week's share in a corner box. */
+.week {
+  position: absolute; z-index: 2; top: 0; right: 0; padding: 2px 8px; background: #fffdf7; border-left: 2px solid #141414; border-bottom: 2px solid #141414;
+  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.75rem, 1.3vw, 1rem); letter-spacing: 0.04em; text-transform: uppercase;
+}
+/* Sound effect for a goal that's done. */
+.sfx {
+  position: absolute; z-index: 3; right: 10px; bottom: 4px; rotate: -10deg;
+  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(1.2rem, 3.4vh, 2.4rem); line-height: 1; letter-spacing: 0.04em;
+  color: var(--ink); -webkit-text-stroke: 2px #141414; paint-order: stroke fill; text-shadow: 3px 3px 0 #141414;
+  animation: slam 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) 0.6s both;
+}
+.panel:has(.week) .sfx { bottom: 4px; }
+@keyframes slam { from { scale: 2.4; opacity: 0; } to { scale: 1; opacity: 1; } }
+/* Over a limit: an ink stamp with the word, never red (his call). */
+.stamp {
+  position: absolute; z-index: 3; right: 10px; top: 50%; translate: 0 -50%; rotate: 8deg; padding: 1px 8px;
+  border: 3px solid #141414; background: #fffdf7; color: #141414;
+  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(1rem, 2.4vh, 1.6rem); letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* Phones: one page at a time; swipe or use the arrows to turn. */
+@media (max-width: 899px) {
+  .turn { display: inline-flex; }
+  .bar { gap: 6px; }
+  .day { font-size: 1.15rem; flex-basis: 100%; }
+  .book { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 100vw; margin-inline: calc((100% - 100vw) / 2); }
+  .page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 10px 10px 22px; border-width: 2px; box-shadow: none; }
+  .grid { gap: 5px; }
+  .panel { border-width: 2px; }
+  .num { left: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell, .tone, .speed, .sfx { animation: none; }
+}

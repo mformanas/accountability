@@ -5,7 +5,7 @@
 // bike and swim targets come from the race plan there. Each goal is one row in its habit's color; a tap shows the
 // numbers behind its bars.
 import Link from "next/link";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
@@ -19,6 +19,7 @@ import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
+import manga from "./MangaPages.module.css";
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -200,7 +201,7 @@ function LiveProgress() {
     ];
   };
 
-  return <ProgressPanel day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, today)} />;
+  return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, today)} />;
 }
 
 function ProgressPanel({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date?: string; today?: string; onPick?: (d: string) => void; weight?: WeightView }) {
@@ -478,5 +479,216 @@ function GoalRow({ d, w, gap, mix }: { d: Row; w: Row; gap: boolean; mix?: Mix }
         <span />
       )}
     </li>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+   Manga pages (Dec 29 evening, his call: "as if I'm reading a couple of pages of manga"). Two pages: Daily goals
+   and Nutrition on the first, Cardio and Strength on the second. Each goal is a panel of its own, in black ink on
+   paper, with its habit color as the one accent: a narration box for its name, the number lettered big, the goal
+   in a speech bubble, screentone filling the panel as far as the goal is done, and speed lines with a sound
+   effect once it's done. On a laptop the two pages sit side by side like an open book; on a phone you swipe or
+   tap the arrows to turn the page. Each page fills the screen, so nothing scrolls.
+   ------------------------------------------------------------------------------------------------------------ */
+const INK: Record<string, string> = {
+  steps: "#ff8a1f", run: "#ff5a36", ride: "#1fb89a", swim: "#12b5d8", workouts: "#d6409f",
+  kcal: "#ff8a1f", protein: "#2e9e4f", carbs: "#7c5cff", fat: "#e6b400", weight: "#0e7490", custom: "#1a5fb4",
+};
+const SFX = ["DON!", "BAM!", "ZAN!", "GO!", "YES!", "POW!"];
+type Panel = { key: string; node: React.ReactElement; span: number };
+type Chapter = { title: string; panels: Panel[] };
+
+/** Panel widths across a 6-column page, so rows look like a manga layout rather than a table. */
+function spans(n: number): number[] {
+  const rows: Record<number, number[]> = { 1: [6], 2: [4, 2], 3: [3, 3, 6], 4: [4, 2, 3, 3], 5: [4, 2, 2, 2, 2], 6: [4, 2, 3, 3, 2, 4] };
+  const out: number[] = [];
+  let left = n;
+  while (left > 0) {
+    const take = Math.min(left, 6);
+    out.push(...(rows[take] ?? rows[6]).slice(0, take));
+    left -= take;
+  }
+  // The last panel stretches to close its row.
+  let used = 0;
+  out.forEach((w, i) => {
+    used = (used % 6) + w > 6 ? w : (used % 6) + w;
+    if (i === out.length - 1 && used % 6 !== 0) out[i] = w + (6 - used);
+  });
+  return out;
+}
+const rowsOf = (ws: number[]) => {
+  let r = 0;
+  let x = 0;
+  for (const w of ws) {
+    if (x + w > 6 || x === 0) {
+      r += 1;
+      x = 0;
+    }
+    x = (x + w) % 6;
+  }
+  return Math.max(1, r);
+};
+
+function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView }) {
+  const book = useRef<HTMLDivElement | null>(null);
+  const [h, setH] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    const fit = () => {
+      const el = book.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setH(Math.max(420, window.innerHeight - top - 10));
+    };
+    fit();
+    const t = setTimeout(fit, 250);
+    window.addEventListener("resize", fit);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", fit);
+    };
+  }, []);
+
+  const pairs = day.map((d, i) => ({ d, w: week[i] }));
+  const set = day.filter((r) => r.target && !r.limit);
+  const done = set.filter((r) => r.done >= r.target!).length;
+  if (!set.length && !day.some((r) => r.target))
+    return (
+      <p className={styles.empty}>
+        No goals set yet. <Link href="/goals/">Set your goals</Link> to see how much of each you&apos;ve done today.
+      </p>
+    );
+  const mix = mixOf(day);
+  let sfx = 0;
+  const panel = (d: Row, w?: Row): React.ReactElement => (
+    <MangaGoal d={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} sfx={SFX[sfx++ % SFX.length]} />
+  );
+  const list = (g: Group[]) =>
+    pairs.filter(({ d, w }) => g.includes(d.group) && (d.target || (d.group === "cardio" && w.target))).map(({ d, w }) => ({ key: d.id, node: panel(d, w), span: 0 }));
+  const daily = list(["daily"]);
+  if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} />, span: 0 });
+  const chapters: Chapter[][] = [
+    [
+      { title: "Daily goals", panels: daily },
+      { title: "Nutrition", panels: list(["calories", "macros"]) },
+    ],
+    [
+      { title: "Cardio", panels: list(["cardio"]) },
+      { title: "Strength", panels: list(["workouts"]) },
+    ],
+  ];
+  chapters.forEach((pg) => pg.forEach((c) => spans(c.panels.length).forEach((w, i) => (c.panels[i].span = w))));
+  const turn = (n: number) => {
+    const el = book.current;
+    const p = Math.max(0, Math.min(1, n));
+    setPage(p);
+    if (el) el.scrollTo({ left: p * el.clientWidth, behavior: "smooth" });
+  };
+  return (
+    <div className={manga.wrap}>
+      <div className={manga.bar}>
+        <span className={manga.day}>
+          {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
+        </span>
+        <span className={manga.turn}>
+          <button type="button" onClick={() => turn(page - 1)} disabled={page === 0} aria-label="Previous page">
+            ‹
+          </button>
+          <span>Page {page + 1} of 2</span>
+          <button type="button" onClick={() => turn(page + 1)} disabled={page === 1} aria-label="Next page">
+            ›
+          </button>
+        </span>
+        <DayPicker date={date} today={today} onPick={onPick} />
+      </div>
+      <div
+        ref={book}
+        className={manga.book}
+        style={h ? { height: h } : undefined}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+          if (n !== page) setPage(n);
+        }}
+      >
+        {chapters.map((pg, pi) => (
+          <article key={pi} className={manga.page} aria-label={`Page ${pi + 1}: ${pg.map((c) => c.title).join(" and ")}`}>
+            {pg
+              .filter((c) => c.panels.length)
+              .map((c) => (
+                <section key={c.title} className={manga.chapter} style={{ flexGrow: rowsOf(c.panels.map((p) => p.span)) }}>
+                  <h2 className={manga.title}>{c.title}</h2>
+                  <div className={manga.grid} style={{ gridTemplateRows: `repeat(${rowsOf(c.panels.map((p) => p.span))}, minmax(0, 1fr))` }}>
+                    {c.panels.map((p, i) => (
+                      <div key={p.key} className={manga.cell} style={{ gridColumn: `span ${p.span}`, animationDelay: `${0.05 * i}s` }}>
+                        {p.node}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            <span className={manga.folio}>{pi + 1}</span>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MangaGoal({ d, w, mix, sfx }: { d: Row; w?: Row; mix?: Mix; sfx: string }) {
+  const [open, setOpen] = useState(false);
+  const t = d.target;
+  const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
+  const met = !!t && !d.limit && d.done >= t;
+  const over = !!t && !!d.limit && d.done > t;
+  const u = d.unit === "steps" || d.unit === "days" || d.unit === "reps" ? d.unit : d.unit === "kcal" ? "kcal" : d.unit;
+  const ink = INK[d.id] ?? INK[d.kind] ?? INK.custom;
+  const weekPct = w?.target ? Math.round((w.done / w.target) * 100) : null;
+  const k = mix ? { p: mix.protein * 4, c: mix.carbs * 4, f: mix.fat * 9 } : null;
+  const ks = k ? k.p + k.c + k.f || 1 : 1;
+  return (
+    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} onClick={() => setOpen((o) => !o)} aria-pressed={open}>
+      {t &&
+        (k ? (
+          <span className={`${manga.tone} ${manga.toneMix}`} style={{ width: `${pct}%` }} aria-hidden="true">
+            <span style={{ width: `${(k.p / ks) * 100}%`, background: INK.protein }} />
+            <span style={{ width: `${(k.c / ks) * 100}%`, background: INK.carbs }} />
+            <span style={{ width: `${(k.f / ks) * 100}%`, background: INK.fat }} />
+          </span>
+        ) : (
+          <span className={manga.tone} style={{ width: `${pct}%` }} aria-hidden="true" />
+        ))}
+      {met && <span className={manga.speed} aria-hidden="true" />}
+      <span className={manga.caption}>{d.label}</span>
+      <span className={manga.num}>{t ? num(d.done, d.fine) : "–"}</span>
+      <span className={manga.bubble}>
+        {t ? `of ${num(t, d.fine)}${u ? ` ${u}` : ""}` : "rest day"}
+        {open && t && !over && !met && <> · {num(t - d.done, d.fine)} {d.limit ? "left" : "to go"}</>}
+        {over && <> · {num(d.done - t, d.fine)} over</>}
+      </span>
+      {weekPct !== null && <span className={manga.week}>Week {weekPct}%</span>}
+      {met && (
+        <span className={manga.sfx} aria-hidden="true">
+          {sfx}
+        </span>
+      )}
+      {over && (
+        <span className={manga.stamp} aria-hidden="true">
+          Over
+        </span>
+      )}
+      <span className="visually-hidden">{met ? "Done." : over ? "Over the limit." : ""}</span>
+    </button>
+  );
+}
+
+function MangaWeight({ v }: { v: WeightView }) {
+  const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
+  return (
+    <div className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined}>
+      <span className={manga.caption}>Weight</span>
+      <span className={manga.num}>{v.now !== undefined ? lb(v.now) : "–"}</span>
+      <span className={manga.bubble}>{v.now !== undefined ? `lb · goal ${lb(v.target)}` : "no weigh-in today"}</span>
+    </div>
   );
 }
