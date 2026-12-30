@@ -7,7 +7,7 @@ import { addDays, fromISO, toISO, todayISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { STATS_RANGES, type StatsRange } from "@/lib/habitStats";
-import { getPick, PERIOD_KEY } from "@/lib/sessionPick";
+import { getPick, pickScope, useKept } from "@/lib/sessionPick";
 import type { WorkoutLog } from "@/lib/workouts";
 import css from "./BlockStats.module.css";
 
@@ -99,15 +99,14 @@ function periodLabel(r: StatsRange, d: string, today: string) {
 
 export function Block({ kind, filter, noDay, children }: { kind: string; filter: boolean; noDay?: boolean; children: (r: StatsRange) => ReactNode }) {
   const ranges = noDay ? RANGES.filter((x) => x.id !== "day") : RANGES;
-  const [r, setR] = useState<StatsRange>("week");
-  // Dec 30 (his call): each chart can look back at a past day, week, month or year. Null means the current one.
-  const [at, setAt] = useState<string | null>(null);
+  // Dec 30 (his call): every chart opens on Year, and whatever he changes stays until a browser refresh.
+  const [scope] = useState(pickScope);
+  const [r, setR] = useKept<StatsRange>(`chart:${scope}:${kind}`, "year", (v) => ranges.some((x) => x.id === v));
+  // Dec 30 (his call): each chart can look back at a past day, week, month or year. Empty means the current one.
+  const [atKept, setAtKept] = useKept<string>(`chart:${scope}:${kind}:at`, "");
+  const at = atKept || null;
+  const setAt = (d: string | null) => setAtKept(d ?? "");
   const [marked, setMarked] = useState<Set<string> | null>(null);
-  useEffect(() => {
-    const kept = getPick(PERIOD_KEY) as StatsRange | null;
-    if (kept && ranges.some((x) => x.id === kept)) setR(kept);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const today = todayISO();
   const base = at ?? today;
   const go = (d: string | null, range = r) => {

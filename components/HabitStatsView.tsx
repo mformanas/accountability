@@ -148,7 +148,7 @@ export function HabitStatsView() {
   const id = params.get("id") ?? "";
   const viewParam = params.get("view");
   const rangeParam = params.get("range");
-  const [range, setRange] = useState<StatsRange>(() => (STATS_RANGES.some((r) => r.id === rangeParam) ? (rangeParam as StatsRange) : "month"));
+  const [range, setRange] = useState<StatsRange>(() => (STATS_RANGES.some((r) => r.id === rangeParam) ? (rangeParam as StatsRange) : "year"));
   const [attempt, setAttempt] = useState(0);
   // Dec 29: the Day view can step back through days; the day sits in the address as &date=.
   const dateParam = params.get("date");
@@ -158,10 +158,10 @@ export function HabitStatsView() {
   useEffect(() => {
     const c = currentTheme() === "manga" && !isAnime();
     setComic(c);
-    // The period he picked anywhere else this visit wins; a page opened fresh with none starts on Week.
+    // The period he picked anywhere else this visit wins; a page opened fresh with none starts on Year (Dec 30, his call).
     const kept = getPick(PERIOD_KEY);
     if (c && STATS_RANGES.some((r) => r.id === kept)) setRange(kept as StatsRange);
-    else if (c && !STATS_RANGES.some((r) => r.id === rangeParam)) setRange("week");
+    else if (c && !STATS_RANGES.some((r) => r.id === rangeParam)) setRange("year");
   }, [rangeParam]);
   // Steps and Nutrients also read Apple Health's daily numbers.
   const usesHealth = (c: Category | undefined | null) => !!c && (isStepsCategory(c.name) || /protein/i.test(c.name));
@@ -617,7 +617,25 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
       {placeSwitch}
       {show("tiles") && <Tiles tiles={tiles} label={`${names.title} ${w.within}`} />}
       {show("tiles") && before && <Compare w={w} now={t.distance} before={before.distance} show={(v) => distText(sport, v)} what="distance" />}
-      {show("overtime") && <OverTime entries={all.map((o) => [o.date, o.distance] as [string, number])} today={today} what={`Distance (${distUnit(sport)})`} format={(v) => distText(sport, v)} axisFormat={(v) => (sport === "swim" ? whole(v) : String(v))} />}
+      {show("overtime") && (
+        <OverTime
+          entries={all.map((o) => [o.date, o.distance] as [string, number])}
+          today={today}
+          what={`Distance (${distUnit(sport)})`}
+          format={(v) => distText(sport, v)}
+          axisFormat={(v) => (sport === "swim" ? whole(v) : String(v))}
+          // Dec 30 (his call): switch the comparison between distance and pace (speed on a bike).
+          alt={{
+            label: speed ? "Speed" : "Pace",
+            entries: all.filter((o) => o.pace).map((o) => [o.date, o.pace!] as [string, number]),
+            what: speed ? "Speed (mph)" : `Pace (${sport === "swim" ? "/100 m" : "/mi"})`,
+            format: (v) => paceText(sport, v),
+            axisFormat: (v) => (speed ? one(v) : clock(v)),
+            perDay: true,
+            lowerBetter: !speed,
+          }}
+        />
+      )}
       {show("distance") && inW.length === 0 && <p className="hint">No {names.plural} {w.within}. Pick a longer range above to see older ones.</p>}
 
       {show("distance") && inW.length > 0 && (

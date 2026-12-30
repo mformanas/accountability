@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 /**
  * Dec 29 (his call): choices like the period filter stay put while he moves between pages, and go back to their
  * defaults when he refreshes the browser. Kept in sessionStorage (so a full page load between pages keeps them),
@@ -42,3 +44,24 @@ export function setPick(key: string, value: string) {
 
 /** The shared period filter (Day, Week, Month, Year, All) for Home, the habit pages and Goals. */
 export const PERIOD_KEY = "period";
+
+/** Where on the app this is (page plus the item in its address), so each page's charts keep their own picks. */
+export function pickScope(): string {
+  if (typeof window === "undefined") return "";
+  const q = new URLSearchParams(window.location.search);
+  return `${window.location.pathname}|${q.get("id") ?? ""}|${q.get("section") ?? ""}`;
+}
+
+/**
+ * Dec 30 (his call): "when I change anything, it should remember unless I refresh the page." State that starts at its
+ * default, picks up what he chose earlier this visit, and keeps each change until a browser refresh.
+ */
+export function useKept<T extends string | number>(key: string, initial: T, ok: (v: string) => boolean = () => true): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(initial);
+  useEffect(() => {
+    const kept = getPick(key);
+    if (kept != null && ok(kept)) setV((typeof initial === "number" ? Number(kept) : kept) as T);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return [v, (next: T) => { setV(next); setPick(key, String(next)); }];
+}

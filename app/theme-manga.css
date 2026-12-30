@@ -2491,7 +2491,7 @@
 .over-time-chart .ot-key-avg { border-top: 3px dotted currentColor; opacity: 0.7; }
 
 /* Week and month pickers on the comparison charts. */
-.over-time-chart .ot-picks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 2px 0 8px; }
+.over-time-chart .ot-picks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 2px 0 8px; justify-content: flex-end; }
 .over-time-chart .ot-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; }
 .over-time-chart .ot-pick select { min-height: 36px; padding: 4px 8px; border: 2px solid currentColor; background: var(--m-paper, #fff); color: inherit; font: inherit; font-weight: 600; box-shadow: 2px 2px 0 currentColor; max-width: 100%; }
 
@@ -2546,3 +2546,6 @@
 :root[data-theme="manga"] :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 2px var(--m-ink) !important; }
 :root[data-theme="manga"] :is(.range-switch button, .period-row button):focus-visible { box-shadow: inset 0 0 0 2px var(--m-ink) !important; }
 :root[data-theme="manga"] :is(input, select, textarea):invalid { box-shadow: none; border-color: var(--m-ink); }
+.over-time > .ot-metric { display: inline-flex; margin: 0 0 10px auto; }
+.over-time:has(> .ot-metric) { display: flex; flex-direction: column; }
+.over-time > .ot-metric { align-self: flex-end; }

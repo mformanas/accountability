@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { pickScope, useKept } from "@/lib/sessionPick";
 import { addDays, fromISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
 import { type ChartDetail, DetailPanel } from "@/components/workout/DetailPanel";
@@ -19,13 +20,37 @@ type Series = (number | null)[];
  * Totals (distance, workouts, days) run up as a running total. For steps and nutrients, where a total says little,
  * `perDay` charts the running daily average instead.
  */
-export function OverTime({
+type Metric = { label: string; entries: [string, number][]; what: string; format: (v: number) => string; axisFormat?: (v: number) => string; perDay?: boolean; lowerBetter?: boolean };
+
+/** Dec 30 (his call): with a second measure (pace beside distance), a switch picks which one both charts show. */
+export function OverTime(props: Omit<Metric, "label"> & { today: string; label?: string; alt?: Metric }) {
+  const { alt, today, label = "Distance", ...main } = props;
+  const [scope] = useState(pickScope);
+  const [which, setWhich] = useKept<number>(`ot:${scope}:${main.what}:metric`, 0, (v) => v === "0" || v === "1");
+  if (!alt || !alt.entries.length) return <OverTimeOne {...main} today={today} />;
+  const metrics: Metric[] = [{ ...main, label }, alt];
+  const m = metrics[which];
+  const toggle = (
+    <div className="range-switch ot-metric" role="group" aria-label="Measure">
+      {metrics.map((x, i) => (
+        <button key={x.label} type="button" aria-pressed={i === which} onClick={() => setWhich(i)}>
+          {x.label}
+        </button>
+      ))}
+    </div>
+  );
+  return <OverTimeOne key={m.label} {...m} today={today} toggle={toggle} />;
+}
+
+function OverTimeOne({
   entries,
   today,
   what,
   format,
   axisFormat,
   perDay = false,
+  lowerBetter = false,
+  toggle,
 }: {
   entries: [string, number][];
   today: string;
@@ -33,6 +58,8 @@ export function OverTime({
   format: (v: number) => string;
   axisFormat?: (v: number) => string;
   perDay?: boolean;
+  lowerBetter?: boolean;
+  toggle?: React.ReactNode;
 }) {
   if (!entries.length) return null;
   const byDay = new Map<string, number>();
@@ -112,8 +139,11 @@ export function OverTime({
 
   return (
     <section className="over-time" aria-label={`${what}: this week and this month against the last one and your average`}>
-      <CompareChart marked={marked} title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
+      {toggle}
+      <CompareChart what={what} lowerBetter={lowerBetter} marked={marked} title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
       <CompareChart
+        what={what}
+        lowerBetter={lowerBetter}
         marked={marked}
         title="Month over month"
         unit="month"
@@ -132,14 +162,17 @@ export function OverTime({
 type Choice = { key: string; label: string; words: string; series: Series; at: number };
 
 /** "ahead of last week by 3.2 mi", "behind your average week by 1,200", "level with last week". */
-function versus(now: number, other: number | null, label: string, format: (v: number) => string) {
+function versus(now: number, other: number | null, label: string, format: (v: number) => string, lowerBetter = false) {
   if (other == null) return null;
   const d = now - other;
   if (Math.abs(d) < 1e-9) return `level with ${label}`;
+  if (lowerBetter) return `${d < 0 ? "faster than" : "slower than"} ${label} by ${format(Math.abs(d))}`;
   return `${d > 0 ? "ahead of" : "behind"} ${label} by ${format(Math.abs(d))}`;
 }
 
 function CompareChart({
+  what,
+  lowerBetter,
   marked,
   title,
   unit,
@@ -150,6 +183,7 @@ function CompareChart({
   axisFormat,
   perDay,
 }: {
+  what: string;
   title: string;
   unit: "week" | "month";
   choices: Choice[];
@@ -159,6 +193,7 @@ function CompareChart({
   axisFormat: (v: number) => string;
   perDay: boolean;
   marked: Set<string>;
+  lowerBetter: boolean;
 }) {
   const id = useId();
   const wrap = useRef<HTMLDivElement>(null);
@@ -171,8 +206,9 @@ function CompareChart({
     return () => ro.disconnect();
   }, []);
   // Dec 29 (his call): he picks which week or month to look at and which to compare it with. This vs last by default.
-  const [mainKey, setMainKey] = useState(choices[0].key);
-  const [otherKey, setOtherKey] = useState(choices[1].key);
+  const [scope] = useState(pickScope);
+  const [mainKey, setMainKey] = useKept<string>(`ot:${scope}:${what}:${title}:show`, choices[0].key, (v) => choices.some((c) => c.key === v));
+  const [otherKey, setOtherKey] = useKept<string>(`ot:${scope}:${what}:${title}:against`, choices[1].key, (v) => choices.some((c) => c.key === v));
   const main = choices.find((c) => c.key === mainKey) ?? choices[0];
   const other = choices.find((c) => c.key === otherKey) ?? choices[1];
   const data = { now: main.series, prev: other.series, avg, labels, at: main.at };
@@ -182,7 +218,7 @@ function CompareChart({
   const prevAt = data.prev[Math.min(data.at, data.prev.length - 1)] ?? data.prev.filter((v) => v != null).pop() ?? null;
   const avgAt = data.avg[data.at] ?? null;
   const so = main === choices[0] ? `${main.label} so far` : main.label;
-  const parts = [versus(now, prevAt, other.words, format), versus(now, avgAt, `your average ${unit}`, format)].filter(Boolean);
+  const parts = [versus(now, prevAt, other.words, format, lowerBetter), versus(now, avgAt, `your average ${unit}`, format, lowerBetter)].filter(Boolean);
   const summary = `${so}${perDay ? ", average a day" : ""}: ${format(now)}${parts.length ? `, ${parts.join(", and ")}` : ""}.`;
   // Dec 30 (his call): pick the week or month on a calendar, so he sees which one it is.
   const lastDay = addDays(choices[0].key, choices[0].at);
@@ -197,7 +233,7 @@ function CompareChart({
           value={value}
           min={oldest}
           max={lastDay}
-          align="left"
+          align="right"
           name={`${label}: ${unit}`}
           label={c.label}
           nowLabel={unit === "week" ? "This week" : "This month"}
@@ -248,19 +284,21 @@ function CompareChart({
       { label: other.label, value: b != null ? format(b) : "No data" },
       { label: `Your average ${unit}`, value: c != null ? format(c) : "No data" },
     ];
-    if (a != null && b != null) rows.push({ label: `Against ${other.label.toLowerCase()}`, value: `${a >= b ? "Ahead" : "Behind"} by ${format(Math.abs(a - b))}` });
-    if (a != null && c != null) rows.push({ label: "Against your average", value: `${a >= c ? "Ahead" : "Behind"} by ${format(Math.abs(a - c))}` });
-    return { title: `${title}: ${dayWord(i)}${perDay ? ", average a day so far" : ", running total"}`, rows };
+    const word = (x: number, y: number) => (lowerBetter ? (x <= y ? "Faster" : "Slower") : x >= y ? "Ahead" : "Behind");
+    if (a != null && b != null) rows.push({ label: `Against ${other.label.toLowerCase()}`, value: `${word(a, b)} by ${format(Math.abs(a - b))}` });
+    if (a != null && c != null) rows.push({ label: "Against your average", value: `${word(a, c)} by ${format(Math.abs(a - c))}` });
+    return { title: `${title}: ${dayWord(i)}${perDay ? ", average so far" : ", running total"}`, rows };
   };
 
   return (
     <section className="card stat-card stat-chart over-time-chart" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      <p>{summary}</p>
+      {/* Dec 30 (his call): Show and Against sit at the right, above the words. */}
       <div className="ot-picks">
         {pick("Show", main.key, setMainKey)}
         {pick("Against", other.key, setOtherKey)}
       </div>
+      <p>{summary}</p>
       <ul className="ot-legend" aria-hidden="true">
         <li>
           <i className="ot-key ot-key-now" /> {main.label}
@@ -337,7 +375,7 @@ function CompareChart({
               {a != null && b != null && (
                 <>
                   <br />
-                  {a >= b ? "Ahead" : "Behind"} by {format(Math.abs(a - b))}
+                  {lowerBetter ? (a <= b ? "Faster" : "Slower") : a >= b ? "Ahead" : "Behind"} by {format(Math.abs(a - b))}
                 </>
               )}
             </div>

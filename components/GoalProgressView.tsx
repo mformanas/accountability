@@ -6,6 +6,7 @@
 // numbers behind its bars.
 import { PageCurl } from "./PageCurl";
 import Link from "next/link";
+import { getPick, setPick } from "@/lib/sessionPick";
 import { Fragment, useEffect, useRef, useState, useLayoutEffect } from "react";
 import { useRouter } from "next/navigation";
 import { InkLoader } from "@/components/InkLoader";
@@ -135,6 +136,16 @@ function LiveProgress() {
     const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("day") : null;
     return asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= realToday ? asked : realToday;
   });
+  // Dec 30 (his call): the day he moved to stays until a browser refresh, even after leaving the page.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("day")) return;
+    const kept = getPick("manga-day");
+    if (kept && /^\d{4}-\d{2}-\d{2}$/.test(kept) && kept <= realToday) setDay(kept);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    setPick("manga-day", today);
+  }, [today]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const monthCache = useRef(new Map<string, Record<string, { done: number; set: number }>>());
