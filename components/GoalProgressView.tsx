@@ -272,29 +272,7 @@ function DayPicker({ date, today, onPick }: { date: string; today: string; onPic
       <button type="button" aria-label="Day before" onClick={() => onPick(addDays(date, -1))}>
         ‹
       </button>
-      {/* The whole date, text and icon, opens the calendar (his Dec 29 call); nothing to type into. */}
-      <input
-        type="date"
-        aria-label="Pick a day"
-        value={date}
-        max={today}
-        onChange={(e) => e.target.value && onPick(e.target.value)}
-        onClick={(e) => {
-          e.preventDefault();
-          try {
-            e.currentTarget.showPicker();
-          } catch {}
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Tab") return;
-          e.preventDefault();
-          if (e.key === "Enter" || e.key === " ") {
-            try {
-              e.currentTarget.showPicker();
-            } catch {}
-          }
-        }}
-      />
+      <CalendarPick date={date} today={today} onPick={onPick} />
       <button type="button" aria-label="Day after" disabled={date >= today} onClick={() => onPick(addDays(date, 1))}>
         ›
       </button>
@@ -309,6 +287,94 @@ function DayPicker({ date, today, onPick }: { date: string; today: string; onPic
       >
         Today
       </button>
+    </span>
+  );
+}
+
+/**
+ * The date button and its calendar (his Dec 29 calls). Tapping anywhere on the date opens a month view; moving
+ * between months only changes the view, and nothing is picked (and no page turns) until a day is tapped.
+ */
+function CalendarPick({ date, today, onPick }: { date: string; today: string; onPick: (d: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState(() => date.slice(0, 7));
+  const box = useRef<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    setView(date.slice(0, 7));
+    const away = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open, date]);
+  const [y, m] = view.split("-").map(Number);
+  const first = new Date(y, m - 1, 1);
+  const days = new Date(y, m, 0).getDate();
+  const iso = (d: number) => `${view}-${String(d).padStart(2, "0")}`;
+  const shift = (n: number) => {
+    const d = new Date(y, m - 1 + n, 1);
+    setView(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  };
+  const lastMonth = today.slice(0, 7);
+  const label = fromISO(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return (
+    <span className={styles.cal} ref={box}>
+      <button type="button" className={styles.calBtn} aria-haspopup="dialog" aria-expanded={open} aria-label={`Pick a day, ${label}`} onClick={() => setOpen((o) => !o)}>
+        <span>{label}</span>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <rect x="1.5" y="3" width="13" height="11.5" rx="1" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M1.5 6.5h13M5 1v3.5M11 1v3.5" stroke="currentColor" strokeWidth="2" />
+        </svg>
+      </button>
+      {open && (
+        <span className={styles.calPop} role="dialog" aria-label="Pick a day">
+          <span className={styles.calHead}>
+            <button type="button" aria-label="Previous month" onClick={() => shift(-1)}>
+              ‹
+            </button>
+            <strong>{first.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</strong>
+            <button type="button" aria-label="Next month" disabled={view >= lastMonth} onClick={() => shift(1)}>
+              ›
+            </button>
+          </span>
+          <span className={styles.calGrid}>
+            {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+              <span key={i} className={styles.calDow} aria-hidden="true">
+                {d}
+              </span>
+            ))}
+            {Array.from({ length: first.getDay() }, (_, i) => (
+              <span key={`b${i}`} />
+            ))}
+            {Array.from({ length: days }, (_, i) => {
+              const d = iso(i + 1);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={d > today}
+                  data-on={d === date || undefined}
+                  data-today={d === today || undefined}
+                  aria-label={fromISO(d).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+                  aria-pressed={d === date}
+                  onClick={() => {
+                    setOpen(false);
+                    if (d !== date) onPick(d);
+                  }}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </span>
+        </span>
+      )}
     </span>
   );
 }
