@@ -1,12 +1,122 @@
-/* Goal progress (demo): Home's slanted comic strips, under Daily goals, Cardio, Strength and Nutrition
-   (Dec 29, his call). The strips themselves are Home's (.totals li); these add the fill, the goal and the tags. */
-.strips { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+/* Goal progress: one comic panel, one list of goals, Today and This week side by side as plain numbers with a
+   slim bar (Dec 29, his calls). Workouts and calories sit apart from the rows around them. */
+.wrap { display: grid; gap: 12px; }
+.previewBar { margin: 0; padding: 8px 12px; border: 2px dashed currentColor; font-size: 0.9rem; }
+.previewBar a { font-weight: 800; }
+.panel {
+  border: 3px solid var(--m-ink, currentColor); border-radius: 4px; padding: 12px 16px 10px;
+  background: var(--m-paper, var(--surface, transparent)); box-shadow: 5px 5px 0 var(--m-ink, currentColor);
+}
+.head, .row { display: grid; grid-template-columns: minmax(110px, 0.5fr) 1.6fr minmax(88px, 0.5fr); gap: 4px 20px; align-items: center; }
+.panel { max-width: 860px; }
+.head { padding-bottom: 4px; border-bottom: 3px solid var(--m-ink, currentColor); }
+.col { font-family: var(--font-display), Impact, sans-serif; font-size: 1.15rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.col small { margin-left: 6px; font-size: 0.75em; opacity: 0.65; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { padding: 2px 0; line-height: 1.15; border-top: 1px dashed color-mix(in srgb, var(--m-ink, currentColor) 25%, transparent); --c: #888; }
+.row:first-child { border-top: 0; }
+/* Where one kind of goal ends and the next begins: a solid ink rule and a little room. */
+.row[data-gap] { margin-top: 4px; padding-top: 6px; border-top: 3px solid var(--m-ink, currentColor); }
+.name {
+  display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left;
+  font-family: var(--font-display), Impact, sans-serif; font-size: 1.02rem; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.name:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: 3px; }
+.swatch { width: 11px; height: 11px; flex: none; background: var(--c); border: 2px solid var(--m-ink, currentColor); rotate: 45deg; }
+.cell { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; }
+.cell .bar { order: 1; }
+.cell .nums { order: 2; min-width: 8.5em; text-align: right; }
+.nums { font-size: 0.85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nums b { font-family: var(--font-display), Impact, sans-serif; font-weight: 400; font-size: 1.05rem; line-height: 1; letter-spacing: 0.02em; }
+.nums small { opacity: 0.65; }
+.cell[data-met] .nums b { padding: 0 4px; background: var(--m-gold, #ffd23f); color: #111; border: 2px solid var(--m-ink, #111); animation: pop 0.4s cubic-bezier(0.2, 1.7, 0.4, 1); display: inline-block; rotate: -3deg; line-height: 1.1; }
+@keyframes pop { from { scale: 0; } to { scale: 1; } }
+.left { display: block; margin-left: 0; line-height: 1.1; font-style: normal; font-weight: 800; font-size: 0.78rem; color: var(--m-red, #d62828); }
+.bar { height: 10px; border: 2px solid var(--m-ink, currentColor); background: color-mix(in srgb, var(--c) 14%, transparent); overflow: hidden; }
+.bar > span {
+  display: block; height: 100%; background-color: var(--c);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1.2px); background-size: 4px 4px;
+  transform-origin: left; animation: fill 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.row:hover .bar > span { filter: saturate(1.5) brightness(1.08); }
+.none { font-size: 0.8rem; opacity: 0.55; font-style: italic; }
+.todayTag { justify-self: start; padding: 0 6px; font-family: var(--font-display), Impact, sans-serif; font-size: 0.9rem; rotate: -3deg; background: var(--m-gold, #ffd23f); color: #111; border: 2px solid var(--m-ink, #111); }
+.hint { margin: 6px 0 0; font-size: 0.78rem; opacity: 0.7; }
 .empty { margin: 0; padding: 12px; border: 2px dashed currentColor; }
+.row[data-kind="steps"] { --c: var(--id-steps, #ff8a1f); }
+.row[data-kind="run"] { --c: var(--id-run, #ff5a36); }
+.row[data-kind="ride"] { --c: var(--id-ride, #1fb89a); }
+.row[data-kind="swim"] { --c: var(--id-swim, #12b5d8); }
+.row[data-kind="custom"] { --c: var(--m-blue, #3b6fd6); }
+.row[data-kind="workouts"] { --c: var(--id-workouts, #d6409f); }
+.row[data-kind="protein"] { --c: var(--id-protein, #f2c200); }
+@media (max-width: 520px) {
+  .panel { padding: 8px 10px 6px; }
+  .head, .row { grid-template-columns: 72px 1fr 1fr; gap: 2px 10px; }
+  .row { padding: 2px 0; }
+  .row[data-gap] { margin-top: 4px; padding-top: 5px; }
+  .col { font-size: 0.92rem; }
+  .col small { display: block; margin: 0; }
+  .name { font-size: 0.8rem; gap: 5px; }
+  .swatch { width: 8px; height: 8px; }
+  .cell { grid-template-columns: 1fr; gap: 1px; }
+  .cell .bar { order: 2; }
+  .cell .nums { order: 1; min-width: 0; text-align: left; font-size: 0.72rem; }
+  .nums b { font-size: 0.92rem; }
+  .bar { height: 6px; border-width: 1.5px; }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bar > span, .cell[data-met] .nums b { animation: none; } }
 
-/* Today and the day picker, top right. */
+/* Macros: protein, carbs and fat as standing bars side by side. */
+.macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+.macro { display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: end; }
+.vbar { grid-row: 1 / 3; width: 22px; height: 54px; border: 2px solid var(--m-ink, currentColor); background: color-mix(in srgb, var(--c) 14%, transparent); display: flex; align-items: flex-end; overflow: hidden; }
+.vbar > span {
+  display: block; width: 100%; background-color: var(--c);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1.2px); background-size: 4px 4px;
+  transform-origin: bottom; animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.mnum { display: grid; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.mnum b { font-family: var(--font-display), Impact, sans-serif; font-weight: 400; font-size: 1.05rem; justify-self: start; }
+.mnum small { font-size: 0.72rem; opacity: 0.7; white-space: nowrap; }
+.macro[data-met] .mnum b { padding: 0 4px; background: var(--m-gold, #ffd23f); color: #111; border: 2px solid var(--m-ink, #111); rotate: -3deg; }
+.mlabel { font-family: var(--font-display), Impact, sans-serif; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; }
+.row[data-group="macros"] .name { align-self: center; }
+@media (max-width: 520px) {
+  .macros { gap: 4px; }
+  .macro { grid-template-columns: 12px 1fr; column-gap: 4px; }
+  .vbar { width: 12px; height: 44px; border-width: 1.5px; }
+  .mnum b { font-size: 0.85rem; }
+  .mnum small { font-size: 0.6rem; }
+  .mlabel { font-size: 0.62rem; }
+}
+@media (prefers-reduced-motion: reduce) { .vbar > span { animation: none; } }
+
+/* Section names: Daily goals, Workouts, Nutrition. */
+.section {
+  margin-top: 6px; padding: 5px 0 1px; border-top: 3px solid var(--m-ink, currentColor);
+  font-family: var(--font-display), Impact, sans-serif; font-size: 0.95rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-red, #d62828);
+}
+.section[data-first] { margin-top: 0; border-top: 0; padding-top: 2px; }
+.section + .row { border-top: 0; }
+@media (max-width: 520px) { .section { font-size: 0.8rem; margin-top: 3px; padding-top: 3px; } }
+
+/* Cardio: how much of the week's plan is done, beside today's numbers. */
+.week { display: grid; justify-items: end; gap: 1px; }
+.weekPct { padding: 1px 8px; font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.03em; border: 2px solid var(--m-ink, currentColor); background: color-mix(in srgb, var(--c) 22%, transparent); rotate: -2deg; white-space: nowrap; }
+.weekPct small { font-size: 0.7em; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+.week[data-met] .weekPct { background: var(--m-gold, #ffd23f); color: #111; }
+.weekNums { font-size: 0.72rem; font-weight: 700; opacity: 0.75; white-space: nowrap; }
+@media (max-width: 520px) {
+  .head, .row { grid-template-columns: 74px 1fr auto; }
+  .weekPct { font-size: 0.85rem; padding: 0 5px; }
+}
+
+/* Day picker, top right of the panel. */
 .dayBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 3px solid var(--m-ink, currentColor); }
-.col { font-family: var(--font-display), Impact, sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; text-transform: uppercase; }
-.col small { margin-left: 6px; font-size: 0.65em; opacity: 0.7; }
 .picker { display: inline-flex; align-items: center; gap: 4px; }
 .picker button, .picker input {
   height: 30px; border: 2px solid var(--m-ink, currentColor); border-radius: 3px; background: var(--m-paper, #fff); color: inherit; font: inherit; font-weight: 800;
@@ -16,99 +126,101 @@
 .picker button:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
 .picker input { padding: 0 6px; font-size: 0.85rem; }
 .picker .todayBtn { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--m-gold, #ffd23f); color: #111; }
+.picker button:not(:disabled):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
 
-/* Section names: an ink chip, tilted like a comic caption. */
-.stripSection { display: grid; gap: 0; }
-.stripTitle {
-  justify-self: start; margin: 6px 0 3px; padding: 2px 12px; rotate: -2deg;
-  font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase;
-  background: var(--m-ink, #111); color: var(--m-page, #fff); box-shadow: 3px 3px 0 var(--m-red, #c8102e);
+/* A goal done: the row lights up in its color, the bar shines, and a DONE! burst pops in (his Dec 29 call). */
+.row { position: relative; }
+.row[data-met] { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 22%, transparent), color-mix(in srgb, var(--c) 6%, transparent) 70%, transparent); }
+.row[data-met] .swatch { background: var(--m-gold, #ffd23f); scale: 1.35; animation: spin 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.3s both; }
+@keyframes spin { from { rotate: -135deg; scale: 0; } to { rotate: 45deg; scale: 1.35; } }
+.row[data-met] .bar > span {
+  background-image: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 10px, rgba(255, 255, 255, 0.55) 10px 14px, rgba(255, 255, 255, 0) 14px 24px);
+  background-size: 48px 100%; animation: fill 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both, shine 1.2s linear 0.7s infinite;
 }
-.stripSection :global(.totals) { margin: 0; }
-
-/* One screen, no scrolling (his Dec 29 call): on a laptop the four sections sit in two columns, Daily + Cardio
-   on the left and Strength + Nutrition on the right; on a phone they stack and the strips get thinner. The strips
-   keep Home's interlocking slants, scaled down with --k. */
-.cols { --w: min(1240px, calc(100vw - 40px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; width: var(--w); margin-inline: calc((100% - var(--w)) / 2); }
-.colStack { display: grid; gap: 4px; min-width: 0; }
-.strip { position: relative; }
-/* Words and number on one line; the tap target covers the strip without taking room. */
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { display: flex; align-items: center; gap: 14px; padding-inline: 18px 12px; container-type: normal; flex: none; }
-.strip > :global(.total-label) { order: 0; }
-.strip > strong { order: 1; }
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip > :global(.total-link) { position: absolute !important; inset: 0; z-index: 3 !important; min-height: 0; width: auto; height: auto; margin: 0; }
-:global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.4; margin: 0; height: auto; min-height: 0; }
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { min-height: 0; padding-top: calc(var(--S) * var(--k) + 6px); padding-bottom: calc(var(--S) * var(--k) + 4px); }
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):first-child { padding-top: 8px; }
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):last-child { padding-bottom: 8px; }
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip :global(.total-label) { font-size: clamp(0.95rem, 1.5vw, 1.25rem); }
-:global(:root[data-theme="manga"]) .strips :global(.totals) li.strip strong { font-size: clamp(1.4rem, 2.6vw, 2rem); margin-bottom: 0; }
-
-.strip > .fill {
-  position: absolute !important; z-index: 0 !important; inset: 0 auto 0 0; pointer-events: none;
-  background: color-mix(in srgb, var(--tc, #888) 38%, transparent);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.3px, transparent 1.5px);
-  background-size: 7px 7px;
-  border-right: 4px solid var(--m-ink, #111);
-  animation: fill 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both; transform-origin: left;
+@keyframes shine { from { background-position: 0 0; } to { background-position: 48px 0; } }
+.burst {
+  justify-self: end; position: relative; display: grid; place-items: center; width: 76px; height: 40px;
+  animation: burst-in 0.5s cubic-bezier(0.2, 1.8, 0.4, 1) 0.45s both, wobble 2.4s ease-in-out 1s infinite;
 }
-.strip[data-met] > .fill { border-right: 0; background-color: color-mix(in srgb, var(--tc, #888) 55%, transparent); }
-@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-/* Calories: the fill in three parts, protein, carbs and fat. */
-.strip > .mixFill { display: flex; background: none; }
-.mixFill > span { display: block; height: 100%; opacity: 0.55; background-image: radial-gradient(rgba(255, 255, 255, 0.3) 1.3px, transparent 1.5px); background-size: 7px 7px; }
-.mixFill > span + span { box-shadow: -3px 0 0 var(--m-ink, #111); }
-.goal { font-size: 0.8em; opacity: 0.85; text-transform: none; letter-spacing: 0.02em; }
-
-/* Cardio: the week's percent in a tag. */
-.weekTag {
-  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 64px;
-  padding: 2px 10px; rotate: -3deg; font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase;
-  background: #fffdf5; color: #111; border: 2px solid #111; box-shadow: 2px 2px 0 #111;
+.burst::before {
+  content: ""; position: absolute; inset: -6px -4px; background: repeating-conic-gradient(var(--c) 0 6deg, transparent 6deg 18deg);
+  clip-path: circle(50%); opacity: 0.55; animation: rays 6s linear infinite;
 }
-.weekTag[data-met] { background: #ffd23f; }
-
-/* Done: POW! pops in and wobbles. */
-.pow {
-  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 8px; padding: 8px 11px; rotate: 8deg;
-  font-family: var(--font-display), Impact, sans-serif; font-size: 0.95rem; letter-spacing: 0.04em;
-  background: #ffd23f; color: #111;
-  clip-path: polygon(50% 0, 61% 18%, 82% 8%, 78% 30%, 100% 36%, 82% 52%, 98% 70%, 74% 70%, 76% 94%, 56% 80%, 44% 100%, 36% 78%, 14% 90%, 20% 66%, 0 58%, 18% 44%, 4% 22%, 28% 26%, 30% 4%);
-  animation: pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) 0.7s both, wobble 2.4s ease-in-out 1.4s infinite; pointer-events: none;
+.burst > span {
+  position: relative; padding: 4px 9px; font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase; color: #111;
+  background: var(--m-gold, #ffd23f);
+  clip-path: polygon(50% 0, 61% 18%, 82% 6%, 78% 30%, 100% 34%, 83% 52%, 98% 72%, 75% 72%, 76% 96%, 58% 82%, 45% 100%, 37% 80%, 15% 92%, 18% 68%, 0 62%, 16% 46%, 3% 26%, 25% 26%, 22% 4%, 40% 18%);
+  filter: drop-shadow(2px 2px 0 var(--m-ink, #111));
+  min-width: 70px; text-align: center; padding: 11px 6px;
 }
-@keyframes pop { from { scale: 0; } to { scale: 1; } }
-@keyframes wobble { 0%, 100% { rotate: 8deg; } 50% { rotate: -4deg; } }
+@keyframes burst-in { from { scale: 0; rotate: -30deg; } to { scale: 1; rotate: -6deg; } }
+@keyframes wobble { 0%, 100% { rotate: -6deg; } 50% { rotate: 4deg; } }
+@keyframes rays { to { rotate: 360deg; } }
 
-/* Over a limit: words only, in ink, never red (his call). */
-.overTag {
-  position: absolute !important; z-index: 2 !important; top: 50%; translate: 0 -50%; right: 8px;
-  padding: 2px 10px; font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase;
-  background: #111; color: #fff; border: 2px solid #fff; rotate: 3deg;
+/* A limit gone over (calories, carbs, fat): red, striped, with how much over. Never a celebration. */
+.row[data-over] { background: linear-gradient(90deg, color-mix(in srgb, var(--m-red, #d62828) 12%, transparent), transparent 70%); }
+.cell[data-over] .bar, .macro[data-over] .vbar { border-color: var(--m-red, #d62828); }
+.cell[data-over] .bar > span, .macro[data-over] .vbar > span {
+  background-color: var(--m-red, #d62828);
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 4px, transparent 4px 8px); background-size: auto;
 }
-
-/* The whole strip is the tap target, with no box of its own. */
-.strip > :global(.total-link) { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
-.strip > :global(.total-link)::after { content: none; }
-
-@media (max-width: 759px) {
-  .cols { --w: 100vw; grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .colStack { gap: 2px; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals):nth-child(n) { --k: 0.22; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n) { padding-top: calc(var(--S) * var(--k) + 5px); padding-bottom: calc(var(--S) * var(--k) + 3px); padding-inline: 12px; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):first-child { padding-top: 3px; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip:nth-child(n):last-child { padding-bottom: 3px; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip :global(.total-label) { font-size: 0.85rem; padding-block: 1px; }
-  :global(:root[data-theme="manga"]) .strips :global(.totals) li.strip strong { font-size: 1.3rem; line-height: 1.1; }
+.cell[data-over] .nums b, .macro[data-over] .mnum b { color: var(--m-red, #d62828); }
+.overBy { display: block; font-style: normal; font-weight: 900; font-size: 0.75rem; line-height: 1.1; color: var(--m-red, #d62828); }
+.warn {
+  justify-self: end; padding: 2px 8px; font-family: var(--font-display), Impact, sans-serif; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #fff; background: var(--m-red, #d62828); border: 2px solid var(--m-ink, #111); rotate: 3deg; animation: shake 0.5s ease-in-out 0.5s 2;
 }
+@keyframes shake { 0%, 100% { translate: 0; } 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+
+/* Protein, carbs and fat each in their own color. */
+.macro[data-macro="protein"] { --c: var(--id-protein, #f2c200); }
+.macro[data-macro="carbs"] { --c: #7c5cff; }
+.macro[data-macro="fat"] { --c: #2f9e6e; }
+.macro[data-met] .vbar > span { animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; box-shadow: 0 0 0 2px var(--m-gold, #ffd23f) inset; }
+.macro[data-met] .mlabel::after { content: " ★"; color: var(--m-gold, #e0a800); }
+
 @media (max-width: 520px) {
-  .col { font-size: 1.15rem; }
-  .col small { display: block; margin: 0; }
+  .burst { width: 58px; height: 32px; }
+  .burst > span { font-size: 0.8rem; min-width: 54px; padding: 8px 4px; }
+  .warn { font-size: 0.75rem; padding: 1px 5px; }
   .picker button, .picker input { height: 28px; }
   .picker input { width: 118px; font-size: 0.75rem; }
-  .stripTitle { font-size: 0.72rem; margin: 3px 0 1px; padding: 0 8px; box-shadow: 2px 2px 0 var(--m-red, #c8102e); }
-  .dayBar { padding-bottom: 3px; }
-  .weekTag { right: 52px; font-size: 0.68rem; padding: 0 5px; }
-  .pow { font-size: 0.62rem; padding: 5px 7px; right: 6px; }
-  .overTag { font-size: 0.68rem; right: 6px; padding: 0 6px; }
 }
-@media (prefers-reduced-motion: reduce) { .strip > .fill, .pow { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .burst, .burst::before, .row[data-met] .bar > span, .row[data-met] .swatch, .warn { animation: none; }
+}
+
+/* Calories as three parts: protein, carbs, fat, each in its macro color. */
+.mixBar { display: flex; --mp: var(--id-protein, #f2c200); --mc: #7c5cff; --mf: #2f9e6e; }
+.mixBar > span { display: block; height: 100%; flex: none; transform-origin: left; animation: fill 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.mixBar > span[data-part="protein"] { background-color: var(--mp); }
+.mixBar > span[data-part="carbs"] { background-color: var(--mc); }
+.mixBar > span[data-part="fat"] { background-color: var(--mf); }
+.mixBar > span + span { box-shadow: -2px 0 0 var(--m-ink, #111); }
+/* Over the calorie limit: the parts stay, the bar gets a red frame and stripes over it. */
+.cell[data-over] .mixBar { border-color: var(--m-red, #d62828); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-red, #d62828) 35%, transparent); }
+.cell[data-over] .mixBar > span { background-image: repeating-linear-gradient(135deg, rgba(196, 22, 28, 0.45) 0 4px, transparent 4px 8px); }
+
+/* Weight: the day's weigh-in against the goal, with the change since the last one. */
+.row[data-kind="weight"] { --c: #0e7490; }
+.noWeigh { font-size: 0.82rem; font-style: italic; opacity: 0.7; }
+.trend { margin-left: 8px; font-style: normal; font-weight: 900; font-size: 0.78rem; color: var(--m-red, #d62828); }
+.trend[data-good] { color: #1f8a3b; }
+.trend[data-flat] { color: inherit; opacity: 0.6; }
+/* The calorie parts keep their own colors over the plain bar fill. */
+.panel .mixBar > span[data-part="protein"] { background-color: var(--mp); }
+.panel .mixBar > span[data-part="carbs"] { background-color: var(--mc); }
+.panel .mixBar > span[data-part="fat"] { background-color: var(--mf); }
+
+/* Over a limit (Dec 29, his call): no red anywhere. Each bar keeps its own color, and only the "+X over" note and
+   the OVER mark, both in ink, say that it went over. These come last so they win over the earlier red rules. */
+.panel .row[data-over] { background: none; }
+.panel .cell[data-over] .bar, .panel .macro[data-over] .vbar, .panel .cell[data-over] .mixBar { border-color: var(--m-ink, currentColor); box-shadow: none; }
+.panel .cell[data-over] .bar > span, .panel .macro[data-over] .vbar > span { background-color: var(--c); }
+.panel .cell[data-over] .mixBar > span { background-image: none; }
+.panel .cell[data-over] .mixBar > span[data-part="protein"] { background-color: var(--mp); }
+.panel .cell[data-over] .mixBar > span[data-part="carbs"] { background-color: var(--mc); }
+.panel .cell[data-over] .mixBar > span[data-part="fat"] { background-color: var(--mf); }
+.panel .cell[data-over] .nums b, .panel .macro[data-over] .mnum b { color: inherit; }
+.panel .overBy { color: inherit; }
+.panel .warn { color: var(--m-paper, #fff); background: var(--m-ink, #111); border-color: var(--m-ink, #111); }

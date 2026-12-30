@@ -7,8 +7,6 @@
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
-import { HabitArt } from "@/components/HabitArt";
-import { HabitScene } from "@/components/HabitScene";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
 import { rangeStart } from "@/lib/activity";
@@ -37,11 +35,66 @@ type Loaded = { goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: 
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
+/** ?preview=sample: made-up numbers so the page can be seen full before there is real data. Nothing is read or saved. */
+const SAMPLE: { day: Row[]; week: Row[] } = {
+  day: [
+    { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: 6420, target: 8000 },
+    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: 4.2, target: 4, fine: true },
+    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: 0, target: null, fine: true },
+    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: 0, target: null },
+    { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: 1, target: null, weekly: true },
+    { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: 0, target: null, weekly: true },
+    { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: 0, target: null, weekly: true },
+    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: 60, target: 50 },
+    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: 12, target: 20 },
+    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: 40, target: 50 },
+    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: 1.5, target: 3, fine: true },
+    { id: "kcal", group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: 1640, target: 2300 },
+    { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: 112, target: 140 },
+    { id: "carbs", group: "macros", kind: "protein", label: "Carbs", unit: "g", done: 150, target: 250 },
+    { id: "fat", group: "macros", kind: "protein", label: "Fat", unit: "g", done: 48, target: 70 },
+  ],
+  week: [
+    { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: 31800, target: 56000 },
+    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: 9.7, target: 14, fine: true },
+    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: 22, target: 40, fine: true },
+    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: 2400, target: 2000 },
+    { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: 2, target: 2, weekly: true },
+    { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: 0, target: 1, weekly: true },
+    { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: 1, target: 1, weekly: true },
+    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: 230, target: 350 },
+    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: 68, target: 140 },
+    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: 210, target: 350 },
+    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: 9, target: 21, fine: true },
+    { id: "kcal", group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: 8900, target: 16100 },
+    { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: 560, target: 980 },
+    { id: "carbs", group: "macros", kind: "protein", label: "Carbs", unit: "g", done: 905, target: 1750 },
+    { id: "fat", group: "macros", kind: "protein", label: "Fat", unit: "g", done: 262, target: 490 },
+  ],
+};
+
 export function GoalProgressView() {
   // New designs show only in the demo (?demo=1), on its sample data; his own page keeps the version he has.
   const [demo] = useState(() => isDemo());
+  const [sample] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "sample");
   if (!demo) return <GoalProgressLive />;
-  return <LiveProgress />;
+  return sample ? <SamplePreview /> : <LiveProgress />;
+}
+
+function SamplePreview() {
+  const href = (() => {
+    const u = new URL(window.location.href);
+    u.searchParams.delete("preview");
+    return u.pathname + u.search;
+  })();
+  return (
+    <div className={styles.wrap}>
+      <p className={styles.previewBar} role="note">
+        <b>Preview with sample numbers.</b> Nothing here is yours or saved. <a href={href}>See my real progress</a>
+      </p>
+      <ProgressPanel day={SAMPLE.day} week={SAMPLE.week} />
+    </div>
+  );
 }
 
 /**
@@ -147,8 +200,56 @@ function LiveProgress() {
     ];
   };
 
-  return <StripsPanel day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, today)} />;
+  return <ProgressPanel day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, today)} />;
 }
+
+function ProgressPanel({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date?: string; today?: string; onPick?: (d: string) => void; weight?: WeightView }) {
+  // Only today's goals (Dec 29 12:32 PM, his call). Cardio also shows how much of the week's plan is done, so a
+  // run, ride or swim stays listed on a day it isn't planned when the week has one.
+  const rows = day.map((d, i) => ({ d, w: week[i] })).filter(({ d, w }) => d.target || (d.group === "cardio" && w.target));
+  const count = (list: Row[]) => {
+    // Limits (calories, carbs, fat) aren't goals to finish, so they stay out of the count.
+    const set = list.filter((r) => r.target && !r.limit);
+    return { done: set.filter((r) => r.done >= r.target!).length, of: set.length };
+  };
+  const dayCount = count(day);
+
+  if (rows.length === 0)
+    return (
+      <p className={styles.empty}>
+        No goals set yet. <Link href="/goals/">Set your goals</Link> to see how much of each you&apos;ve done today.
+      </p>
+    );
+
+  const ordered = ORDER.filter((g) => g !== "macros").flatMap((g) => rows.filter(({ d }) => d.group === g));
+  const macros = rows.filter(({ d }) => d.group === "macros");
+  return (
+    <section className={styles.panel} aria-label="Goal progress">
+      <div className={styles.dayBar}>
+        <span className={styles.col}>
+          {!date || date === today ? "Today" : dayLabel(date)} <small>{dayCount.done}/{dayCount.of} done</small>
+        </span>
+        {date && today && onPick && <DayPicker date={date} today={today} onPick={onPick} />}
+      </div>
+      <ul className={styles.rows}>
+        {ordered.map(({ d, w }, i) => {
+          const starts = i === 0 || SECTION[ordered[i - 1].d.group] !== SECTION[d.group];
+          return (
+            <Fragment key={d.id}>
+              {starts && <li className={styles.section} data-sec={SECTION[d.group]} data-first={i === 0 || undefined}>{SECTION[d.group]}</li>}
+              <GoalRow d={d} w={w} gap={false} mix={d.id === "kcal" ? mixOf(day) : undefined} />
+              {d.id === "steps" && weight && <WeightRow v={weight} />}
+            </Fragment>
+          );
+        })}
+        {macros.length > 0 && !ordered.some(({ d }) => d.group === "calories") && <li className={styles.section} data-sec="Nutrition">Nutrition</li>}
+        {macros.length > 0 && <MacroRow rows={macros} gap={false} />}
+      </ul>
+      <p className={styles.hint}>Tap a goal to see how much is left. Run, bike and swim targets come from your race plan on Goals.</p>
+    </section>
+  );
+}
+
 
 const mixOf = (rows: Row[]): Mix | undefined => {
   const g = (id: string) => rows.find((r) => r.id === id)?.done ?? 0;
@@ -178,6 +279,68 @@ function DayPicker({ date, today, onPick }: { date: string; today: string; onPic
   );
 }
 
+/**
+ * The calorie bar in three parts (his Dec 29 call): the calories from protein, carbs and fat (4, 4 and 9 per gram),
+ * scaled so together they fill as far as the calories eaten.
+ */
+function MixBar({ mix, done, target }: { mix: Mix; done: number; target: number }) {
+  const kcal = { protein: mix.protein * 4, carbs: mix.carbs * 4, fat: mix.fat * 9 };
+  const sum = kcal.protein + kcal.carbs + kcal.fat || 1;
+  const filled = Math.min(100, (done / target) * 100);
+  return (
+    <span className={`${styles.bar} ${styles.mixBar}`} title={`Protein ${Math.round(kcal.protein)} kcal, carbs ${Math.round(kcal.carbs)} kcal, fat ${Math.round(kcal.fat)} kcal`}>
+      {(["protein", "carbs", "fat"] as const).map((k) => (
+        <span key={k} data-part={k} style={{ width: `${(filled * kcal[k]) / sum}%` }} />
+      ))}
+    </span>
+  );
+}
+
+/** Protein, carbs and fat as standing bars side by side, today and this week (his Dec 29 call). */
+function MacroRow({ rows, gap }: { rows: { d: Row; w: Row }[]; gap: boolean }) {
+  const [open, setOpen] = useState(false);
+  const bars = (list: Row[]) => (
+    <span className={styles.macros}>
+      {list.map((r) => {
+        if (!r.target) return <span key={r.id} className={styles.macro} />;
+        const over = !!r.limit && r.done > r.target;
+        const met = !r.limit && r.done >= r.target;
+        return (
+          <span key={r.id} className={styles.macro} data-macro={r.id} data-met={met || undefined} data-over={over || undefined}>
+            <span className={styles.vbar} aria-hidden="true">
+              <span style={{ height: `${Math.min(100, (r.done / r.target) * 100)}%` }} />
+            </span>
+            <span className={styles.mnum}>
+              <b>{num(r.done)}</b>
+              <small>/ {num(r.target)} g</small>
+              {over ? (
+                <em className={styles.overBy}>+{num(r.done - r.target)} over</em>
+              ) : (
+                open && <em className={styles.left}>{met ? "hit it" : r.limit ? `${num(r.target - r.done)} left` : `${num(r.target - r.done)} to go`}</em>
+              )}
+            </span>
+            <span className={styles.mlabel}>{r.label}</span>
+          </span>
+        );
+      })}
+    </span>
+  );
+  return (
+    <li className={styles.row} data-kind="protein" data-group="macros" data-gap={gap || undefined}>
+      <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className={styles.swatch} aria-hidden="true" />
+        Macros
+      </button>
+      <span className={styles.cellWrap}>
+        <span className="visually-hidden">Today: </span>
+        {bars(rows.map((x) => x.d))}
+      </span>
+      <span />
+    </li>
+  );
+}
+
+/** One goal: its name, then a bar for today and a bar for this week. A tap shows the numbers behind both. */
 /** The day's weigh-in against the weight goal on the Goals page (his Dec 29 call). */
 type WeightView = { now?: number; prev?: WeightEntry; last?: WeightEntry; start: number; target: number; by?: string };
 
@@ -189,142 +352,7 @@ function weightView(goal: WeightGoal | undefined, list: WeightEntry[], day: stri
   return { now: todays?.lb, prev: before[before.length - 1], last: todays ? undefined : before[before.length - 1], start: goal.current, target: goal.target, by: goal.date };
 }
 
-/** Grams of protein, carbs and fat for the day, so the calorie bar can show where the calories came from. */
-type Mix = { protein: number; carbs: number; fat: number };
-
-/** The four sections, in order (his Dec 29 calls). Calories and the macros share Nutrition. */
-const SECTIONS: { title: string; groups: Group[] }[] = [
-  { title: "Daily goals", groups: ["daily"] },
-  { title: "Cardio goals", groups: ["cardio"] },
-  { title: "Strength goals", groups: ["workouts"] },
-  { title: "Nutrition", groups: ["calories", "macros"] },
-];
-
-/** Home's habit art and scene for each goal; goals with no art of their own borrow the closest one. */
-const ART: Record<string, string> = { steps: "steps", run: "run", ride: "ride", swim: "swim", workouts: "workouts", protein: "protein", custom: "water", weight: "steps" };
-/** Each goal's hue. Macros: protein green, carbs purple, fat yellow (his Dec 29 call). */
-const HUE: Record<string, string> = { protein: "#2e9e4f", carbs: "#7c5cff", fat: "#f2c200" };
-
-/**
- * Goal progress in Home's slanted comic strips (his Dec 29 call), grouped under Daily goals, Cardio, Strength and
- * Nutrition. Each strip shows the number done and the goal; a tap shows how much is left.
- */
-function StripsPanel({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView }) {
-  const rows = day.map((d, i) => ({ d, w: week[i] })).filter(({ d, w }) => d.target || (d.group === "cardio" && w.target));
-  const set = day.filter((r) => r.target && !r.limit);
-  const done = set.filter((r) => r.done >= r.target!).length;
-  if (rows.length === 0 && !weight)
-    return (
-      <p className={styles.empty}>
-        No goals set yet. <Link href="/goals/">Set your goals</Link> to see how much of each you&apos;ve done today.
-      </p>
-    );
-  const mix = mixOf(day);
-  return (
-    <div className={styles.strips}>
-      <div className={styles.dayBar}>
-        <span className={styles.col}>
-          {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
-        </span>
-        <DayPicker date={date} today={today} onPick={onPick} />
-      </div>
-      <div className={styles.cols}>
-        {[SECTIONS.slice(0, 2), SECTIONS.slice(2)].map((col, ci) => (
-          <div key={ci} className={styles.colStack}>
-            {col.map((sec) => {
-              const list = rows.filter(({ d }) => sec.groups.includes(d.group));
-              const withWeight = sec.title === "Daily goals" && weight;
-              if (!list.length && !withWeight) return null;
-              return (
-                <section key={sec.title} className={styles.stripSection} aria-label={sec.title}>
-                  <h2 className={styles.stripTitle}>{sec.title}</h2>
-                  <ul className="totals">
-                    {list.map(({ d, w }, i) => (
-                      <Fragment key={d.id}>
-                        <Strip r={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} />
-                        {withWeight && i === 0 && <WeightStrip v={weight} />}
-                      </Fragment>
-                    ))}
-                    {withWeight && !list.length && <WeightStrip v={weight} />}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Strip({ r, w, mix }: { r: Row; w?: Row; mix?: Mix }) {
-  const [open, setOpen] = useState(false);
-  const has = !!r.target;
-  const target = r.target ?? 0;
-  const pct = has ? (r.done / target) * 100 : 0;
-  const met = has && !r.limit && r.done >= target;
-  const over = has && !!r.limit && r.done > target;
-  const u = shortUnit(r.unit) || (r.unit === "steps" || r.unit === "reps" || r.unit === "days" ? r.unit : "");
-  const hue = HUE[r.id];
-  const weekPct = w?.target ? Math.round((w.done / w.target) * 100) : null;
-  const kcal = mix ? { protein: mix.protein * 4, carbs: mix.carbs * 4, fat: mix.fat * 9 } : null;
-  const kcalSum = kcal ? kcal.protein + kcal.carbs + kcal.fat || 1 : 1;
-  return (
-    <li
-      className={`has-link ${styles.strip}`}
-      data-kind={r.kind === "custom" || r.kind === "weight" ? undefined : r.kind}
-      data-met={met || undefined}
-      data-over={over || undefined}
-      style={hue ? ({ "--tc": hue, "--hc": hue } as React.CSSProperties) : undefined}
-    >
-      <HabitScene kind={ART[r.kind] ?? "steps"} />
-      <HabitArt kind={ART[r.kind] ?? "steps"} />
-      {has &&
-        (kcal ? (
-          <span className={`${styles.fill} ${styles.mixFill}`} style={{ width: `${Math.min(100, pct)}%` }} aria-hidden="true">
-            {(["protein", "carbs", "fat"] as const).map((k) => (
-              <span key={k} style={{ width: `${(kcal[k] / kcalSum) * 100}%`, background: HUE[k] }} />
-            ))}
-          </span>
-        ) : (
-          <span className={styles.fill} style={{ width: `${Math.min(100, pct)}%` }} aria-hidden="true" />
-        ))}
-      {/* The habit scene draws this number in ink dots. */}
-      <strong>{has ? num(r.done, r.fine) : "–"}</strong>
-      <span className="total-label">
-        {r.label}
-        <span className={styles.goal}>
-          {has ? ` / ${num(target, r.fine)}${u ? ` ${u}` : ""}` : " · nothing planned today"}
-          {over && ` · ${num(r.done - target, r.fine)} over`}
-          {open && has && !over && (met ? (r.done > target ? ` · ${num(r.done - target, r.fine)} extra` : " · hit it") : ` · ${num(target - r.done, r.fine)} ${r.limit ? "left" : "to go"}`)}
-        </span>
-      </span>
-      {weekPct !== null && (
-        <span className={styles.weekTag} data-met={weekPct >= 100 || undefined}>
-          Week {weekPct}%
-        </span>
-      )}
-      {met && (
-        <span className={styles.pow} aria-hidden="true">
-          POW!
-        </span>
-      )}
-      {over && (
-        <span className={styles.overTag} aria-hidden="true">
-          Over
-        </span>
-      )}
-      <button type="button" className="total-link" aria-pressed={open} onClick={() => setOpen((o) => !o)}>
-        <span className="visually-hidden">
-          {r.label}: {has ? `${num(r.done, r.fine)} of ${num(target, r.fine)} ${r.unit}` : "nothing planned today"}. Tap to see what&apos;s left.
-        </span>
-      </button>
-    </li>
-  );
-}
-
-/** The day's weigh-in against the weight goal, as a strip. */
-function WeightStrip({ v }: { v: WeightView }) {
+function WeightRow({ v }: { v: WeightView }) {
   const [open, setOpen] = useState(false);
   const losing = v.target < v.start;
   const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
@@ -333,28 +361,122 @@ function WeightStrip({ v }: { v: WeightView }) {
   const met = now !== undefined && (losing ? now <= v.target : now >= v.target);
   const pct = now === undefined ? 0 : Math.max(0, Math.min(100, ((v.start - now) / (v.start - v.target)) * 100));
   const change = now !== undefined && v.prev ? now - v.prev.lb : null;
+  const toward = change !== null && (losing ? change < 0 : change > 0);
   return (
-    <li className={`has-link ${styles.strip}`} data-met={met || undefined} style={{ "--tc": "#0e7490", "--hc": "#0e7490" } as React.CSSProperties}>
-      <HabitScene kind="steps" />
-      <HabitArt kind="steps" />
-      <span className={styles.fill} style={{ width: `${pct}%` }} aria-hidden="true" />
-      <strong>{now !== undefined ? lb(now) : "–"}</strong>
-      <span className="total-label">
+    <li className={styles.row} data-kind="weight" data-id="weight" data-group="daily" data-met={met || undefined}>
+      <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className={styles.swatch} aria-hidden="true" />
         Weight
-        <span className={styles.goal}>
-          {now !== undefined ? ` lb · goal ${lb(v.target)}${v.by ? ` by ${short(v.by)}` : ""}` : ` · no weigh-in${v.last ? `, last ${lb(v.last.lb)} on ${short(v.last.date)}` : ""}`}
-          {change !== null && (change === 0 ? " · same as last" : ` · ${change < 0 ? "▼" : "▲"} ${lb(Math.abs(change))}`)}
-          {open && now !== undefined && ` · ${met ? "goal reached" : `${lb(Math.abs(now - v.target))} lb to go`}`}
-        </span>
-      </span>
-      {met && (
-        <span className={styles.pow} aria-hidden="true">
-          POW!
-        </span>
-      )}
-      <button type="button" className="total-link" aria-pressed={open} onClick={() => setOpen((o) => !o)}>
-        <span className="visually-hidden">Weight: tap to see how far from the goal.</span>
       </button>
+      <span className={styles.cellWrap}>
+        {now === undefined ? (
+          <span className={styles.noWeigh}>
+            No weigh-in this day{v.last ? ` · last ${lb(v.last.lb)} lb on ${short(v.last.date)}` : ""}
+          </span>
+        ) : (
+          <span className={styles.cell} data-met={met || undefined}>
+            <span className={styles.nums}>
+              <b>{lb(now)}</b> lb <small>· goal {lb(v.target)}{v.by ? ` by ${short(v.by)}` : ""}</small>
+              {change !== null && (
+                <em className={styles.trend} data-good={toward || undefined} data-flat={change === 0 || undefined}>
+                  {change === 0 ? "same as last" : `${change < 0 ? "▼" : "▲"} ${lb(Math.abs(change))} since ${short(v.prev!.date)}`}
+                </em>
+              )}
+              {open && <em className={styles.left}>{met ? "goal reached" : `${lb(Math.abs(now - v.target))} lb to go, from ${lb(v.start)} at the start`}</em>}
+            </span>
+            <span className={styles.bar}>
+              <span style={{ width: `${pct}%` }} />
+            </span>
+          </span>
+        )}
+      </span>
+      {met ? (
+        <span className={styles.burst} aria-hidden="true">
+          <span>Done!</span>
+        </span>
+      ) : (
+        <span />
+      )}
+    </li>
+  );
+}
+
+/** Grams of protein, carbs and fat for the day, so the calorie bar can show where the calories came from. */
+type Mix = { protein: number; carbs: number; fat: number };
+
+function GoalRow({ d, w, gap, mix }: { d: Row; w: Row; gap: boolean; mix?: Mix }) {
+  const [open, setOpen] = useState(false);
+  const cell = (r: Row, when: string) => {
+    // Not on today's plan (a leg day on a push day, a swim on a run day): no goal shown for today (his Dec 29 call).
+    if (!r.target) return <span className={styles.none} aria-label={`No goal ${when}`} />;
+    const met = !r.limit && r.done >= r.target;
+    const over = !!r.limit && r.done > r.target;
+    const u = shortUnit(r.unit);
+    return (
+      <span className={styles.cell} data-met={met || undefined} data-over={over || undefined}>
+        <span className={styles.nums}>
+          <b>{num(r.done, r.fine)}</b> / {num(r.target, r.fine)}
+          {u && <small> {u}</small>}
+          {over ? (
+            <em className={styles.overBy}>+{num(r.done - r.target, r.fine)} over</em>
+          ) : (
+            open && (
+              <em className={styles.left}>
+                {met
+                  ? r.done > r.target
+                    ? `${num(r.done - r.target, r.fine)} extra`
+                    : "hit it"
+                  : r.limit
+                    ? `${num(r.target - r.done, r.fine)} left`
+                    : `${num(r.target - r.done, r.fine)} to go`}
+              </em>
+            )
+          )}
+        </span>
+        {mix && when === "today" ? (
+          <MixBar mix={mix} done={r.done} target={r.target} />
+        ) : (
+          <span className={styles.bar}>
+            <span style={{ width: `${Math.min(100, (r.done / r.target) * 100)}%` }} />
+          </span>
+        )}
+      </span>
+    );
+  };
+  const dMet = !!d.target && !d.limit && d.done >= d.target;
+  const dOver = !!d.target && !!d.limit && d.done > d.target;
+  return (
+    <li className={styles.row} data-kind={d.kind} data-id={d.id} data-group={d.group} data-gap={gap || undefined} data-met={dMet || undefined} data-over={dOver || undefined}>
+      <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className={styles.swatch} aria-hidden="true" />
+        {d.label}
+      </button>
+      <span className={styles.cellWrap}>
+        <span className="visually-hidden">Today: </span>
+        {cell(d, "today")}
+      </span>
+      {d.group === "cardio" && w.target ? (
+        <span className={styles.week} data-met={w.done >= w.target || undefined}>
+          <span className={styles.weekPct}>
+            <small>Week</small> {Math.round((w.done / w.target) * 100)}%
+          </span>
+          {open && (
+            <span className={styles.weekNums}>
+              {num(w.done, w.fine)} of {num(w.target, w.fine)} {w.unit}
+            </span>
+          )}
+        </span>
+      ) : dMet ? (
+        <span className={styles.burst} aria-hidden="true">
+          <span>Done!</span>
+        </span>
+      ) : dOver ? (
+        <span className={styles.warn} aria-hidden="true">
+          Over!
+        </span>
+      ) : (
+        <span />
+      )}
     </li>
   );
 }
