@@ -167,7 +167,7 @@ export function SportBlocks({ sport, logs, today }: { sport: "run" | "ride" | "s
           ))}
         </div>
       )}
-      <PerBlock kind={sport} blocks={BLOCKS.sport.filter((b) => b.key !== "bands" || sport === "run")}>
+      <PerBlock kind={sport} blocks={BLOCKS.sport}>
         {(r) => <SportStats sport={sport} logs={logs} today={today} range={r} placeAs={place} />}
       </PerBlock>
     </>

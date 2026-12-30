@@ -558,8 +558,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
     ];
     // Dec 30 (his call): the zone split as bars, and a quiet word for what this one didn't record.
     const zoneTotal = o.zones ? o.zones.reduce((a, b) => a + b, 0) : 0;
-    const zoneNames = ["Endurance", "Moderate", "Tempo", "Threshold", "Anaerobic"];
-    const bars = o.zones && zoneTotal ? o.zones.map((sec, k) => ({ label: `Zone ${k + 1} · ${zoneNames[k] ?? ""}`.trim(), value: `${mmss(sec)} · ${Math.round((sec / zoneTotal) * 100)}%`, pct: (sec / zoneTotal) * 100 })) : undefined;
+    const bars = o.zones && zoneTotal ? o.zones.map((sec, k) => ({ label: `Zone ${k + 1}`, value: `${mmss(sec)} · ${Math.round((sec / zoneTotal) * 100)}%`, pct: (sec / zoneTotal) * 100 })) : undefined;
     const missing = [!o.pace && (speed ? "speed" : "pace"), o.climb < 1 && sport !== "swim" && "elevation", !bars && "heart rate zones"].filter(Boolean) as string[];
     const extras = watchExtras(i).filter((x) => !/^(Heart rate zones|Mile splits)/.test(x));
     if (extras.length) rows.push({ label: "Also recorded", value: extras.join(", ") });
@@ -582,6 +581,8 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
 
   // Dec 30 (his call): several runs together: totals, averages and zones, then each run to open.
   const summaryOf = (list: Outing[], title: string): ChartDetail => {
+    // Dec 30 (his call): one session is that session, never an "average".
+    if (list.length === 1) return { ...detailFor(list[0]), ownRows: true };
     const dist = list.reduce((a, o) => a + o.distance, 0);
     const timed = list.filter((o) => o.minutes);
     const paced = list.filter((o) => o.pace && o.distance);
@@ -591,7 +592,6 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
     const zoneSum = [0, 0, 0, 0, 0];
     for (const o of list) o.zones?.forEach((v, z) => (zoneSum[z] = (zoneSum[z] ?? 0) + v));
     const zt = zoneSum.reduce((a, b) => a + b, 0);
-    const zn = ["Endurance", "Moderate", "Tempo", "Threshold", "Anaerobic"];
     const zc = Math.max(1, list.filter((o) => o.zones).length);
     return {
       title,
@@ -603,7 +603,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
         ...(avgPace ? [{ label: speed ? "Average speed" : "Average pace", value: paceText(sport, avgPace) }] : []),
         ...(climbs.length && sport !== "swim" ? [{ label: `Average climb a ${names.noun}`, value: `${whole(climbs.reduce((a, o) => a + o.climb, 0) / climbs.length)} ft` }] : []),
       ],
-      ...(zt ? { barsTitle: "Heart rate zones, average", bars: zoneSum.map((v, z) => ({ label: `Zone ${z + 1} · ${zn[z]}`, value: `${mmss(v / zc)} · ${Math.round((v / zt) * 100)}%`, pct: (v / zt) * 100 })) } : {}),
+      ...(zt ? { barsTitle: "Heart rate zones, average", bars: zoneSum.map((v, z) => ({ label: `Zone ${z + 1}`, value: `${mmss(v / zc)} · ${Math.round((v / zt) * 100)}%`, pct: (v / zt) * 100 })) } : {}),
       listTitle: cap(names.plural),
       items: [...list].reverse().map((o) => ({ title: `${distText(sport, o.distance)}, ${dayDate(o.date)}`, meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : ""].filter(Boolean).join(" · "), detail: detailFor(o) })),
     };
@@ -632,31 +632,8 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
               label: b.label,
               fullLabel: b.full,
               value: distances[k] == null ? null : Math.round(distances[k]! * 100) / 100,
-              detail: (() => {
-                // Dec 30 (his call): the bar's totals and averages, then each run to open.
-                const dist = list.reduce((a, o) => a + o.distance, 0);
-                const paced = list.filter((o) => o.pace && o.distance);
-                const pd = paced.reduce((a, o) => a + o.distance, 0);
-                const avgPace = pd ? paced.reduce((a, o) => a + o.pace! * o.distance, 0) / pd : 0;
-                const climbs = list.filter((o) => o.climb >= 1);
-                const zoneSum = [0, 0, 0, 0, 0];
-                for (const o of list) o.zones?.forEach((v, z) => (zoneSum[z] = (zoneSum[z] ?? 0) + v));
-                const zt = zoneSum.reduce((a, b) => a + b, 0);
-                const zn = ["Endurance", "Moderate", "Tempo", "Threshold", "Anaerobic"];
-                return {
-                  ownRows: true,
-                  rows: [
-                    { label: "Total distance", value: distText(sport, dist) },
-                    { label: cap(names.plural), value: String(list.length) },
-                    ...(avgPace ? [{ label: speed ? "Average speed" : "Average pace", value: paceText(sport, avgPace) }] : []),
-                    ...(climbs.length && sport !== "swim" ? [{ label: `Average climb a ${names.noun}`, value: `${whole(climbs.reduce((a, o) => a + o.climb, 0) / climbs.length)} ft` }] : []),
-                  ],
-                  ...(zt ? { barsTitle: "Heart rate zones, all together", bars: zoneSum.map((v, z) => ({ label: `Zone ${z + 1} · ${zn[z]}`, value: `${mmss(v / Math.max(1, list.filter((o) => o.zones).length))} avg · ${Math.round((v / zt) * 100)}%`, pct: (v / zt) * 100 })) } : {}),
-                  listTitle: cap(names.plural),
-                items: list.map((o) => ({ title: `${distText(sport, o.distance)}, ${dayDate(o.date)}`, meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : ""].filter(Boolean).join(" · "), detail: detailFor(o) })),
-                  empty: `No ${names.plural}.`,
-                };
-              })(),
+              // Dec 30 (his calls): the bar's totals and averages (or the one session itself), then each to open.
+              detail: list.length ? summaryOf(list, b.full) : { title: b.full, ownRows: true, rows: [], empty: `No ${names.plural}.` },
             };
           })}
           format={(v) => distText(sport, v)}
@@ -716,7 +693,28 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
                 </p>
                 <Bars
                   caption="Time in each heart rate zone"
-                  rows={totals.map((s, k) => ({ label: `Zone ${k + 1}`, tag: HR_ZONES[k], value: s, shown: `${hoursMinutes(s / 60)} · ${Math.round((s / sum) * 100)}%` }))}
+                  rows={totals.map((s, k) => ({
+                    label: `Zone ${k + 1}`,
+                    tag: HR_ZONES[k],
+                    value: s,
+                    shown: `${hoursMinutes(s / 60)} · ${Math.round((s / sum) * 100)}%`,
+                    // Dec 30 (his call): a zone opens the sessions that spent time in it, each to open.
+                    detail: {
+                      title: `Zone ${k + 1} ${w.within}`,
+                      ownRows: true,
+                      rows: [
+                        { label: "Time in zone", value: hoursMinutes(s / 60) },
+                        { label: "Share of all zones", value: `${Math.round((s / sum) * 100)}%` },
+                        { label: cap(names.plural), value: String(zoned.filter((o) => (o.zones?.[k] ?? 0) > 0).length) },
+                      ],
+                      listTitle: cap(names.plural),
+                      items: zoned
+                        .filter((o) => (o.zones?.[k] ?? 0) > 0)
+                        .sort((a, b) => (b.zones![k] ?? 0) - (a.zones![k] ?? 0))
+                        .map((o) => ({ title: `${distText(sport, o.distance)}, ${dayDate(o.date)}`, meta: `${mmss(o.zones![k])} in zone ${k + 1}${o.hr ? ` · ${o.hr} bpm avg` : ""}`, detail: detailFor(o) })),
+                      empty: `No time in zone ${k + 1}.`,
+                    },
+                  }))}
                 />
               </>
             );
@@ -724,42 +722,78 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
         </Card>
       )}
 
-      {show("bands") && sport === "run" && inW.some((o) => o.distance > 0) && (
-        <Card title="Runs by distance" id="habit-bands">
-          <Bars
-            caption="Runs by distance"
-            rows={[
-              { label: "Under 3 mi", min: 0, max: 3 },
-              { label: "3 to 5 mi", tag: "5K", min: 3, max: 5 },
-              { label: "5 to 9 mi", tag: "10K", min: 5, max: 9 },
-              { label: "9 to 20 mi", tag: "Half", min: 9, max: 20 },
-              { label: "20 mi and up", tag: "Marathon", min: 20, max: Infinity },
-            ]
-              .map((b) => {
-                const list = inW.filter((o) => o.distance > 0 && o.distance >= b.min && o.distance < b.max);
-                const n = list.length;
-                return { label: b.label, tag: b.tag, value: n, shown: plural(n, "run"), detail: n === 1 ? detailFor(list[0]) : summaryOf(list, `${b.label} runs ${w.within}`) };
-              })
-              .filter((r) => r.value > 0)}
-          />
-          {/* Dec 30 (his call): his best time for each kind of run, with the date; tap one for that run. */}
-          <BandBests
-            rows={[
-              { label: "5K", min: 3, max: 5 },
-              { label: "10K", min: 5, max: 9 },
-              { label: "Half marathon", min: 9, max: 20 },
-              { label: "Marathon", min: 20, max: Infinity },
-            ]
-              .map((b) => {
-                const fits = all.filter((o) => o.distance >= b.min && o.distance < b.max && o.pace && o.minutes);
-                if (!fits.length) return null;
-                const best = fits.reduce((x, o) => (o.pace! < x.pace! ? o : x));
-                return { label: b.label, time: raceTime(best.minutes!), sub: `${distText(sport, best.distance)} at ${paceText(sport, best.pace!)}, ${mediumDate(best.date)}`, detail: detailFor(best) };
-              })
-              .filter((r): r is NonNullable<typeof r> => !!r)}
-          />
-        </Card>
-      )}
+      {show("bands") && inW.some((o) => o.distance > 0) && (() => {
+        // Dec 30 (his calls): sessions by distance for runs, rides and swims; each bar opens its runs, and his best
+        // time for each distance comes with its date.
+        const BANDS: Record<Sport, { label: string; tag?: string; min: number; max: number }[]> = {
+          run: [
+            { label: "Under 3 mi", min: 0, max: 3 },
+            { label: "3 to 5 mi", tag: "5K", min: 3, max: 5 },
+            { label: "5 to 9 mi", tag: "10K", min: 5, max: 9 },
+            { label: "9 to 20 mi", tag: "Half", min: 9, max: 20 },
+            { label: "20 mi and up", tag: "Marathon", min: 20, max: Infinity },
+          ],
+          ride: [
+            { label: "Under 10 mi", min: 0, max: 10 },
+            { label: "10 to 25 mi", min: 10, max: 25 },
+            { label: "25 to 50 mi", min: 25, max: 50 },
+            { label: "50 to 100 mi", min: 50, max: 100 },
+            { label: "100 mi and up", tag: "Century", min: 100, max: Infinity },
+          ],
+          swim: [
+            { label: "Under 500 m", min: 0, max: 500 },
+            { label: "500 to 1,000 m", min: 500, max: 1000 },
+            { label: "1,000 to 1,500 m", min: 1000, max: 1500 },
+            { label: "1,500 to 2,500 m", min: 1500, max: 2500 },
+            { label: "2,500 m and up", min: 2500, max: Infinity },
+          ],
+        };
+        const BESTS: Record<Sport, { label: string; min: number; max: number }[]> = {
+          run: [
+            { label: "5K", min: 3, max: 5 },
+            { label: "10K", min: 5, max: 9 },
+            { label: "Half marathon", min: 9, max: 20 },
+            { label: "Marathon", min: 20, max: Infinity },
+          ],
+          ride: [
+            { label: "10 mi", min: 10, max: 25 },
+            { label: "25 mi", min: 25, max: 50 },
+            { label: "50 mi", min: 50, max: 100 },
+            { label: "Century", min: 100, max: Infinity },
+          ],
+          swim: [
+            { label: "500 m", min: 500, max: 1000 },
+            { label: "1,000 m", min: 1000, max: 1500 },
+            { label: "1,500 m", min: 1500, max: 2500 },
+            { label: "2,500 m and up", min: 2500, max: Infinity },
+          ],
+        };
+        const better = (a: Outing, b: Outing) => (speed ? a.pace! > b.pace! : a.pace! < b.pace!);
+        return (
+          <Card title={`${cap(names.plural)} by distance`} id="habit-bands">
+            <Bars
+              caption={`${cap(names.plural)} by distance`}
+              rows={BANDS[sport]
+                .map((b) => {
+                  const list = inW.filter((o) => o.distance > 0 && o.distance >= b.min && o.distance < b.max);
+                  const n = list.length;
+                  return { label: b.label, tag: b.tag, value: n, shown: plural(n, names.noun, names.plural), detail: n === 1 ? detailFor(list[0]) : summaryOf(list, `${b.label} ${w.within}`) };
+                })
+                .filter((r) => r.value > 0)}
+            />
+            <BandBests
+              rows={BESTS[sport]
+                .map((b) => {
+                  const fits = all.filter((o) => o.distance >= b.min && o.distance < b.max && o.pace && o.minutes);
+                  if (!fits.length) return null;
+                  const best = fits.reduce((x, o) => (better(o, x) ? o : x));
+                  return { label: b.label, time: raceTime(best.minutes!), sub: `${distText(sport, best.distance)} at ${paceText(sport, best.pace!)}, ${mediumDate(best.date)}`, detail: detailFor(best) };
+                })
+                .filter((r): r is NonNullable<typeof r> => !!r)}
+            />
+          </Card>
+        );
+      })()}
 
       {show("bests") && (
       <Card title="Your bests" id="habit-records">
