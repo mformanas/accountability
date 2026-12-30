@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { addDays, fromISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
+import { type ChartDetail, DetailPanel } from "@/components/workout/DetailPanel";
+import { isDemo } from "@/lib/demo";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -213,6 +215,27 @@ function CompareChart({
   };
   const ticks = [0, top / 2, top];
   const every = n > 10 ? 5 : 1;
+  // Dec 30 (his call): tap a day on the chart to see it in the details panel, this one against the other and the average.
+  const [hover, setHover] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  // Demo only for now, while he tries it out.
+  const [tappable, setTappable] = useState(false);
+  useEffect(() => setTappable(isDemo()), []);
+  const step = n > 1 ? (w - pad.l - pad.r) / (n - 1) : w - pad.l - pad.r;
+  const dayWord = unit === "week" ? (i: number) => labels[i] : (i: number) => `Day ${labels[i]}`;
+  const detailFor = (i: number): ChartDetail => {
+    const a = data.now[i];
+    const b = data.prev[i];
+    const c = data.avg[i];
+    const rows = [
+      { label: main.label, value: a != null ? format(a) : "Not yet" },
+      { label: other.label, value: b != null ? format(b) : "No data" },
+      { label: `Your average ${unit}`, value: c != null ? format(c) : "No data" },
+    ];
+    if (a != null && b != null) rows.push({ label: `Against ${other.label.toLowerCase()}`, value: `${a >= b ? "Ahead" : "Behind"} by ${format(Math.abs(a - b))}` });
+    if (a != null && c != null) rows.push({ label: "Against your average", value: `${a >= c ? "Ahead" : "Behind"} by ${format(Math.abs(a - c))}` });
+    return { title: `${title}: ${dayWord(i)}${perDay ? ", average a day so far" : ", running total"}`, rows };
+  };
 
   return (
     <section className="card stat-card stat-chart over-time-chart" aria-labelledby={id}>
@@ -254,8 +277,39 @@ function CompareChart({
           <path d={path(data.prev)} className="ot-prev" />
           <path d={path(data.now)} className="ot-now" />
           {data.now[data.at] != null && <circle cx={x(data.at)} cy={y(now)} r="5.5" className="ot-dot" />}
+          {hover != null && (
+            <g pointerEvents="none">
+              <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="ot-grid" strokeDasharray="4 3" />
+              {[data.now, data.prev, data.avg].map((sr, k) => (sr[hover] != null ? <circle key={k} cx={x(hover)} cy={y(sr[hover]!)} r="4.5" className="ot-dot" /> : null))}
+            </g>
+          )}
+          {tappable && data.labels.map((l, i) => (
+            <rect
+              key={`hit${i}`}
+              x={Math.max(0, x(i) - step / 2)}
+              y={pad.t}
+              width={step}
+              height={H - pad.t - pad.b}
+              fill="transparent"
+              style={{ cursor: "pointer", outline: "none" }}
+              tabIndex={0}
+              role="button"
+              aria-label={`${dayWord(i)}: details`}
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover((h) => (h === i ? null : h))}
+              onFocus={() => setHover(i)}
+              onClick={() => setOpen(i)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setOpen(i);
+                }
+              }}
+            />
+          ))}
         </svg>
       </div>
+      {tappable && <DetailPanel detail={open != null ? detailFor(open) : null} onClose={() => setOpen(null)} />}
     </section>
   );
 }

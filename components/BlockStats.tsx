@@ -48,7 +48,8 @@ export const BLOCKS: Record<"sport" | "workouts" | "amount" | "days", BlockDef[]
     { key: "overtime", filter: false },
   ],
 };
-const RANGES = STATS_RANGES as { id: StatsRange; label: string }[];
+// Dec 30 (his call): Day, Week, Month and Year on every chart, no All.
+const RANGES = (STATS_RANGES as { id: StatsRange; label: string }[]).filter((x) => x.id !== "all");
 
 /** A stats body shown block by block, each block with its own period, dotted in the habit's color. */
 export function PerBlock({ kind, blocks, children }: { kind: string; blocks: BlockDef[]; children: (r: StatsRange) => ReactNode }) {

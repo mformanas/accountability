@@ -304,11 +304,11 @@ function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRan
   const last = [...pts].reverse().find((p) => p.done > 0);
   const tiles = days
     ? [
-        { label: "Days done", value: num(total), sub: planned ? `of ${num(planned)} planned` : undefined },
+        { label: "Days done", value: num(total) },
         ...(last ? [{ label: "Last one", value: short(last.day) }] : []),
       ]
     : [
-        { label: "Total", value: `${num(total, row.fine)} ${u}`, sub: planned ? `of ${num(planned, row.fine)} planned` : undefined },
+        { label: "Total", value: `${num(total, row.fine)} ${u}` },
         { label: "Daily average", value: `${num(total / Math.max(1, pts.length), row.fine)} ${u}` },
         { label: row.limit ? "Within the limit" : "Goal met", value: `${hit} of ${goalDays.length}`, sub: "days" },
         ...(best && best.done > 0 ? [{ label: "Best day", value: `${num(best.done, row.fine)} ${u}`, sub: short(best.day) }] : []),
@@ -333,7 +333,7 @@ function GoalStats({ row, day, range }: { row: Row; day: string; range: StatsRan
       {show("chart") && pts.length > 0 && (
         <TrendChart
           title={`${row.label} per ${per}`}
-          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}${planned ? ` of ${num(planned)} planned` : ""}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} days.`}
+          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} days.`}
           kind="columns"
           points={buckets.map((b) => {
             const inB = pts.filter((p) => p.day >= b.start && p.day <= b.end);
