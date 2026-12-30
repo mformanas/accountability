@@ -2637,3 +2637,8 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 .cmp-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 2px solid #141414; background: #fffdf7; box-shadow: 2px 2px 0 #141414; font-weight: 700; font-size: 0.85rem; }
 .cmp-chips li:last-child { border: 0; box-shadow: none; background: none; }
 .cmp-chips li > button:not(.link-button) { width: 24px; height: 24px; border: 0; background: #141414; color: #fffdf7; font: 900 0.9rem/1 system-ui, sans-serif; cursor: pointer; }
+/* Resolve the slant's edge positions on the row itself, so the label and goal bubble inside line up with it. */
+@property --xt { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --xb { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --top { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --bot { syntax: "<length>"; inherits: true; initial-value: 0px; }
