@@ -68,3 +68,4 @@ button.dayBar { display: block; width: 100%; padding: 0; cursor: pointer; font: 
 
 .sportBlock + .sportBlock { margin-top: 30px; }
 .sportTitle { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; letter-spacing: 0.04em; margin: 0 0 8px; text-transform: uppercase; }
+.panels > section:only-child { grid-column: 1 / -1; }
