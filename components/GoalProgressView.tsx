@@ -10,7 +10,6 @@ import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
 import { getCurrentUser, rememberedName } from "@/lib/session";
-import { BackToCalendar } from "@/components/BackToCalendar";
 import { rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -34,7 +33,7 @@ const ORDER: Group[] = ["daily", "cardio", "workouts", "calories", "macros"];
 const SECTION: Record<Group, string> = { daily: "Daily goals", cardio: "Cardio goals", workouts: "Strength goals", calories: "Nutrition", macros: "Nutrition" };
 /** Units worth showing beside the numbers; steps, reps and days read fine bare. */
 const shortUnit = (u: string) => (["steps", "reps", "days", "kcal"].includes(u) ? (u === "kcal" ? u : "") : u);
-type Loaded = { goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+type Loaded = { day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
@@ -136,7 +135,7 @@ function LiveProgress() {
     const from = rangeStart("week", today);
     const to = addDays(from, 6);
     const last = to < realToday ? to : realToday;
-    setLoaded(null);
+    // Keep the day on screen while the next one loads, so changing days can turn the page instead of blanking it.
     Promise.all([
       api.categories(),
       api.checkIns(from, last),
@@ -150,6 +149,7 @@ function LiveProgress() {
         const plan = rp ? buildCalendar(rp, rp.split) : null;
         const none = { run: 0, ride: 0, swim: 0 };
         setLoaded({
+          day: today,
           goals: g.saved ? g.goals : {},
           data: { categories, checkIns, logs: mergedForStats(logs), healthDaily },
           // Leg, push and pull days on today's Goals calendar (his weekly days, with any moves he made).
@@ -167,12 +167,14 @@ function LiveProgress() {
   if (failed) return <p className="error">Couldn&apos;t load your goals. Try refreshing the page.</p>;
   const pick = (d: string) => setDay(d > realToday ? realToday : d);
   if (!loaded) return <InkLoader label="Adding up your goals" />;
+  // The day the loaded numbers belong to (the next one may still be loading).
+  const shown = loaded.day;
 
   const rowsFor = (span: "day" | "week"): Row[] => {
-    const from = span === "day" ? today : rangeStart("week", today);
-    // The week counts up to its last day, or up to today for this week.
-    const weekEnd = addDays(rangeStart("week", today), 6);
-    const end = span === "day" ? today : weekEnd < realToday ? weekEnd : realToday;
+    const from = span === "day" ? shown : rangeStart("week", shown);
+    // The week counts up to its last day, or up to shown for this week.
+    const weekEnd = addDays(rangeStart("week", shown), 6);
+    const end = span === "day" ? shown : weekEnd < realToday ? weekEnd : realToday;
     const days = span === "day" ? 1 : 7;
     const g = loaded.goals;
     const steps = goalDone("steps", from, end, loaded.data);
@@ -203,7 +205,7 @@ function LiveProgress() {
     ];
   };
 
-  return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={today} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, today)} />;
+  return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} />;
 }
 
 function ProgressPanel({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date?: string; today?: string; onPick?: (d: string) => void; weight?: WeightView }) {
@@ -540,6 +542,18 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
   const [h, setH] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const [name, setName] = useState("");
+  // Changing the day turns the page (his Dec 29 call): one page for the next or previous day, several in quick
+  // succession for a day further away, forward for a later day and back for an earlier one.
+  const prevDate = useRef(date);
+  const [flip, setFlip] = useState<{ n: number; dir: "fwd" | "back"; count: number } | null>(null);
+  useEffect(() => {
+    const prev = prevDate.current;
+    prevDate.current = date;
+    if (prev === date) return;
+    const gap = Math.round((fromISO(date).getTime() - fromISO(prev).getTime()) / 86400000);
+    const count = Math.abs(gap) <= 1 ? 1 : Math.min(7, Math.ceil(Math.log2(Math.abs(gap))) + 1);
+    setFlip((f) => ({ n: (f?.n ?? 0) + 1, dir: gap > 0 ? "fwd" : "back", count }));
+  }, [date]);
   useEffect(() => {
     setName(rememberedName() || getCurrentUser()?.name || "");
     // The page's own title row gives way to the row with his name.
@@ -617,7 +631,7 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
       {/* His name in place of the page title, with the day's count and the date picker on the same row (his Dec 29
           call). The back arrow stays at top left. */}
       <div className={manga.head}>
-        <BackToCalendar />
+        {/* No back arrow here for now (his Dec 29 call): his name sits at the far left. */}
         <h1 className={`app-tabs-name ${manga.name}`}>{name || "You"}!</h1>
         <span className={manga.day}>
           {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
@@ -635,10 +649,19 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
           </button>
         </span>
       </div>
+      <div className={manga.bookWrap}>
+      {flip && (
+        <div key={flip.n} className={manga.flips} data-dir={flip.dir} aria-hidden="true">
+          {Array.from({ length: flip.count }, (_, i) => (
+            <span key={i} style={{ animationDelay: `${i * 0.09}s` }} />
+          ))}
+        </div>
+      )}
       <div
         ref={book}
         className={manga.book}
-        style={h ? { height: h } : undefined}
+        data-turn={flip ? flip.n % 2 : undefined}
+        style={{ ...(h ? { height: h } : {}), ...(flip ? { "--settle": `${flip.count * 0.09 + 0.18}s` } : {}) } as React.CSSProperties}
         onScroll={(e) => {
           const el = e.currentTarget;
           const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
@@ -664,6 +687,7 @@ function MangaPages({ day, week, date, today, onPick, weight }: { day: Row[]; we
             <span className={manga.folio}>{pi + 1}</span>
           </article>
         ))}
+      </div>
       </div>
     </div>
   );
