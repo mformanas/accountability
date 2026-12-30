@@ -9,6 +9,7 @@ import { AmountStats, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/comp
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
+import { leavingPanelPage, zoomPanelIs } from "@/lib/zoomPanel";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
@@ -92,8 +93,11 @@ function Section({ id, day }: { id: string; day: string }) {
       live = false;
     };
   }, [id, day]);
+  // Leaving this page (back arrow or the browser's back): the comic page shrinks back into its panel.
+  useEffect(() => () => leavingPanelPage(), []);
   const pickItem = (x: string) => {
     setItem(x);
+    if (x !== "all") zoomPanelIs(x);
     const u = new URL(window.location.href);
     u.searchParams.delete("sport");
     if (x === "all") u.searchParams.delete("item");

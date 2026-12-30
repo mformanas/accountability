@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { GoalProgressLive } from "@/components/GoalProgressLive";
 import { InkLoader } from "@/components/InkLoader";
 import { isDemo } from "@/lib/demo";
+import { zoomBackIfReturning, zoomInto } from "@/lib/zoomPanel";
 import { getCurrentUser, rememberedName } from "@/lib/session";
 import { rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
@@ -675,8 +676,7 @@ type Chapter = { title: string; panels: Panel[] };
 /** Which detail page a goal opens (his Dec 30 call): its own item page, except food, which opens the whole Nutrition page. */
 const SECTION_OF: Record<Group, string> = { daily: "daily", cardio: "cardio", workouts: "strength", calories: "nutrition", macros: "nutrition" };
 const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.id)}`}&day=${date}&demo=1`;
-/** A tap plays its reaction for a moment, then the page opens. */
-const OPEN_AFTER = 480;
+/** A tap flies into the panel and opens its page (his Dec 30 call: no reaction any more). */
 
 /**
  * Panel widths on a 12-column page, worked out from how many goals there are, so adding or removing a goal
@@ -738,6 +738,11 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
     const old = lastPages.current;
     setFlip((f) => ({ n: (f?.n ?? 0) + 1, dir: gap > 0 ? "fwd" : "back", count, old, fresh: pagesHtml() }));
   }, [date]);
+  // Coming back from a goal's page: shrink into its panel (his Dec 30 call). After the page has sized itself.
+  useEffect(() => {
+    const t = window.setTimeout(() => requestAnimationFrame(() => zoomBackIfReturning(book.current)), 300);
+    return () => window.clearTimeout(t);
+  }, []);
   // Remember how the pages look, so the next day change can turn yesterday's page over.
   useEffect(() => {
     lastPages.current = pagesHtml();
@@ -777,7 +782,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
   const mix = mixOf(day);
   let sfx = 0;
   const panel = (d: Row, w?: Row): React.ReactElement => (
-    <MangaGoal d={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} sfx={SFX[sfx++ % SFX.length]} go={() => router.push(itemHref(d, date))} />
+    <MangaGoal d={d} w={d.group === "cardio" ? w : undefined} mix={d.id === "kcal" ? mix : undefined} sfx={SFX[sfx++ % SFX.length]} go={(el) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))} />
   );
   const list = (g: Group[]) =>
     pairs.filter(({ d, w }) => g.includes(d.group) && (d.target || (d.group === "cardio" && w.target))).map(({ d, w }) => ({ key: d.id, node: panel(d, w), span: 0 }));
@@ -790,7 +795,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
     const d: Row = { id: `extra${i}`, kind: "custom", group: "daily", label: names[i % names.length] + (i >= names.length ? ` ${Math.floor(i / names.length) + 1}` : ""), unit: "days", done: i % 2, target: t };
     daily.push({ key: d.id, node: panel(d), span: 0 });
   }
-  if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} go={() => router.push(`/progress/section/?s=daily&item=weight&day=${date}&demo=1`)} />, span: 0 });
+  if (weight) daily.splice(1, 0, { key: "weight", node: <MangaWeight v={weight} go={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}&demo=1`))} />, span: 0 });
   const chapters: Chapter[][] = [
     [
       { title: "Daily goals", panels: daily },
@@ -931,7 +936,7 @@ function shoutLines(d: Row): string[] {
   return PUSH.map((p) => `${p} ${what}`);
 }
 
-function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: string; go?: () => void }) {
+function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: string; go?: (el: HTMLElement) => void }) {
   const [open, setOpen] = useState(false);
   const mood: Mood = d.target && d.limit && d.done > d.target ? "over" : d.target && !d.limit && d.done >= d.target ? "done" : "push";
   const { tap, onTap, splash } = useTap(shoutLines(d), mood);
@@ -945,7 +950,7 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
   const k = mix ? { p: mix.protein * 4, c: mix.carbs * 4, f: mix.fat * 9 } : null;
   const ks = k ? k.p + k.c + k.f || 1 : 1;
   return (
-    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={(e) => { setOpen((o) => !o); onTap(e); if (go) window.setTimeout(go, OPEN_AFTER); }} aria-pressed={open}>
+    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-tap={tap ? tap.n % 2 : undefined} data-zoom={d.id} onClick={(e) => { if (go) return go(e.currentTarget); setOpen((o) => !o); onTap(e); }} aria-pressed={go ? undefined : open}>
       {t &&
         (k ? (
           <span className={`${manga.tone} ${manga.toneMix}`} style={{ width: `${pct}%` }} data-full={pct >= 100 || undefined} aria-hidden="true">
@@ -981,7 +986,7 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
   );
 }
 
-function MangaWeight({ v, go }: { v: WeightView; go?: () => void }) {
+function MangaWeight({ v, go }: { v: WeightView; go?: (el: HTMLElement) => void }) {
   const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
   const gap = v.now !== undefined ? v.now - v.target : null;
   const reached = gap !== null && (v.target < v.start ? gap <= 0 : gap >= 0);
@@ -990,7 +995,7 @@ function MangaWeight({ v, go }: { v: WeightView; go?: () => void }) {
     reached ? "done" : "push",
   );
   return (
-    <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-tap={tap ? tap.n % 2 : undefined} onClick={(e) => { onTap(e); if (go) window.setTimeout(go, OPEN_AFTER); }}>
+    <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-tap={tap ? tap.n % 2 : undefined} data-zoom="weight" onClick={(e) => { if (go) return go(e.currentTarget); onTap(e); }}>
       <span className={manga.caption}>Weight</span>
       <DotNum text={v.now !== undefined ? lb(v.now) : "–"} />
       <span className={manga.bubble}>{v.now !== undefined ? `lb · goal ${lb(v.target)}` : "no weigh-in today"}</span>
