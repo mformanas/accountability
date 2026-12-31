@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { flushSync } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/demo";
@@ -42,7 +43,11 @@ const shortDay = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: 
 
 export function QuickLogPage() {
   const [demo, setDemo] = useState<boolean | null>(null);
-  useEffect(() => setDemo(isDemo()), []);
+  useEffect(() => {
+    setDemo(isDemo());
+    // The tab says Log a goal on the demo (his Dec 31 words); the real page keeps its title.
+    if (isDemo()) document.title = "Log a goal · Accountability";
+  }, []);
   if (demo === null) return null;
   if (!demo)
     return (
@@ -57,7 +62,7 @@ export function QuickLogPage() {
           <Link href="/?demo=1" className="back-icon" aria-label="Back to Goal progress">
             <span aria-hidden="true">←</span>
           </Link>
-          <h1 className="goals-page-title">Log today</h1>
+          <h1 className="goals-page-title">Log a goal</h1>
         </div>
         <QuickLog />
       </div>
@@ -800,7 +805,20 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         {!inPanel && <h2>Log a workout</h2>}
         {showStart && (
           <div className={s.startRow}>
-            <button type="button" onClick={() => setMode("new")}>
+            <button
+              type="button"
+              onClick={() => {
+                // Dec 31 (his call): "leave the cursor at the workout name so that it's obvious that I can edit it."
+                // Rendered and focused inside the tap itself, so a phone shows its keyboard; the default name stays,
+                // with the cursor at its end, and the page doesn't scroll.
+                flushSync(() => setMode("new"));
+                const el = nameRef.current;
+                if (el) {
+                  el.focus({ preventScroll: true });
+                  el.setSelectionRange(el.value.length, el.value.length);
+                }
+              }}
+            >
               Log a new workout
             </button>
             <button type="button" onClick={() => setMode("fav")}>

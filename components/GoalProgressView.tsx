@@ -1005,7 +1005,8 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
             <>
               {/* Dec 31 (his calls): "First should be log today, then set goals, then connect with Apple." / "The style option
                   should be the last" / "The connect with Apple and the style should be like separated from the above two." */}
-              <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
+              {/* Dec 31 (his words): "Or say actually log a goal." Demo first; the address stays /log/. */}
+              <Link role="menuitem" href={`/log/${dq0}`}>Log a goal</Link>
               <Link role="menuitem" href="/goals/?demo=1">Set goals</Link>
               <hr className={manga.menuRule} aria-hidden="true" />
               {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. */}
