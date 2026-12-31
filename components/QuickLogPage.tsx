@@ -114,7 +114,7 @@ function QuickLog() {
     setNote("");
   };
   return (
-    <div className={s.wrap}>
+    <div className={s.wrap} data-tab={tab}>
       <div className={s.dayRow}>
         <span className={s.dayName}>{day === today ? "Today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</span>
         <DayPicker date={day} today={today} onPick={pick} />

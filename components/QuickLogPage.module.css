@@ -10,7 +10,7 @@
    buttons sit at the bottom. */
 .grid > .card { display: flex; flex-direction: column; gap: 10px; }
 .grid > .card > * { align-self: flex-start; }
-.grid > .card > :is(h2, label, .ask, div:not(.pair)) { align-self: stretch; }
+.grid > .card > :is(label, .ask, div:not(.pair)) { align-self: stretch; }
 .grid > .card > :last-child { margin-top: auto; }
 .stack { display: grid; gap: 14px; }
 .card { display: grid; gap: 10px; padding: 14px 16px; position: relative; }
@@ -134,3 +134,13 @@
 .setLine { font-weight: 700; padding: 10px 8px !important; }
 :global(:root[data-dtheme="wood"]) .tick[aria-pressed="true"] { background: var(--wood-indigo, #22314d); color: var(--wood-paper, #f4ead2); border-color: var(--wood-indigo, #22314d); }
 :global(:root[data-dtheme="wood"]) .setDone { background: rgba(34, 49, 77, 0.08); }
+
+/* Dec 31 (his calls): Log today's section titles end where their words end, "like the detail page... with some slanted
+   edges and left border color": the detail page's black label, cut on the right, with the tab's colour on the left. */
+.wrap { --title-hue: #ffa04a; }
+.wrap[data-tab="meal"] { --title-hue: #8fd48f; }
+.wrap[data-tab="cardio"] { --title-hue: #ff7f66; }
+.wrap[data-tab="strength"] { --title-hue: #f28cc6; }
+:global(:root[data-demo]) .wrap :is(.card, .history, .panelForm) > h2 { justify-self: start; align-self: flex-start; width: fit-content !important; max-width: 100%; }
+:global(:root[data-demo][data-dtheme="poster"]) .wrap :is(.card, .history, .panelForm) > h2 { background: #141414 !important; color: #fff8e1 !important; border-radius: 0 !important; padding: 4px 18px 4px 12px !important; box-shadow: inset 6px 0 0 var(--title-hue) !important; clip-path: polygon(0 0, 100% 0, calc(100% - 0.55em) 100%, 0 100%) !important; }
+:global(:root[data-demo][data-dtheme="wood"]) .wrap :is(.card, .history, .panelForm) > h2 { box-shadow: inset 5px 0 0 var(--title-hue) !important; padding-left: 14px !important; }
