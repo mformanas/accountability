@@ -28,6 +28,7 @@ import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 import manga from "./MangaPages.module.css";
 import { doodleFor, JournalDoodle } from "./JournalDoodle";
+import { numberWord, WatercolorDefs, WatercolorSticker } from "./WatercolorSticker";
 
 /** The journal look for the demo home page (Dec 30 trial). Off since his Dec 31 call; the styles stay in MangaPages.module.css. */
 const JOURNAL = false;
@@ -38,6 +39,9 @@ const DIARY_BW = true;
 /** Dec 31 (his reference picture): the black-and-white diary dressed as a decorated journal: grid paper, typed stamps,
  *  tape strips, a dated heading, a big hand-lettered line and a side note. False = the plain black-and-white diary. */
 const DIARY_JOURNAL = true;
+/** Dec 31 (his watercolor journal pictures): cream dotted paper, outlined serif headings, soft watercolor stickers and
+ *  pastel washi tape over the black-and-white journal. False = the black-and-white journal. */
+const DIARY_WATERCOLOR = true;
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -870,7 +874,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     if (DIARY && isDemo()) root.setAttribute("data-diary", "");
     if (DIARY && DIARY_BW && isDemo()) root.setAttribute("data-bw", "");
     if (DIARY && DIARY_BW && DIARY_JOURNAL && isDemo()) root.setAttribute("data-jlook", "");
-    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); root.removeAttribute("data-diary"); root.removeAttribute("data-bw"); root.removeAttribute("data-jlook"); };
+    if (DIARY && DIARY_BW && DIARY_JOURNAL && DIARY_WATERCOLOR && isDemo()) root.setAttribute("data-wc", "");
+    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); root.removeAttribute("data-diary"); root.removeAttribute("data-bw"); root.removeAttribute("data-jlook"); root.removeAttribute("data-wc"); };
   }, []);
   useEffect(() => {
     const fit = () => {
@@ -1071,6 +1076,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
   };
   return (
     <div className={manga.wrap}>
+      {DIARY_WATERCOLOR && isDemo() && <WatercolorDefs />}
       {/* His name in place of the page title, with the day's count and the date picker on the same row (his Dec 29
           call). The back arrow stays at top left. */}
       <div className={manga.head}>
@@ -1145,6 +1151,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         {chapters.map((pg, pi) => (
           <article key={pi} className={manga.page} data-pg={pi} aria-label={`Page ${pi + 1}: ${pg.map((c) => c.title).join(" and ")}`}>
             {pi === 0 && <JournalHead date={date} />}
+            {pi === 0 && <WatercolorSticker kind="latte" className={manga.wcLatte} />}
             {pg
               .filter((c) => c.panels.length)
               .map((c) => (
@@ -1393,6 +1400,8 @@ function JournalHead({ date }: { date: string }) {
       <span className={manga.jDay}>
         {d.getDate()} {wd}
       </span>
+      <span className={manga.jBig}>{numberWord(d.getDate())}</span>
+      <span className={manga.jScript}>{d.toLocaleDateString("en-US", { weekday: "long" }).toLowerCase()}</span>
       <span className={manga.jDear}>Dear diary,</span>
     </div>
   );
@@ -1410,6 +1419,10 @@ function JournalFoot({ day }: { day: Row[] }) {
   const list = (a: string[]) => (a.length > 3 ? `${a.slice(0, 3).join(", ")} and ${a.length - 3} more` : a.join(", "));
   return (
     <div className={manga.jFoot} aria-hidden="true">
+      <span className={manga.jCount}>
+        <span className={manga.jBig}>{numberWord(done)}</span>
+        <span className={manga.jScript}>of {numberWord(set.length)} goals done</span>
+      </span>
       <p className={manga.jQuote}>
         {done} of {set.length} goals done.
         <br />
@@ -1419,6 +1432,10 @@ function JournalFoot({ day }: { day: Row[] }) {
         {open.length ? <>Still to do: {list(open)}.</> : <>Nothing left to do. Rest up.</>}
         {over.length > 0 && <> Went over on {list(over).toLowerCase()}.</>}
       </p>
+      <span className={manga.wcFrame}>
+        <WatercolorSticker kind="sprig" className={manga.wcSprig} />
+      </span>
+      <WatercolorSticker kind="butterfly" className={manga.wcFly} />
     </div>
   );
 }
@@ -1472,6 +1489,7 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
       {/* Diary look only: the day's line for this goal, from the real numbers. */}
       <span className={manga.diary}>{diaryLine(d, met, over, u)}</span>
       <JournalDoodle kind={doodleFor(d.id, d.kind, d.label)} className={manga.doodle} />
+      <WatercolorSticker kind={doodleFor(d.id, d.kind, d.label)} className={manga.sticker} />
       {met && (
         <span className={manga.sfx} aria-hidden="true">
           {sfx}
@@ -1502,6 +1520,7 @@ function MangaWeight({ v, go }: { v: WeightView; go?: (el: HTMLElement) => void 
       <DotNum text={v.now !== undefined ? lb(v.now) : "–"} />
       <span className={manga.bubble}>{v.now !== undefined ? `lb · goal ${lb(v.target)}` : "no weigh-in today"}</span>
       <JournalDoodle kind="scale" className={manga.doodle} />
+      <WatercolorSticker kind="scale" className={manga.sticker} />
       {splash}
     </button>
   );
