@@ -245,10 +245,8 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
     const layers: HTMLElement[] = [];
     const timers: number[] = [];
     const wait = (ms: number) => new Promise<void>((ok) => timers.push(window.setTimeout(ok, ms)));
-    const pass = async (target: HTMLElement) => {
-      const sr = svg.getBoundingClientRect();
-      const nr = dash.getBoundingClientRect();
-      const hr = hero.getBoundingClientRect();
+    type Geo = { offL: number; w: number; top: number; sw: number; sh: number };
+    const pass = async (target: HTMLElement, g: Geo) => {
       const tr = target.getBoundingClientRect();
       const box = document.createElement("div");
       box.className = "ninja-tour";
@@ -262,7 +260,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       if (run && runCopy) runCopy.style.transform = getComputedStyle(run).transform;
       const dashCopy = copy.querySelector<SVGGElement>(".ninja-dash");
       if (dashCopy) dashCopy.style.visibility = "visible";
-      copy.style.cssText = `position:absolute;left:0;top:${sr.top - hr.top}px;width:${sr.width}px;height:${sr.height}px;visibility:hidden;filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode};max-width:none;`;
+      copy.style.cssText = `position:absolute;left:0;top:${g.top}px;width:${g.sw}px;height:${g.sh}px;visibility:hidden;filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode};max-width:none;`;
       const wrap = document.createElement("div");
       wrap.className = "habit-art";
       // .habit-art is display:none unless a banner shows it, and its leg and bob animations hang off that class.
@@ -271,9 +269,8 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       box.appendChild(wrap);
       target.appendChild(box);
       layers.push(box);
-      const offL = nr.left - sr.left;
       const a = copy.animate(
-        [{ transform: `translateX(${-(offL + nr.width + 10)}px)` }, { transform: `translateX(${tr.width - offL + 10}px)` }],
+        [{ transform: `translateX(${-(g.offL + g.w + 10)}px)` }, { transform: `translateX(${tr.width - g.offL + 10}px)` }],
         { duration: 950, easing: "linear", fill: "forwards" },
       );
       anims.push(a);
@@ -297,6 +294,11 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       dash = d;
       svg = v;
       busy = true;
+      // Where he stands in his own banner, read before he runs off (the run moves him).
+      const sr = svg.getBoundingClientRect();
+      const nr = dash.getBoundingClientRect();
+      const hr = hero.getBoundingClientRect();
+      const geo: Geo = { offL: nr.left - sr.left, w: nr.width, top: sr.top - hr.top, sw: sr.width, sh: sr.height };
       const out = dash.animate(
         [{ transform: "none" }, { transform: "translate(1100px, 0) skewX(-22deg)" }],
         { duration: 650, easing: "cubic-bezier(0.5, 0, 0.8, 0.6)", fill: "forwards" },
@@ -308,7 +310,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       const order = [...heros.slice(i + 1), ...heros.slice(0, i)];
       for (const h of order) {
         if (dead) return;
-        await pass(h);
+        await pass(h, geo);
         await wait(60);
       }
       if (dead || hold) return;
