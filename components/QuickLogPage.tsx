@@ -504,10 +504,14 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // null = not edited, so the default follows the day type; once he types, his name stays.
   const [custom, setCustom] = useState<string | null>(null);
   const setWName = (v: string) => setCustom(v ? v : null);
+  // Dec 31 (his call): the name follows what is picked. A favorite's name is filled in by the app, so switching to a day
+  // type puts that day's default back; only a name he typed himself stays.
+  const [favName, setFavName] = useState<string | null>(null);
   const part = (h: number) => (h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night");
   const KIND_WORD: Record<Kind, string> = { legs: "leg day", push: "push day", pull: "pull day", other: "workout" };
   const defaultName = `${fromISO(day).toLocaleDateString("en-US", { weekday: "long" })} ${part(new Date().getHours())} ${KIND_WORD[kind]}`;
-  const workoutName = (custom ?? "").trim() || defaultName;
+  const workoutName = (custom ?? "").trim() || favName || defaultName;
+  const shownName = custom ?? favName ?? defaultName;
   // In the edit panel: has anything changed since it opened? Then a tap outside asks before closing.
   const editKey = JSON.stringify([workoutName, picked]);
   const [baseKey, setBaseKey] = useState<string | null>(null);
@@ -587,7 +591,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         return { id: x.exerciseId, sets: lastSets(x.exerciseId) ?? (saved.length ? saved : [{ reps: "", weight: "" }]) };
       }),
     );
-    setWName(f.name);
+    setFavName(f.name);
     setFavMsg(`Loaded "${f.name}".`);
   };
   const dropFav = async (f: FavoriteWorkout) => {
@@ -622,6 +626,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         endEdit();
         setPicked([]);
         setWName("");
+        setFavName(null);
         say(`${workoutName} changed.`);
         refreshLogs();
       } catch (e) {
@@ -635,6 +640,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       done(addLog({ date: day, kind: "workout", label: workoutName, detail: `${items.length} ${items.length === 1 ? "exercise" : "exercises"}, ${sets} sets, ${Math.round(items.reduce((a, x) => a + volumeOf(x.setList), 0)).toLocaleString()} lb volume` }));
       setPicked([]);
       setWName("");
+      setFavName(null);
       refreshLogs();
     } catch (e) {
       fail(e);
@@ -667,7 +673,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
               ref={nameRef}
               type="text"
               maxLength={60}
-              value={custom ?? defaultName}
+              value={shownName}
               aria-invalid={nameErr || undefined}
               aria-describedby={nameErr ? "fav-name-err" : undefined}
               onChange={(e) => {
@@ -686,7 +692,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         {/* Dec 31 (his call): "The my favorite should be a tab. Not like another row." */}
         <div role="tablist" aria-label="Workout type" className={`${s.seg} ${s.kindTabs}`}>
           {(Object.keys(KIND_NAME) as Kind[]).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={!favTab && kind === k} onClick={() => { setFavTab(false); setKind(k); }}>
+            <button key={k} type="button" role="tab" aria-selected={!favTab && kind === k} onClick={() => { setFavTab(false); setFavName(null); setKind(k); }}>
               {k === "other" ? "Any exercise" : KIND_NAME[k]}
             </button>
           ))}
@@ -762,6 +768,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                   endEdit();
                   setPicked([]);
                   setWName("");
+                  setFavName(null);
                 }}
               >
                 Cancel
