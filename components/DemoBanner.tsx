@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { isDemo, isEmptyDemo, leaveDemo } from "@/lib/demo";
 import { withBase } from "@/lib/paths";
+import { applyDemoStyle } from "@/lib/demoStyle";
 
 /**
  * A strip across the top of every page while the demo is on, with the way back to your own data and a switch
@@ -15,9 +16,18 @@ export function DemoBanner() {
     setOn(isDemo());
     setEmpty(isEmptyDemo());
     document.documentElement.toggleAttribute("data-demo", isDemo());
+    if (isDemo()) applyDemoStyle();
   }, []);
   if (!on) return null;
   return (
+    <>
+    {/* The ink filter the Woodblock look uses on every page's art and charts. */}
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <filter id="inkRough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
     <div className="demo-banner" role="region" aria-label="Demo">
       <p>
         <strong>Demo</strong>{" "}

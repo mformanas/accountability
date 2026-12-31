@@ -16,6 +16,7 @@
  * are small banner strips with the habit art, and the rows sit on clean light panels.
  */
 import { createPortal } from "react-dom";
+import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
@@ -454,8 +455,8 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   const [font] = useState(pickedFont);
-  const [theme, setThemeState] = useState(pickedTheme);
-  const setTheme = (v: string) => { pickedTheme = v; setThemeState(v); };
+  const [theme, setThemeState] = useState<string>(demoStyle());
+  const setTheme = (v: string) => { pickedTheme = v; setThemeState(v); setDemoStyle(v as "poster" | "wood"); };
   // His later call: "remove the other color options and chart options. Only keep the default." Poster stays
   // mustard with its default charts; the Style button only picks Poster or Woodblock.
   const [pal, setPalState] = useState("mustard");
@@ -466,14 +467,6 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const setChart = (v: string) => { pickedChart = v; setChartState(v); };
   return (
     <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined} data-font={banner ? font : undefined} data-chart={banner && theme === "banner" ? chart : banner && theme === "poster" && pchart !== "default" ? pchart : undefined} data-theme={banner && theme !== "banner" ? theme : undefined} data-pal={banner && theme === "poster" ? pal : undefined}>
-      {banner && theme === "wood" && (
-        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-          <filter id="inkRough" x="-5%" y="-5%" width="110%" height="110%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n" />
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </svg>
-      )}
       {banner && <StylePicker theme={theme} pal={pal} chart={pchart} setTheme={setTheme} setPal={setPal} setChart={setPchart} />}
       {paint && <PaintDefs />}
       {!comic && !wc && !anime && !banner && <div className={s.toran} aria-hidden="true" />}
