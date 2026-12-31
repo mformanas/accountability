@@ -1,19 +1,34 @@
 /**
- * Dec 31 (his call): the dashboard Style pick (Poster or Woodblock) carries to every demo page until a refresh.
- * It lives in memory only, so a page refresh starts again on Poster, as he asked for every pick.
+ * Dec 31 (his call): the dashboard Style pick (Poster or Woodblock) carries to every demo page.
+ * His words: "once the style is selected and when I'm refreshing the page, it's getting back to the poster style.
+ * Once I select the style, it should fix it." So unlike his other picks, this one is kept in localStorage.
  */
-let current: "poster" | "wood" = "poster";
+type Look = "poster" | "wood";
+const KEY = "demo-style";
+let current: Look | null = null;
 
-export function demoStyle() {
+function read(): Look {
+  if (current) return current;
+  try {
+    const v = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
+    current = v === "wood" ? "wood" : "poster";
+  } catch {
+    current = "poster";
+  }
   return current;
+}
+
+export function demoStyle(): Look {
+  return read();
 }
 
 export function applyDemoStyle() {
   if (typeof document === "undefined") return;
-  document.documentElement.setAttribute("data-dtheme", current);
+  document.documentElement.setAttribute("data-dtheme", read());
 }
 
-export function setDemoStyle(v: "poster" | "wood") {
+export function setDemoStyle(v: Look) {
   current = v;
+  try { localStorage.setItem(KEY, v); } catch { /* private mode: keep it in memory */ }
   applyDemoStyle();
 }

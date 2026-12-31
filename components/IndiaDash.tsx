@@ -455,7 +455,9 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   const [font] = useState(pickedFont);
-  const [theme, setThemeState] = useState<string>(demoStyle());
+  const [theme, setThemeState] = useState<string>("poster");
+  // The saved look is read after the first paint, so the static page and the browser agree.
+  useEffect(() => setThemeState(demoStyle()), []);
   const setTheme = (v: string) => { pickedTheme = v; setThemeState(v); setDemoStyle(v as "poster" | "wood"); };
   // His later call: "remove the other color options and chart options. Only keep the default." Poster stays
   // mustard with its default charts; the Style button only picks Poster or Woodblock.

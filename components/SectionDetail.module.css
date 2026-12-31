@@ -150,3 +150,4 @@ button.dayBar { display: block; width: 100%; padding: 0; cursor: pointer; font: 
 :global(:root[data-demo][data-dtheme="wood"]) .sportBlock :global(.tc-chart-col) { stroke: none !important; }
 :global(:root[data-demo][data-dtheme="wood"]) .bar rect:not([fill="transparent"]) { stroke: none; mask: url(#brushV); filter: url(#inkRough) saturate(0.75); }
 :global(:root[data-demo][data-dtheme="poster"]) .bar rect:not([fill="transparent"]) { stroke: #111; stroke-width: 1px; }
+:global(:root[data-demo][data-dtheme="poster"]) .sportBlock :global(.row-bar) { border: 1.5px solid #111 !important; }

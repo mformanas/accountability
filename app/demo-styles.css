@@ -13,8 +13,6 @@
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .stats dd { font-family: "Orbitron", sans-serif !important; font-weight: 800; color: #fff !important; -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: none !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.range-switch, .period-row) button { background: #fbf3dc !important; color: #111 !important; border: 1.5px solid #111 !important; box-shadow: none !important; font-family: "Exo 2", sans-serif; font-weight: 700; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.range-switch, .period-row) button:is([aria-pressed="true"], [aria-selected="true"], [aria-current="true"]) { background: #111 !important; color: #fff !important; }
-:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .row-bar-wrap { background: #fbf3dc !important; border: 1.5px solid #111 !important; border-radius: 0 !important; }
-:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .row-bar { border-radius: 0 !important; background-image: none !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .record-list li { border-color: rgba(0, 0, 0, 0.3) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.tc-chart-col, .tc-chart-dot) { stroke: #111 !important; stroke-width: 1px !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.ot-axis, .chart-tick, .ot-grid) { color: #111; }
@@ -82,5 +80,15 @@
 :root[data-demo][data-dtheme="wood"] .tc-chart-col { stroke: none !important; mask: url(#brushV); filter: url(#inkRough) saturate(0.75); }
 
 /* Poster horizontal bars: same as its columns, solid fill with a black outline; the value sits beside it. */
-:root[data-demo][data-dtheme="poster"] .row-bar-wrap { background: none !important; border: 0 !important; height: auto !important; font: 800 0.95rem "Orbitron", sans-serif; color: #111; }
-:root[data-demo][data-dtheme="poster"] .row-bar { height: 16px !important; border-radius: 0 !important; background: var(--sport, var(--hc, #f39c12)) !important; background-image: none !important; border: 1.5px solid #111 !important; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18) !important; }
+
+/* Dec 31 round 2 (his call + screenshots). */
+/* Woodblock: titles sit on dark bars, so they get cream text, in every chart and in the side panel. */
+:root[data-demo][data-dtheme="wood"] :is(.card, .stat-card, .detail-panel) :is(h2, h3) { color: #f3e9d2 !important; background-color: #22314d !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
+/* Side panel and best tiles: the label is a tag above the number, so a long label wraps without covering it. */
+:root[data-demo] :is(.detail-rows div, .record-list li) { padding-top: 0 !important; }
+:root[data-demo] :is(.detail-rows dt, .record-list li > span:first-child) { position: static !important; display: table !important; max-width: calc(100% + 12px); margin: 0 0 6px -12px !important; white-space: normal; }
+:root[data-demo][data-dtheme="wood"] :is(.detail-rows dt, .record-list li > span:first-child) { margin: 6px 0 6px -6px !important; }
+/* Poster horizontal bars: exactly like its columns, a solid bar with a black outline, no track box; the value stays on one line beside it. */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .row-bar-wrap { display: flex !important; align-items: center; gap: 8px; background: none !important; border: 0 !important; box-shadow: none !important; height: auto !important; padding: 0 !important; font: 800 0.9rem "Orbitron", sans-serif; color: #111; white-space: nowrap; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .row-bar { flex: none; height: 16px !important; min-width: 3px; border-radius: 0 !important; background: var(--sport, var(--hc, #f39c12)) !important; background-image: none !important; border: 1.5px solid #111 !important; box-shadow: none !important; }
+:root[data-demo]:not([data-bannerdash]) .row-bars td { white-space: nowrap; }
