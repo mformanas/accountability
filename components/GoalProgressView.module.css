@@ -272,3 +272,29 @@
 :global(:root[data-demo][data-dtheme="wood"]) .picker .calGrid button[data-today] { box-shadow: inset 0 0 0 2px #a8321f; }
 :global(:root[data-demo][data-dtheme="wood"]) .picker .calGrid button[data-on] { background: #22314d !important; color: #f3e9d2 !important; }
 :global(:root[data-demo][data-dtheme="wood"]) .picker .todayBtn { background: #a8321f; color: #f3e9d2; border: 0; border-radius: 3px 9px 4px 8px; }
+
+/* Dec 31 (his call): the dashboard calendar matches the detail-page calendar of each look. */
+:global(:root[data-demo][data-dtheme="poster"]) .calHead strong { background: none; color: #111; padding: 0; }
+:global(:root[data-demo][data-dtheme="poster"]) .picker .calGrid button { border: 0; }
+:global(:root[data-demo][data-dtheme="wood"]) .calHead strong { background: none; color: #22314d; padding: 0; }
+
+/* Dec 31 (his call): "whenever I change the date, there should be some cool animation... For both themes. Different but cool." */
+.dayAnim { position: relative; }
+.dayAnim::after { content: ""; position: absolute; inset: -8px; pointer-events: none; z-index: 20; opacity: 0; }
+:global(:root[data-demo][data-dtheme="poster"]) .dayAnim { animation: posterSlam 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+:global(:root[data-demo][data-dtheme="poster"]) .dayAnim::after {
+  background: repeating-conic-gradient(from 0deg at 50% 40%, rgba(17, 17, 17, 0.55) 0 2deg, transparent 2deg 9deg);
+  -webkit-mask: radial-gradient(circle at 50% 40%, transparent 22%, #000 60%); mask: radial-gradient(circle at 50% 40%, transparent 22%, #000 60%);
+  animation: speedLines 0.6s ease-out both;
+}
+@keyframes posterSlam { 0% { transform: scale(1.08) rotate(-1.2deg); opacity: 0; } 55% { transform: scale(0.985) rotate(0.4deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes speedLines { 0% { opacity: 0; transform: scale(1.25); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+:global(:root[data-demo][data-dtheme="wood"]) .dayAnim { animation: inkReveal 0.75s ease-out both; }
+:global(:root[data-demo][data-dtheme="wood"]) .dayAnim::after {
+  background: linear-gradient(100deg, transparent 0%, rgba(34, 49, 77, 0.0) 30%, rgba(34, 49, 77, 0.85) 45%, rgba(34, 49, 77, 0.85) 55%, rgba(34, 49, 77, 0) 70%, transparent 100%);
+  background-size: 260% 100%; filter: url(#inkRough);
+  animation: brushWipe 0.75s ease-in-out both;
+}
+@keyframes inkReveal { 0% { opacity: 0; filter: blur(3px); clip-path: inset(0 100% 0 0); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; filter: none; clip-path: inset(0 0 0 0); } }
+@keyframes brushWipe { 0% { opacity: 1; background-position: 120% 0; } 85% { opacity: 1; } 100% { opacity: 0; background-position: -20% 0; } }
+@media (prefers-reduced-motion: reduce) { .dayAnim, .dayAnim::after { animation: none !important; } }

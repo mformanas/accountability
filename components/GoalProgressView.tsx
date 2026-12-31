@@ -1158,6 +1158,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         </span>
       </div>
       {INDIA_DASH && isDemo() ? (
+        // Dec 31 (his call): changing the date plays an animation, a different one for each look.
+        <div key={date} className={styles.dayAnim}>
         <IndiaDash
           pairs={pairs.filter(({ d }) => !d.id.startsWith("extra"))}
           weight={weight}
@@ -1166,6 +1168,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
           openRest={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))}
           look={BANNER_DASH ? "banner" : ANIME_DASH ? "anime" : WC_DASH && WC_PAINT ? "paint" : WC_DASH ? "watercolor" : COMIC_DASH ? "comic" : "india"}
         />
+        </div>
       ) : (
       <div className={manga.bookWrap}>
       {flip && <PageCurl key={flip.n} dir={flip.dir} count={flip.count} old={flip.old} fresh={flip.fresh} book={book} page={page} onDone={() => setFlip(null)} />}
