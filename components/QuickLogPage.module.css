@@ -35,9 +35,9 @@
 .last > div { display: grid; gap: 2px; }
 .last dt { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
 .last dd { margin: 0; font-weight: 700; }
-.sets { width: min(100%, 560px) !important; table-layout: fixed; border-collapse: separate; border-spacing: 6px 4px; margin-left: -6px; }
+.sets { width: min(100%, 580px) !important; table-layout: fixed; border-collapse: separate; border-spacing: 6px 4px; margin-left: -6px; }
 .sets th:first-child { width: 2.6em; }
-.sets th:nth-last-child(2) { width: 6.4em; } /* fits the Mark done button (Dec 31) */
+.sets th:nth-last-child(2) { width: 7.4em; } /* fits the Mark done button (Dec 31) */
 .sets th:last-child { width: 88px; }
 .setActs { display: inline-flex; gap: 4px; }
 .sets th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; }
