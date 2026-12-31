@@ -381,7 +381,7 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
                     )
                   }
                 >
-                  Log
+                  Log {g.name.toLowerCase()}
                 </button>
               </>
             ) : (
@@ -806,7 +806,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             <div key={m.id} className={s.move}>
               <Field label={m.label} value={moves[m.id] ?? ""} onChange={(v) => setMoves((p) => ({ ...p, [m.id]: v }))} unit={m.unit} step={m.unit === "min" ? "any" : "1"} />
               <button type="button" className="primary-button" disabled={!(num(moves[m.id] ?? "") > 0)} onClick={() => logMove(m)}>
-                Log
+                {/* Dec 31 (his words): "everything should say log steps, log water, not save." */}
+                Log {m.label.toLowerCase()}
               </button>
             </div>
           ))}

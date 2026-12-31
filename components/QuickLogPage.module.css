@@ -53,7 +53,7 @@
 .empty { margin: 0; opacity: 0.75; }
 @media (max-width: 560px) {
   .list li { grid-template-columns: 5em 1fr; }
-  .list li span { grid-column: 2; }
+  .list li > span { grid-column: 2; }
 }
 .exercise > button { justify-self: start; padding: 6px 14px; font-weight: 700; cursor: pointer; }
 .wrap > *, .stack > *, .card, .exercise, .grid > *, .moves > * { min-width: 0; }
@@ -73,7 +73,8 @@
 .dayRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .dayName { font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 .dayTotals { margin: 0; font-size: 0.85rem; opacity: 0.85; }
-.list li.histItem { grid-template-columns: minmax(11em, max-content) 1fr auto; }
+/* One name width for every entry, so the exercises line up from one workout to the next. */
+.list li.histItem { grid-template-columns: 15em 1fr auto; }
 /* Dec 31 (his call): the time it was logged sits right after the name, small. */
 .histTime { margin-left: 8px; font-size: 0.78rem; font-weight: 600; opacity: 0.7; white-space: nowrap; }
 .histActs { display: inline-flex; gap: 6px; justify-self: end; }
