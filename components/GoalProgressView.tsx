@@ -1404,12 +1404,13 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
           <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen(true); }}>
             Set goals
           </button>
-          {onEdit && (
+          {/* Dec 31 (his call): "Remove edit layout, reset layout, your habits, and people. From the three dots." Demo first. */}
+          {onEdit && !isDemo() && (
             <button type="button" role="menuitem" onClick={() => { setMenu(false); onEdit(); }}>
               Edit layout
             </button>
           )}
-          {onReset && (
+          {onReset && !isDemo() && (
             <button type="button" role="menuitem" onClick={() => { setMenu(false); onReset(); }}>
               Reset layout
             </button>
@@ -1429,10 +1430,10 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
           )}
           {/* Dec 30 (his call): what the old Home had, now that it's gone. */}
           <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
-          <Link role="menuitem" href={`/categories/${dq0}`}>Your habits</Link>
+          {!isDemo() && <Link role="menuitem" href={`/categories/${dq0}`}>Your habits</Link>}
           <Link role="menuitem" href={`/stats/${dq0}`}>Workout stats</Link>
           <Link role="menuitem" href={`/health/${dq0}`}>Apple Health</Link>
-          <Link role="menuitem" href={`/people/${dq0}`}>People</Link>
+          {!isDemo() && <Link role="menuitem" href={`/people/${dq0}`}>People</Link>}
         </div>
       )}
       <dialog ref={dlg} className={manga.goalSheet} aria-label="Goals" onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === dlg.current && close()}>
