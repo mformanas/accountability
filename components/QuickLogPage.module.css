@@ -1,0 +1,46 @@
+/* Dec 31 (his calls): the Log today page. Colours, borders, buttons, inputs and tabs come from the Set goals page's
+   look (.goals-page in app/demo-styles.css), so Poster and Woodblock both apply. This file only lays things out. */
+.wrap { display: grid; gap: 14px; }
+.tabs, .seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; width: fit-content; }
+.tabs button, .seg button { padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.seg { margin: 4px 0 10px; }
+.note { min-height: 1.2em; margin: 0; font-weight: 700; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+.stack { display: grid; gap: 14px; }
+.card { display: grid; gap: 10px; padding: 14px 16px; position: relative; }
+.card h2 { margin: 0 0 2px; font-size: 1rem; text-transform: uppercase; }
+.card :global(.primary-button), .card > button, .pair button, .move button { justify-self: start; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+.field { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.wide { grid-column: 1 / -1; }
+.input { display: flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; }
+.input input, .input select { width: 100%; min-width: 0; padding: 8px 10px; font-size: 1rem; font-weight: 600; }
+.input em { font-style: normal; font-weight: 600; opacity: 0.8; white-space: nowrap; }
+.row4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pair { display: flex; gap: 8px; flex-wrap: wrap; }
+.ask { margin: 0; }
+.moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.move { display: grid; gap: 8px; }
+.pickRow { display: grid; max-width: 420px; }
+.exercise { display: grid; gap: 10px; padding: 12px 0 14px; border-top: 1.5px solid currentColor; }
+.exHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.exHead h3 { margin: 0; font-size: 0.95rem; text-transform: uppercase; }
+.remove { padding: 4px 10px !important; font-size: 0.8rem; cursor: pointer; }
+.last { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; }
+.last > div { display: grid; gap: 2px; }
+.last dt { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
+.last dd { margin: 0; font-weight: 700; }
+.sets { border-collapse: separate; border-spacing: 6px 4px; margin-left: -6px; }
+.sets th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; }
+.sets tbody th { text-align: center; }
+.sets input { width: 92px; padding: 6px 8px; font-size: 1rem; font-weight: 600; }
+.chart { max-width: 640px; }
+.history { display: grid; gap: 8px; padding: 14px 16px; }
+.history h2 { margin: 0; font-size: 1rem; text-transform: uppercase; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.list li { display: grid; grid-template-columns: 5.5em 9em 1fr; gap: 10px; align-items: baseline; }
+.list time { font-weight: 800; font-variant-numeric: tabular-nums; }
+.empty { margin: 0; opacity: 0.75; }
+@media (max-width: 560px) {
+  .list li { grid-template-columns: 5em 1fr; }
+  .list li span { grid-column: 2; }
+}

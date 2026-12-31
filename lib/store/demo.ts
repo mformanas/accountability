@@ -3,6 +3,7 @@
 // pace (rest days, skipped days and a few breaks), with weights creeping up over the months, plus runs and
 // rides, pool swims, calendar ticks and weigh-ins. Same data every time for the same day (a fixed seed).
 import { addDays, fromISO, todayISO, toISO } from "../dates";
+import { healthOverlay } from "../quickLog";
 import { DEMO_DATA_KEY, DEMO_USER, DEMO_WORKOUT_ID, demoSessionStorage, isEmptyDemo } from "../demo";
 import { WEIGHT_ROW_ID } from "../weight";
 import { type SetEntry, type WorkoutItem, type WorkoutLog, withSets } from "../workouts";
@@ -493,7 +494,8 @@ export const demoStore: Store = new Proxy(inner, {
     if (prop === "listFinishers") return v.bind(target);
     // Apple Health rows are made up on the fly for the sample demo; the empty demo has none.
     if (prop === "listHealthRows")
-      return (_userId: string, from: string, to: string) => (isEmptyDemo() ? Promise.resolve({ daily: [], workouts: [], sleep: [] }) : demoHealthRows(from, to));
+      return (_userId: string, from: string, to: string) =>
+        (isEmptyDemo() ? Promise.resolve({ daily: [], workouts: [], sleep: [] }) : demoHealthRows(from, to)).then((r) => ({ ...r, daily: [...r.daily, ...healthOverlay(from, to)] }));
     return (_userId: string, ...rest: unknown[]) => (v as (...a: unknown[]) => unknown).call(target, DEMO_USER.id, ...rest);
   },
 });

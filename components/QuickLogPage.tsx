@@ -1,0 +1,607 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/demo";
+import { todayISO, fromISO } from "@/lib/dates";
+import { splitOf, type Split } from "@/lib/goals";
+import { exerciseHistory } from "@/lib/exerciseHistory";
+import { isCookingName } from "@/lib/activity";
+import { loadRacePlan, type CustomGoal } from "@/lib/racePlan";
+import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
+import { isStepsCategory, type Category } from "@/lib/store/types";
+import { workoutApi } from "@/lib/workoutApi";
+import { EXERCISES, getExercise, isWorkoutCategory, setsOf, type WorkoutLog } from "@/lib/workouts";
+import { RequireUser } from "@/components/RequireUser";
+import { TrendChart } from "@/components/workout/TrendChart";
+import s from "./QuickLogPage.module.css";
+
+/**
+ * Dec 31 (his calls): Log today opens this page. Daily goals (steps, water, weight, cooking and any other daily goal
+ * from Set goals), a meal with its macros, a run, ride or swim with its details, and strength: the daily moves and
+ * whole workouts with sets, reps and weight, showing the last session and a small chart while logging. Every log
+ * saves the time it was logged. Demo only until he says to switch; it reuses the Set goals page's look.
+ */
+type Tab = "daily" | "meal" | "cardio" | "strength";
+const TABS: [Tab, string][] = [
+  ["daily", "Daily goals"],
+  ["meal", "Meal"],
+  ["cardio", "Run, bike, swim"],
+  ["strength", "Strength"],
+];
+
+const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
+const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
+const volumeOf = (sets: { reps?: number; weight?: number }[]) => sets.reduce((a, x) => a + (x.reps ?? 0) * (x.weight ?? 0), 0);
+const shortDay = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+export function QuickLogPage() {
+  const [demo, setDemo] = useState<boolean | null>(null);
+  useEffect(() => setDemo(isDemo()), []);
+  if (demo === null) return null;
+  if (!demo)
+    return (
+      <p className="hint">
+        The new log is on the demo for now. <Link href="/">Back to Goal progress</Link>
+      </p>
+    );
+  return (
+    <RequireUser>
+      <div className="goals-page">
+        <div className="goals-page-head">
+          <Link href="/?demo=1" className="back-icon" aria-label="Back to Goal progress">
+            <span aria-hidden="true">←</span>
+          </Link>
+          <h1 className="goals-page-title">Log today</h1>
+        </div>
+        <QuickLog />
+      </div>
+    </RequireUser>
+  );
+}
+
+function QuickLog() {
+  const day = todayISO();
+  const [tab, setTab] = useState<Tab>("daily");
+  const [entries, setEntries] = useState<LogEntry[]>([]);
+  const [cats, setCats] = useState<Category[]>([]);
+  const [custom, setCustom] = useState<CustomGoal[]>([]);
+  const [logs, setLogs] = useState<WorkoutLog[]>([]);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    setEntries(readLog());
+    api.categories().then(setCats, () => {});
+    loadRacePlan().then((p) => setCustom((p.custom ?? []).filter((c) => c.name.trim())), () => {});
+    workoutApi.logs(100).then(setLogs, () => {});
+  }, []);
+  const workoutCat = cats.find((c) => isWorkoutCategory(c.name));
+  const done = (e: LogEntry, msg?: string) => {
+    setEntries(readLog());
+    setNote(msg ?? `${e.label} logged at ${timeOf(e.at)}.`);
+  };
+  const fail = (err: unknown) => setNote(`Couldn't log that. ${(err as Error).message ?? ""}`);
+  const ctx = { day, cats, custom, logs, workoutCat, done, fail, refreshLogs: () => workoutApi.logs(100).then(setLogs, () => {}) };
+  const today = entries.filter((e) => e.date === day);
+  return (
+    <div className={s.wrap}>
+      <div role="tablist" aria-label="What to log" className={s.tabs}>
+        {TABS.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setNote(""); }}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p role="status" className={s.note}>
+        {note}
+      </p>
+      {tab === "daily" && <DailyForm {...ctx} />}
+      {tab === "meal" && <MealForm {...ctx} />}
+      {tab === "cardio" && <CardioForm {...ctx} />}
+      {tab === "strength" && <StrengthForm {...ctx} />}
+      <section className={s.history} aria-labelledby="ql-today">
+        <h2 id="ql-today">Logged today</h2>
+        {today.length === 0 ? (
+          <p className={s.empty}>Nothing logged yet today.</p>
+        ) : (
+          <ul className={s.list}>
+            {today.map((e) => (
+              <li key={e.id}>
+                <time dateTime={e.at}>{timeOf(e.at)}</time>
+                <strong>{e.label}</strong>
+                <span>{e.detail}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+type Ctx = {
+  day: string;
+  cats: Category[];
+  custom: CustomGoal[];
+  logs: WorkoutLog[];
+  workoutCat?: Category;
+  done: (e: LogEntry, msg?: string) => void;
+  fail: (err: unknown) => void;
+  refreshLogs: () => void;
+};
+
+/** A labelled number box. */
+function Field({ label, value, onChange, unit, step = "any", wide }: { label: string; value: string; onChange: (v: string) => void; unit?: string; step?: string; wide?: boolean }) {
+  return (
+    <label className={wide ? `${s.field} ${s.wide}` : s.field}>
+      <span>{label}</span>
+      <span className={s.input}>
+        <input type="number" inputMode="decimal" min="0" step={step} value={value} onChange={(e) => onChange(e.target.value)} />
+        {unit && <em>{unit}</em>}
+      </span>
+    </label>
+  );
+}
+
+function DailyForm({ day, cats, custom, done, fail }: Ctx) {
+  const [steps, setSteps] = useState("");
+  const [water, setWater] = useState("");
+  const [weight, setWeight] = useState("");
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const stepsCat = cats.find((c) => isStepsCategory(c.name));
+  const cookCat = cats.find((c) => isCookingName(c.name));
+  const waterGoal = custom.find((c) => /water/i.test(c.name));
+  const others = custom.filter((c) => !/water/i.test(c.name) && !isCookingName(c.name));
+  const waterUnit = waterGoal?.unit?.trim() || "L";
+  const toMl = (v: number) => (/^l/i.test(waterUnit) ? v * 1000 : /oz/i.test(waterUnit) ? v * 29.5735 : /cup/i.test(waterUnit) ? v * 236.6 : v);
+
+  const run = async (work: () => Promise<unknown>, entry: Omit<LogEntry, "id" | "at">, clear: () => void) => {
+    try {
+      await work();
+      done(addLog(entry));
+      clear();
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  return (
+    <div className={s.grid}>
+      <section className={s.card}>
+        <h2>Steps</h2>
+        <Field label="Steps today" value={steps} onChange={setSteps} step="1" />
+        <button
+          type="button"
+          className="primary-button"
+          disabled={!(num(steps) >= 0) || !stepsCat}
+          onClick={() => run(() => api.setAmount(day, stepsCat!.id, num(steps)), { date: day, kind: "steps", label: "Steps", detail: `${Math.round(num(steps)).toLocaleString()} steps` }, () => setSteps(""))}
+        >
+          Save steps
+        </button>
+      </section>
+      <section className={s.card}>
+        <h2>Water</h2>
+        <Field label="Add water" value={water} onChange={setWater} unit={waterUnit} />
+        <button
+          type="button"
+          className="primary-button"
+          disabled={!(num(water) > 0)}
+          onClick={() =>
+            run(async () => {}, { date: day, kind: "water", label: "Water", detail: `${fmt(num(water))} ${waterUnit}`, health: [{ metric: "water", value: Math.round(toMl(num(water))), unit: "mL" }] }, () => setWater(""))
+          }
+        >
+          Add water
+        </button>
+      </section>
+      <section className={s.card}>
+        <h2>Weight</h2>
+        <Field label="Weight" value={weight} onChange={setWeight} unit="lb" />
+        <button
+          type="button"
+          className="primary-button"
+          disabled={!(num(weight) > 0)}
+          onClick={() => run(() => api.setWeight(day, weight), { date: day, kind: "weight", label: "Weight", detail: `${fmt(num(weight))} lb` }, () => setWeight(""))}
+        >
+          Save weight
+        </button>
+      </section>
+      {cookCat && (
+        <section className={s.card}>
+          <h2>Cooking</h2>
+          <p className={s.ask}>Did you cook today?</p>
+          <div className={s.pair}>
+            <button type="button" className="primary-button" onClick={() => run(() => api.setCheckIn(day, cookCat.id, true), { date: day, kind: "cooking", label: "Cooking", detail: "Done" }, () => {})}>
+              Yes, cooked
+            </button>
+            <button type="button" onClick={() => run(() => api.setCheckIn(day, cookCat.id, false), { date: day, kind: "cooking", label: "Cooking", detail: "Not done" }, () => {})}>
+              No
+            </button>
+          </div>
+        </section>
+      )}
+      {others.map((g) => {
+        const cat = cats.find((c) => c.name.trim().toLowerCase() === g.name.trim().toLowerCase());
+        const v = vals[g.id] ?? "";
+        const set = (x: string) => setVals((p) => ({ ...p, [g.id]: x }));
+        const ensure = async () => cat ?? (await api.addCategory(g.name));
+        return (
+          <section key={g.id} className={s.card}>
+            <h2>{g.name}</h2>
+            {g.target ? (
+              <>
+                <Field label={`Add ${g.unit || "amount"}`} value={v} onChange={set} unit={g.unit} />
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={!(num(v) > 0)}
+                  onClick={() =>
+                    run(
+                      async () => {
+                        const c = await ensure();
+                        const before = (await api.checkIns(day, day)).find((r) => r.categoryId === c.id)?.value ?? 0;
+                        await api.setAmount(day, c.id, before + num(v));
+                      },
+                      { date: day, kind: "goal", label: g.name, detail: `${fmt(num(v))} ${g.unit}`.trim() },
+                      () => set(""),
+                    )
+                  }
+                >
+                  Add
+                </button>
+              </>
+            ) : (
+              <div className={s.pair}>
+                <button type="button" className="primary-button" onClick={() => run(async () => api.setCheckIn(day, (await ensure()).id, true), { date: day, kind: "goal", label: g.name, detail: "Done" }, () => {})}>
+                  Done
+                </button>
+                <button type="button" onClick={() => run(async () => api.setCheckIn(day, (await ensure()).id, false), { date: day, kind: "goal", label: g.name, detail: "Not done" }, () => {})}>
+                  Not done
+                </button>
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function MealForm({ day, done }: Ctx) {
+  const [name, setName] = useState("");
+  const [kcal, setKcal] = useState("");
+  const [protein, setProtein] = useState("");
+  const [carbs, setCarbs] = useState("");
+  const [fat, setFat] = useState("");
+  const ok = [kcal, protein, carbs, fat].some((v) => num(v) > 0);
+  const save = () => {
+    const n = (v: string) => (num(v) > 0 ? num(v) : 0);
+    const label = name.trim().slice(0, 60) || "Meal";
+    const parts = [n(kcal) && `${Math.round(n(kcal))} kcal`, n(protein) && `${fmt(n(protein))} g protein`, n(carbs) && `${fmt(n(carbs))} g carbs`, n(fat) && `${fmt(n(fat))} g fat`].filter(Boolean);
+    const health = [
+      { metric: "dietary_energy", value: n(kcal), unit: "kcal" },
+      { metric: "protein", value: n(protein), unit: "g" },
+      { metric: "carbs", value: n(carbs), unit: "g" },
+      { metric: "fat", value: n(fat), unit: "g" },
+    ].filter((h) => h.value > 0);
+    done(addLog({ date: day, kind: "meal", label, detail: parts.join(" · "), health }));
+    setName("");
+    setKcal("");
+    setProtein("");
+    setCarbs("");
+    setFat("");
+  };
+  return (
+    <section className={s.card}>
+      <h2>Save a meal</h2>
+      <label className={`${s.field} ${s.wide}`}>
+        <span>Meal</span>
+        <span className={s.input}>
+          <input type="text" value={name} placeholder="Lunch" maxLength={60} onChange={(e) => setName(e.target.value)} />
+        </span>
+      </label>
+      <div className={s.row4}>
+        <Field label="Calories" value={kcal} onChange={setKcal} unit="kcal" step="1" />
+        <Field label="Protein" value={protein} onChange={setProtein} unit="g" />
+        <Field label="Carbs" value={carbs} onChange={setCarbs} unit="g" />
+        <Field label="Fat" value={fat} onChange={setFat} unit="g" />
+      </div>
+      <button type="button" className="primary-button" disabled={!ok} onClick={save}>
+        Save meal
+      </button>
+    </section>
+  );
+}
+
+type Sport = "run" | "ride" | "swim";
+const SPORT: Record<Sport, { name: string; exercise: string; unit: "mi" | "m"; label: string }> = {
+  run: { name: "Run", exercise: "run", unit: "mi", label: "Run" },
+  ride: { name: "Ride", exercise: "cycle", unit: "mi", label: "Bike" },
+  swim: { name: "Swim", exercise: "swim-pool", unit: "m", label: "Swim" },
+};
+
+function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
+  const [sport, setSport] = useState<Sport>("run");
+  const [indoor, setIndoor] = useState(false);
+  const [dist, setDist] = useState("");
+  const [mins, setMins] = useState("");
+  const [climb, setClimb] = useState("");
+  const [hr, setHr] = useState("");
+  const [cal, setCal] = useState("");
+  const sp = SPORT[sport];
+  const ok = (num(dist) > 0 || num(mins) > 0) && !!workoutCat;
+  const save = async () => {
+    const pos = (v: string) => (num(v) > 0 ? num(v) : undefined);
+    const item = {
+      exerciseId: sp.exercise,
+      unit: sp.unit,
+      indoor,
+      ...(pos(dist) ? { distance: pos(dist) } : {}),
+      ...(pos(mins) ? { minutes: pos(mins) } : {}),
+      ...(sport !== "swim" && pos(climb) ? { elevation: pos(climb) } : {}),
+      ...(pos(hr) ? { hrAvg: Math.round(pos(hr)!) } : {}),
+      ...(pos(cal) ? { calories: Math.round(pos(cal)!) } : {}),
+    };
+    try {
+      await workoutApi.log({ date: day, name: sp.name, mode: "manual", items: [item], minutes: pos(mins) ?? null, categoryId: workoutCat!.id });
+      const parts = [pos(dist) && `${fmt(pos(dist)!)} ${sp.unit}`, pos(mins) && `${fmt(pos(mins)!)} min`, indoor ? "indoor" : "outdoor", sport !== "swim" && pos(climb) && `${Math.round(pos(climb)!)} ft climb`, pos(hr) && `${Math.round(pos(hr)!)} bpm`].filter(Boolean);
+      done(addLog({ date: day, kind: "cardio", label: sp.label, detail: parts.join(" · ") }));
+      setDist("");
+      setMins("");
+      setClimb("");
+      setHr("");
+      setCal("");
+      refreshLogs();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  return (
+    <section className={s.card}>
+      <h2>Log a {sp.label.toLowerCase()}</h2>
+      <div role="tablist" aria-label="Sport" className={s.seg}>
+        {(Object.keys(SPORT) as Sport[]).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={sport === k} onClick={() => setSport(k)}>
+            {SPORT[k].label}
+          </button>
+        ))}
+      </div>
+      <div role="tablist" aria-label="Indoor or outdoor" className={s.seg}>
+        <button type="button" role="tab" aria-selected={!indoor} onClick={() => setIndoor(false)}>
+          Outdoor
+        </button>
+        <button type="button" role="tab" aria-selected={indoor} onClick={() => setIndoor(true)}>
+          Indoor
+        </button>
+      </div>
+      <div className={s.row4}>
+        <Field label="Distance" value={dist} onChange={setDist} unit={sp.unit} />
+        <Field label="Time" value={mins} onChange={setMins} unit="min" />
+        {sport !== "swim" && <Field label="Elevation" value={climb} onChange={setClimb} unit="ft" step="1" />}
+        <Field label="Avg heart rate" value={hr} onChange={setHr} unit="bpm" step="1" />
+        <Field label="Calories" value={cal} onChange={setCal} unit="kcal" step="1" />
+      </div>
+      <button type="button" className="primary-button" disabled={!ok} onClick={save}>
+        Save {sp.label.toLowerCase()}
+      </button>
+    </section>
+  );
+}
+
+const MOVES: { id: string; label: string; unit: "reps" | "min" }[] = [
+  { id: "pushup", label: "Push-ups", unit: "reps" },
+  { id: "pull-up", label: "Pull-ups", unit: "reps" },
+  { id: "squat", label: "Squats", unit: "reps" },
+  { id: "dead-hang", label: "Dead hang", unit: "min" },
+];
+type Kind = Split | "other";
+const KIND_NAME: Record<Kind, string> = { legs: "Leg day", push: "Push day", pull: "Pull day", other: "Workout" };
+type SetRow = { reps: string; weight: string };
+type Picked = { id: string; sets: SetRow[] };
+
+function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs }: Ctx) {
+  const [moves, setMoves] = useState<Record<string, string>>({});
+  const [kind, setKind] = useState<Kind>("legs");
+  const [picked, setPicked] = useState<Picked[]>([]);
+  const [choice, setChoice] = useState("");
+  const options = useMemo(() => EXERCISES.filter((e) => e.measure !== "time" && !["run", "cycle", "swim-pool"].includes(e.id) && (kind === "other" || splitOf(e.id) === kind)), [kind]);
+
+  const logMove = async (m: (typeof MOVES)[number]) => {
+    const v = num(moves[m.id] ?? "");
+    if (!(v > 0) || !workoutCat) return;
+    const item = m.unit === "min" ? { exerciseId: m.id, setList: [{ seconds: Math.round(v * 60) }] } : { exerciseId: m.id, setList: [{ reps: Math.round(v) }] };
+    try {
+      await workoutApi.logLoose({ date: day, items: [item], categoryId: workoutCat.id });
+      done(addLog({ date: day, kind: "moves", label: m.label, detail: `${fmt(v)} ${m.unit}` }));
+      setMoves((p) => ({ ...p, [m.id]: "" }));
+      refreshLogs();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const add = (id: string) => {
+    if (!id || picked.some((p) => p.id === id)) return;
+    const last = exerciseHistory(logs, id, 1).sessions[0];
+    const prev = last ? setsOf(last.item) : [];
+    // Start from last time's sets so he can adjust from there.
+    const sets = prev.length ? prev.map((x) => ({ reps: x.reps ? String(x.reps) : "", weight: x.weight ? String(x.weight) : "" })) : [{ reps: "", weight: "" }];
+    setPicked((p) => [...p, { id, sets }]);
+    setChoice("");
+  };
+  const edit = (i: number, j: number, k: keyof SetRow, v: string) =>
+    setPicked((p) => p.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.map((r, b) => (b !== j ? r : { ...r, [k]: v })) })));
+  const saveWorkout = async () => {
+    const items = picked
+      .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}) })) }))
+      .filter((x) => x.setList.length);
+    if (!items.length || !workoutCat) return;
+    try {
+      await workoutApi.log({ date: day, name: KIND_NAME[kind], mode: "manual", items, categoryId: workoutCat.id });
+      const sets = items.reduce((a, x) => a + x.setList.length, 0);
+      done(addLog({ date: day, kind: "workout", label: KIND_NAME[kind], detail: `${items.length} ${items.length === 1 ? "exercise" : "exercises"}, ${sets} sets, ${Math.round(items.reduce((a, x) => a + volumeOf(x.setList), 0)).toLocaleString()} lb volume` }));
+      setPicked([]);
+      refreshLogs();
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  return (
+    <div className={s.stack}>
+      <section className={s.card}>
+        <h2>Daily moves</h2>
+        <div className={s.moves}>
+          {MOVES.map((m) => (
+            <div key={m.id} className={s.move}>
+              <Field label={m.label} value={moves[m.id] ?? ""} onChange={(v) => setMoves((p) => ({ ...p, [m.id]: v }))} unit={m.unit} step={m.unit === "min" ? "any" : "1"} />
+              <button type="button" className="primary-button" disabled={!(num(moves[m.id] ?? "") > 0)} onClick={() => logMove(m)}>
+                Add
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className={s.card}>
+        <h2>Log a workout</h2>
+        <div role="tablist" aria-label="Workout type" className={s.seg}>
+          {(Object.keys(KIND_NAME) as Kind[]).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
+              {k === "other" ? "Any exercise" : KIND_NAME[k]}
+            </button>
+          ))}
+        </div>
+        <div className={s.pickRow}>
+          <label className={`${s.field} ${s.wide}`}>
+            <span>Add an exercise</span>
+            <span className={s.input}>
+              <select value={choice} onChange={(e) => add(e.target.value)}>
+                <option value="">Pick an exercise…</option>
+                {options.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </label>
+        </div>
+        {picked.map((p, i) => (
+          <ExerciseBlock
+            key={p.id}
+            picked={p}
+            logs={logs}
+            onEdit={(j, k, v) => edit(i, j, k, v)}
+            onAddSet={() => setPicked((all) => all.map((x, a) => (a !== i ? x : { ...x, sets: [...x.sets, { ...(x.sets[x.sets.length - 1] ?? { reps: "", weight: "" }) }] })))}
+            onRemoveSet={(j) => setPicked((all) => all.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.filter((_, b) => b !== j) })))}
+            onRemove={() => setPicked((all) => all.filter((_, a) => a !== i))}
+          />
+        ))}
+        {picked.length > 0 && (
+          <button type="button" className="primary-button" onClick={saveWorkout}>
+            Save {KIND_NAME[kind].toLowerCase()}
+          </button>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }: { picked: Picked; logs: WorkoutLog[]; onEdit: (j: number, k: keyof SetRow, v: string) => void; onAddSet: () => void; onRemoveSet: (j: number) => void; onRemove: () => void }) {
+  const ex = getExercise(picked.id);
+  const hist = exerciseHistory(logs, picked.id, 8);
+  const last = hist.sessions[0];
+  const lastSets = last ? setsOf(last.item) : [];
+  const now = picked.sets.map((r) => ({ reps: num(r.reps) || 0, weight: num(r.weight) || 0 }));
+  const sessions = [...hist.sessions].reverse();
+  return (
+    <div className={s.exercise}>
+      <div className={s.exHead}>
+        <h3>{ex?.name ?? picked.id}</h3>
+        <button type="button" className={s.remove} aria-label={`Remove ${ex?.name ?? picked.id}`} onClick={onRemove}>
+          Remove
+        </button>
+      </div>
+      {last ? (
+        <dl className={s.last}>
+          <div>
+            <dt>Last time</dt>
+            <dd>{shortDay(last.date)}</dd>
+          </div>
+          <div>
+            <dt>Sets</dt>
+            <dd>{lastSets.map((x) => (x.weight ? `${x.weight}×${x.reps ?? ""}` : `${x.reps ?? ""}`)).join(", ")}</dd>
+          </div>
+          <div>
+            <dt>Top weight</dt>
+            <dd>{Math.max(0, ...lastSets.map((x) => x.weight ?? 0))} lb</dd>
+          </div>
+          <div>
+            <dt>Volume</dt>
+            <dd>{Math.round(volumeOf(lastSets)).toLocaleString()} lb</dd>
+          </div>
+          <div>
+            <dt>Today so far</dt>
+            <dd>{Math.round(volumeOf(now)).toLocaleString()} lb</dd>
+          </div>
+        </dl>
+      ) : (
+        <p className={s.empty}>First time logging this one.</p>
+      )}
+      <table className={s.sets}>
+        <thead>
+          <tr>
+            <th scope="col">Set</th>
+            <th scope="col">Reps</th>
+            <th scope="col">Weight (lb)</th>
+            <th scope="col">
+              <span className="visually-hidden">Remove</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {picked.sets.map((r, j) => (
+            <tr key={j}>
+              <th scope="row">{j + 1}</th>
+              <td>
+                <input type="number" inputMode="numeric" min="0" step="1" aria-label={`Set ${j + 1} reps`} value={r.reps} onChange={(e) => onEdit(j, "reps", e.target.value)} />
+              </td>
+              <td>
+                <input type="number" inputMode="decimal" min="0" step="any" aria-label={`Set ${j + 1} weight`} value={r.weight} onChange={(e) => onEdit(j, "weight", e.target.value)} />
+              </td>
+              <td>
+                {picked.sets.length > 1 && (
+                  <button type="button" className={s.remove} aria-label={`Remove set ${j + 1}`} onClick={() => onRemoveSet(j)}>
+                    ×
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button type="button" onClick={onAddSet}>
+        Add set
+      </button>
+      {sessions.length > 1 && (
+        <div className={s.chart}>
+          <TrendChart
+            title={`${ex?.name ?? picked.id}: volume`}
+            summary={`Volume over your last ${sessions.length} sessions.`}
+            kind="line"
+            points={sessions.map((x, i) => ({
+              key: x.date + i,
+              label: shortDay(x.date),
+              fullLabel: fromISO(x.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+              date: x.date,
+              value: Math.round(volumeOf(setsOf(x.item))),
+            }))}
+            format={(n) => `${Math.round(n).toLocaleString()} lb`}
+            axisFormat={(n) => Math.round(n).toLocaleString()}
+            columnLabel="Session"
+            valueLabel="Volume (lb)"
+            wholeNumbers
+          />
+        </div>
+      )}
+    </div>
+  );
+}
