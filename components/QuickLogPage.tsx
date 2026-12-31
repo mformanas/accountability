@@ -879,9 +879,12 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
                 </button>
               </td>
               <td>
-                {picked.sets.length > 1 && (
-                  <IconAction kind="remove" label={`Remove set ${j + 1}`} className={s.iconSm} onClick={() => onRemoveSet(j)} />
-                )}
+                <span className={s.setActs}>
+                  {r.done && <IconAction kind="edit" label={`Edit set ${j + 1}`} className={s.iconSm} onClick={() => onToggle(j)} />}
+                  {(picked.sets.length > 1 || r.done) && (
+                    <IconAction kind="remove" label={`Remove set ${j + 1}`} className={s.iconSm} onClick={() => onRemoveSet(j)} />
+                  )}
+                </span>
               </td>
             </tr>
           ))}
