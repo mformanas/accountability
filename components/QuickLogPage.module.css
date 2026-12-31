@@ -60,8 +60,8 @@
 .favLabel { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
 .fav { display: inline-flex; align-items: center; gap: 2px; }
 .fav > button:first-child { padding: 6px 12px; font-weight: 700; cursor: pointer; }
-.saveRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.saveRow > button:not(:first-child) { padding: 6px 14px; font-weight: 700; cursor: pointer; }
+.saveRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.saveRow > button:not(:first-child) { cursor: pointer; }
 .favForm { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .favForm > button { padding: 6px 14px; font-weight: 700; cursor: pointer; }
 .exercise > button.chartToggle { padding: 4px 10px; font-size: 0.8rem; }
@@ -95,3 +95,32 @@
 .kindTabs { flex-wrap: nowrap; overflow-x: auto; }
 .kindTabs > button { white-space: nowrap; }
 @media (max-width: 560px) { .kindTabs > button { padding: 6px 9px; font-size: 0.8rem; } }
+
+/* Dec 31 (his calls): the workout edit panel "looked too cramped" / "even if it's smaller, make sure the font size are
+   accordingly so that there is a breathing room." Type and fields sized for a side panel, with clear space between
+   blocks; the Update button stays at the bottom of the view. */
+.panelForm { display: grid; gap: 18px; font-size: 0.92rem; padding-bottom: 72px; }
+.panelForm .field > span:first-child { font-size: 0.72rem; letter-spacing: 0.06em; }
+.panelForm .field input, .panelForm select { font-size: 0.95rem; padding: 8px 10px; min-height: 40px; }
+.panelForm .pickRow { max-width: none; }
+.panelForm .exercise { gap: 12px; padding: 16px 0 18px; border-top-width: 1px; }
+.panelForm .exHead h3 { font-size: 0.85rem; letter-spacing: 0.05em; }
+.panelForm .last { gap: 6px 16px; }
+.panelForm .last dt { font-size: 0.65rem; }
+.panelForm .last dd { font-size: 0.85rem; }
+.panelForm .sets { width: 100% !important; border-spacing: 8px 6px; margin-left: -8px; }
+.panelForm .sets th { font-size: 0.66rem; }
+.panelForm .sets input { font-size: 0.95rem; padding: 7px 8px; min-height: 38px; }
+.panelForm .exercise > button { font-size: 0.82rem; padding: 6px 12px; }
+.panelForm .saveRow { position: sticky; bottom: 0; padding: 12px 0; background: inherit; border-top: 1px solid currentColor; z-index: 2; }
+:global(.detail-panel):has(.panelForm) { width: min(520px, 100vw); }
+:global(.detail-panel):has(.panelForm) :global(.detail-panel-body) { padding: 18px 24px 0; gap: 16px; }
+@media (max-width: 719px) { :global(.detail-panel):has(.panelForm) :global(.detail-panel-body) { padding: 14px 16px 0; } }
+
+/* The log-workout pop-up: small and centred, same dialog look as the side panel. */
+:global(.detail-panel).confirm { inset: 0 !important; margin: auto !important; width: min(380px, 92vw) !important; height: auto !important; max-height: none !important; border-radius: 0 !important; animation: none !important; }
+.confirmText { margin: 0; font-weight: 700; line-height: 1.4; }
+.err { color: #c0321f; font-size: 0.82rem; font-weight: 700; }
+/* Dec 31 (his call): "save to my favorite button is not as same height as log workout." Buttons that sit side by side
+   share one size; only the fill says which is the main one. */
+:is(.saveRow, .pair, .move) > button, .card > :global(.primary-button), .card > button { box-sizing: border-box; min-height: 44px !important; padding: 8px 16px !important; font-size: 0.95rem !important; font-weight: 700 !important; line-height: 1.2 !important; margin: 0 !important; }

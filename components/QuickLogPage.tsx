@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
@@ -482,10 +482,15 @@ const toItems = (picked: Picked[]) =>
     .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
     .filter((x) => x.setList.length);
 
-function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
+function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
   const [moves, setMoves] = useState<Record<string, string>>({});
   const [kind, setKind] = useState<Kind>("legs");
   const [favTab, setFavTab] = useState(false);
+  // Dec 31 (his call): "When I hit log workout, show a pop-up message that this will end the workout. And save it."
+  const [ask, setAsk] = useState(false);
+  const saving = useRef(false);
+  const [nameErr, setNameErr] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [choice, setChoice] = useState("");
   // Dec 31 (his call): whole workouts saved as favorites, to load again through the week.
@@ -557,10 +562,15 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
     const name = workoutName;
     const items = toItems(picked);
     if (!items.length) return setFavMsg("Add reps to at least one set first.");
+    // Dec 31 (his call): "if the name of the workout is same, show that as error and ask me to change the name."
+    const key = (n: string) => n.trim().replace(/\s+/g, " ").toLowerCase();
+    if (favs.some((f) => key(f.name) === key(name))) {
+      setNameErr(true);
+      nameRef.current?.focus();
+      return;
+    }
     try {
-      const same = favs.find((f) => f.name.toLowerCase() === name.toLowerCase());
-      if (same) await workoutApi.updateFavorite(same.id, items);
-      else await workoutApi.saveCustom(name, items);
+      await workoutApi.saveCustom(name.trim().replace(/\s+/g, " "), items);
       await loadFavs();
       setFavMsg(`Saved "${name}" to My favorites.`);
     } catch (e) {
@@ -635,13 +645,30 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
         </div>
       </section>
       )}
-      <section className={inPanel ? undefined : s.card}>
+      <section className={inPanel ? s.panelForm : s.card}>
         {!inPanel && <h2>Log a workout</h2>}
         <label className={`${s.field} ${s.wide}`}>
           <span>Workout name</span>
           <span className={s.input}>
-            <input type="text" maxLength={60} value={custom ?? defaultName} onChange={(e) => setCustom(e.target.value)} onBlur={() => !(custom ?? "").trim() && setCustom(null)} />
+            <input
+              ref={nameRef}
+              type="text"
+              maxLength={60}
+              value={custom ?? defaultName}
+              aria-invalid={nameErr || undefined}
+              aria-describedby={nameErr ? "fav-name-err" : undefined}
+              onChange={(e) => {
+                setCustom(e.target.value);
+                setNameErr(false);
+              }}
+              onBlur={() => !(custom ?? "").trim() && setCustom(null)}
+            />
           </span>
+          {nameErr && (
+            <span id="fav-name-err" className={s.err} role="alert">
+              You already have a favorite with this name. Change the name to save it.
+            </span>
+          )}
         </label>
         {/* Dec 31 (his call): "The my favorite should be a tab. Not like another row." */}
         <div role="tablist" aria-label="Workout type" className={`${s.seg} ${s.kindTabs}`}>
@@ -713,10 +740,8 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
         ))}
         {picked.length > 0 && (
           <div className={s.saveRow}>
-            <button type="button" className="primary-button" onClick={saveWorkout}>
-              {editLog ? "Update workout" : "Log workout"}
-            </button>
-            {editLog && (
+            {/* Dec 31 (his call): "put log workout and save to my favorites on the right aligned." */}
+            {editLog ? (
               <button
                 type="button"
                 onClick={() => {
@@ -727,11 +752,32 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
               >
                 Cancel
               </button>
-            )}
-            {!editLog && (
+            ) : (
               <button type="button" onClick={saveFav}>
                 Save to My favorites
               </button>
+            )}
+            <button type="button" className="primary-button" onClick={editLog ? saveWorkout : () => setAsk(true)}>
+              {editLog ? "Update workout" : "Log workout"}
+            </button>
+            {!editLog && (
+              <ConfirmPop
+                open={ask}
+                text={`This ends your workout and saves it for ${day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}.`}
+                yes="Log workout"
+                no="Keep going"
+                onNo={() => setAsk(false)}
+                onYes={async () => {
+                  if (saving.current) return;
+                  saving.current = true;
+                  try {
+                    await saveWorkout();
+                  } finally {
+                    saving.current = false;
+                    setAsk(false);
+                  }
+                }}
+              />
             )}
           </div>
         )}
@@ -841,5 +887,42 @@ function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }
         </div>
       )}
     </div>
+  );
+}
+
+/** A small yes/no pop-up (his Dec 31 call), in the same dialog style as the side panel; a click outside or Escape is no. */
+function ConfirmPop({ open, text, yes, no, onYes, onNo }: { open: boolean; text: string; yes: string; no: string; onYes: () => void; onNo: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      className={`detail-panel ${s.confirm}`}
+      aria-label={yes}
+      onCancel={(e) => {
+        e.preventDefault();
+        onNo();
+      }}
+      onClick={(e) => e.target === ref.current && onNo()}
+    >
+      {open && (
+        <div className="detail-panel-body">
+          <p className={s.confirmText}>{text}</p>
+          <div className={s.pair}>
+            <button type="button" className="primary-button" onClick={onYes}>
+              {yes}
+            </button>
+            <button type="button" onClick={onNo} autoFocus>
+              {no}
+            </button>
+          </div>
+        </div>
+      )}
+    </dialog>
   );
 }
