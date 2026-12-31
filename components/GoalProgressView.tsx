@@ -56,6 +56,8 @@ const WC_PAINT = true;
 /** Dec 31 (his later call, "anime style but not comic"): the dashboard in an anime look. False = the watercolor
  *  dashboards above. */
 const ANIME_DASH = true;
+/** Dec 31 (his next call): the dashboard in the style of the detail page banners. False = the anime dashboard. */
+const BANNER_DASH = true;
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -885,7 +887,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     // Dec 31 (his call): back to the comic look. The journal look is kept: set JOURNAL to true (and see the
     // journal-style branch for the sketches and notes) to bring it back.
     if (INDIA_DASH && isDemo()) {
-      const attr = ANIME_DASH ? "data-anime" : WC_DASH && WC_PAINT ? "data-wcpaint" : WC_DASH ? "data-wcdash" : COMIC_DASH ? "data-comicdash" : "data-india";
+      const attr = BANNER_DASH ? "data-bannerdash" : ANIME_DASH ? "data-anime" : WC_DASH && WC_PAINT ? "data-wcpaint" : WC_DASH ? "data-wcdash" : COMIC_DASH ? "data-comicdash" : "data-india";
       root.setAttribute(attr, "");
       return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute(attr); };
     }
@@ -1162,7 +1164,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
           open={(el, d) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))}
           openWeight={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))}
           openRest={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))}
-          look={ANIME_DASH ? "anime" : WC_DASH && WC_PAINT ? "paint" : WC_DASH ? "watercolor" : COMIC_DASH ? "comic" : "india"}
+          look={BANNER_DASH ? "banner" : ANIME_DASH ? "anime" : WC_DASH && WC_PAINT ? "paint" : WC_DASH ? "watercolor" : COMIC_DASH ? "comic" : "india"}
         />
       ) : (
       <div className={manga.bookWrap}>

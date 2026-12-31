@@ -11,17 +11,22 @@
  * other, and brush strokes for the progress bars and headings.
  * Dec 31 (his later call, "anime style but not comic"): look="anime": an anime dusk sky with glows and light flares,
  * clean game-HUD panels with glowing edges in his habit colours, a glowing score gauge, no ink, dots or panels.
+ * Dec 31 (his next call, "take inspiration from the detail page banners"): look="banner": every section opens with
+ * its detail page banner, the same live animated scene (ninja runner, bike, swim ripples, bench, egg), the KPI tiles
+ * are small banner strips with the habit art, and the rows sit on clean light panels.
  */
 import type { CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
 import { doodleFor } from "./JournalDoodle";
 import { WatercolorSticker } from "./WatercolorSticker";
+import { HabitHero } from "./HabitScene";
+import { HabitArt } from "./HabitArt";
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 type W = { now?: number; start: number; target: number };
 type Open = (el: HTMLElement, d: Row) => void;
-type Look = "india" | "comic" | "watercolor" | "paint" | "anime";
+type Look = "india" | "comic" | "watercolor" | "paint" | "anime" | "banner";
 
 /** Section colours: saffron, peacock teal, rani pink, turmeric, with indigo ink throughout. */
 const HUE_INDIA = { daily: "#e2711d", cardio: "#0f7c7c", strength: "#c2185b", food: "#d99a00", weight: "#2b3a8c" };
@@ -33,6 +38,8 @@ const GOAL_WC: Record<string, string> = { steps: "#eea073", run: "#df8a6c", ride
 /** Anime look: vivid versions of his habit colours. */
 const HUE_ANIME = { daily: "#ff9a3c", cardio: "#3fd0ff", strength: "#ff5fb0", food: "#4fe08a", weight: "#9b8cff" };
 const GOAL_ANIME: Record<string, string> = { steps: "#ff9a3c", run: "#ff6a4f", ride: "#39e0b0", swim: "#3fd0ff", kcal: "#ff9a3c", protein: "#4fe08a", carbs: "#a98bff", fat: "#ffd84a" };
+/** Banner look: his habit hues as on the banners. */
+const HUE_BANNER = { daily: "#ff8a1f", cardio: "#12b5d8", strength: "#d6409f", food: "#2e9e4f", weight: "#0e7490" };
 /** Comic look: each goal's own ink, as on the comic pages. */
 const GOAL_INK: Record<string, string> = { steps: "#ff8a1f", run: "#ff5a36", ride: "#1fb89a", swim: "#12b5d8", kcal: "#ff8a1f", protein: "#2e9e4f", carbs: "#7c5cff", fat: "#e6b400" };
 /** His macro colours stay: protein green, carbs purple, fat yellow, calories orange. */
@@ -230,7 +237,7 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {wk !== null && <span className={s.week}>Week {wk}%</span>}
-        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : look === "anime" ? "Clear" : wcl ? "done!" : "✿"}</span> : null}
+        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : look === "anime" || look === "banner" ? "Clear" : wcl ? "done!" : "✿"}</span> : null}
       </span>
       {t && !yesno ? (
         <span className={s.value}>
@@ -247,9 +254,21 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
   );
 }
 
-function Card({ title, hue, score, children, wide, paint, hue2, v }: { title: string; hue: string; score: string; children: React.ReactNode; wide?: boolean; paint?: boolean; hue2?: string; v?: number }) {
+function Card({ title, hue, score, children, wide, paint, hue2, v, art }: { title: string; hue: string; score: string; children: React.ReactNode; wide?: boolean; paint?: boolean; hue2?: string; v?: number; art?: { kind: string; kinds?: string[] } }) {
   return (
     <section className={s.card} style={{ "--hue": hue } as CSSProperties} data-wide={wide || undefined}>
+      {art && (
+        <div className={`habit-stats ${s.bannerWrap}`} data-kind={art.kind}>
+          <HabitHero kind={art.kind} kinds={art.kinds} noNumber />
+          <dl className="stats visually-hidden">
+            <div>
+              <dt>{title}</dt>
+              <dd>{score}</dd>
+            </div>
+          </dl>
+          <span className={s.bannerScore}>{score}</span>
+        </div>
+      )}
       {paint && <Wash hue={hue} hue2={hue2} v={v} strong={0.42} />}
       <header className={s.arch}>
         {paint && (
@@ -269,10 +288,11 @@ function Card({ title, hue, score, children, wide, paint, hue2, v }: { title: st
 export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "india" }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; look?: Look }) {
   const comic = look === "comic";
   const anime = look === "anime";
+  const banner = look === "banner";
   const paint = look === "paint";
   const wc = look === "watercolor" || paint;
-  const HUE = comic ? HUE_COMIC : wc ? HUE_WC : anime ? HUE_ANIME : HUE_INDIA;
-  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : wc ? GOAL_WC[d.id] ?? fallback : anime ? GOAL_ANIME[d.id] ?? fallback : fallback);
+  const HUE = comic ? HUE_COMIC : wc ? HUE_WC : anime ? HUE_ANIME : banner ? HUE_BANNER : HUE_INDIA;
+  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : wc ? GOAL_WC[d.id] ?? fallback : anime ? GOAL_ANIME[d.id] ?? fallback : banner ? GOAL_INK[d.id] ?? fallback : fallback);
   const day = pairs.map((p) => p.d);
   const set = day.filter((r) => r.target && !r.limit);
   const done = set.filter(met).length;
@@ -289,17 +309,22 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
     return t.length ? `${ok}/${t.length}` : "Rest";
   };
   const cardioAvg = cardio.filter(({ w }) => w?.target).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));
-  const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : anime ? "Mission complete!" : wc ? "Every goal met. Lovely day." : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
+  const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : anime || banner ? "Mission complete!" : wc ? "Every goal met. Lovely day." : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   return (
     <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined}>
       {paint && <PaintDefs />}
-      {!comic && !wc && !anime && <div className={s.toran} aria-hidden="true" />}
+      {!comic && !wc && !anime && !banner && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>
         <div className={s.scoreBox}>
           {paint && <Wash hue="#eeb4a8" hue2="#e3b25a" v={0} strong={0.45} />}
-          {anime ? <AnimeRing total={set.length} done={done} /> : comic ? <Burst total={set.length} done={done} /> : paint ? <BrushRing total={set.length} done={done} /> : wc ? <WashRing total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
+          {banner && (
+            <span className={s.kpiArt}>
+              <HabitArt kind="daily" hero />
+            </span>
+          )}
+          {anime || banner ? <AnimeRing total={set.length} done={done} /> : comic ? <Burst total={set.length} done={done} /> : paint ? <BrushRing total={set.length} done={done} /> : wc ? <WashRing total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
           <div className={s.scoreText}>
             <span className={s.big}>
               {done}
@@ -310,13 +335,18 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
           </div>
         </div>
         <div className={s.kpis}>
-          <Kpi hue={HUE.daily} label="Daily goals" value={scoreOf(daily)} art={wc ? "shoe" : undefined} paint={paint} v={0} />
-          <Kpi paint={paint} v={1} art={wc ? "bike" : undefined} hue={HUE.cardio} label="Cardio this week" value={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"} />
-          <Kpi hue={HUE.strength} label="Strength" value={scoreOf(str)} art={wc ? "dumbbell" : undefined} paint={paint} v={2} />
-          <Kpi hue={HUE.food} label="Nutrition in range" value={scoreOf(food)} art={wc ? "apple" : undefined} paint={paint} v={3} />
+          <Kpi hue={HUE.daily} label="Daily goals" value={scoreOf(daily)} art={wc ? "shoe" : undefined} paint={paint} v={0} scene={banner ? "steps" : undefined} />
+          <Kpi scene={banner ? "run" : undefined} paint={paint} v={1} art={wc ? "bike" : undefined} hue={HUE.cardio} label="Cardio this week" value={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"} />
+          <Kpi hue={HUE.strength} label="Strength" value={scoreOf(str)} art={wc ? "dumbbell" : undefined} paint={paint} v={2} scene={banner ? "workouts" : undefined} />
+          <Kpi hue={HUE.food} label="Nutrition in range" value={scoreOf(food)} art={wc ? "apple" : undefined} paint={paint} v={3} scene={banner ? "protein" : undefined} />
           {weight && (
             <button type="button" className={s.kpi} style={{ "--hue": HUE.weight } as CSSProperties} onClick={(e) => openWeight(e.currentTarget)}>
               {paint && <Wash hue={HUE.weight} v={1} strong={0.5} />}
+              {banner && (
+                <span className={s.kpiArt} data-kind="weight">
+                  <HabitArt kind="weight" hero />
+                </span>
+              )}
               {wc && <WatercolorSticker kind="scale" className={s.kpiSticker} />}
               <span className={s.kpiLabel}>Weight</span>
               <span className={s.kpiValue}>{weight.now !== undefined ? num(weight.now, true) : "–"}</span>
@@ -327,33 +357,33 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
       </div>
       <div className={s.grid}>
         {daily.length > 0 && (
-          <Card title="Daily goals" hue={HUE.daily} score={scoreOf(daily)} paint={paint} hue2={HUE.food} v={0}>
+          <Card title="Daily goals" hue={HUE.daily} score={scoreOf(daily)} paint={paint} hue2={HUE.food} v={0} art={banner ? { kind: "daily" } : undefined}>
             {daily.map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
             ))}
           </Card>
         )}
         {food.length > 0 && (
-          <Card title="Nutrition" hue={HUE.food} score={scoreOf(food)} paint={paint} hue2={HUE.daily} v={1}>
+          <Card title="Nutrition" hue={HUE.food} score={scoreOf(food)} paint={paint} hue2={HUE.daily} v={1} art={banner ? { kind: "protein" } : undefined}>
             {food.map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, MACRO[d.id] ?? HUE.food)} open={open} look={look} />
             ))}
           </Card>
         )}
         {cardio.length > 0 && (
-          <Card paint={paint} hue2={HUE.weight} v={2} title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
+          <Card art={banner ? { kind: "run", kinds: ["run", "ride", "swim"] } : undefined} paint={paint} hue2={HUE.weight} v={2} title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
             {cardio.map(({ d, w }) => (
               <GoalRow key={d.id} d={d} week={w} color={inkOf(d, HUE.cardio)} open={open} look={look} />
             ))}
           </Card>
         )}
         {str.length > 0 && (
-          <Card title="Strength" hue={HUE.strength} score={scoreOf(str)} paint={paint} hue2={HUE.daily} v={3}>
+          <Card title="Strength" hue={HUE.strength} score={scoreOf(str)} paint={paint} hue2={HUE.daily} v={3} art={banner ? { kind: "workouts" } : undefined}>
             {dayPlan.length ? (
               dayPlan.map(({ d }) => (
                 <button key={d.id} type="button" className={s.dayRow} data-met={d.done >= 1 || undefined} onClick={(e) => open(e.currentTarget, d)}>
                   <span className={s.label}>{dayName(d.id)}</span>
-                  <i>{d.done >= 1 ? (comic ? "Done!" : anime ? "Clear" : wc ? "done!" : "Done ✿") : "Planned today"}</i>
+                  <i>{d.done >= 1 ? (comic ? "Done!" : anime || banner ? "Clear" : wc ? "done!" : "Done ✿") : "Planned today"}</i>
                 </button>
               ))
             ) : (
@@ -372,9 +402,14 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   );
 }
 
-function Kpi({ hue, label, value, art, paint, v }: { hue: string; label: string; value: string; art?: string; paint?: boolean; v?: number }) {
+function Kpi({ hue, label, value, art, paint, v, scene }: { hue: string; label: string; value: string; art?: string; paint?: boolean; v?: number; scene?: string }) {
   return (
     <div className={s.kpi} style={{ "--hue": hue } as CSSProperties}>
+      {scene && (
+        <span className={s.kpiArt} data-kind={scene}>
+          <HabitArt kind={scene} hero />
+        </span>
+      )}
       {paint && <Wash hue={hue} v={v} strong={0.5} />}
       {art && <WatercolorSticker kind={art} className={s.kpiSticker} />}
       <span className={s.kpiLabel}>{label}</span>
