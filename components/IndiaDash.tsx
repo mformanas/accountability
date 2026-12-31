@@ -243,7 +243,9 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
     let dash: SVGGElement | null = null;
     const layers: HTMLElement[] = [];
     const timers: number[] = [];
-    const SPEED = 950; // px a second along the track
+    // Demo only, for checking it on screen: ?tour=1&slow=N plays it N times slower.
+    const slow = (isDemo() && Number(new URLSearchParams(window.location.search).get("slow"))) || 1;
+    const SPEED = 950 / slow; // px a second along the track
     const SETTLE = 0.88; // share of the run at full speed; the rest eases to a stop
     const clear = () => {
       cancelAnimationFrame(raf);
