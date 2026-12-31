@@ -738,6 +738,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // Back to the two choices with nothing in hand. Emptying the list also drops the copy kept for a refresh.
   const resetWorkout = () => {
     setPicked([]);
+    setFavMsg("");
     setWName("");
     setFavName(null);
     setNameLocked(false);
