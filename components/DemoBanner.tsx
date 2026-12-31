@@ -55,5 +55,6 @@ export function DemoBanner() {
         </button>
       </div>
     </div>
+    </>
   );
 }
