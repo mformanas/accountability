@@ -1,6 +1,6 @@
 # Accountability
 
-A small web app for keeping yourself on track. Each day has a checklist (Workout, Career, Protein, Cooking by default, and you can add or remove your own), a calendar shows how each day went, and every category has its own detail page. Several people can use the same app; each person just types their name to get in and sees only that name's data. Everything is stored in one Google Sheet.
+A small web app for keeping yourself on track. Each day has a checklist (Workout, Protein, Cooking and 7k steps by default, and you can add or remove your own), a calendar shows how each day went, and every category has its own detail page. Several people can use the same app; each person just types their name to get in and sees only that name's data. Everything is stored in one Google Sheet.
 
 ## What's in it
 
@@ -35,7 +35,7 @@ One spreadsheet. The script creates any missing tab and header row itself, so an
 | Tab | Columns | Notes |
 | --- | --- | --- |
 | `users` | user_id, display_name, created_at | One row per person, added the first time a name is used. |
-| `categories` | id, user_id, name, sort_order, archived, created_at, updated_at | Each person starts with Workout, Career, Protein, Cooking and 7k steps. `archived` is TRUE once removed; otherwise COUNTS or NO says whether the item counts toward the day (older FALSE or blank rows count only for Workout, Protein and steps). |
+| `categories` | id, user_id, name, sort_order, archived, created_at, updated_at | Each person starts with Workout, Protein, Cooking and 7k steps (older accounts may still hold a Career row, which the app hides). `archived` is TRUE once removed; otherwise COUNTS or NO says whether the item counts toward the day (older FALSE or blank rows count only for Workout, Protein and steps). |
 | `checkins` | user_id, date, category_id, done, updated_at, created_at | One row per person, day and category. `date` is YYYY-MM-DD in the person's own time zone. `done` is TRUE or FALSE. Older Steps rows may hold a step count; above 0 reads as done. Rows with `category_id` `steps` hold a step count from Apple Health (see Apple Health steps); 7,000 or more marks 7k steps done. Rows with `category_id` `weight` hold that day's weight in pounds. |
 | `favorite_workouts` | id, user_id, name, source, quick_id, items_json, archived, created_at, updated_at | `source` is `quick` (points at a routine by `quick_id`) or `custom` (exercises in `items_json`). |
 | `workout_logs` | id, user_id, date, name, mode, items_json, created_at, updated_at | Every logged workout. `mode` is `quick` or `manual`. A workout logged one exercise at a time on Exercises keeps `{"items":[...],"open":true,"startedAt":"..."}` in `items_json` until it's finished, then `{"items":[...],"minutes":45,"startedAt":"..."}`. |

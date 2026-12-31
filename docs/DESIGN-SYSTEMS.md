@@ -81,6 +81,12 @@ calendars).
   the demo in `app/demo-styles.css`). The only idle motion on the dashboard is the slow egg turn on the Nutrition
   banner (`.egg-turn`) and the banner scenes themselves.
 - Every page but the dashboard opens with its back arrow and title at the top left; only the dashboard shows his name.
+- Edit and remove are always icons, never words ("for anything, edit and remove, always put icons", Dec 31): the
+  shared pencil and trash `IconAction` (`components/workout/IconAction.tsx`), each with its words as the label for
+  screen readers, at least 40px to tap. Poster draws them ink on pale white, Woodblock indigo on paper
+  (`app/demo-styles.css`); they don't move on hover or press. Anything new uses the same pair.
+- Move, Exercise and Stand rings: one continuous band of colour; in Poster the unfilled part is pale white.
+- A Log today entry that is listed is done: no done / not done wording. The list follows the tab picked.
 
 ## Where the styles live
 

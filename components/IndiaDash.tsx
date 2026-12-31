@@ -152,15 +152,16 @@ function Rings({ rows }: { rows: Row[] }) {
           return (
             <g key={d.id} transform="rotate(-90 50 50)">
               <circle cx="50" cy="50" r={r} className={s.ringTrack} style={{ stroke: RING_INK[d.id] }} />
-              <circle cx="50" cy="50" r={r} className={s.ringFill} style={{ stroke: RING_INK[d.id], strokeDasharray: `${c * f} ${c}` }} />
+              {/* Nothing done: no fill at all, so the round cap leaves no coloured dot on an empty ring. */}
+              <circle cx="50" cy="50" r={r} className={s.ringFill} style={{ stroke: RING_INK[d.id], strokeDasharray: `${c * f} ${c}`, strokeOpacity: f ? 1 : 0 }} />
             </g>
           );
         })}
       </svg>
       <dl className={s.ringList}>
         {rows.map((d) => (
-          <div key={d.id}>
-            <dt style={{ color: RING_INK[d.id] }}>{d.label}</dt>
+          <div key={d.id} style={{ "--ri": RING_INK[d.id] } as CSSProperties}>
+            <dt>{d.label}</dt>
             <dd>
               <strong><Slot v={num(d.done)} /></strong> / <Slot v={num(d.target ?? 0)} /> {d.unit}
             </dd>

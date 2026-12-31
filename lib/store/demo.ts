@@ -310,7 +310,7 @@ export function buildDemoData(today = todayISO()): MemoryData {
     if (worked) tick("Workout", true);
     for (const name of DEFAULT_CATEGORIES) {
       if (/^workout$/i.test(name)) continue;
-      const chance = /protein/i.test(name) ? 0.75 : isStepsCategory(name) ? (worked ? 0.8 : 0.45) : /career/i.test(name) ? (dow % 6 ? 0.6 : 0.15) : 0.4;
+      const chance = /protein/i.test(name) ? 0.75 : isStepsCategory(name) ? (worked ? 0.8 : 0.45) : 0.4;
       tick(name, !resting ? r() < chance : r() < chance / 3);
     }
 

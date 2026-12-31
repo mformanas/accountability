@@ -256,11 +256,19 @@
 .ringFill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dasharray 0.6s ease-out; }
 .ringList { margin: 0; display: grid; gap: 1px; min-width: 0; line-height: 1.15; }
 .ringList > div { display: flex; align-items: baseline; gap: 6px; }
-.ringList dt { font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.6rem; min-width: 4.6em; }
+.ringList dt { font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.6rem; min-width: 4.6em; color: var(--ri); }
 .ringList dd { margin: 0; font-size: 0.64rem; white-space: nowrap; }
 .ringList strong { font-size: 0.72rem; }
-/* Poster: a thin ink edge under the colour, so the ring sits with the Poster bars. */
-.dash[data-theme="poster"] .ringTrack { opacity: 0.22; }
+/* Poster (his Dec 31 call): "when the ring is empty, show the white or like pale white color. And the not empty, whatever
+   part is not filled, that should be pale white color. And the move exercise stand, that is not legible." The unfilled
+   track is pale white; the labels are ink on the mustard with a swatch of the ring's colour, and the type is larger. */
+.dash[data-theme="poster"] .ringTrack { stroke: #fff8e1 !important; opacity: 1; }
+.dash[data-theme="poster"] .ringArt { width: 56px; height: 56px; }
+.dash[data-theme="poster"] .ringList { gap: 3px; }
+.dash[data-theme="poster"] .ringList dt { color: #141414; font-size: 0.74rem; min-width: 6.2em; display: inline-flex; align-items: center; gap: 5px; }
+.dash[data-theme="poster"] .ringList dt::before { content: ""; width: 9px; height: 9px; background: var(--ri); border: 1.5px solid #141414; flex: none; }
+.dash[data-theme="poster"] .ringList dd { font-size: 0.8rem; color: #141414; }
+.dash[data-theme="poster"] .ringList strong { font-size: 0.95rem; }
 /* Woodblock: muted line under the rings, no frame lines, colour slightly muted like its bars. */
 :global(:root[data-dtheme="wood"]) .rings { border-bottom: 1px solid rgba(30, 40, 60, 0.35); }
 .dash[data-theme="wood"] .ringFill { filter: saturate(0.75); }

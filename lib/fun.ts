@@ -3,7 +3,7 @@
 const KEYWORDS: [RegExp, string][] = [
   [/^\s*(\d+k\s+)?steps?\s*$|pedometer/i, "👟"],
   [/work ?out|gym|exercise|fitness|lift|yoga|run|walk|cardio/i, "💪"],
-  [/career|work|job|study|learn|read|course|code/i, "💼"],
+  [/work|job|study|learn|read|course|code/i, "💼"],
   [/protein|food|eat|meal|nutrition|diet|veg/i, "🥚"],
   [/cook|bake|kitchen|recipe/i, "🍳"],
   [/^\s*weight\s*$|weigh-?in/i, "⚖️"],

@@ -140,7 +140,10 @@ export interface Store {
 }
 
 export const STEPS_CATEGORY = "7k steps";
-export const DEFAULT_CATEGORIES = ["Workout", "Career", "Protein", "Cooking", STEPS_CATEGORY];
+// Dec 31 (his call): Career was a habit from the first version; "there is no career. It's old code. Remove that."
+export const DEFAULT_CATEGORIES = ["Workout", "Protein", "Cooking", STEPS_CATEGORY];
+/** Old Career rows stay in the Sheet (his data) but no page shows them. */
+export const isRetiredCategory = (name: string) => /^\s*career\s*$/i.test(name);
 
 /** The daily steps item, under its old name "Steps" or the current "7k steps". */
 export const isStepsCategory = (name: string) => /^(\d+k\s+)?steps?$/i.test(name.trim());

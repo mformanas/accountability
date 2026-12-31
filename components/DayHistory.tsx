@@ -9,6 +9,7 @@ import { isStepsCategory, type Category, type CheckIn } from "@/lib/store/types"
 import type { WeightEntry } from "@/lib/weight";
 import { workoutApi } from "@/lib/workoutApi";
 import { describeItem, getExercise, LOOSE_NAME, setsOf, type WorkoutItem, type WorkoutLog } from "@/lib/workouts";
+import { IconAction } from "./workout/IconAction";
 import s from "./QuickLogPage.module.css";
 
 /**
@@ -17,14 +18,15 @@ import s from "./QuickLogPage.module.css";
  * Remove. Edits go to the same store the dashboard and detail pages read, so they show there for that day.
  */
 type FieldSpec = { k: string; label: string; unit?: string; value: string; text?: boolean };
+export type LogTab = "daily" | "meal" | "cardio" | "strength";
 type Item = {
   key: string;
+  tab: LogTab;
   time?: string;
   label: string;
   detail: string;
   fields?: FieldSpec[];
   save?: (v: Record<string, string>) => Promise<unknown> | void;
-  choices?: { label: string; run: () => Promise<unknown> }[];
   open?: () => void;
   remove?: () => Promise<unknown> | void;
 };
@@ -37,6 +39,7 @@ const nameOf = (id: string) => getExercise(id)?.name ?? id;
 export function DayHistory({
   day,
   today,
+  tab,
   cats,
   entries,
   workoutCat,
@@ -46,6 +49,7 @@ export function DayHistory({
 }: {
   day: string;
   today: string;
+  tab: LogTab;
   cats: Category[];
   entries: LogEntry[];
   workoutCat?: Category;
@@ -102,6 +106,7 @@ export function DayHistory({
     if (isStepsCategory(name)) {
       if (!c.value) continue;
       items.push({
+        tab: "daily",
         key: `c-${c.categoryId}`,
         time: timeFor("steps"),
         label: "Steps",
@@ -112,6 +117,7 @@ export function DayHistory({
       });
     } else if (c.value) {
       items.push({
+        tab: "daily",
         key: `c-${c.categoryId}`,
         time: timeFor("goal", name),
         label: name,
@@ -120,21 +126,22 @@ export function DayHistory({
         save: (v) => api.setAmount(day, c.categoryId, num(v.v)),
         remove: () => api.setAmount(day, c.categoryId, 0),
       });
-    } else {
+    } else if (c.done) {
+      // Dec 31 (his call): "If I've already logged, it means it's done." A yes/no goal shows only once it is logged,
+      // with no done or not-done wording; removing it takes the log away.
       items.push({
+        tab: "daily",
         key: `c-${c.categoryId}`,
         time: timeFor(isCookingName(name) ? "cooking" : "goal", isCookingName(name) ? undefined : name),
         label: name,
-        detail: c.done ? "Done" : "Not done",
-        choices: [
-          { label: "Done", run: () => api.setCheckIn(day, c.categoryId, true) },
-          { label: "Not done", run: () => api.setCheckIn(day, c.categoryId, false) },
-        ],
+        detail: "",
+        remove: () => api.setCheckIn(day, c.categoryId, false),
       });
     }
   }
   if (weight)
     items.push({
+      tab: "daily",
       key: "weight",
       time: timeFor("weight"),
       label: "Weight",
@@ -147,6 +154,8 @@ export function DayHistory({
     const sport = log.items.find(isSport);
     const loose = log.name === LOOSE_NAME;
     const base: Item = {
+      // Runs, rides and swims sit under Cardio; gym workouts and the daily moves (logged on Strength) under Strength.
+      tab: sport ? "cardio" : "strength",
       key: `w-${log.id}`,
       time: timeFor(sport ? "cardio" : loose ? "moves" : "workout", sport ? undefined : loose ? undefined : log.name),
       label: loose ? "Daily moves" : log.name,
@@ -195,6 +204,7 @@ export function DayHistory({
     if (e.kind === "meal") {
       const h = (m: string) => e.health?.find((x) => x.metric === m)?.value ?? 0;
       items.push({
+        tab: "meal",
         key: e.id,
         time: timeOf(e.at),
         label: e.label,
@@ -224,6 +234,7 @@ export function DayHistory({
       const unit = unitBits.join(" ");
       const ml = e.health?.find((x) => x.metric === "water")?.value ?? 0;
       items.push({
+        tab: "daily",
         key: e.id,
         time: timeOf(e.at),
         label: "Water",
@@ -255,46 +266,38 @@ export function DayHistory({
     setVals(Object.fromEntries((it.fields ?? []).map((f) => [f.k, f.value])));
   };
   const dayName = day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  const sum = [
-    totals.steps && `${Math.round(totals.steps).toLocaleString()} steps`,
-    totals.dietary_energy && `${Math.round(totals.dietary_energy).toLocaleString()} kcal`,
-    totals.protein && `${Math.round(totals.protein)} g protein`,
-    totals.water && `${fmt(totals.water / 1000)} L water`,
-  ].filter(Boolean);
+  // Dec 31 (his call): the list follows the tab he is on: "if I'm in daily goals, it should only show daily goals".
+  const shown = items.filter((it) => it.tab === tab);
+  const sum = (
+    tab === "daily"
+      ? [totals.steps && `${Math.round(totals.steps).toLocaleString()} steps`, totals.water && `${fmt(totals.water / 1000)} L water`]
+      : tab === "meal"
+        ? [totals.dietary_energy && `${Math.round(totals.dietary_energy).toLocaleString()} kcal`, totals.protein && `${Math.round(totals.protein)} g protein`]
+        : []
+  ).filter(Boolean);
 
   return (
     <section className={s.history} aria-labelledby="ql-day">
       <h2 id="ql-day">Logged {day === today ? "today" : `on ${dayName}`}</h2>
       {sum.length > 0 && <p className={s.dayTotals}>Day totals from Apple Health and your logs: {sum.join(" · ")}</p>}
-      {items.length === 0 ? (
+      {shown.length === 0 ? (
         <p className={s.empty}>Nothing logged {day === today ? "yet today" : `on ${dayName}`}.</p>
       ) : (
         <ul className={s.list}>
-          {items.map((it) => (
+          {shown.map((it) => (
             <li key={it.key} className={s.histItem}>
               <time>{it.time ?? ""}</time>
               <strong>{it.label}</strong>
               <span>{it.detail}</span>
               <span className={s.histActs}>
-                {it.choices ? (
-                  it.choices.map((c) => (
-                    <button key={c.label} type="button" disabled={busy} aria-pressed={it.detail === c.label} onClick={() => run(it.label, c.run, `set to ${c.label.toLowerCase()}`)}>
-                      {c.label}
-                    </button>
-                  ))
-                ) : it.open ? (
-                  <button type="button" onClick={it.open}>
-                    Edit
-                  </button>
+                {/* Dec 31 (his call): "for anything, edit and remove, always put icons." */}
+                {it.open ? (
+                  <IconAction kind="edit" label={`Edit ${it.label}`} className={s.iconSm} onClick={it.open} />
                 ) : it.fields && editing !== it.key ? (
-                  <button type="button" onClick={() => startEdit(it)}>
-                    Edit
-                  </button>
+                  <IconAction kind="edit" label={`Edit ${it.label}`} className={s.iconSm} onClick={() => startEdit(it)} />
                 ) : null}
                 {it.remove && editing !== it.key && (
-                  <button type="button" disabled={busy} aria-label={`Remove ${it.label}`} onClick={() => run(it.label, it.remove!, "removed")}>
-                    Remove
-                  </button>
+                  <IconAction kind="remove" label={`Remove ${it.label}`} className={s.iconSm} disabled={busy} onClick={() => run(it.label, it.remove!, "removed")} />
                 )}
               </span>
               {editing === it.key && it.fields && (

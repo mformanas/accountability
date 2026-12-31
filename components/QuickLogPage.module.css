@@ -52,7 +52,7 @@
 /* Dec 31 (his call): favorite workouts, and the exercise chart opens on a tap. */
 .favs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
 .favLabel { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
-.fav { display: inline-flex; align-items: stretch; gap: 2px; }
+.fav { display: inline-flex; align-items: center; gap: 2px; }
 .fav > button:first-child { padding: 6px 12px; font-weight: 700; cursor: pointer; }
 .saveRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .saveRow > button:not(:first-child) { padding: 6px 14px; font-weight: 700; cursor: pointer; }
@@ -73,3 +73,6 @@
   .list li.histItem > :is(span, .histActs) { grid-column: 2; }
   .histActs { justify-self: start; }
 }
+/* Dec 31 (his call): edit and remove are always icons; a 40px tap target here so rows stay compact. */
+.iconSm { width: 40px !important; height: 40px !important; box-shadow: none !important; }
+.iconSm svg { width: 18px; height: 18px; }

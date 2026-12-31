@@ -232,3 +232,8 @@
 @media (max-width: 759px) {
   :root[data-demo] .habit-hero-strip:is([data-kind="run"], [data-kind="ride"], [data-kind="swim"]) > .habit-art { width: 100% !important; height: auto !important; aspect-ratio: 4 / 1; top: auto !important; bottom: 0; }
 }
+/* Dec 31 (his call): edit and remove are icons everywhere; no hover or press motion on them (only numbers and charts move). */
+:root[data-demo] .icon-action, :root[data-demo] .icon-action * { transition: none !important; animation: none !important; transform: none !important; }
+:root[data-demo][data-dtheme="poster"] .icon-action { background: #fff8e1; color: #141414; border: 2px solid #141414; border-radius: 0; }
+:root[data-demo][data-dtheme="poster"] .icon-action.is-remove { color: #141414; }
+:root[data-demo][data-dtheme="wood"] .icon-action { background: var(--wood-paper-panel, #f2e8d2); color: var(--wood-indigo-deep, #1f3a5f); border: 1.5px solid var(--wood-indigo-deep, #1f3a5f); }

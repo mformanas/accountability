@@ -4,7 +4,7 @@ import { cleanDisplayName, nameProblem, nameToId } from "./auth";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
 import { parseWeight, type WeightEntry } from "./weight";
-import { STEPS_CATEGORY, categoryName, isWeightName, type Category, type CheckIn, type Finisher, type User } from "./store/types";
+import { STEPS_CATEGORY, categoryName, isRetiredCategory, isWeightName, type Category, type CheckIn, type Finisher, type User } from "./store/types";
 
 // Once per page load per person: give people who joined before Steps or the Weight item existed
 // those items. One they removed stays removed (both checks also look at removed ones).
@@ -31,7 +31,7 @@ export const api = {
   async categories(): Promise<Category[]> {
     const id = requireUser().id;
     await ensureItems(id);
-    return getStore().listCategories(id);
+    return (await getStore().listCategories(id)).filter((c) => !isRetiredCategory(c.name));
   },
 
   category: (id: string): Promise<Category | null> => getStore().getCategory(requireUser().id, id),

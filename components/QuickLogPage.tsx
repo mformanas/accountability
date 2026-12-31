@@ -16,6 +16,7 @@ import { EXERCISES, getExercise, isWorkoutCategory, setsOf, type FavoriteWorkout
 import { RequireUser } from "@/components/RequireUser";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { DayHistory } from "@/components/DayHistory";
+import { IconAction } from "@/components/workout/IconAction";
 import { DayPicker } from "@/components/GoalProgressView";
 import s from "./QuickLogPage.module.css";
 
@@ -124,6 +125,7 @@ function QuickLog() {
       <DayHistory
         day={day}
         today={today}
+        tab={tab}
         cats={cats}
         entries={entries}
         workoutCat={workoutCat}
@@ -444,15 +446,24 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
   const [choice, setChoice] = useState("");
   // Dec 31 (his call): whole workouts saved as favorites, to load again through the week.
   const [favs, setFavs] = useState<FavoriteWorkout[]>([]);
-  const [naming, setNaming] = useState(false);
-  const [favName, setFavName] = useState("");
   const [favMsg, setFavMsg] = useState("");
+  // Dec 31 (his call): "don't ask for a name, just have a name, a field, that I should be able to change. By default,
+  // put like that day and workout." The name is free text; leg, push and pull days still count from the exercises.
+  // "If I am on leg day, it should say Tuesday morning leg day... If I'm in any exercise, then it should just say whatever
+  // day, morning, evening, night, and workout." Morning before noon, afternoon to 5 PM, evening to 9 PM, night after.
+  // null = not edited, so the default follows the day type; once he types, his name stays.
+  const [custom, setCustom] = useState<string | null>(null);
+  const setWName = (v: string) => setCustom(v ? v : null);
+  const part = (h: number) => (h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night");
+  const KIND_WORD: Record<Kind, string> = { legs: "leg day", push: "push day", pull: "pull day", other: "workout" };
+  const defaultName = `${fromISO(day).toLocaleDateString("en-US", { weekday: "long" })} ${part(new Date().getHours())} ${KIND_WORD[kind]}`;
+  const workoutName = (custom ?? "").trim() || defaultName;
   // Editing a saved workout from the day's list: its exercises and sets come in to change, then save over it.
   useEffect(() => {
     if (!editLog) return;
     setKind(kindOf(editLog.items.map((x) => x.exerciseId)));
     setPicked(editLog.items.map((x) => ({ id: x.exerciseId, sets: setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "", ...(r.effort ? { effort: r.effort } : {}) })) })));
-    setNaming(false);
+    setWName(editLog.name);
     setFavMsg("");
   }, [editLog]);
   const loadFavs = () => workoutApi.favorites().then((f) => setFavs(f.filter((x) => x.source === "custom" && x.items.length)), () => {});
@@ -491,7 +502,7 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
     setChoice("");
   };
   const saveFav = async () => {
-    const name = favName.trim() || KIND_NAME[kind];
+    const name = workoutName;
     const items = toItems(picked);
     if (!items.length) return setFavMsg("Add reps to at least one set first.");
     try {
@@ -499,8 +510,7 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
       if (same) await workoutApi.updateFavorite(same.id, items);
       else await workoutApi.saveCustom(name, items);
       await loadFavs();
-      setNaming(false);
-      setFavMsg(`Saved "${name}" as a workout template.`);
+      setFavMsg(`Saved "${name}" to My favorites.`);
     } catch (e) {
       setFavMsg((e as Error).message);
     }
@@ -514,14 +524,14 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
         return { id: x.exerciseId, sets: lastSets(x.exerciseId) ?? (saved.length ? saved : [{ reps: "", weight: "" }]) };
       }),
     );
-    setNaming(false);
+    setWName(f.name);
     setFavMsg(`Loaded "${f.name}".`);
   };
   const dropFav = async (f: FavoriteWorkout) => {
     try {
       await workoutApi.removeFavorite(f.id);
       setFavs((l) => l.filter((x) => x.id !== f.id));
-      setFavMsg(`Removed the "${f.name}" template.`);
+      setFavMsg(`Removed "${f.name}" from My favorites.`);
     } catch (e) {
       setFavMsg((e as Error).message);
     }
@@ -533,10 +543,11 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
     if (!items.length || !workoutCat) return;
     if (editLog) {
       try {
-        await workoutApi.saveWorkout(editLog, { name: KIND_NAME[kind], items, minutes: editLog.minutes ?? null, open: false });
+        await workoutApi.saveWorkout(editLog, { name: workoutName, items, minutes: editLog.minutes ?? null, open: false });
         endEdit();
         setPicked([]);
-        say(`${KIND_NAME[kind]} changed.`);
+        setWName("");
+        say(`${workoutName} changed.`);
         refreshLogs();
       } catch (e) {
         fail(e);
@@ -544,10 +555,11 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
       return;
     }
     try {
-      await workoutApi.log({ date: day, name: KIND_NAME[kind], mode: "manual", items, categoryId: workoutCat.id });
+      await workoutApi.log({ date: day, name: workoutName, mode: "manual", items, categoryId: workoutCat.id });
       const sets = items.reduce((a, x) => a + x.setList.length, 0);
-      done(addLog({ date: day, kind: "workout", label: KIND_NAME[kind], detail: `${items.length} ${items.length === 1 ? "exercise" : "exercises"}, ${sets} sets, ${Math.round(items.reduce((a, x) => a + volumeOf(x.setList), 0)).toLocaleString()} lb volume` }));
+      done(addLog({ date: day, kind: "workout", label: workoutName, detail: `${items.length} ${items.length === 1 ? "exercise" : "exercises"}, ${sets} sets, ${Math.round(items.reduce((a, x) => a + volumeOf(x.setList), 0)).toLocaleString()} lb volume` }));
       setPicked([]);
+      setWName("");
       refreshLogs();
     } catch (e) {
       fail(e);
@@ -571,6 +583,12 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
       </section>
       <section className={s.card}>
         <h2>{editLog ? `Edit ${editLog.name.toLowerCase()} from ${shortDay(editLog.date)}` : "Log a workout"}</h2>
+        <label className={`${s.field} ${s.wide}`}>
+          <span>Workout name</span>
+          <span className={s.input}>
+            <input type="text" maxLength={60} value={custom ?? defaultName} onChange={(e) => setCustom(e.target.value)} onBlur={() => !(custom ?? "").trim() && setCustom(null)} />
+          </span>
+        </label>
         <div role="tablist" aria-label="Workout type" className={s.seg}>
           {(Object.keys(KIND_NAME) as Kind[]).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
@@ -579,16 +597,14 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
           ))}
         </div>
         {favs.length > 0 && (
-          <div className={s.favs} role="group" aria-label="Workout templates">
-            <span className={s.favLabel}>Templates</span>
+          <div className={s.favs} role="group" aria-label="My favorites">
+            <span className={s.favLabel}>My favorites</span>
             {favs.map((f) => (
               <span key={f.id} className={s.fav}>
                 <button type="button" onClick={() => loadFav(f)} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
                   {f.name}
                 </button>
-                <button type="button" className={s.remove} aria-label={`Remove ${f.name} template`} onClick={() => dropFav(f)}>
-                  ×
-                </button>
+                <IconAction kind="remove" label={`Remove ${f.name} from My favorites`} className={s.iconSm} onClick={() => dropFav(f)} />
               </span>
             ))}
           </div>
@@ -638,7 +654,7 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
         {picked.length > 0 && (
           <div className={s.saveRow}>
             <button type="button" className="primary-button" onClick={saveWorkout}>
-              {editLog ? "Update workout" : `Log ${KIND_NAME[kind].toLowerCase()}`}
+              {editLog ? "Update workout" : "Log workout"}
             </button>
             {editLog && (
               <button
@@ -646,38 +662,17 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
                 onClick={() => {
                   endEdit();
                   setPicked([]);
+                  setWName("");
                 }}
               >
                 Cancel
               </button>
             )}
-            {!naming && !editLog && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFavName(KIND_NAME[kind]);
-                  setNaming(true);
-                }}
-              >
-                Save as template
+            {!editLog && (
+              <button type="button" onClick={saveFav}>
+                Save to My favorites
               </button>
             )}
-          </div>
-        )}
-        {picked.length > 0 && naming && (
-          <div className={s.favForm}>
-            <label className={s.field}>
-              <span>Template name</span>
-              <span className={s.input}>
-                <input type="text" value={favName} onChange={(e) => setFavName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveFav()} autoFocus />
-              </span>
-            </label>
-            <button type="button" className="primary-button" onClick={saveFav}>
-              Save template
-            </button>
-            <button type="button" onClick={() => setNaming(false)}>
-              Cancel
-            </button>
           </div>
         )}
       </section>
@@ -698,9 +693,7 @@ function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }
     <div className={s.exercise}>
       <div className={s.exHead}>
         <h3>{ex?.name ?? picked.id}</h3>
-        <button type="button" className={s.remove} aria-label={`Remove ${ex?.name ?? picked.id}`} onClick={onRemove}>
-          Remove
-        </button>
+        <IconAction kind="remove" label={`Remove ${ex?.name ?? picked.id}`} className={s.iconSm} onClick={onRemove} />
       </div>
       {last ? (
         <dl className={s.last}>
@@ -751,9 +744,7 @@ function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }
               </td>
               <td>
                 {picked.sets.length > 1 && (
-                  <button type="button" className={s.remove} aria-label={`Remove set ${j + 1}`} onClick={() => onRemoveSet(j)}>
-                    ×
-                  </button>
+                  <IconAction kind="remove" label={`Remove set ${j + 1}`} className={s.iconSm} onClick={() => onRemoveSet(j)} />
                 )}
               </td>
             </tr>
