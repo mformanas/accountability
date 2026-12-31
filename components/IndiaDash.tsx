@@ -6,6 +6,9 @@
  * colours, comic lettering, a starburst for the day's score and DONE! badges. Not a book: no spread, no page turns.
  * Dec 31 (his later call): one more theme, look="watercolor": cream paper, soft painted washes, painted progress
  * bars, washi tape and the watercolor stickers from the journal, with black handwritten notes.
+ * Dec 31 (his next call, "more ... like watercolor spreading on the paper, strokes of the brush"): look="paint" goes
+ * further: cold-press paper, washes that bloom into it with darker wet edges and grain, colours bleeding into each
+ * other, and brush strokes for the progress bars and headings.
  */
 import type { CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
@@ -16,7 +19,7 @@ import { WatercolorSticker } from "./WatercolorSticker";
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 type W = { now?: number; start: number; target: number };
 type Open = (el: HTMLElement, d: Row) => void;
-type Look = "india" | "comic" | "watercolor";
+type Look = "india" | "comic" | "watercolor" | "paint";
 
 /** Section colours: saffron, peacock teal, rani pink, turmeric, with indigo ink throughout. */
 const HUE_INDIA = { daily: "#e2711d", cardio: "#0f7c7c", strength: "#c2185b", food: "#d99a00", weight: "#2b3a8c" };
@@ -85,6 +88,75 @@ function Burst({ total, done }: { total: number; done: number }) {
   );
 }
 
+/** Paint look: the filters that make pigment bloom into the paper and brush strokes drag. Rendered once. */
+function PaintDefs() {
+  return (
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
+      <filter id="wcBloom" x="-25%" y="-25%" width="150%" height="150%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="40" xChannelSelector="R" yChannelSelector="G" result="shape" />
+        <feGaussianBlur in="shape" stdDeviation="2.2" result="soft" />
+        <feGaussianBlur in="soft" stdDeviation="10" result="inner" />
+        <feComposite in="soft" in2="inner" operator="arithmetic" k1="0" k2="1.9" k3="-1.05" k4="0" result="rim" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.62" numOctaves="2" seed="11" result="g" />
+        <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.25 1.5" result="gm" />
+        <feComposite in="rim" in2="gm" operator="in" />
+      </filter>
+      <filter id="wcBrush" x="-4%" y="-80%" width="108%" height="260%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035 0.08" numOctaves="2" seed="7" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G" result="shape" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.55" numOctaves="2" seed="3" result="streak" />
+        <feColorMatrix in="streak" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.75" result="sm" />
+        <feComposite in="shape" in2="sm" operator="in" result="streaked" />
+        <feGaussianBlur in="streaked" stdDeviation="0.5" />
+      </filter>
+    </svg>
+  );
+}
+
+/** Paint look: a loose wash behind a tile or panel, two pigments bleeding into each other. */
+const WASH = [
+  [{ cx: "30%", cy: "38%", rx: "42%", ry: "40%" }, { cx: "78%", cy: "72%", rx: "30%", ry: "34%" }],
+  [{ cx: "62%", cy: "34%", rx: "44%", ry: "36%" }, { cx: "22%", cy: "76%", rx: "28%", ry: "30%" }],
+  [{ cx: "40%", cy: "60%", rx: "46%", ry: "38%" }, { cx: "84%", cy: "24%", rx: "24%", ry: "30%" }],
+  [{ cx: "54%", cy: "46%", rx: "40%", ry: "42%" }, { cx: "16%", cy: "20%", rx: "26%", ry: "26%" }],
+];
+function Wash({ hue, hue2, v = 0, strong = 0.5 }: { hue: string; hue2?: string; v?: number; strong?: number }) {
+  const [a, b] = WASH[v % WASH.length];
+  return (
+    <svg className={s.wash} aria-hidden="true">
+      <g filter="url(#wcBloom)">
+        <ellipse {...a} fill={hue} opacity={strong} />
+        <ellipse {...b} fill={hue2 ?? hue} opacity={strong * 0.8} />
+      </g>
+    </svg>
+  );
+}
+
+/** Paint look: the progress bar as one brush stroke that sweeps out to its length. */
+function BrushBar({ d, color }: { d: Row; color: string }) {
+  const t = d.target ?? 0;
+  const pct = t ? Math.max(2, Math.min(100, (d.done / t) * 100)) : 0;
+  return (
+    <svg className={s.brushBar} aria-hidden="true">
+      <rect x="0" y="35%" width="100%" height="30%" rx="5" fill={color} opacity="0.14" filter="url(#wcBrush)" />
+      <rect className={s.brushFill} x="0" y="14%" width={`${pct}%`} height="72%" rx="8" fill={color} opacity="0.88" filter="url(#wcBrush)" />
+    </svg>
+  );
+}
+
+/** Paint look: the day's score as a brushed ring. */
+function BrushRing({ total, done }: { total: number; done: number }) {
+  const pct = total ? done / total : 0;
+  const c = 2 * Math.PI * 44;
+  return (
+    <svg className={s.rangoli} viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#eeb4a8" strokeOpacity="0.35" strokeWidth="13" filter="url(#wcBrush)" />
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#e07f52" strokeOpacity="0.9" strokeWidth="15" strokeDasharray={`${c * pct} ${c}`} transform="rotate(-90 60 60)" strokeLinecap="round" filter="url(#wcBrush)" />
+    </svg>
+  );
+}
+
 function WashRing({ total, done }: { total: number; done: number }) {
   const pct = total ? done / total : 0;
   const c = 2 * Math.PI * 44;
@@ -111,6 +183,7 @@ function Bar({ d, color }: { d: Row; color: string }) {
 }
 
 function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: Open; week?: Row; look: Look }) {
+  const wcl = look === "watercolor" || look === "paint";
   const t = d.target;
   const u = unitOf(d);
   const yesno = t === 1 && d.unit === "days";
@@ -121,7 +194,7 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {wk !== null && <span className={s.week}>Week {wk}%</span>}
-        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : look === "watercolor" ? "done!" : "✿"}</span> : null}
+        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : wcl ? "done!" : "✿"}</span> : null}
       </span>
       {t && !yesno ? (
         <span className={s.value}>
@@ -132,16 +205,22 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
           <i>{note}</i>
         </span>
       )}
-      {t && !yesno ? <Bar d={d} color={color} /> : null}
-      {look === "watercolor" && <WatercolorSticker kind={doodleFor(d.id, d.kind, d.label)} className={s.rowSticker} />}
+      {t && !yesno ? look === "paint" ? <BrushBar d={d} color={color} /> : <Bar d={d} color={color} /> : null}
+      {wcl && <WatercolorSticker kind={doodleFor(d.id, d.kind, d.label)} className={s.rowSticker} />}
     </button>
   );
 }
 
-function Card({ title, hue, score, children, wide }: { title: string; hue: string; score: string; children: React.ReactNode; wide?: boolean }) {
+function Card({ title, hue, score, children, wide, paint, hue2, v }: { title: string; hue: string; score: string; children: React.ReactNode; wide?: boolean; paint?: boolean; hue2?: string; v?: number }) {
   return (
     <section className={s.card} style={{ "--hue": hue } as CSSProperties} data-wide={wide || undefined}>
+      {paint && <Wash hue={hue} hue2={hue2} v={v} strong={0.42} />}
       <header className={s.arch}>
+        {paint && (
+          <svg className={s.swash} aria-hidden="true">
+            <rect x="0" y="22%" width="96%" height="62%" rx="10" fill={hue} opacity="0.55" filter="url(#wcBrush)" />
+          </svg>
+        )}
         <h2 className={s.cardTitle}>{title}</h2>
         <span className={s.score}>{score}</span>
       </header>
@@ -153,7 +232,8 @@ function Card({ title, hue, score, children, wide }: { title: string; hue: strin
 
 export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "india" }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; look?: Look }) {
   const comic = look === "comic";
-  const wc = look === "watercolor";
+  const paint = look === "paint";
+  const wc = look === "watercolor" || paint;
   const HUE = comic ? HUE_COMIC : wc ? HUE_WC : HUE_INDIA;
   const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : wc ? GOAL_WC[d.id] ?? fallback : fallback);
   const day = pairs.map((p) => p.d);
@@ -176,11 +256,13 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   return (
-    <div className={s.dash} data-look={look}>
+    <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined}>
+      {paint && <PaintDefs />}
       {!comic && !wc && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>
         <div className={s.scoreBox}>
-          {comic ? <Burst total={set.length} done={done} /> : wc ? <WashRing total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
+          {paint && <Wash hue="#eeb4a8" hue2="#e3b25a" v={0} strong={0.45} />}
+          {comic ? <Burst total={set.length} done={done} /> : paint ? <BrushRing total={set.length} done={done} /> : wc ? <WashRing total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
           <div className={s.scoreText}>
             <span className={s.big}>
               {done}
@@ -191,12 +273,13 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
           </div>
         </div>
         <div className={s.kpis}>
-          <Kpi hue={HUE.daily} label="Daily goals" value={scoreOf(daily)} art={wc ? "shoe" : undefined} />
-          <Kpi art={wc ? "bike" : undefined} hue={HUE.cardio} label="Cardio this week" value={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"} />
-          <Kpi hue={HUE.strength} label="Strength" value={scoreOf(str)} art={wc ? "dumbbell" : undefined} />
-          <Kpi hue={HUE.food} label="Nutrition in range" value={scoreOf(food)} art={wc ? "apple" : undefined} />
+          <Kpi hue={HUE.daily} label="Daily goals" value={scoreOf(daily)} art={wc ? "shoe" : undefined} paint={paint} v={0} />
+          <Kpi paint={paint} v={1} art={wc ? "bike" : undefined} hue={HUE.cardio} label="Cardio this week" value={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"} />
+          <Kpi hue={HUE.strength} label="Strength" value={scoreOf(str)} art={wc ? "dumbbell" : undefined} paint={paint} v={2} />
+          <Kpi hue={HUE.food} label="Nutrition in range" value={scoreOf(food)} art={wc ? "apple" : undefined} paint={paint} v={3} />
           {weight && (
             <button type="button" className={s.kpi} style={{ "--hue": HUE.weight } as CSSProperties} onClick={(e) => openWeight(e.currentTarget)}>
+              {paint && <Wash hue={HUE.weight} v={1} strong={0.5} />}
               {wc && <WatercolorSticker kind="scale" className={s.kpiSticker} />}
               <span className={s.kpiLabel}>Weight</span>
               <span className={s.kpiValue}>{weight.now !== undefined ? num(weight.now, true) : "–"}</span>
@@ -207,28 +290,28 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
       </div>
       <div className={s.grid}>
         {daily.length > 0 && (
-          <Card title="Daily goals" hue={HUE.daily} score={scoreOf(daily)}>
+          <Card title="Daily goals" hue={HUE.daily} score={scoreOf(daily)} paint={paint} hue2={HUE.food} v={0}>
             {daily.map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
             ))}
           </Card>
         )}
         {food.length > 0 && (
-          <Card title="Nutrition" hue={HUE.food} score={scoreOf(food)}>
+          <Card title="Nutrition" hue={HUE.food} score={scoreOf(food)} paint={paint} hue2={HUE.daily} v={1}>
             {food.map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, MACRO[d.id] ?? HUE.food)} open={open} look={look} />
             ))}
           </Card>
         )}
         {cardio.length > 0 && (
-          <Card title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
+          <Card paint={paint} hue2={HUE.weight} v={2} title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
             {cardio.map(({ d, w }) => (
               <GoalRow key={d.id} d={d} week={w} color={inkOf(d, HUE.cardio)} open={open} look={look} />
             ))}
           </Card>
         )}
         {str.length > 0 && (
-          <Card title="Strength" hue={HUE.strength} score={scoreOf(str)}>
+          <Card title="Strength" hue={HUE.strength} score={scoreOf(str)} paint={paint} hue2={HUE.daily} v={3}>
             {dayPlan.length ? (
               dayPlan.map(({ d }) => (
                 <button key={d.id} type="button" className={s.dayRow} data-met={d.done >= 1 || undefined} onClick={(e) => open(e.currentTarget, d)}>
@@ -252,9 +335,10 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   );
 }
 
-function Kpi({ hue, label, value, art }: { hue: string; label: string; value: string; art?: string }) {
+function Kpi({ hue, label, value, art, paint, v }: { hue: string; label: string; value: string; art?: string; paint?: boolean; v?: number }) {
   return (
     <div className={s.kpi} style={{ "--hue": hue } as CSSProperties}>
+      {paint && <Wash hue={hue} v={v} strong={0.5} />}
       {art && <WatercolorSticker kind={art} className={s.kpiSticker} />}
       <span className={s.kpiLabel}>{label}</span>
       <span className={s.kpiValue}>{value}</span>
