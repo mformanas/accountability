@@ -381,21 +381,6 @@ function StylePicker({ theme, pal, chart, setTheme, setPal, setChart }: { theme:
               <button key={k} type="button" aria-pressed={theme === k} onClick={() => setTheme(k)}>{name}</button>
             ))}
           </div>
-          {theme === "poster" && <p>Colors</p>}
-          {theme === "poster" && <div>
-            {PALETTES.map(([k, name, hex]) => (
-              <button key={k} type="button" aria-pressed={pal === k} onClick={() => setPal(k)}>
-                <span className={s.swatch} style={{ background: hex }} aria-hidden="true" />
-                {name}
-              </button>
-            ))}
-          </div>}
-          {theme === "poster" && <p>Charts</p>}
-          {theme === "poster" && <div>
-            {POSTER_CHARTS.map(([k, name]) => (
-              <button key={k} type="button" aria-pressed={chart === k} onClick={() => setChart(k)}>{name}</button>
-            ))}
-          </div>}
         </div>
       )}
       <button type="button" className={s.pickBtn} aria-expanded={open} onClick={() => setOpen(!open)}>Style</button>
@@ -471,9 +456,11 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const [font] = useState(pickedFont);
   const [theme, setThemeState] = useState(pickedTheme);
   const setTheme = (v: string) => { pickedTheme = v; setThemeState(v); };
-  const [pal, setPalState] = useState(pickedPal);
+  // His later call: "remove the other color options and chart options. Only keep the default." Poster stays
+  // mustard with its default charts; the Style button only picks Poster or Woodblock.
+  const [pal, setPalState] = useState("mustard");
   const setPal = (v: string) => { pickedPal = v; setPalState(v); };
-  const [pchart, setPchartState] = useState(pickedPosterChart);
+  const [pchart, setPchartState] = useState("default");
   const setPchart = (v: string) => { pickedPosterChart = v; setPchartState(v); };
   const [chart, setChartState] = useState(pickedChart);
   const setChart = (v: string) => { pickedChart = v; setChartState(v); };
