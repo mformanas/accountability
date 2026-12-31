@@ -7,7 +7,7 @@ import { BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { currentTheme } from "@/lib/theme";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useId, useMemo, useState } from "react";
 import { BackToCalendar } from "@/components/BackToCalendar";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { TrendChart } from "@/components/workout/TrendChart";
@@ -1182,6 +1182,7 @@ export function AmountStats({
   health,
   today: todayProp,
   range,
+  limits,
 }: {
   category: Category;
   checkIns: CheckIn[];
@@ -1189,6 +1190,8 @@ export function AmountStats({
   health: HealthRows | null;
   today: string;
   range: StatsRange;
+  /** Nutrition page (demo): today's carb and fat limits, for their own trend charts under protein's. */
+  limits?: { carbs: number | null; fat: number | null };
 }) {
   const today = useContext(BlockDay) ?? todayProp;
   const a = amountOf(category)!;
@@ -1303,6 +1306,17 @@ export function AmountStats({
         />
       )}
       </Part>
+
+      {nutrients && limits && (
+        <>
+          <Part k="carbs">
+            <MacroTrend health={health} metric="carbs" limit={limits.carbs} today={today} range={range} />
+          </Part>
+          <Part k="fat">
+            <MacroTrend health={health} metric="fat" limit={limits.fat} today={today} range={range} />
+          </Part>
+        </>
+      )}
 
       <Part k="weekdays">
       {t.logged > 2 && (
@@ -1439,5 +1453,87 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
       </p>
       </Part>
     </>
+  );
+}
+
+/**
+ * Dec 31 (his call): "In nutrition, along with protein, I also want to see carb and fat trend." The same chart as
+ * protein's, in the macro's own colour (carbs purple, fat yellow). Carbs and fat are limits: the dashed line is the
+ * daily limit, and a day over it counts as over, never as a win (no red, as everywhere).
+ */
+const MACRO = {
+  carbs: { name: "Carbs", color: "#7c5cff" },
+  fat: { name: "Fat", color: "#e6b400" },
+} as const;
+export function MacroTrend({ health, metric, limit, today: todayProp, range }: { health: HealthRows | null; metric: "carbs" | "fat"; limit: number | null; today: string; range: StatsRange }) {
+  const today = useContext(BlockDay) ?? todayProp;
+  const id = `macro-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const m = MACRO[metric];
+  const values = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const [d, v] of healthByDay(health, metric)) if (v > 0) out.set(d, Math.round(v));
+    return out;
+  }, [health, metric]);
+  if (!health) return <InkLoader label="Loading your nutrients" />;
+  const dates = [...values.keys()].sort();
+  if (!dates.length) return <p className="hint">No {m.name.toLowerCase()} from Apple Health yet.</p>;
+  const w = windowFor(range, today, dates[0]);
+  const inW = [...values].filter(([d]) => d >= w.start && d <= w.end);
+  const show = (v: number) => `${whole(v)} g`;
+  const total = inW.reduce((a, [, v]) => a + v, 0);
+  const avg = inW.length ? total / inW.length : 0;
+  const over = limit ? inW.filter(([, v]) => v > limit).length : 0;
+  const buckets = bucketsFor(w, today);
+  const daily = buckets[0] && buckets[0].start === buckets[0].end;
+  const per = bucketWord(buckets, w);
+  const points = buckets.map((b) => {
+    const days = inW.filter(([d]) => d >= b.start && d <= b.end);
+    const sum = days.reduce((a, [, v]) => a + v, 0);
+    const value = b.future ? null : daily ? sum : days.length ? Math.round(sum / days.length) : 0;
+    const overN = limit ? days.filter(([, v]) => v > limit).length : 0;
+    return {
+      key: b.start,
+      label: b.label,
+      fullLabel: daily ? b.full : `${b.full}, average a day`,
+      value,
+      detail: daily
+        ? { rows: [...(limit ? [{ label: "Limit", value: show(limit) }, { label: "Over the limit", value: value != null && value > limit ? "Yes" : "No" }] : [])] }
+        : {
+            rows: [
+              { label: "Total", value: show(sum) },
+              { label: "Days logged", value: whole(days.length) },
+              ...(limit ? [{ label: "Days over the limit", value: whole(overN) }] : []),
+            ],
+          },
+    };
+  });
+  return (
+    <div className="macro-trend" data-macro={metric} style={{ "--sport": m.color, "--hc": m.color, "--dot-fill": `url(#${id})` } as CSSProperties}>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
+            <rect width="6" height="6" fill={m.color} />
+            <circle cx="3" cy="3" r="1.3" fill="rgba(0,0,0,0.35)" />
+          </pattern>
+        </defs>
+      </svg>
+      {inW.length === 0 ? (
+        <p className="hint">No {m.name.toLowerCase()} logged {w.within}. Pick a longer range above.</p>
+      ) : (
+        <TrendChart
+          title={daily ? `${m.name} (g)` : `Daily average ${m.name.toLowerCase()} (g)`}
+          summary={`${show(total)} ${w.within}, ${show(avg)} a day on average.${limit ? ` Over your limit of ${show(limit)} on ${plural(over, "day")}.` : ""}`}
+          kind="columns"
+          points={points}
+          average={limit ? points.map((p) => (p.value == null ? null : limit)) : undefined}
+          seriesLabel={daily ? m.name : "Daily average"}
+          averageLabel={limit ? "Your daily limit" : undefined}
+          format={show}
+          axisFormat={(v) => whole(v)}
+          columnLabel={daily ? "Day" : cap(per)}
+          valueLabel="Grams"
+        />
+      )}
+    </div>
   );
 }

@@ -321,3 +321,16 @@
 :root[data-demo][data-dtheme="wood"] .goals-page [role="tab"][aria-selected="true"] { box-shadow: inset 7px 0 0 #b5452e !important; padding-left: 20px !important; }
 /* Dec 31 (his call, "too many boxes"): the tab switch is just its tabs, side by side, with no frame around them. */
 :root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) [role="tablist"][role] { border: 0 !important; padding: 0 !important; gap: 8px !important; box-shadow: none !important; background: none !important; }
+
+/* Dec 31 (his calls): the Nutrition egg turns slowly on its vertical axis on the dashboard and on the Nutrition detail
+   page alike (one shared egg, one rule), one turn every 14 s; still when reduced motion is on. */
+@keyframes egg-turn { from { transform: translateX(0); } to { transform: translateX(-184px); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-demo] .egg-hero .egg-spin { animation: egg-turn 14s linear infinite !important; }
+}
+/* Detail page banners: the egg and the thrown veggies keep their own colours, above the banner's colour wash and out
+   of its grey filter, as on the dashboard. Woodblock keeps its rough ink edge on the egg. */
+:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero svg.egg-hero { filter: none !important; mix-blend-mode: normal !important; z-index: 3; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-hero svg.egg-hero { filter: url(#inkRough) !important; }
+:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero .veg-layer { z-index: 4; }
+:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero .veg svg { filter: none !important; mix-blend-mode: normal !important; }

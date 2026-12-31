@@ -194,10 +194,13 @@ function Section({ id, day }: { id: string; day: string }) {
     if (!ready) return [];
     const cats = data.categories!;
     const out: { key: string; label: string; body: ReactNode }[] = [];
+    // Dec 31 (his call): Nutrition shows carb and fat trends with protein's, right under its chart (demo only for now).
+    const macroLimits = { carbs: rows?.[day]?.find((x) => x.id === "carbs")?.target ?? null, fat: rows?.[day]?.find((x) => x.id === "fat")?.target ?? null };
+    const nutritionBlocks = BLOCKS.amount.flatMap((b) => (b.key === "chart" ? [b, { key: "carbs", filter: true }, { key: "fat", filter: true }] : [b]));
     const forCat = (c: (typeof cats)[number], kind: string) =>
       amountOf(c) ? (
-        <PerBlock kind={kind} blocks={BLOCKS.amount}>
-          {(r) => <AmountStats category={c} checkIns={data.checkIns!} mins={data.mins!} health={data.health} today={day} range={r} />}
+        <PerBlock kind={kind} blocks={id === "nutrition" && isDemo() ? nutritionBlocks : BLOCKS.amount}>
+          {(r) => <AmountStats category={c} checkIns={data.checkIns!} mins={data.mins!} health={data.health} today={day} range={r} limits={id === "nutrition" && isDemo() ? macroLimits : undefined} />}
         </PerBlock>
       ) : (
         <PerBlock kind={kind} blocks={BLOCKS.days}>
@@ -251,7 +254,7 @@ function Section({ id, day }: { id: string; day: string }) {
       if (c) out.push({ key: "nutrients", label: "Nutrients", body: forCat(c, "protein") });
     }
     return out;
-  }, [ready, data, id, series, day, pick, one, others]);
+  }, [ready, data, id, series, day, pick, one, others, rows]);
 
   // The banner: the goal's own habit drawing, or the section's (Cardio's three when showing all).
   // Dec 30 (his call): weight, water and cooking have banners of their own.

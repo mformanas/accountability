@@ -245,10 +245,7 @@
 /* Dec 31 (his call): "make the egg rotate slowly. So that there is some motion going on." Dashboard Nutrition banner only, one turn every 14 s. */
 /* Dec 31 (his call): "I want egg to rotate on its vertical axis." The outline stays upright and still; its speckles
    travel across it and wrap round (EggHero's .egg-spin band), one turn every 14 s. */
-@keyframes eggTurn { from { transform: translateX(0); } to { transform: translateX(-184px); } }
-@media (prefers-reduced-motion: no-preference) {
-  .dash[data-look="banner"] .bannerWrap :global(.egg-hero .egg-spin) { animation: eggTurn 14s linear infinite; }
-}
+/* The turn itself now lives in app/demo-styles.css, so the Nutrition detail page's egg turns the same way. */
 
 /* Dec 31 (his calls): Move, Exercise and Stand rings in Daily goals, like an Apple Watch, half size, one continuous
    colour in both looks (no blocks). */

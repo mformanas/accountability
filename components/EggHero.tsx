@@ -11,6 +11,10 @@ import { useEffect, useRef, useState } from "react";
 
 const INK = "#111114";
 const PAPER = "#f3f3f6";
+/* Dec 31 (his call): "make the egg color a little more whitish. And when it breaks, the yolk should be yellow."
+   A warm off-white shell (speckles and shading kept) and a clear yellow yolk, in every banner. */
+const SHELL_WHITE = "#fdfbf4";
+const YOLK = "#ffc21a";
 
 const SHELL = "M200,30 C262,34 292,120 292,178 C292,240 252,280 200,280 C148,280 108,240 108,178 C108,120 138,26 200,30 Z";
 const SEAM = "L128,138 L144,156 L162,134 L180,156 L200,132 L220,156 L238,134 L256,156 L272,136 L290,150";
@@ -43,7 +47,8 @@ export function EggHero() {
         y,
         kind: VEG_KINDS[(seed + i) % VEG_KINDS.length],
         dx: Math.round(side * 70 + (Math.random() - 0.5) * 50),
-        up: -Math.round(60 + Math.random() * 70),
+        // They never fly past the banner's top edge, where they would be cut off.
+        up: -Math.round(Math.min(60 + Math.random() * 70, Math.max(10, y - 24))),
         down: Math.round(70 + Math.random() * 70),
         rot: Math.round((Math.random() - 0.5) * 540),
       };
@@ -124,8 +129,8 @@ export function EggHero() {
           ))}
         </pattern>
         <radialGradient id="egg-hero-round" cx="0.42" cy="0.45" r="0.62">
-          <stop offset="0.7" stopColor={PAPER} stopOpacity="0" />
-          <stop offset="1" stopColor={PAPER} stopOpacity="0.95" />
+          <stop offset="0.7" stopColor={SHELL_WHITE} stopOpacity="0" />
+          <stop offset="1" stopColor={SHELL_WHITE} stopOpacity="0.95" />
         </radialGradient>
         <pattern id="egg-hero-tone" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
           <circle cx="3.5" cy="3.5" r="1.9" fill={INK} />
@@ -136,7 +141,7 @@ export function EggHero() {
       {!open ? (
         <g key={`egg-${round}`} className={round > 0 ? "egg-new" : undefined}>
           <g key={`shake-${taps}`} className={taps > 0 ? "egg-shake" : undefined}>
-            <path d={SHELL} fill={PAPER} />
+            <path d={SHELL} fill={SHELL_WHITE} />
             <g clipPath="url(#egg-hero-clip)">
               <g className="egg-spin">
                 <rect x="108" y="30" width="368" height="250" fill="url(#egg-hero-speck)" />
@@ -152,18 +157,20 @@ export function EggHero() {
             ))}
             {stage > 0 &&
               Array.from({ length: stage * 2 }, (_, i) => (
-                <path key={i} className="egg-chip" d="M0,-5 L6,-1 L2,6 L-5,3 Z" fill={PAPER} stroke={INK} strokeWidth="1.8" transform={`translate(${250 + ((i * 37) % 70)},${60 + ((i * 23) % 70)}) rotate(${i * 40})`} />
+                <path key={i} className="egg-chip" d="M0,-5 L6,-1 L2,6 L-5,3 Z" fill={SHELL_WHITE} stroke={INK} strokeWidth="1.8" transform={`translate(${250 + ((i * 37) % 70)},${60 + ((i * 23) % 70)}) rotate(${i * 40})`} />
               ))}
           </g>
         </g>
       ) : (
         <g key={`open-${round}`}>
-          <path d={BOTTOM} fill={PAPER} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+          <path d={BOTTOM} fill={SHELL_WHITE} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
           <path d="M232,272 C272,256 292,222 292,178 C292,168 291,160 290,150 C280,214 266,246 232,272 Z" fill="url(#egg-hero-tone)" />
-          <ellipse className="egg-yolk" cx="200" cy="150" rx="64" ry="16" fill="var(--tc)" stroke={INK} strokeWidth="4" />
-          <path className="egg-drip" d="M168,154 C164,180 174,196 166,226 C162,240 180,244 182,226 C186,200 186,178 184,156 Z M226,156 C230,176 240,184 236,206 C234,220 250,220 250,206 C250,186 244,170 242,156 Z" fill="var(--tc)" stroke={INK} strokeWidth="3" />
+          {/* The egg white round the yolk, then the yolk itself. */}
+          <ellipse className="egg-yolk" cx="200" cy="150" rx="84" ry="19" fill="#ffffff" stroke={INK} strokeWidth="3" />
+          <ellipse className="egg-yolk" cx="200" cy="150" rx="40" ry="13" fill={YOLK} stroke={INK} strokeWidth="4" />
+          <path className="egg-drip" d="M168,154 C164,180 174,196 166,226 C162,240 180,244 182,226 C186,200 186,178 184,156 Z M226,156 C230,176 240,184 236,206 C234,220 250,220 250,206 C250,186 244,170 242,156 Z" fill={YOLK} stroke={INK} strokeWidth="3" />
           <g className="egg-cap-fly">
-            <path d={CAP} fill={PAPER} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+            <path d={CAP} fill={SHELL_WHITE} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
             <path d="M146,84 C156,66 170,54 186,48" fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
           </g>
           <text className="egg-pow" x="300" y="64" textAnchor="middle" fontFamily="var(--font-display)" fontSize="46" fill="var(--tc)" stroke={INK} strokeWidth="2.5" transform="rotate(-10 300 64)">
