@@ -4,6 +4,7 @@ import { heatOf } from "@/lib/heat";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { fromISO } from "@/lib/dates";
 import { type ChartDetail, DetailPanel } from "./DetailPanel";
+import { isDemo } from "@/lib/demo";
 
 export type ChartPoint = {
   key: string;
@@ -19,6 +20,17 @@ export type ChartPoint = {
 };
 
 export type ChartKind = "columns" | "line" | "area" | "dots";
+
+/*
+ * Dec 31 (his call): "for each of the graphs, there should be a way to switch between line graph and bar graph...
+ * not for everyone, wherever it makes sense... provide a few visualization options." On demo, a chart over time
+ * offers Bars, Line and Area; a chart of single sessions offers Dots and Line. The pick lasts until a refresh.
+ */
+const VIEW_PICKS = new Map<string, ChartKind>();
+const VIEW_NAMES: Record<ChartKind, string> = { columns: "Bars", line: "Line", area: "Area", dots: "Dots" };
+function viewOptions(k: ChartKind): ChartKind[] {
+  return k === "dots" ? ["dots", "line"] : ["columns", "line", "area"];
+}
 
 const HEIGHT = 190;
 const PAD = { top: 12, right: 10, bottom: 24, left: 40 };
@@ -48,7 +60,7 @@ export function TrendChart({
   title,
   summary,
   points,
-  kind,
+  kind: givenKind,
   format,
   axisFormat,
   average,
@@ -93,6 +105,13 @@ export function TrendChart({
   wholeNumbers?: boolean;
 }) {
   const headingId = useId();
+  const viewKey = `${valueLabel}|${columnLabel}|${givenKind === "dots" ? "d" : "t"}`;
+  const [demo, setDemo] = useState(false);
+  useEffect(() => setDemo(isDemo()), []);
+  const [picked, setPicked] = useState<ChartKind | undefined>(() => VIEW_PICKS.get(viewKey));
+  const options = viewOptions(givenKind);
+  const kind: ChartKind = demo && picked && options.includes(picked) ? picked : givenKind;
+  const pickView = (k: ChartKind) => { VIEW_PICKS.set(viewKey, k); setPicked(k); };
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [hover, setHover] = useState<number | null>(null);
@@ -229,6 +248,13 @@ export function TrendChart({
     <section className={plain ? "stat-chart" : "card stat-card stat-chart"} aria-labelledby={headingId}>
       {plain ? <h3 id={headingId}>{title}</h3> : <h2 id={headingId}>{title}</h2>}
       {controls}
+      {demo && points.length > 1 && (
+        <div className="range-switch tc-view-switch" role="group" aria-label="Chart type">
+          {options.map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickView(k)}>{VIEW_NAMES[k]}</button>
+          ))}
+        </div>
+      )}
       <p className="stat-summary">{summary}</p>
       {showLegend && (
         <p className="tc-chart-legend" aria-hidden="true">
