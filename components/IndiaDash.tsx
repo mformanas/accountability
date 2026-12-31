@@ -289,20 +289,21 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       const cy = br.top + br.height / 2 - hr.top;
       const a = Math.random() * Math.PI * 2;
       const r = Math.sqrt(Math.random()) * 0.62;
-      const x = Math.min(hr.width - 6, Math.max(cx - br.width * 0.5, cx + Math.cos(a) * r * (br.width / 2)));
+      const x = Math.min(hr.width - 20, cx + Math.cos(a) * r * (br.width / 2));
       const y = Math.min(hr.height - 14, Math.max(14, cy + Math.sin(a) * r * (br.height / 2)));
-      const w = br.height * 0.56;
+      const w = br.height * 0.5;
       const h = (w * 64) / 180;
-      const rot = 6 + Math.random() * 18;
+      // Level, from the right, tip pointing left into the face (his call: the board faces right).
+      const rot = Math.random() * 6 - 3;
       const d = document.createElement("div");
       d.className = "dart-thrown";
-      d.style.cssText = `position:absolute;left:${(x - w).toFixed(1)}px;top:${(y - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform-origin:100% 50%;transform:rotate(${rot.toFixed(1)}deg)`;
-      d.innerHTML = DART_SVG;
+      d.style.cssText = `position:absolute;left:${x.toFixed(1)}px;top:${(y - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform-origin:0% 50%;transform:rotate(${rot.toFixed(1)}deg)`;
+      d.innerHTML = DART_SVG.replace('style="display:block;overflow:visible"', 'style="display:block;overflow:visible;transform:scaleX(-1)"');
       layer.appendChild(d);
       if (!still) {
         d.animate(
           [
-            { transform: `rotate(${rot.toFixed(1)}deg) translateX(${(-hr.width * 0.9).toFixed(0)}px)` },
+            { transform: `rotate(${rot.toFixed(1)}deg) translateX(${(hr.width * 0.9).toFixed(0)}px)` },
             { transform: `rotate(${rot.toFixed(1)}deg)` },
           ],
           { duration: 170, easing: "cubic-bezier(.5,0,1,1)" },

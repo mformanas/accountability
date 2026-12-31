@@ -337,9 +337,9 @@ function Daily({ ids }: { ids: Ids }) {
   // Dec 31 (his call): anime ink like the ninja and lifter, the board angled (turned away, an ellipse), only part of
   // it showing, running off the right and top/bottom, and one dart flying in from the left with its tip pointing right.
   // The board is drawn flat round (0, 0) at radius 100 and squashed by BOARD into place.
-  const [BX, BY] = [392, 162];
+  const [BX, BY] = [330, 140];
   const BOARD = `translate(${BX} ${BY}) rotate(-14) scale(0.37 0.6)`;
-  const DART = 0.6; // the dart's size against the board
+  const DART = 0.52; // the dart's size against the board
   const wedges = Array.from({ length: 20 }, (_, i) => {
     const a0 = i * 18 - 9;
     const a1 = a0 + 18;
@@ -357,7 +357,7 @@ function Daily({ ids }: { ids: Ids }) {
   });
   // The dart, in screen space: tip in the bull, barrel and shaft back to the upper left, flights at the tail.
   const [TX, TY] = [BX - 3, BY];
-  const ang = Math.atan2(-34, -150); // direction from the tip back to the tail
+  const ang = 0; // level: the dart comes in from the right, tip pointing left into the face, flights to the right
   const pt = (d: number, off = 0) => {
     const x = TX + Math.cos(ang) * d - Math.sin(ang) * off;
     const y = TY + Math.sin(ang) * d + Math.cos(ang) * off;
@@ -382,7 +382,7 @@ function Daily({ ids }: { ids: Ids }) {
       <g className="art-dart-set">
         {/* speed lines trailing the dart, like the ninja's and the wheel's */}
         {Array.from({ length: 7 }, (_, i) => (
-          <path key={i} d={`M${284 - (i % 3) * 14},${114 + i * 8} l${-58 - (i % 4) * 18},${-12 + i * 0.6}`} fill="none" stroke={i % 3 === 1 ? "var(--tc)" : PAPER} strokeWidth={i % 3 === 1 ? 4 : 2.2} strokeLinecap="round" opacity="0.85" />
+          <path key={i} d={`M${396 + (i % 3) * 12},${112 + i * 9} l${70 + (i % 4) * 18},0`} fill="none" stroke={i % 3 === 1 ? "var(--tc)" : PAPER} strokeWidth={i % 3 === 1 ? 4 : 2.2} strokeLinecap="round" opacity="0.85" />
         ))}
       </g>
       <g className="art-figure art-dart-set">
