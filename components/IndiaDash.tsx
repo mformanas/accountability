@@ -266,8 +266,9 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
     let idle = 0;
     let layer: HTMLDivElement | null = null;
     const onClick = (e: MouseEvent) => {
-      const wrap = (e.target as HTMLElement).closest<HTMLElement>('[data-title="Daily goals"] [data-kind="daily"]');
-      const hero = wrap?.querySelector<HTMLElement>(".habit-hero");
+      if (!(e.target as HTMLElement).closest('[data-title="Daily goals"] [data-kind="daily"]')) return;
+      const card = (e.target as HTMLElement).closest<HTMLElement>('[data-title="Daily goals"]');
+      const hero = card?.querySelector<HTMLElement>('.habit-hero[data-kind="daily"]');
       const art = hero?.querySelector<SVGSVGElement>("svg.habit-art");
       const board = art?.querySelector<SVGGElement>(".dart-board");
       if (!hero || !art || !board) return;
