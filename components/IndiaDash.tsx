@@ -15,7 +15,7 @@
  * its detail page banner, the same live animated scene (ninja runner, bike, swim ripples, bench, egg), the KPI tiles
  * are small banner strips with the habit art, and the rows sit on clean light panels.
  */
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
 import { doodleFor } from "./JournalDoodle";
@@ -254,6 +254,38 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
   );
 }
 
+/** Banner look: weight as a row in Daily goals (his Dec 31 call), with how far it has come from the start. */
+function WeightRow({ w, color, open }: { w: W; color: string; open: (el: HTMLElement) => void }) {
+  const has = w.now !== undefined;
+  const span = Math.abs(w.start - w.target) || 1;
+  const pct = has ? Math.max(0, Math.min(100, ((w.start - w.now!) / (w.start - w.target || 1)) * 100)) : 0;
+  const left = has ? Math.round(Math.abs(w.now! - w.target) * 10) / 10 : null;
+  const reached = has && (w.target < w.start ? w.now! <= w.target : w.now! >= w.target);
+  void span;
+  return (
+    <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget)} data-met={reached || undefined}>
+      <span className={s.rowTop}>
+        <span className={s.label}>Weight</span>
+        {reached && <span className={s.flower} aria-label="Done">Clear</span>}
+      </span>
+      <span className={s.value}>
+        {has ? (
+          <>
+            <b>{num(w.now!, true)}</b> lb · goal {num(w.target, true)} <i>· {reached ? "Goal met" : `${num(left!, true)} to go`}</i>
+          </>
+        ) : (
+          <i>No weigh-in today</i>
+        )}
+      </span>
+      {has && (
+        <span className={s.bar} aria-hidden="true">
+          <span className={s.fill} style={{ width: `${pct}%`, background: color }} />
+        </span>
+      )}
+    </button>
+  );
+}
+
 function Card({ title, hue, score, children, wide, paint, hue2, v, art }: { title: string; hue: string; score: string; children: React.ReactNode; wide?: boolean; paint?: boolean; hue2?: string; v?: number; art?: { kind: string; kinds?: string[] } }) {
   return (
     <section className={s.card} style={{ "--hue": hue } as CSSProperties} data-wide={wide || undefined}>
@@ -356,11 +388,15 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
         </div>
       </div>
       <div className={s.grid}>
-        {daily.length > 0 && (
+        {(daily.length > 0 || (banner && weight)) && (
           <Card title="Daily goals" hue={HUE.daily} score={scoreOf(daily)} paint={paint} hue2={HUE.food} v={0} art={banner ? { kind: "daily" } : undefined}>
-            {daily.map(({ d }) => (
-              <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
+            {daily.map(({ d }, i) => (
+              <Fragment key={d.id}>
+                <GoalRow d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
+                {banner && weight && i === 0 && <WeightRow w={weight} color={HUE.weight} open={openWeight} />}
+              </Fragment>
             ))}
+            {banner && weight && !daily.length && <WeightRow w={weight} color={HUE.weight} open={openWeight} />}
           </Card>
         )}
         {food.length > 0 && (
