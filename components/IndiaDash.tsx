@@ -216,11 +216,13 @@ function WashRing({ total, done }: { total: number; done: number }) {
   );
 }
 
+const isYesNo = (d: Row) => d.target === 1 && d.unit === "days";
+
 function Bar({ d, color }: { d: Row; color: string }) {
   const t = d.target ?? 0;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
   return (
-    <span className={s.bar} aria-hidden="true" style={{ "--pct": pct } as CSSProperties}>
+    <span className={s.bar} aria-hidden="true" style={{ "--pct": pct, "--pcti": Math.round(t ? (d.done / t) * 100 : 0) } as CSSProperties}>
       <span className={s.fill} style={{ width: `${pct}%`, background: color }} />
     </span>
   );
@@ -279,6 +281,24 @@ function WeightRow({ w, color, open }: { w: W; color: string; open: (el: HTMLEle
   );
 }
 
+/** Banner look, his Dec 31 call ("maybe combined yes and no goal together"): the yes/no daily goals (cooking,
+ *  weighing in) sit together as check tiles, filled in with a big tick once done. */
+function CheckTile({ label, done, sub, color, onOpen }: { label: string; done: boolean; sub?: string; color: string; onOpen: (el: HTMLElement) => void }) {
+  return (
+    <button type="button" className={s.check} data-met={done || undefined} style={{ "--ink": color } as CSSProperties} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${label} ${done ? "Done" : "Not yet"}`}>
+      <span className={s.checkBox} aria-hidden="true">
+        {done && (
+          <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        )}
+      </span>
+      <span className={s.checkText}>
+        <span className={s.checkLabel}>{label}</span>
+        <span className={s.checkSub}>{done ? sub || "Done" : sub ? `Not yet · ${sub}` : "Not yet"}</span>
+      </span>
+    </button>
+  );
+}
+
 /** Dec 31 (his call: "Explore more font style as well as chart and graph style. For anime."): switchable
  *  font and chart styles on the banner dashboard, kept until a page refresh. */
 const FONTS = [
@@ -295,8 +315,16 @@ const CHARTS = [
   ["ring", "Power ring"],
   ["pips", "Energy pips"],
 ] as const;
+// His Dec 31 call: he liked the font (Game HUD, the default then) and none of those four charts. The font is
+// now fixed; the earlier charts stay in the CSS but leave the picker, which offers a fresh set.
 let pickedFont = "hud";
-let pickedChart = "hp";
+let pickedChart = "fill";
+const CHARTS_NEW = [
+  ["fill", "Energy fill"],
+  ["meter", "Big number"],
+  ["column", "Stat column"],
+  ["power", "Power level"],
+] as const;
 
 function StylePicker({ font, chart, setFont, setChart }: { font: string; chart: string; setFont: (v: string) => void; setChart: (v: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -315,15 +343,9 @@ function StylePicker({ font, chart, setFont, setChart }: { font: string; chart: 
     <div className={s.picker} ref={box}>
       {open && (
         <div className={s.pickPanel} role="group" aria-label="Dashboard style">
-          <p>Font</p>
-          <div>
-            {FONTS.map(([k, name]) => (
-              <button key={k} type="button" data-font-opt={k} aria-pressed={font === k} onClick={() => setFont(k)}>{name}</button>
-            ))}
-          </div>
           <p>Charts</p>
           <div>
-            {CHARTS.map(([k, name]) => (
+            {CHARTS_NEW.map(([k, name]) => (
               <button key={k} type="button" aria-pressed={chart === k} onClick={() => setChart(k)}>{name}</button>
             ))}
           </div>
@@ -373,7 +395,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const paint = look === "paint";
   const wc = look === "watercolor" || paint;
   const HUE = comic ? HUE_COMIC : wc ? HUE_WC : anime ? HUE_ANIME : banner ? HUE_BANNER : HUE_INDIA;
-  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : wc ? GOAL_WC[d.id] ?? fallback : anime ? GOAL_ANIME[d.id] ?? fallback : banner ? GOAL_INK[d.id] ?? fallback : fallback);
+  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : wc ? GOAL_WC[d.id] ?? fallback : anime ? GOAL_ANIME[d.id] ?? fallback : banner ? (d.id === "water" || /water/i.test(d.label) ? "#1e88e5" : GOAL_INK[d.id]) ?? fallback : fallback);
   const day = pairs.map((p) => p.d);
   const set = day.filter((r) => r.target && !r.limit);
   const done = set.filter(met).length;
@@ -450,13 +472,21 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
       <div className={s.grid}>
         {(daily.length > 0 || (banner && weight)) && (
           <Card title="Daily goals" hue={HUE.daily} score={banner && weight ? dailyWithWeight() : scoreOf(daily)} paint={paint} hue2={HUE.food} v={0} art={banner ? { kind: "daily" } : undefined}>
-            {daily.map(({ d }, i) => (
-              <Fragment key={d.id}>
-                <GoalRow d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
-                {banner && weight && i === 0 && <WeightRow w={weight} color={HUE.weight} open={openWeight} />}
-              </Fragment>
-            ))}
-            {banner && weight && !daily.length && <WeightRow w={weight} color={HUE.weight} open={openWeight} />}
+            {banner ? (
+              <>
+                {daily.filter(({ d }) => !isYesNo(d)).map(({ d }) => (
+                  <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
+                ))}
+                <div className={s.checks}>
+                  {weight && <CheckTile label="Weigh-in" done={weight.now !== undefined} sub={weight.now !== undefined ? `${num(weight.now, true)} lb · goal ${num(weight.target, true)}` : `goal ${num(weight.target, true)} lb`} color={HUE.weight} onOpen={openWeight} />}
+                  {daily.filter(({ d }) => isYesNo(d)).map(({ d }) => (
+                    <CheckTile key={d.id} label={d.label} done={met(d)} color={inkOf(d, HUE.daily)} onOpen={(el) => open(el, d)} />
+                  ))}
+                </div>
+              </>
+            ) : (
+              daily.map(({ d }) => <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />)
+            )}
           </Card>
         )}
         {food.length > 0 && (
