@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { fromISO } from "@/lib/dates";
-import { isCookingName } from "@/lib/activity";
+import { HOME_MEAL, isCookingName, mealBit, mealsIn, MEALS } from "@/lib/activity";
 import { removeLog, timeOf, updateLog, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category, type CheckIn } from "@/lib/store/types";
 import type { WeightEntry } from "@/lib/weight";
@@ -110,16 +110,38 @@ export function DayHistory({
     return e ? timeOf(e.at) : savedAt(saved);
   };
   const catName = (id: string) => cats.find((c) => c.id === id)?.name ?? "";
-  // Cooking edits in the side panel with the same question as Log today: Yes (cooked at home) or No (ate outside).
-  const cookEdit = (id: string, now: "Yes" | "No") => ({
-    fields: [{ k: "v", label: day === today ? "Did you cook today?" : "Did you cook that day?", value: now, choice: ["Yes", "No"] }],
-    save: (v: Record<string, string>) => (v.v === "Yes" ? api.setCheckIn(day, id, true) : api.setAmount(day, id, 0, false)),
+  // Home meal edits in the side panel: pick which meal this entry was.
+  const mealEdit = (id: string, mask: number, now?: string) => ({
+    fields: [{ k: "v", label: "Meal", value: now ?? "", choice: [...MEALS] }],
+    save: (v: Record<string, string>) => (v.v ? api.setAmount(day, id, ((now ? mask & ~mealBit(now) : 0) | mealBit(v.v)), true) : undefined),
   });
   const items: Item[] = [];
 
   for (const c of checks) {
     const name = catName(c.categoryId);
     if (!name || c.categoryId === workoutCat?.id || /^weight$/i.test(name)) continue;
+    if (isCookingName(name)) {
+      // Dec 31 (his call): Home meal is logged as breakfast, lunch or dinner, one entry each. An older day ticked with no
+      // meal named shows as Home meal, meal not noted.
+      if (!c.done) continue;
+      const mask = c.value ?? 0;
+      const meals = mealsIn(mask);
+      const removeMeal = (m: string) => (mask & ~mealBit(m) ? api.setAmount(day, c.categoryId, mask & ~mealBit(m), true) : api.setCheckIn(day, c.categoryId, false));
+      if (!meals.length)
+        items.push({ tab: "daily", key: `c-${c.categoryId}`, time: timeFor("cooking", undefined, c.updatedAt), label: HOME_MEAL, detail: "Meal not noted", ...mealEdit(c.categoryId, 0), remove: () => api.setCheckIn(day, c.categoryId, false) });
+      for (const m of meals)
+        items.push({
+          tab: "daily",
+          key: `c-${c.categoryId}-${m}`,
+          // One save time is kept per day, so it can only stand for the one meal logged.
+          time: timeFor("cooking", `${HOME_MEAL}: ${m}`, meals.length === 1 ? c.updatedAt : undefined),
+          label: HOME_MEAL,
+          detail: m,
+          ...mealEdit(c.categoryId, mask, m),
+          remove: () => removeMeal(m),
+        });
+      continue;
+    }
     if (isStepsCategory(name)) {
       if (!c.value) continue;
       items.push({
@@ -151,23 +173,9 @@ export function DayHistory({
       items.push({
         tab: "daily",
         key: `c-${c.categoryId}`,
-        time: timeFor(isCookingName(name) ? "cooking" : "goal", isCookingName(name) ? undefined : name, c.updatedAt),
+        time: timeFor("goal", name, c.updatedAt),
         label: name,
-        // Dec 31 (his calls): Cooking reads Yes (cooked at home, goal met) or No (ate outside, logged, goal not met).
-        detail: isCookingName(name) ? "Yes" : "Done",
-        ...(isCookingName(name) ? cookEdit(c.categoryId, "Yes") : {}),
-        remove: () => api.setCheckIn(day, c.categoryId, false),
-      });
-    } else if (isCookingName(name) && c.value === 0) {
-      // Ate outside: logged, but the Cooking goal isn't met that day. Stored as a 0 on the day, so a removed or
-      // never-logged day (no value) stays blank.
-      items.push({
-        tab: "daily",
-        key: `c-${c.categoryId}`,
-        time: timeFor("cooking", undefined, c.updatedAt),
-        label: name,
-        detail: "No",
-        ...cookEdit(c.categoryId, "No"),
+        detail: "Done",
         remove: () => api.setCheckIn(day, c.categoryId, false),
       });
     }

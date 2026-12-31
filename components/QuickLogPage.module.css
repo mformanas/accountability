@@ -90,3 +90,8 @@
 @media (max-width: 560px) {
   .segRow > .seg button { padding-left: 9px !important; padding-right: 9px !important; font-size: 0.85rem; }
 }
+
+/* The workout type tabs, My favorites included, stay on one row on phones (his Dec 31 call). */
+.kindTabs { flex-wrap: nowrap; overflow-x: auto; }
+.kindTabs > button { white-space: nowrap; }
+@media (max-width: 560px) { .kindTabs > button { padding: 6px 9px; font-size: 0.8rem; } }

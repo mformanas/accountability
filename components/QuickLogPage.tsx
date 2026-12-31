@@ -7,7 +7,7 @@ import { isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { splitOf, type Split } from "@/lib/goals";
 import { exerciseHistory } from "@/lib/exerciseHistory";
-import { isCookingName } from "@/lib/activity";
+import { HOME_MEAL, isCookingName, mealBit, MEALS } from "@/lib/activity";
 import { loadRacePlan, type CustomGoal } from "@/lib/racePlan";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
@@ -263,17 +263,29 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
       </section>
       {cookCat && (
         <section className={s.card}>
-          <h2>Cooking</h2>
-          <p className={s.ask}>{day === today ? "Did you cook today?" : "Did you cook that day?"}</p>
+          <h2>{HOME_MEAL}</h2>
+          {/* Dec 31 (his call): "change it to home meal and then have option breakfast, lunch, dinner." Each tap logs that
+              meal; more than one a day is fine, and any one is the day done. */}
+          <p className={s.ask}>{day === today ? "Which meals did you have at home today?" : "Which meals did you have at home that day?"}</p>
           <div className={s.pair}>
-            {/* Dec 31 (his calls): "keep the option as did you cook today? Yes and no." Yes means cooked at home (the goal is
-                met) and shows Cooking: Yes; No shows Cooking: No (logged, goal not met). */}
-            <button type="button" className="primary-button" onClick={() => run(() => api.setCheckIn(day, cookCat.id, true), { date: day, kind: "cooking", label: "Cooking", detail: "Yes" }, () => {})}>
-              Yes
-            </button>
-            <button type="button" onClick={() => run(() => api.setAmount(day, cookCat.id, 0, false), { date: day, kind: "cooking", label: "Cooking", detail: "No" }, () => {})}>
-              No
-            </button>
+            {MEALS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() =>
+                  run(
+                    async () => {
+                      const now = (await api.checkIns(day, day)).find((r) => r.categoryId === cookCat.id)?.value ?? 0;
+                      await api.setAmount(day, cookCat.id, now | mealBit(m), true);
+                    },
+                    { date: day, kind: "cooking", label: `${HOME_MEAL}: ${m}`, detail: m },
+                    () => {},
+                  )
+                }
+              >
+                {m}
+              </button>
+            ))}
           </div>
         </section>
       )}
@@ -473,6 +485,7 @@ const toItems = (picked: Picked[]) =>
 function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
   const [moves, setMoves] = useState<Record<string, string>>({});
   const [kind, setKind] = useState<Kind>("legs");
+  const [favTab, setFavTab] = useState(false);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [choice, setChoice] = useState("");
   // Dec 31 (his call): whole workouts saved as favorites, to load again through the week.
@@ -630,19 +643,25 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
             <input type="text" maxLength={60} value={custom ?? defaultName} onChange={(e) => setCustom(e.target.value)} onBlur={() => !(custom ?? "").trim() && setCustom(null)} />
           </span>
         </label>
-        <div role="tablist" aria-label="Workout type" className={s.seg}>
+        {/* Dec 31 (his call): "The my favorite should be a tab. Not like another row." */}
+        <div role="tablist" aria-label="Workout type" className={`${s.seg} ${s.kindTabs}`}>
           {(Object.keys(KIND_NAME) as Kind[]).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
+            <button key={k} type="button" role="tab" aria-selected={!favTab && kind === k} onClick={() => { setFavTab(false); setKind(k); }}>
               {k === "other" ? "Any exercise" : KIND_NAME[k]}
             </button>
           ))}
+          {!inPanel && (
+            <button type="button" role="tab" aria-selected={favTab} onClick={() => setFavTab(true)}>
+              My favorites
+            </button>
+          )}
         </div>
-        {!inPanel && favs.length > 0 && (
-          <div className={s.favs} role="group" aria-label="My favorites">
-            <span className={s.favLabel}>My favorites</span>
+        {!inPanel && favTab && (
+          <div className={s.favs} role="tabpanel" aria-label="My favorites">
+            {favs.length === 0 && <p className={s.ask}>No favorites yet. Save a workout to My favorites and it shows here.</p>}
             {favs.map((f) => (
               <span key={f.id} className={s.fav}>
-                <button type="button" onClick={() => loadFav(f)} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
+                <button type="button" onClick={() => { loadFav(f); setFavTab(false); }} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
                   {f.name}
                 </button>
                 <IconAction kind="remove" label={`Remove ${f.name} from My favorites`} className={s.iconSm} onClick={() => dropFav(f)} />

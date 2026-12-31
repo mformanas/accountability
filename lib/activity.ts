@@ -15,7 +15,16 @@ export const RANGES: { id: Range; label: string }[] = [
   { id: "year", label: "Year" },
 ];
 
-export const isCookingName = (name: string) => /cook/i.test(name);
+export const isCookingName = (name: string) => /cook|home meal/i.test(name);
+/** Dec 31 (his call): Home meal, logged as breakfast, lunch or dinner; more than one a day, and any one is the day done.
+ *  Saved as one number on the day: breakfast 1, lunch 2, dinner 4, added up. An older day ticked with no number is done
+ *  with no meal named. */
+export const HOME_MEAL = "Home meal";
+/** Dec 31 (his call): Home meal is a record, not a goal: no done or not done, no part in any score. */
+export const isHomeMeal = (name: string) => /home meal/i.test(name);
+export const MEALS = ["Breakfast", "Lunch", "Dinner"] as const;
+export const mealBit = (m: string) => 1 << MEALS.indexOf(m as (typeof MEALS)[number]);
+export const mealsIn = (mask?: number) => MEALS.filter((_, i) => ((mask ?? 0) >> i) & 1);
 /** Items that stay on the checklist but get no total (Manas, Dec 27: remove these from the numbers). */
 const NO_TOTAL = /^\s*(healthy eating|books|sleep)\s*$/i;
 export const isMeditationName = (name: string) => /meditat/i.test(name);

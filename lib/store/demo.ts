@@ -9,6 +9,11 @@ import { WEIGHT_ROW_ID } from "../weight";
 import { type SetEntry, type WorkoutItem, type WorkoutLog, withSets } from "../workouts";
 import { browserStore, emptyData, type MemoryData } from "./memory";
 import { countsByDefault, DEFAULT_CATEGORIES, isStepsCategory, STEPS_CATEGORY, type Store } from "./types";
+import { HOME_MEAL } from "../activity";
+
+/** Dec 31 (his call): "Instead of cooking, change it to home meal and then have option breakfast, lunch, dinner." The demo
+ *  calls the goal Home meal; his real data keeps its Cooking rows until he says to switch. */
+const DEMO_CATEGORIES = DEFAULT_CATEGORIES.map((n) => (/^cooking$/i.test(n) ? HOME_MEAL : n));
 
 /** Small seeded random numbers, so the demo looks the same on every open. */
 function rng(seed: number) {
@@ -227,7 +232,7 @@ export function buildDemoData(today = todayISO()): MemoryData {
 
   data.users.set(uid, { ...DEMO_USER, createdAt: made });
   const catId = (name: string) => (/^workout$/i.test(name) ? DEMO_WORKOUT_ID : `demo-${name.toLowerCase().replace(/\W+/g, "-")}`);
-  DEFAULT_CATEGORIES.forEach((name, i) =>
+  DEMO_CATEGORIES.forEach((name, i) =>
     data.categories.push({ id: catId(name), userId: uid, name, sortOrder: i, archived: false, counts: countsByDefault(name), createdAt: made }),
   );
   data.categories.push({ id: WEIGHT_ROW_ID, userId: uid, name: "Weight", sortOrder: DEFAULT_CATEGORIES.length, archived: false, counts: false, createdAt: made });
@@ -308,7 +313,7 @@ export function buildDemoData(today = todayISO()): MemoryData {
       if (done) data.checkIns.push({ userId: uid, date, categoryId: catId(name), done: true, updatedAt: at(date, 21, 0) });
     };
     if (worked) tick("Workout", true);
-    for (const name of DEFAULT_CATEGORIES) {
+    for (const name of DEMO_CATEGORIES) {
       if (/^workout$/i.test(name)) continue;
       const chance = /protein/i.test(name) ? 0.75 : isStepsCategory(name) ? (worked ? 0.8 : 0.45) : 0.4;
       tick(name, !resting ? r() < chance : r() < chance / 3);
@@ -368,7 +373,7 @@ function demoRacePlan(today: string) {
     // His own Every day goals: water reads Apple Health, cooking counts the days ticked on the home checklist.
     custom: [
       { id: "demo-water", name: "Water", target: 3, unit: "L" },
-      { id: "demo-cooking", name: "Cooking", unit: "" },
+      { id: "demo-cooking", name: HOME_MEAL, unit: "" },
     ],
   };
 }

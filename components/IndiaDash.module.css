@@ -297,3 +297,13 @@
 @media (hover: hover) {
   .card[data-title="Daily goals"] .bannerWrap:hover :global(.art-rays) { visibility: visible; }
 }
+
+/* Home meal on the dashboard (his Dec 31 call): view only, the meals at home filled in. */
+.meals { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0 2px; }
+.mealsLabel { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
+.mealsList { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.meal { padding: 4px 10px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; opacity: 0.45; }
+.meal[data-had] { opacity: 1; background: #141414; color: #fff8e1; border-color: #141414; }
+.mealNote { font-size: 0.75rem; font-weight: 600; opacity: 0.75; }
+.dash[data-theme="wood"] .meal { border-radius: 3px; color: #1f3a5f; }
+.dash[data-theme="wood"] .meal[data-had] { background: #1f3a5f; color: #f4ead2; border-color: #1f3a5f; }

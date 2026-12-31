@@ -25,6 +25,7 @@ import { loadRacePlan } from "@/lib/racePlan";
 import { withoutSports } from "@/lib/workouts";
 import { OtherWorkouts, SplitBlocks } from "@/components/SplitExercises";
 import { splitsOf } from "@/lib/goals";
+import { HOME_MEAL, isCookingName, isHomeMeal, MEALS, mealsIn } from "@/lib/activity";
 import css from "./SectionDetail.module.css";
 
 /**
@@ -139,9 +140,12 @@ function Section({ id, day }: { id: string; day: string }) {
     // Dec 30 (his call): no All here; the page is always one goal.
     const list: Item[] = series.map((x) => ({ id: x.row.id, label: x.row.label }));
     if (id === "daily") list.push({ id: "weight", label: "Weight" });
+    // Dec 31 (his call): Home meal is a record, not a goal, so it has no target row; it still gets its page.
+    const meal = id === "daily" ? data.categories?.find((c) => isHomeMeal(c.name)) : undefined;
+    if (meal) list.push({ id: "homemeal", label: HOME_MEAL });
     if (others.length) list.push({ id: "others", label: "Others" });
     return list;
-  }, [id, series, others]);
+  }, [id, series, others, data.categories]);
   const pick = items.some((x) => x.id === item) ? item : (items[0]?.id ?? "all");
   const one = pick === "all" ? null : series.find((x) => x.row.id === pick) ?? null;
   const shown = pick === "all" ? series : one ? [one] : [];
@@ -238,6 +242,10 @@ function Section({ id, day }: { id: string; day: string }) {
           ),
         });
     }
+    if (id === "daily" && pick === "homemeal") {
+      const c = cats.find((x) => isHomeMeal(x.name));
+      if (c) out.push({ key: "homemeal", label: HOME_MEAL, body: <HomeMealHistory checkIns={data.checkIns!.filter((r) => r.categoryId === c.id && r.done)} day={day} /> });
+    }
     if (id === "nutrition") {
       const c = cats.find((x) => /protein/i.test(x.name));
       if (c) out.push({ key: "nutrients", label: "Nutrients", body: forCat(c, "protein") });
@@ -253,7 +261,7 @@ function Section({ id, day }: { id: string; day: string }) {
       ? "weight"
       : id === "daily" && /water/i.test(pickLabel)
         ? "water"
-        : id === "daily" && /cook/i.test(pickLabel)
+        : id === "daily" && isCookingName(pickLabel)
           ? "cooking"
           : pick === "all"
       ? BANNER[id].kind
@@ -568,5 +576,64 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * Dec 31 (his call): Home meal over time, view only: how many days each meal was at home this year, then the last two
+ * weeks day by day. No goal or done wording; older days ticked with no meal named say so.
+ */
+function HomeMealHistory({ checkIns, day }: { checkIns: { date: string; value?: number }[]; day: string }) {
+  const year = day.slice(0, 4);
+  const thisYear = checkIns.filter((r) => r.date.startsWith(year) && r.date <= day);
+  const count = (m: string) => thisYear.filter((r) => mealsIn(r.value).includes(m as (typeof MEALS)[number])).length;
+  const unnamed = thisYear.filter((r) => !mealsIn(r.value).length).length;
+  const byDay = new Map(checkIns.map((r) => [r.date, r]));
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(`${day}T12:00:00`);
+    d.setDate(d.getDate() - i);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  return (
+    <div className={css.meals}>
+      <dl className="stats">
+        {MEALS.map((m) => (
+          <div key={m} className="stat-card">
+            <dt>{m} at home</dt>
+            <dd>
+              {count(m)} <small>days this year</small>
+            </dd>
+          </div>
+        ))}
+        {unnamed > 0 && (
+          <div className="stat-card">
+            <dt>Meal not noted</dt>
+            <dd>
+              {unnamed} <small>days this year</small>
+            </dd>
+          </div>
+        )}
+      </dl>
+      <h2>Last two weeks</h2>
+      <ul className={css.mealDays}>
+        {days.map((d) => {
+          const r = byDay.get(d);
+          const had = mealsIn(r?.value);
+          return (
+            <li key={d}>
+              <span>{new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+              <span className={css.mealMarks}>
+                {MEALS.map((m) => (
+                  <span key={m} className={css.mealMark} data-had={had.includes(m) || undefined}>
+                    {m}
+                  </span>
+                ))}
+                {r && !had.length && <em>Meal not noted</em>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
