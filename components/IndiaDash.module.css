@@ -358,7 +358,7 @@ button.kpi { cursor: pointer; }
 .pickPanel button[data-font-opt="title"] { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 0.78rem; }
 
 /* ---- Dec 31 (his call): yes/no daily goals together as check tiles, filled with a tick once done. ---- */
-.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; padding: 8px 0 2px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; padding: 8px 0 2px; }
 .check { display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; cursor: pointer; font: inherit; color: #3a3a44; background: transparent; border: 2px dashed rgba(20, 20, 20, 0.22); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); transition: transform 0.15s; }
 .check:hover { transform: translateY(-1px); }
 .check:focus-visible { outline: 2px solid #2b3a8c; outline-offset: 2px; }
@@ -367,7 +367,7 @@ button.kpi { cursor: pointer; }
 .check[data-met] .checkBox { border-color: #fff; color: var(--ink); }
 .checkBox svg { width: 20px; height: 20px; }
 .checkText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.checkLabel { font: 800 0.8rem/1.1 var(--font-display), Impact, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; }
+.checkLabel { white-space: nowrap; font: 800 0.8rem/1.1 var(--font-display), Impact, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; }
 .checkSub { font-size: 0.78rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- Dec 31 (his call: liked the font, not the charts): a fresh set of chart styles. ---- */
