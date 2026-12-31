@@ -30,6 +30,8 @@ import manga from "./MangaPages.module.css";
 
 /** The journal look for the demo home page (Dec 30 trial). Off since his Dec 31 call; the styles stay in MangaPages.module.css. */
 const JOURNAL = false;
+/** Dec 31 (his call, demo only): the comic look written as a diary, one entry line per goal. The panel spread stays underneath. */
+const DIARY = true;
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -859,7 +861,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     // Dec 31 (his call): back to the comic look. The journal look is kept: set JOURNAL to true (and see the
     // journal-style branch for the sketches and notes) to bring it back.
     if (JOURNAL && isDemo()) root.setAttribute("data-journal", "");
-    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); };
+    if (DIARY && isDemo()) root.setAttribute("data-diary", "");
+    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); root.removeAttribute("data-diary"); };
   }, []);
   useEffect(() => {
     const fit = () => {
@@ -1139,7 +1142,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
                 <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
                   {/* Dec 30 (his call): each panel, not the section name, opens its own detail page. */}
                   <h2 className={manga.title}>{c.title}</h2>
-                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day && c.panels.length > 1 && !(JOURNAL && isDemo())) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
+                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day && c.panels.length > 1 && !((JOURNAL || DIARY) && isDemo())) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
                       <div key={p.key} className={manga.cell} data-cell={p.key} data-chapter={c.title} data-dragging={dragKey === p.key || undefined} data-wide={flatOf(c, p.key, i) || undefined} style={{ gridColumn: `span ${p.span}`, gridRow: tallOf(c, p.key) > 1 ? `span ${tallOf(c, p.key)}` : undefined, animationDelay: editing ? undefined : `${0.05 * i}s` }}>
                         {p.node}
@@ -1364,6 +1367,19 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
   );
 }
 
+/** The diary's sentence for a goal (demo diary look), built from its real numbers. */
+function diaryLine(d: Row, met: boolean, over: boolean, u?: string) {
+  const t = d.target;
+  if (!t) return <>Rest day.</>;
+  const unit = u ? ` ${u}` : "";
+  const n = <b>{num(d.done, d.fine)}</b>;
+  if (t === 1 && d.unit === "days") return met ? <>Done today!</> : <>Not yet.</>;
+  if (met) return <>{n}{unit}. Beat the {num(t, d.fine)} goal!</>;
+  if (over) return <>{n}{unit}. {num(d.done - t, d.fine)} over the limit.</>;
+  if (d.limit) return <>{n} of {num(t, d.fine)}{unit}. {num(t - d.done, d.fine)} left.</>;
+  return <>{n} of {num(t, d.fine)}{unit}. {num(t - d.done, d.fine)} to go.</>;
+}
+
 function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: string; go?: (el: HTMLElement) => void }) {
   const [open, setOpen] = useState(false);
   const mood: Mood = d.target && d.limit && d.done > d.target ? "over" : d.target && !d.limit && d.done >= d.target ? "done" : "push";
@@ -1398,6 +1414,8 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
         {over && <> · {num(d.done - t, d.fine)} over</>}
       </span>
       {weekPct !== null && <span className={manga.week}>Week {weekPct}%</span>}
+      {/* Diary look only: the day's line for this goal, from the real numbers. */}
+      <span className={manga.diary}>{diaryLine(d, met, over, u)}</span>
       {met && (
         <span className={manga.sfx} aria-hidden="true">
           {sfx}
