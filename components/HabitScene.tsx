@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, useEffect, useState } from "react";
-import { currentTheme, isAnime } from "@/lib/theme";
+import { currentTheme } from "@/lib/theme";
 import { HabitArt } from "@/components/HabitArt";
 import { EggHero } from "@/components/EggHero";
 import { HabitSceneRunner, intensityFrom, startScene, stopScene } from "@/lib/mangaScenes";
@@ -117,7 +117,7 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
   // In the comic version the panel is one of Home's strips: the ink drawing on a gray frame shows through,
   // and the scene draws its motion and the dot number over it.
   const [comic, setComic] = useState(false);
-  useEffect(() => setComic(on && !isAnime()), [on]);
+  useEffect(() => setComic(on), [on]);
   useRunner(canvas, stat ? num : null, panel, kind, true, comic);
   // Dec 29 (his call): on the Swimming banner, taps in a row make the sea monster play up: a wiggle, then a wave,
   // then a big leap out of the water that settles back.

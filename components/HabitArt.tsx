@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactElement } from "react";
-import { currentTheme, isAnime } from "@/lib/theme";
-import { RUN_ART } from "./RunArt";
-import { RUN_ART2 } from "./RunArt2";
+import { currentTheme } from "@/lib/theme";
+import { Ninja } from "./RunArt";
 
 /**
  * Ink close-ups for the manga theme's Home strips: one original illustration per kind of habit, drawn as
@@ -92,34 +91,6 @@ function Steps({ ids }: { ids: Ids }) {
       {Array.from({ length: 22 }, (_, i) => (
         <circle key={i} cx={(130 + Math.sin(i * 2.1) * 70 + i * 3).toFixed(1)} cy={(168 + Math.cos(i * 1.7) * 18).toFixed(1)} r={(1 + (i % 4)).toFixed(1)} fill={PAPER} opacity="0.85" />
       ))}
-    </>
-  );
-}
-
-/** Running: a track rushing at the viewer, lanes converging, the finish tape snapping in the habit's color. */
-function Run({ ids }: { ids: Ids }) {
-  const vx = 640;
-  const vy = 120;
-  return (
-    <>
-      <path d={`M${vx},${vy} L-400,320 L700,320 Z`} fill={INK} opacity="0.55" />
-      <path d={`M${vx},${vy} L-400,320 L700,320 Z`} fill={`url(#${ids.tone})`} opacity="0.5" />
-      {Array.from({ length: 8 }, (_, i) => {
-        const bx = -420 + i * 150;
-        const w = 1.2 + i * 0.9;
-        return <path key={i} d={`M${vx},${vy} L${bx - w},320 L${bx + w},320 Z`} fill={PAPER} />;
-      })}
-      <g className="art-streak">
-      {Array.from({ length: 26 }, (_, i) => {
-        const y = 12 + i * 11;
-        const x = 30 + ((i * 97) % 260);
-        return <line key={`s${i}`} x1={x} y1={y} x2={x + 90 + ((i * 53) % 180)} y2={y - 4} stroke={i % 5 === 0 ? "var(--tc)" : INK} strokeWidth={i % 3 === 0 ? 2.4 : 1.1} strokeLinecap="round" opacity={i % 5 === 0 ? 0.9 : 0.6} />;
-      })}
-      </g>
-      <ellipse cx="300" cy="182" rx="140" ry="60" fill={`url(#${ids.glow})`} />
-      <path d="M-20,200 C80,186 180,196 262,176 L300,168 M318,172 C380,186 450,156 520,170 C560,178 600,160 640,166" fill="none" stroke="var(--tc)" strokeWidth="7" strokeLinecap="round" className="art-acc" />
-      <path d="M262,176 L284,150 L290,170 L300,168 M318,172 L304,196 L314,194" fill="none" stroke={PAPER} strokeWidth="3" strokeLinejoin="round" />
-      {focusLines(300, 172, 30, 70, 420, 4)}
     </>
   );
 }
@@ -470,7 +441,7 @@ function Cooking({ ids }: { ids: Ids }) {
 
 const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, number]> = {
   steps: [Steps, 108],
-  run: [Run, 112],
+  run: [Ninja, 112],
   ride: [Ride, 24],
   swim: [Swim, 50],
   workouts: [Workouts, 72],
@@ -481,31 +452,19 @@ const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, nu
   cooking: [Cooking, 82],
 };
 
-export function HabitArt({ kind, hero = false, run }: { kind: string; hero?: boolean; run?: string }) {
+export function HabitArt({ kind, hero = false }: { kind: string; hero?: boolean }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    setOn(currentTheme() === "manga" && !isAnime());
+    setOn(currentTheme() === "manga");
   }, []);
   const base = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   if (!on) return null;
   const ids: Ids = { tone: `${base}t`, fine: `${base}f`, hatch: `${base}h`, glow: `${base}g` };
   const [Art, top] = ART[kind] ?? [Focus, 75];
-  // Dec 28: he chose the ninja as the running art, so it is the default (the other trials stay in git history).
-  const runPick = kind === "run" ? (run ?? "ninja") : null;
-  const Pick = runPick ? RUN_ART[runPick] : undefined;
-  const Pick2 = runPick ? RUN_ART2[runPick]?.Art : undefined;
   return (
     <svg className={hero ? "habit-art" : `habit-art art-center art-${kind}`} viewBox={`0 ${top} 600 150`} preserveAspectRatio={hero ? "xMidYMid slice" : "xMidYMid meet"} aria-hidden="true" focusable="false">
       <Defs ids={ids} />
-      {Pick2 ? (
-        <Pick2 ids={ids} hero={hero} />
-      ) : Pick ? (
-        <g className="art-bob" transform={hero ? `translate(130 ${top + 8}) scale(1.1)` : `translate(225 ${top}) scale(0.72)`}>
-          <Pick />
-        </g>
-      ) : (
-        <Art ids={ids} hero={hero} />
-      )}
+      <Art ids={ids} hero={hero} />
     </svg>
   );
 }

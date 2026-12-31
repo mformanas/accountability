@@ -162,8 +162,8 @@ const MOTION = [
   { name: "Loop", cls: "vl-m-loop", spec: "2.4 s · Steady", use: "Drawings that keep moving, like the wheel." },
 ];
 
-const ART_GALLERY: { kind: string; run?: string; name: string; tc: string; why: string }[] = [
-  { kind: "run", run: "ninja", name: "Running", tc: "#c9302f", why: "An abstract ninja: one flowing body sweeping back into a tail, arms swept back, legs in a sprint stride, a glowing scarf." },
+const ART_GALLERY: { kind: string; name: string; tc: string; why: string }[] = [
+  { kind: "run", name: "Running", tc: "#c9302f", why: "An abstract ninja: one flowing body sweeping back into a tail, arms swept back, legs in a sprint stride, a glowing scarf." },
   { kind: "swim", name: "Swimming", tc: "#3a8fd8", why: "The benchmark: a wave that rises into a sea creature with claws, spray flying off it." },
   { kind: "ride", name: "Biking", tc: "#1fb89a", why: "One huge wheel in motion, close up, with a glowing rim and speed marks." },
   { kind: "workouts", name: "Workouts", tc: "#d6409f", why: "A bench press in side view, in the ninja's fluid ink: he lies on the bench, feet planted, pressing the bar (seen end-on as a plate with the habit's color ring). Steady reps; quicker on hover." },
@@ -404,7 +404,7 @@ export default function LibraryPage() {
           {ART_GALLERY.map((a) => (
             <li key={a.kind}>
               <div className="vl-art" style={{ ["--tc" as string]: a.tc }}>
-                <HabitArt kind={a.kind} run={a.run} hero />
+                <HabitArt kind={a.kind} hero />
               </div>
               <strong>{a.name}</strong>
               <span>{a.why}</span>

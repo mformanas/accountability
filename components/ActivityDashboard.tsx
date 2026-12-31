@@ -10,7 +10,7 @@ import { getPick, PERIOD_KEY, setPick } from "@/lib/sessionPick";
 import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { currentTheme, isAnime } from "@/lib/theme";
+import { currentTheme } from "@/lib/theme";
 import { describeGoal, goalLines, loadGoals, type GoalLine, type Goals, type HabitGoalKind } from "@/lib/goals";
 import { api } from "@/lib/api";
 import { workoutApi } from "@/lib/workoutApi";
@@ -68,7 +68,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
   const [healthDaily, setHealthDaily] = useState<Record<string, string>[]>([]);
   useEffect(() => {
     loadHidden().then(setHidden, () => {});
-    const c = currentTheme() === "manga" && !isAnime();
+    const c = currentTheme() === "manga";
     setComic(c);
     if (c) {
       const kept = getPick(PERIOD_KEY);
@@ -567,7 +567,7 @@ function NumbersMenu({
   const [busy, setBusy] = useState(false);
   // Comic preview (Dec 28, his call): the habits stay fixed, so the menu is just "Set goals" (the daily minimums).
   const [goalsOnly, setGoalsOnly] = useState(false);
-  useEffect(() => setGoalsOnly(currentTheme() === "manga" && !isAnime()), []);
+  useEffect(() => setGoalsOnly(currentTheme() === "manga"), []);
 
   useEffect(() => {
     if (!open && !panel) return;

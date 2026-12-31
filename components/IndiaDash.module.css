@@ -1,34 +1,11 @@
-/* Dec 31 (his call, demo only): an Indian-inspired KPI dashboard. Indigo ink, saffron, peacock teal, rani pink and
-   turmeric on ivory; a marigold toran, a rangoli score, jharokha-arched cards with a block-print band. */
-.dash { width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2); min-width: 0; color: #24264a; font-family: "Mukta", var(--font-body, system-ui), system-ui, sans-serif; }
-.toran { height: 40px; margin: -6px 0 4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 40'%3E%3Cpath d='M0 4 Q20 12 40 4 T80 4' fill='none' stroke='%232b3a8c' stroke-width='1.2'/%3E%3Cpath d='M20 8 L20 14' stroke='%235a7d2a' stroke-width='1'/%3E%3Cg transform='translate(20 22)'%3E%3Ccircle r='8' fill='%23f29d1e'/%3E%3Ccircle r='5.5' fill='%23e2711d'/%3E%3Ccircle r='2.5' fill='%23c2185b'/%3E%3C/g%3E%3Cpath d='M60 4 C66 14 66 26 60 36 C54 26 54 14 60 4 Z' fill='%235a7d2a'/%3E%3Cpath d='M60 6 L60 34' stroke='%23a3c26b' stroke-width='0.8'/%3E%3C/svg%3E") 0 0 / 80px 40px repeat-x; }
-.hero { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: stretch; margin-bottom: 18px; }
-.scoreBox { display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 12px; background: #fff7e8; border: 1.5px solid #2b3a8c; border-radius: 18px; box-shadow: 4px 4px 0 #e2711d; }
-.rangoli { width: 128px; height: 128px; flex: 0 0 auto; }
-.scoreText { display: flex; flex-direction: column; }
-.big { font: 3.4rem/0.9 "Rozha One", "Playfair Display", Georgia, serif; color: #2b3a8c; }
-.big small { font-size: 0.5em; color: #6b6e93; }
-.sub { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.78rem; color: #6b6e93; }
-.cheer { margin-top: 6px; font-weight: 600; color: #c2185b; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.kpi {
-  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 118px; padding: 26px 14px 12px;
-  background: #fffaf1; border: 1.5px solid var(--hue); border-top: 0; border-radius: 0 0 14px 14px; text-align: left; font: inherit; color: inherit;
-  margin-top: 16px;
-}
-button.kpi { cursor: pointer; }
-.kpi::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -16px; height: 18px; background: var(--hue); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24 V15 C20 15 30 5 50 5 C62 5 70 11 80 7 C88 3 94 0 100 0 C106 0 112 3 120 7 C130 11 138 5 150 5 C170 5 180 15 200 15 V24 Z' fill='%23000'/%3E%3C/svg%3E") center / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24 V15 C20 15 30 5 50 5 C62 5 70 11 80 7 C88 3 94 0 100 0 C106 0 112 3 120 7 C130 11 138 5 150 5 C170 5 180 15 200 15 V24 Z' fill='%23000'/%3E%3C/svg%3E") center / 100% 100%; }
-.kpi::after { content: ""; position: absolute; left: 10px; right: 10px; top: 6px; height: 8px; background: var(--hue); opacity: 0.55; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 10'%3E%3Cpath d='M12 1 L17 5 L12 9 L7 5 Z' fill='%23000'/%3E%3Ccircle cx='1.5' cy='5' r='1.4' fill='%23000'/%3E%3Ccircle cx='22.5' cy='5' r='1.4' fill='%23000'/%3E%3C/svg%3E") 0 0 / 24px 8px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 10'%3E%3Cpath d='M12 1 L17 5 L12 9 L7 5 Z' fill='%23000'/%3E%3Ccircle cx='1.5' cy='5' r='1.4' fill='%23000'/%3E%3Ccircle cx='22.5' cy='5' r='1.4' fill='%23000'/%3E%3C/svg%3E") 0 0 / 24px 8px repeat-x; }
-.kpiLabel { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--hue); }
-.kpiValue { font: 2.3rem/1 "Rozha One", "Playfair Display", Georgia, serif; color: #24264a; }
-.kpiSub { font-size: 0.8rem; color: #6b6e93; }
+/* The demo dashboard (components/IndiaDash.tsx). Layers, in order:
+   1. the section grid and rows (below),
+   2. .dash[data-look="banner"]: the shared look under both design systems (banner strip on each card, clean rows),
+   3. .dash[data-font="hud"]: the Game HUD lettering both systems use,
+   4. .dash[data-theme="poster"] and .dash[data-theme="wood"]: the two design systems (docs/DESIGN-SYSTEMS.md). */
+.dash { width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2); min-width: 0; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; padding-bottom: 24px; }
 .card { position: relative; background: #fffaf1; border: 1.5px solid var(--hue); border-radius: 0 0 16px 16px; margin-top: 18px; box-shadow: 3px 3px 0 color-mix(in srgb, var(--hue) 35%, transparent); }
-.arch { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 14px 8px; background: var(--hue); color: #fff8ec; }
-.arch::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -18px; height: 19px; background: var(--hue); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24 V15 C20 15 30 5 50 5 C62 5 70 11 80 7 C88 3 94 0 100 0 C106 0 112 3 120 7 C130 11 138 5 150 5 C170 5 180 15 200 15 V24 Z' fill='%23000'/%3E%3C/svg%3E") center / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24 V15 C20 15 30 5 50 5 C62 5 70 11 80 7 C88 3 94 0 100 0 C106 0 112 3 120 7 C130 11 138 5 150 5 C170 5 180 15 200 15 V24 Z' fill='%23000'/%3E%3C/svg%3E") center / 100% 100%; }
-.cardTitle { margin: 0; font: 1.35rem/1.1 "Rozha One", "Playfair Display", Georgia, serif; letter-spacing: 0.02em; color: inherit; }
-.score { font: 1.2rem/1 "Rozha One", "Playfair Display", Georgia, serif; }
-.print { height: 12px; margin: 6px 12px 2px; background: var(--hue); opacity: 0.45; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 10'%3E%3Cpath d='M12 1 L17 5 L12 9 L7 5 Z' fill='%23000'/%3E%3Ccircle cx='1.5' cy='5' r='1.4' fill='%23000'/%3E%3Ccircle cx='22.5' cy='5' r='1.4' fill='%23000'/%3E%3C/svg%3E") 0 0 / 24px 10px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 10'%3E%3Cpath d='M12 1 L17 5 L12 9 L7 5 Z' fill='%23000'/%3E%3Ccircle cx='1.5' cy='5' r='1.4' fill='%23000'/%3E%3Ccircle cx='22.5' cy='5' r='1.4' fill='%23000'/%3E%3C/svg%3E") 0 0 / 24px 10px repeat-x; }
 .rows { display: flex; flex-direction: column; padding: 2px 6px 8px; }
 .row, .dayRow {
   display: flex; flex-direction: column; gap: 3px; padding: 8px 8px; border: 0; border-bottom: 1px dashed color-mix(in srgb, var(--hue) 40%, transparent);
@@ -36,7 +13,7 @@ button.kpi { cursor: pointer; }
 }
 .row:last-child { border-bottom: 0; }
 .row:hover, .dayRow:hover { background: color-mix(in srgb, var(--hue) 10%, transparent); }
-.row:focus-visible, .dayRow:focus-visible, .kpi:focus-visible { outline: 2px solid #2b3a8c; outline-offset: 2px; }
+.row:focus-visible, .dayRow:focus-visible { outline: 2px solid #2b3a8c; outline-offset: 2px; }
 .dayRow { flex-direction: row; justify-content: space-between; align-items: baseline; background: color-mix(in srgb, var(--hue) 9%, transparent); margin-bottom: 4px; }
 .dayRow[data-met] { background: color-mix(in srgb, var(--hue) 18%, transparent); }
 .dayRow i, .value i { font-style: normal; color: #6b6e93; font-size: 0.85rem; }
@@ -47,242 +24,23 @@ button.kpi { cursor: pointer; }
 .week + .flower { margin-left: 0; }
 .stamp { margin-left: auto; padding: 0 6px; border: 1.5px solid #2b3a8c; color: #2b3a8c; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; rotate: -4deg; }
 .value { font-size: 0.88rem; color: #24264a; }
-.value b { font: 1.15rem/1 "Rozha One", "Playfair Display", Georgia, serif; }
 .bar { position: relative; display: block; height: 7px; border-radius: 999px; background: color-mix(in srgb, var(--hue) 14%, #fff); overflow: hidden; }
 .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
 .row[data-met] .fill { background-image: repeating-linear-gradient(90deg, transparent 0 8px, rgba(255, 255, 255, 0.35) 8px 10px); }
 @media (max-width: 1080px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
-  .hero { grid-template-columns: 1fr; }
-  .scoreBox { justify-content: center; }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid { grid-template-columns: 1fr; }
-  .rangoli { width: 104px; height: 104px; }
-  .kpi { min-height: 86px; padding-top: 22px; }
-  .kpis > :last-child:nth-child(odd) { grid-column: span 2; }
 }
-:global(:root[data-india]) body { background: #fbf3e4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='%23e2711d' fill-opacity='.07'%3E%3Ccircle cx='24' cy='24' r='3'/%3E%3Cpath d='M24 14 L26 21 L24 20 L22 21 Z M24 34 L26 27 L24 28 L22 27 Z M14 24 L21 22 L20 24 L21 26 Z M34 24 L27 22 L28 24 L27 26 Z'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='48' cy='0' r='2'/%3E%3Ccircle cx='0' cy='48' r='2'/%3E%3Ccircle cx='48' cy='48' r='2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 48px 48px; }
-:global(:root:is([data-india], [data-comicdash], [data-wcdash], [data-wcpaint], [data-anime], [data-bannerdash])) main [class*="bar"]:has(> span > button[aria-label="Previous page"]) { display: none !important; }
+:global(:root[data-bannerdash]) main [class*="bar"]:has(> span > button[aria-label="Previous page"]) { display: none !important; }
 
 /* ---------------------------------------------------------------------------------------------------------------
-   Comic dashboard (his Dec 31 call): the comic look, laid out as a dashboard instead of a book. Thick ink frames,
-   hard ink shadows, halftone dots in his habit colours, comic lettering, a starburst score and DONE! badges.
+   Shared layer (his Dec 31 call, "take inspiration from the detail page banners"): each section opens with its
+   detail page banner (the same live scene, slanted strip and caption plate), and the rows sit on clean light panels.
    --------------------------------------------------------------------------------------------------------------- */
-.dash[data-look="comic"] { color: #141414; font-family: var(--font-body, system-ui), system-ui, sans-serif; padding-top: 6px; }
-.dash[data-look="comic"] .scoreBox { background: #fffdf7; border: 3px solid #141414; border-radius: 0; box-shadow: 6px 6px 0 #141414; }
-.dash[data-look="comic"] .big { font: 4rem/0.9 var(--font-display), Impact, sans-serif; color: #141414; -webkit-text-stroke: 1px #141414; text-shadow: 3px 3px 0 #ffd400; }
-.dash[data-look="comic"] .big small { color: #141414; text-shadow: none; }
-.dash[data-look="comic"] .sub { color: #141414; font-weight: 900; }
-.dash[data-look="comic"] .cheer { display: inline-block; align-self: flex-start; margin-top: 8px; padding: 3px 10px; background: #141414; color: #fffdf7; font: 1rem/1.1 var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; rotate: -2deg; }
-.dash[data-look="comic"] .kpi {
-  margin-top: 0; min-height: 118px; padding: 34px 14px 12px; border: 3px solid #141414; border-radius: 0; box-shadow: 5px 5px 0 #141414;
-  background: #fffdf7; background-image: radial-gradient(color-mix(in srgb, var(--hue) 45%, transparent) 1.2px, transparent 1.5px); background-size: 6px 6px;
-}
-.dash[data-look="comic"] .kpi::before {
-  -webkit-mask: none; mask: none; left: 0; right: auto; top: 0; height: auto; padding: 3px 10px; background: #141414; content: ""; width: 34%;
-  box-shadow: 3px 0 0 var(--hue);
-}
-.dash[data-look="comic"] .kpi::after { -webkit-mask: none; mask: none; inset: auto 0 0 auto; top: auto; left: auto; width: 46%; height: 100%; opacity: 1; background: linear-gradient(120deg, #fffdf7 0%, transparent 70%); pointer-events: none; display: none; }
-.dash[data-look="comic"] .kpiLabel { position: absolute; top: 0; left: 0; padding: 4px 10px 3px; background: #141414; color: #fffdf7; font: 800 0.72rem/1.15 var(--font-body, system-ui), sans-serif; letter-spacing: 0.08em; box-shadow: 3px 0 0 var(--hue); z-index: 1; }
-.dash[data-look="comic"] .kpi::before { display: none; }
-.dash[data-look="comic"] .kpiValue { font: 2.6rem/1 var(--font-display), Impact, sans-serif; color: #141414; -webkit-text-stroke: 1px #141414; paint-order: stroke fill; text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7, 4px 4px 0 var(--hue); }
-.dash[data-look="comic"] .kpiSub { display: inline-block; align-self: flex-start; padding: 1px 8px; background: #fffdf7; border: 2px solid #141414; border-radius: 999px; color: #141414; font-weight: 700; font-size: 0.75rem; }
-.dash[data-look="comic"] .card { margin-top: 0; border: 3px solid #141414; border-radius: 0; box-shadow: 6px 6px 0 #141414; background: #fffdf7; }
-.dash[data-look="comic"] .arch { padding: 10px 12px 8px; color: #141414; background: var(--hue); background-image: radial-gradient(rgba(20, 20, 20, 0.3) 1.3px, transparent 1.7px); background-size: 7px 7px; border-bottom: 3px solid #141414; }
-.dash[data-look="comic"] .arch::before { display: none; }
-.dash[data-look="comic"] .cardTitle { padding: 2px 12px 1px 10px; background: #141414; color: #fffdf7; font: 1.25rem/1.1 var(--font-display), Impact, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
-.dash[data-look="comic"] .score { font: 1.6rem/1 var(--font-display), Impact, sans-serif; color: #141414; -webkit-text-stroke: 1px #141414; text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7; }
-.dash[data-look="comic"] .print { display: none; }
-.dash[data-look="comic"] .rows { padding: 6px 8px 10px; gap: 2px; }
-.dash[data-look="comic"] .row, .dash[data-look="comic"] .dayRow { border-radius: 0; border-bottom: 2px solid #141414; }
-.dash[data-look="comic"] .row:last-child { border-bottom: 0; }
-.dash[data-look="comic"] .row:hover, .dash[data-look="comic"] .dayRow:hover { background: color-mix(in srgb, var(--hue) 14%, transparent); }
-.dash[data-look="comic"] .dayRow { border: 3px solid #141414; background: #141414; color: #fffdf7; margin: 2px 0 6px; font: 1.1rem/1 var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; }
-.dash[data-look="comic"] .dayRow .label { font: inherit; }
-.dash[data-look="comic"] .dayRow i { color: #fffdf7; font: 0.95rem/1 var(--font-display), Impact, sans-serif; }
-.dash[data-look="comic"] .dayRow[data-met] { background: var(--hue); background-image: radial-gradient(rgba(20, 20, 20, 0.28) 1.1px, transparent 1.5px) 0 0 / 6px 6px; color: #141414; }
-.dash[data-look="comic"] .dayRow[data-met] i { color: #141414; }
-.dash[data-look="comic"] .label { font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.82rem; }
-.dash[data-look="comic"] .value { color: #141414; font-weight: 600; }
-.dash[data-look="comic"] .value b { font: 1.35rem/1 var(--font-display), Impact, sans-serif; -webkit-text-stroke: 0.6px #141414; letter-spacing: 0.02em; }
-.dash[data-look="comic"] .value i { color: #4a4a4a; }
-.dash[data-look="comic"] .week { border: 2px solid #141414; background: #fffdf7; color: #141414; border-radius: 0; font: 0.85rem/1 var(--font-display), Impact, sans-serif; letter-spacing: 0.04em; padding: 2px 6px; }
-.dash[data-look="comic"] .flower { font: 1rem/1 var(--font-display), Impact, sans-serif; color: var(--ink, var(--hue)); -webkit-text-stroke: 1.2px #141414; paint-order: stroke fill; text-shadow: 2px 2px 0 #141414; letter-spacing: 0.04em; text-transform: uppercase; rotate: -8deg; }
-.dash[data-look="comic"] .stamp { border: 3px solid #141414; background: #fffdf7; color: #141414; font: 0.9rem/1.1 var(--font-display), Impact, sans-serif; letter-spacing: 0.08em; rotate: 6deg; padding: 0 6px; }
-.dash[data-look="comic"] .bar { height: 12px; border: 2px solid #141414; border-radius: 0; background: #fffdf7; }
-.dash[data-look="comic"] .fill { border-radius: 0; border-right: 2px solid #141414; background-image: radial-gradient(rgba(20, 20, 20, 0.28) 1.1px, transparent 1.5px) 0 0 / 6px 6px !important; }
-.dash[data-look="comic"] .row[data-met] .fill { border-right: 0; }
-.dash[data-look="comic"] .kpiSub { border-radius: 10px; line-height: 1.2; }
-
-/* ---------------------------------------------------------------------------------------------------------------
-   Watercolor dashboard (his Dec 31 call): the same dashboard on cream paper, with soft painted washes, painted
-   progress bars, washi tape, watercolor stickers and black handwritten notes.
-   --------------------------------------------------------------------------------------------------------------- */
-:global(:root[data-wcdash]) body { background: #f4efe6 radial-gradient(rgba(110, 90, 70, 0.16) 0.8px, transparent 1.2px) 0 0 / 15px 15px; }
-.dash[data-look="watercolor"] { color: #2b2622; font-family: "Kalam", "Caveat", cursive; padding-top: 8px; }
-.dash[data-look="watercolor"] .scoreBox { border: 0; border-radius: 4px; background: #fbf8f1; box-shadow: 0 6px 16px rgba(90, 70, 50, 0.14); background-image: radial-gradient(55% 70% at 15% 50%, rgba(238, 180, 168, 0.35), transparent 70%); position: relative; }
-.dash[data-look="watercolor"] .scoreBox::before { content: ""; position: absolute; top: -9px; left: 40%; width: 110px; height: 22px; rotate: -3deg; clip-path: polygon(2% 0, 98% 3%, 100% 22%, 97% 45%, 100% 70%, 98% 100%, 1% 97%, 3% 72%, 0 48%, 3% 24%); background-color: rgba(169, 185, 143, 0.32); background-image: linear-gradient(90deg, rgba(150, 170, 120, 0.42) 50%, transparent 50%), linear-gradient(rgba(150, 170, 120, 0.42) 50%, transparent 50%); background-size: 9px 9px; }
-.dash[data-look="watercolor"] .big { font: 600 4rem/0.9 "Cormorant Garamond", Georgia, serif; color: #2b2622; }
-.dash[data-look="watercolor"] .big small { color: #8a7b70; }
-.dash[data-look="watercolor"] .sub { font: 700 0.72rem/1.3 var(--font-body, system-ui), system-ui, sans-serif; letter-spacing: 0.26em; color: #5c4f46; }
-.dash[data-look="watercolor"] .cheer { font: 600 1.45rem/1.1 "Caveat", "Kalam", cursive; color: #b5655a; margin-top: 4px; }
-.dash[data-look="watercolor"] .kpi {
-  margin-top: 0; min-height: 118px; padding: 14px 14px 12px; border: 0; border-radius: 4px; background-color: #fbf8f1; background-image: radial-gradient(60% 55% at 22% 30%, color-mix(in srgb, var(--hue) 30%, transparent), transparent 70%), radial-gradient(50% 60% at 85% 80%, color-mix(in srgb, var(--hue) 22%, transparent), transparent 70%);
-  box-shadow: 0 5px 14px rgba(90, 70, 50, 0.13); overflow: visible;
-}
-.dash[data-look="watercolor"] .kpi::before, .dash[data-look="watercolor"] .kpi::after { display: none; }
-.dash[data-look="watercolor"] .kpiSticker { position: absolute; top: -10px; right: 6px; width: 50px; height: 42px; rotate: 8deg; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(1px 2px 2px rgba(80, 60, 40, 0.22)); }
-.dash[data-look="watercolor"] .kpi:nth-child(even) .kpiSticker { rotate: -7deg; }
-.dash[data-look="watercolor"] .kpiLabel { font: 700 0.66rem/1.3 var(--font-body, system-ui), system-ui, sans-serif; letter-spacing: 0.24em; color: #5c4f46; padding-right: 48px; }
-.dash[data-look="watercolor"] .kpiValue { font: 600 2.7rem/1 "Cormorant Garamond", Georgia, serif; color: #2b2622; }
-.dash[data-look="watercolor"] .kpiSub { font: 400 0.95rem/1.2 "Kalam", "Caveat", cursive; color: #5c4f46; }
-.dash[data-look="watercolor"] .card { margin-top: 10px; border: 0; border-radius: 4px; background: #fbf8f1; box-shadow: 0 6px 16px rgba(90, 70, 50, 0.14); }
-.dash[data-look="watercolor"] .card::before { content: ""; position: absolute; z-index: 3; top: -10px; left: 50%; translate: -50% 0; width: 96px; height: 22px; rotate: -2deg; clip-path: polygon(2% 0, 98% 3%, 100% 22%, 97% 45%, 100% 70%, 98% 100%, 1% 97%, 3% 72%, 0 48%, 3% 24%); background: color-mix(in srgb, var(--hue) 55%, rgba(255, 255, 255, 0.4)); }
-.dash[data-look="watercolor"] .card:nth-child(even)::before { rotate: 3deg; background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--hue) 50%, transparent) 0 9px, rgba(255, 255, 255, 0.5) 9px 12px); }
-.dash[data-look="watercolor"] .arch { padding: 16px 14px 6px; background: none; color: #2b2622; align-items: center; background-image: radial-gradient(70% 90% at 20% 60%, color-mix(in srgb, var(--hue) 32%, transparent), transparent 72%); }
-.dash[data-look="watercolor"] .arch::before { display: none; }
-.dash[data-look="watercolor"] .cardTitle { font: 600 1.55rem/1 "Cormorant Garamond", Georgia, serif; letter-spacing: 0.14em; text-transform: uppercase; color: transparent; -webkit-text-stroke: 0.9px #3b302a; }
-.dash[data-look="watercolor"] .score { font: 600 1.45rem/1 "Caveat", "Kalam", cursive; color: #3b302a; }
-.dash[data-look="watercolor"] .print { display: none; }
-.dash[data-look="watercolor"] .rows { padding: 4px 8px 10px; }
-.dash[data-look="watercolor"] .row { position: relative; padding: 9px 56px 9px 8px; border-bottom: 1px dashed rgba(90, 70, 50, 0.25); border-radius: 4px; }
-.dash[data-look="watercolor"] .row:hover, .dash[data-look="watercolor"] .dayRow:hover { background: color-mix(in srgb, var(--hue) 12%, transparent); }
-.dash[data-look="watercolor"] .rowSticker { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 44px; height: 38px; rotate: -6deg; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(1px 2px 2px rgba(80, 60, 40, 0.2)); }
-.dash[data-look="watercolor"] .row:nth-child(even) .rowSticker { rotate: 7deg; }
-.dash[data-look="watercolor"] .label { font: 700 0.66rem/1.3 var(--font-body, system-ui), system-ui, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: #3b302a; }
-.dash[data-look="watercolor"] .value { font: 400 1.02rem/1.2 "Kalam", "Caveat", cursive; color: #2b2622; }
-.dash[data-look="watercolor"] .value b { font: 700 1.2rem/1 "Kalam", "Caveat", cursive; }
-.dash[data-look="watercolor"] .value i, .dash[data-look="watercolor"] .dayRow i { color: #6b5b50; font: 400 0.95rem/1 "Kalam", "Caveat", cursive; }
-.dash[data-look="watercolor"] .week { background: none; color: #6b5b50; font: 400 0.9rem/1 "Kalam", "Caveat", cursive; padding: 0; }
-.dash[data-look="watercolor"] .flower { font: 700 1.05rem/1 "Kalam", "Caveat", cursive; color: #2b2622; background: linear-gradient(transparent 55%, rgba(238, 180, 168, 0.75) 55%); padding: 0 3px; }
-.dash[data-look="watercolor"] .stamp { border: 0; background: rgba(244, 177, 131, 0.55); color: #2b2622; font: 700 0.78rem/1.3 "Kalam", "Caveat", cursive; letter-spacing: 0.08em; clip-path: polygon(2% 0, 98% 3%, 100% 22%, 97% 45%, 100% 70%, 98% 100%, 1% 97%, 3% 72%, 0 48%, 3% 24%); padding: 0 8px; }
-.dash[data-look="watercolor"] .bar { height: 10px; border-radius: 6px; background: color-mix(in srgb, var(--hue) 14%, #fbf8f1); overflow: visible; }
-.dash[data-look="watercolor"] .fill { border-radius: 6px; filter: url(#wcPaint); opacity: 0.9; }
-.dash[data-look="watercolor"] .row[data-met] .fill { background-image: none; }
-.dash[data-look="watercolor"] .dayRow { border-radius: 4px; background: color-mix(in srgb, var(--hue) 16%, transparent); border: 0; margin-bottom: 4px; padding: 10px 10px; }
-.dash[data-look="watercolor"] .dayRow[data-met] { background: color-mix(in srgb, var(--hue) 28%, transparent); }
-.dash[data-look="watercolor"] .dayRow .label { font: 700 1.15rem/1 "Kalam", "Caveat", cursive; letter-spacing: 0; text-transform: none; }
-.dash[data-look="watercolor"] .rangoli { width: 132px; height: 132px; }
-@media (max-width: 720px) {
-  .dash[data-look="watercolor"] .kpi { min-height: 92px; }
-  .dash[data-look="watercolor"] .kpiValue { font-size: 2.2rem; }
-}
-:global(:root[data-wcdash]) { background: #f4efe6; }
-
-/* ---------------------------------------------------------------------------------------------------------------
-   Painterly watercolor (his Dec 31 call): cold-press paper; washes bloom into it with darker wet edges, grain and
-   two pigments bleeding together; brush strokes for bars and headings. Tiles sit on the paper, not on cards.
-   --------------------------------------------------------------------------------------------------------------- */
-:global(:root[data-wcpaint]), :global(:root[data-wcpaint]) body { background: #f3ecdf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='5' seed='2'/%3E%3CfeDiffuseLighting lighting-color='%23fffdf6' surfaceScale='2.4'%3E%3CfeDistantLight azimuth='45' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23p)'/%3E%3C/svg%3E") 0 0 / 420px 420px !important; background-blend-mode: multiply; }
-.dash[data-paint] .scoreBox, .dash[data-paint] .kpi, .dash[data-paint] .card { position: relative; background: none !important; box-shadow: none !important; border: 0; isolation: isolate; }
-.dash[data-paint] .scoreBox::before, .dash[data-paint] .card::before { display: none; }
-.dash[data-paint] .wash { position: absolute; inset: -14px -16px; width: calc(100% + 32px); height: calc(100% + 28px); z-index: -1; pointer-events: none; mix-blend-mode: multiply; overflow: visible; }
-.dash[data-paint] .arch { background-image: none !important; position: relative; padding-top: 10px; }
-.dash[data-paint] .swash { position: absolute; left: 6px; top: 6px; width: 72%; height: 44px; z-index: -1; pointer-events: none; overflow: visible; mix-blend-mode: multiply; }
-.dash[data-paint] .cardTitle { color: #2b2622; -webkit-text-stroke: 0; font: 600 1.6rem/1 "Cormorant Garamond", Georgia, serif; letter-spacing: 0.12em; }
-.dash[data-paint] .row { border-bottom: 1px solid rgba(90, 70, 50, 0.14); }
-.dash[data-paint] .bar { display: none; }
-.dash[data-paint] .brushBar { display: block; width: 100%; height: 18px; overflow: visible; }
-.dash[data-paint] .brushFill { transform-box: fill-box; transform-origin: left center; animation: brush 1.1s cubic-bezier(0.3, 0.8, 0.3, 1) 0.2s both; }
-@keyframes brush { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.dash[data-paint] .dayRow { background: none !important; position: relative; isolation: isolate; }
-.dash[data-paint] .dayRow::before { content: ""; position: absolute; inset: 2px 0; z-index: -1; border-radius: 10px; background: var(--hue); opacity: 0.32; filter: url(#wcBloom); }
-.dash[data-paint] .dayRow[data-met]::before { opacity: 0.5; }
-.dash[data-paint] .kpiValue, .dash[data-paint] .big { text-shadow: 0 0 6px rgba(251, 248, 241, 0.7); }
-.dash[data-paint] .stamp { background: none; position: relative; isolation: isolate; }
-.dash[data-paint] .stamp::before { content: ""; position: absolute; inset: -2px -4px; z-index: -1; background: #f4b183; opacity: 0.7; filter: url(#wcBrush); }
-.dash[data-paint] .flower { background: none; position: relative; isolation: isolate; }
-.dash[data-paint] .flower::before { content: ""; position: absolute; left: -3px; right: -3px; bottom: 1px; height: 45%; z-index: -1; background: #eeb4a8; opacity: 0.85; filter: url(#wcBrush); }
-.wash, .swash, .brushBar { display: none; }
-.dash[data-paint] .wash, .dash[data-paint] .swash { display: block; }
-
-/* ---------------------------------------------------------------------------------------------------------------
-   Anime dashboard (his Dec 31 call, "anime style but not comic"): a dusk sky with clouds, glows and light flares
-   behind clean game-HUD panels: frosted navy glass, glowing edges in his habit colours, cut corners, bold clean
-   numbers. No ink outlines, halftone, panels, burst lines or sound words.
-   --------------------------------------------------------------------------------------------------------------- */
-:global(:root[data-anime]), :global(:root[data-anime]) body {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='30' cy='40' r='1.2'/%3E%3Ccircle cx='120' cy='18' r='0.9'/%3E%3Ccircle cx='210' cy='60' r='1.4'/%3E%3Ccircle cx='300' cy='30' r='1'/%3E%3Ccircle cx='370' cy='80' r='1.2'/%3E%3Ccircle cx='80' cy='110' r='0.8'/%3E%3Ccircle cx='250' cy='130' r='0.9'/%3E%3Cpath d='M160 90 l2 7 7 2 -7 2 -2 7 -2 -7 -7 -2 7 -2z' fill-opacity='.85'/%3E%3Cpath d='M340 150 l1.5 5 5 1.5 -5 1.5 -1.5 5 -1.5 -5 -5 -1.5 5 -1.5z' fill-opacity='.7'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 400px 300px repeat-x,
-    radial-gradient(28vw 28vw at 82% 72%, rgba(255, 214, 170, 0.75), rgba(255, 170, 190, 0.25) 45%, transparent 70%),
-    radial-gradient(40vw 14vw at 18% 58%, rgba(255, 255, 255, 0.35), transparent 70%),
-    radial-gradient(34vw 10vw at 70% 44%, rgba(255, 255, 255, 0.28), transparent 70%),
-    linear-gradient(180deg, #121a4d 0%, #23338a 22%, #5a56c4 46%, #b27fd6 64%, #f49bbd 80%, #ffcf9e 100%) !important;
-  background-attachment: fixed !important;
-}
-:global(:root[data-anime]) body::after { content: ""; position: fixed; inset: auto 0 0 0; height: 30vh; pointer-events: none; z-index: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 260' preserveAspectRatio='none'%3E%3Cpath d='M0 170 C120 120 220 150 330 110 C450 66 560 140 680 118 C800 96 900 40 1030 86 C1150 128 1260 96 1440 120 L1440 260 L0 260 Z' fill='%236a58b8' fill-opacity='.55'/%3E%3Cpath d='M0 210 C160 170 300 200 460 176 C620 152 760 196 920 180 C1080 164 1240 196 1440 172 L1440 260 L0 260 Z' fill='%23352a78' fill-opacity='.8'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat; }
-:global(:root[data-anime]) main { position: relative; z-index: 1; }
-:global(:root[data-anime]) main h1 + span { color: #fff !important; text-shadow: 0 0 10px rgba(127, 246, 255, 0.6); }
-:global(:root[data-anime]) main h1 + span small { color: #d9e4ff !important; opacity: 1; }
-.dash[data-look="anime"] { color: #f1f4ff; font-family: var(--font-body, system-ui), system-ui, sans-serif; padding-top: 8px; }
-.dash[data-look="anime"] .scoreBox, .dash[data-look="anime"] .kpi, .dash[data-look="anime"] .card {
-  position: relative; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 0; background: rgba(12, 18, 56, 0.55);
-  -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3);
-  box-shadow: 0 10px 30px rgba(10, 10, 40, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
-}
-.dash[data-look="anime"] .scoreBox { --hue: #9b8cff; }
-.dash[data-look="anime"] .scoreBox::after, .dash[data-look="anime"] .kpi::after, .dash[data-look="anime"] .card::after {
-  content: ""; display: block; position: absolute; left: 0; top: 0; right: 0; height: 3px; opacity: 1; -webkit-mask: none; mask: none;
-  background: linear-gradient(90deg, var(--hue), color-mix(in srgb, var(--hue) 30%, #fff) 60%, transparent); box-shadow: 0 0 14px var(--hue);
-}
-.dash[data-look="anime"] .kpi::before, .dash[data-look="anime"] .card::before, .dash[data-look="anime"] .arch::before, .dash[data-look="anime"] .print { display: none; }
-.dash[data-look="anime"] .big { font: 700 4.2rem/0.9 "Rajdhani", "Exo 2", var(--font-body, system-ui), sans-serif; color: #fff; text-shadow: 0 0 18px rgba(127, 246, 255, 0.65); }
-.dash[data-look="anime"] .big small { color: #b8c4ff; }
-.dash[data-look="anime"] .sub { color: #b8c4ff; letter-spacing: 0.22em; }
-.dash[data-look="anime"] .cheer { color: #ffd6ec; font-weight: 700; text-shadow: 0 0 10px rgba(255, 122, 200, 0.7); }
-.dash[data-look="anime"] .kpi { margin-top: 0; min-height: 112px; padding: 16px 16px 14px; }
-.dash[data-look="anime"] .kpiLabel { color: color-mix(in srgb, var(--hue) 55%, #fff); letter-spacing: 0.16em; font-size: 0.72rem; }
-.dash[data-look="anime"] .kpiValue { font: 700 2.9rem/1 "Rajdhani", "Exo 2", var(--font-body, system-ui), sans-serif; color: #fff; text-shadow: 0 0 16px var(--hue); }
-.dash[data-look="anime"] .kpiSub { color: #c9d2ff; }
-.dash[data-look="anime"] .card { margin-top: 0; }
-.dash[data-look="anime"] .arch { background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 34%, transparent), transparent 80%); color: #fff; padding: 12px 16px 10px; }
-.dash[data-look="anime"] .cardTitle { font: 700 1.35rem/1 "Rajdhani", "Exo 2", var(--font-body, system-ui), sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; text-shadow: 0 0 12px var(--hue); }
-.dash[data-look="anime"] .score { font: 700 1.45rem/1 "Rajdhani", "Exo 2", var(--font-body, system-ui), sans-serif; color: #fff; }
-.dash[data-look="anime"] .rows { padding: 4px 8px 10px; }
-.dash[data-look="anime"] .row, .dash[data-look="anime"] .dayRow { border-radius: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #f1f4ff; }
-.dash[data-look="anime"] .row:hover, .dash[data-look="anime"] .dayRow:hover { background: rgba(255, 255, 255, 0.07); }
-.dash[data-look="anime"] .label { color: #fff; letter-spacing: 0.05em; }
-.dash[data-look="anime"] .value { color: #dfe6ff; }
-.dash[data-look="anime"] .value b { font: 700 1.35rem/1 "Rajdhani", "Exo 2", var(--font-body, system-ui), sans-serif; color: #fff; }
-.dash[data-look="anime"] .value i, .dash[data-look="anime"] .dayRow i { color: #aab6e8; }
-.dash[data-look="anime"] .week { background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid color-mix(in srgb, var(--hue) 60%, transparent); }
-.dash[data-look="anime"] .flower { font: 700 0.78rem/1 "Rajdhani", "Exo 2", var(--font-body, system-ui), sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #fff; padding: 2px 8px; background: linear-gradient(90deg, var(--ink, var(--hue)), color-mix(in srgb, var(--ink, var(--hue)) 40%, #fff)); box-shadow: 0 0 12px var(--ink, var(--hue)); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-.dash[data-look="anime"] .stamp { border: 1px solid #ffd84a; color: #ffe89a; background: rgba(255, 216, 74, 0.14); rotate: 0deg; font: 700 0.74rem/1.2 "Rajdhani", "Exo 2", var(--font-body, system-ui), sans-serif; letter-spacing: 0.18em; box-shadow: 0 0 10px rgba(255, 216, 74, 0.5); }
-.dash[data-look="anime"] .bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: visible; }
-.dash[data-look="anime"] .fill { border-radius: 999px; background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55)) !important; box-shadow: 0 0 12px var(--ink, var(--hue)); }
-.dash[data-look="anime"] .row[data-met] .fill { background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7)) !important; }
-.dash[data-look="anime"] .dayRow { margin-bottom: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 28%, transparent), transparent); border: 1px solid color-mix(in srgb, var(--hue) 45%, transparent); }
-.dash[data-look="anime"] .dayRow[data-met] { box-shadow: inset 0 0 18px color-mix(in srgb, var(--hue) 45%, transparent); }
-.dash[data-look="anime"] .dayRow[data-met] i { color: #fff; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-
-/* ---------------------------------------------------------------------------------------------------------------
-   Banner dashboard (his Dec 31 call, "take inspiration from the detail page banners"): each section opens with its
-   detail page banner (the same live scene, slanted strip and caption plate), the KPI tiles are small banner strips
-   with the habit art, and the rows sit on clean light panels.
-   --------------------------------------------------------------------------------------------------------------- */
-.bannerWrap, .bannerScore, .kpiArt { display: none; }
+.bannerWrap, .bannerScore { display: none; }
 :global(:root[data-bannerdash]), :global(:root[data-bannerdash]) body { background: linear-gradient(180deg, #fff6ec 0%, #fde9ee 100%) fixed !important; }
 .dash[data-look="banner"] { color: #141414; font-family: var(--font-body, system-ui), system-ui, sans-serif; padding-top: 6px; }
-.dash[data-look="banner"] .scoreBox, .dash[data-look="banner"] .kpi {
-  position: relative; overflow: hidden; border: 0; border-radius: 0; color: #fff; background: radial-gradient(ellipse 34% 95% at 72% 50%, rgba(255, 255, 255, 0.2), transparent 70%), linear-gradient(100deg, #26262b, #6f6f78 46%, #9a9aa3 70%, #55555c);
-  clip-path: polygon(0 0, 100% 10px, 100% 100%, 0 calc(100% - 10px)); box-shadow: none; margin-top: 0;
-}
-.dash[data-look="banner"] .kpiArt { display: block; position: absolute; inset: 0 0 0 30%; z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(to right, transparent, #000 35%); mask-image: linear-gradient(to right, transparent, #000 35%); --m-ink: #f1f1f4; }
-.dash[data-look="banner"] .kpiArt :global(svg) { display: block !important; width: 100%; height: 100%; }
-.dash[data-look="banner"] .scoreBox > *:not(.kpiArt), .dash[data-look="banner"] .kpi > *:not(.kpiArt) { position: relative; z-index: 1; }
-.dash[data-look="banner"] .kpi::before, .dash[data-look="banner"] .kpi::after, .dash[data-look="banner"] .print { display: none; }
-.dash[data-look="banner"] .kpi { min-height: 116px; padding: 16px 14px 18px; justify-content: flex-end; }
-.dash[data-look="banner"] .kpiLabel { align-self: flex-start; padding: 0.18em 0.8em 0.12em 0.6em; background: #141414; color: #fff; clip-path: polygon(0.4em 0, 100% 0, calc(100% - 0.4em) 100%, 0 100%); font: 0.9rem/1.1 var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; box-shadow: inset 4px 0 0 var(--hue); }
-.dash[data-look="banner"] .kpiValue { font: 2.6rem/1 var(--font-display), Impact, sans-serif; color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 3px 3px 0 var(--hue); letter-spacing: 0.02em; }
-.dash[data-look="banner"] .kpiSub { color: #f1f1f4; font-weight: 700; text-shadow: 0 1px 3px #000; }
-.dash[data-look="banner"] .scoreBox { --hue: #ff8a1f; padding: 14px 22px 18px 14px; }
-.dash[data-look="banner"] .big { font: 4rem/0.9 var(--font-display), Impact, sans-serif; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 3px 3px 0 #ff8a1f; }
-.dash[data-look="banner"] .big small { color: #e8e8ee; text-shadow: none; }
-.dash[data-look="banner"] .sub { color: #f1f1f4; }
-.dash[data-look="banner"] .cheer { align-self: flex-start; padding: 2px 10px; background: #141414; color: #fff; font: 1rem/1.2 var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; box-shadow: inset 4px 0 0 #ff8a1f; }
 .dash[data-look="banner"] .card { margin-top: 0; border: 0; border-radius: 0; background: #fffdf9; box-shadow: 0 10px 26px rgba(80, 40, 40, 0.14); overflow: hidden; }
-.dash[data-look="banner"] .arch { display: none; }
 .dash[data-look="banner"] .bannerWrap { display: block; position: relative; margin: 0 !important; }
 .dash[data-look="banner"] .bannerWrap :global(.habit-hero.habit-hero-strip) { margin: 0 !important; height: 150px !important; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), 0 100%) !important; }
 .dash[data-look="banner"] .bannerWrap :global(.habit-hero-strip .habit-hero-text) { left: 14px !important; bottom: 22px !important; }
@@ -304,58 +62,15 @@ button.kpi { cursor: pointer; }
 .dash[data-look="banner"] .dayRow .label { color: #fff; font: 1.05rem/1 var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; }
 .dash[data-look="banner"] .dayRow i { color: #fff; font: 0.85rem/1 var(--font-display), Impact, sans-serif; letter-spacing: 0.12em; }
 .dash[data-look="banner"] .dayRow[data-met] { box-shadow: inset 5px 0 0 var(--hue); }
-/* Dec 31 (his call): just the four sections, no top row of tiles. */
-.dash[data-look="banner"] .hero { display: none; }
 
-/* ---- Dec 31 (his call): font and chart styles to compare on the banner dashboard, with a small Style picker. ---- */
+/* ---- Game HUD lettering (his Dec 31 pick), shared by Poster and Woodblock. ---- */
 .dash[data-font="hud"] { --font-display: "Orbitron", "Rajdhani", sans-serif; --font-body: "Exo 2", system-ui, sans-serif; }
-.dash[data-font="sport"] { --font-display: "Teko", "Bebas Neue", Impact, sans-serif; --font-body: "Barlow Condensed", system-ui, sans-serif; }
-.dash[data-font="round"] { --font-display: "M PLUS Rounded 1c", "Nunito", sans-serif; --font-body: "Zen Maru Gothic", "Nunito", sans-serif; }
-.dash[data-font="title"] { --font-display: "Dela Gothic One", Impact, sans-serif; --font-body: "Kosugi Maru", system-ui, sans-serif; }
-.dash[data-font]:not([data-font="now"]) .bannerWrap :global(.habit-hero-label) { font-family: var(--font-display) !important; }
+.dash[data-font="hud"] .bannerWrap :global(.habit-hero-label) { font-family: var(--font-display) !important; }
 .dash[data-font="hud"] .value b, .dash[data-font="hud"] .bannerScore { font-weight: 800; letter-spacing: 0.04em; font-size: 1.15rem; }
 .dash[data-font="hud"] .bannerScore { font-size: 1.45rem; }
 .dash[data-font="hud"] .flower, .dash[data-font="hud"] .stamp, .dash[data-font="hud"] .week { font-weight: 800; font-size: 0.66rem; letter-spacing: 0.14em; }
 .dash[data-font="hud"] .label { font-weight: 700; letter-spacing: 0.12em; }
 .dash[data-font="hud"] .dayRow .label, .dash[data-font="hud"] .dayRow i { font-weight: 800; font-size: 0.82rem; letter-spacing: 0.12em; }
-.dash[data-font="sport"] .value b { font-size: 1.9rem; font-weight: 700; line-height: 0.8; letter-spacing: 0; }
-.dash[data-font="sport"] .bannerScore { font-size: 2.4rem; font-weight: 700; }
-.dash[data-font="sport"] .label { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.06em; }
-.dash[data-font="sport"] .value { font-size: 1.05rem; }
-.dash[data-font="sport"] .flower, .dash[data-font="sport"] .stamp, .dash[data-font="sport"] .week { font-size: 1rem; font-weight: 600; padding-top: 4px; }
-.dash[data-font="sport"] .dayRow .label { font-size: 1.4rem; font-weight: 600; }
-.dash[data-font="round"] .value b, .dash[data-font="round"] .bannerScore { font-weight: 800; letter-spacing: 0; }
-.dash[data-font="round"] .label { font-weight: 700; letter-spacing: 0.06em; text-transform: none; font-size: 0.88rem; }
-.dash[data-font="round"] .flower, .dash[data-font="round"] .stamp, .dash[data-font="round"] .week { font-weight: 800; clip-path: none; border-radius: 999px; letter-spacing: 0.06em; }
-.dash[data-font="round"] .dayRow .label, .dash[data-font="round"] .dayRow i { font-weight: 800; }
-.dash[data-font="title"] .value b { font-size: 1.25rem; letter-spacing: 0.02em; }
-.dash[data-font="title"] .label { letter-spacing: 0.1em; }
-.dash[data-font="title"] .flower, .dash[data-font="title"] .stamp, .dash[data-font="title"] .week { font-size: 0.7rem; letter-spacing: 0.1em; }
-.dash[data-font="title"] .dayRow .label { font-size: 0.95rem; }
-
-.dash[data-chart="hp"] .bar { height: 12px; border-radius: 2px; background: #1d1d24; transform: skewX(-14deg); overflow: hidden; -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); mask-image: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); }
-.dash[data-chart="hp"] .fill { border-radius: 0; background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 55%) !important; box-shadow: none; }
-.dash[data-chart="slash"] .bar { height: 14px; margin-top: 4px; border-radius: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(255, 255, 255, 0.25) calc(25% - 1px) 25%), #22222a; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); overflow: hidden; }
-.dash[data-chart="slash"] .fill { border-radius: 0; background-image: linear-gradient(90deg, transparent 55%, rgba(255, 255, 255, 0.85)) !important; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); box-shadow: none; }
-.dash[data-chart="ring"] .row:has(.bar) { position: relative; padding-right: 66px; min-height: 58px; }
-.dash[data-chart="ring"] .bar { position: absolute; right: 12px; top: 50%; translate: 0 -50%; width: 46px; height: 46px; border-radius: 50%; overflow: visible; background: conic-gradient(var(--ink, var(--hue)) calc(var(--pct) * 1%), rgba(20, 20, 20, 0.1) 0); -webkit-mask-image: radial-gradient(farthest-side, transparent 64%, #000 66%); mask-image: radial-gradient(farthest-side, transparent 64%, #000 66%); }
-.dash[data-chart="ring"] .bar::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from calc(var(--pct) * 3.6deg - 8deg), transparent, rgba(255, 255, 255, 0.9) 8deg, transparent 10deg); }
-.dash[data-chart="ring"] .fill { display: none; }
-.dash[data-chart="ring"] .row[data-met] .bar { filter: drop-shadow(0 0 5px var(--ink)); }
-.dash[data-chart="pips"] .bar { height: 12px; margin-top: 3px; border-radius: 0; background: rgba(20, 20, 20, 0.12); -webkit-mask: radial-gradient(circle, #000 4.6px, transparent 5.2px) 0 50% / 13px 13px repeat-x; mask: radial-gradient(circle, #000 4.6px, transparent 5.2px) 0 50% / 13px 13px repeat-x; }
-.dash[data-chart="pips"] .fill { border-radius: 0; background-image: none !important; box-shadow: none; }
-
-.picker { position: fixed; left: 12px; bottom: 12px; z-index: 60; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-family: "Nunito", system-ui, sans-serif; }
-.pickBtn { padding: 8px 16px; border: 2px solid #141414; background: #141414; color: #fff; font: 800 0.9rem/1 "Nunito", system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); cursor: pointer; box-shadow: inset 4px 0 0 #ff8a1f; }
-.pickPanel { width: min(330px, calc(100vw - 24px)); padding: 10px 12px 12px; background: #fffdf9; border: 2px solid #141414; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); }
-.pickPanel p { margin: 6px 0 6px; font-weight: 900; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: #55555f; }
-.pickPanel div { display: flex; flex-wrap: wrap; gap: 6px; }
-.pickPanel button { padding: 6px 10px; border: 1.5px solid #141414; background: #fff; color: #141414; font: 700 0.85rem/1 "Nunito", system-ui, sans-serif; cursor: pointer; border-radius: 4px; }
-.pickPanel button[aria-pressed="true"] { background: #141414; color: #fff; }
-.pickPanel button[data-font-opt="hud"] { font-family: "Orbitron", sans-serif; font-size: 0.72rem; }
-.pickPanel button[data-font-opt="sport"] { font-family: "Teko", sans-serif; font-size: 1.05rem; font-weight: 600; }
-.pickPanel button[data-font-opt="round"] { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; }
-.pickPanel button[data-font-opt="title"] { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 0.78rem; }
 
 /* ---- Dec 31 (his call): yes/no daily goals together as check tiles, filled with a tick once done. ---- */
 .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; padding: 8px 0 2px; }
@@ -370,29 +85,7 @@ button.kpi { cursor: pointer; }
 .checkLabel { white-space: nowrap; font: 800 0.8rem/1.1 var(--font-display), Impact, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; }
 .checkSub { font-size: 0.78rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---- Dec 31 (his call: liked the font, not the charts): a fresh set of chart styles. ---- */
-.dash[data-chart="fill"] .row:has(.bar) { position: relative; isolation: isolate; overflow: hidden; }
-.dash[data-chart="fill"] .bar { position: absolute; inset: 0; height: auto; z-index: -1; border-radius: 0; background: transparent; overflow: hidden; }
-.dash[data-chart="fill"] .fill { border-radius: 0; opacity: 0.16; background-image: none !important; box-shadow: none; }
-.dash[data-chart="fill"] .row[data-met] .fill { opacity: 0.26; }
-.dash[data-chart="fill"] .bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(min(var(--pct), 100) * 1% - 3px); width: 3px; background: var(--ink, var(--hue)); box-shadow: 0 0 10px var(--ink, var(--hue)); }
-
-.dash[data-chart="meter"] .row:has(.bar) { position: relative; padding-right: 84px; }
-.dash[data-chart="meter"] .bar { height: 3px; margin-top: 7px; border-radius: 0; overflow: visible; background: rgba(20, 20, 20, 0.1); counter-reset: p var(--pcti); }
-.dash[data-chart="meter"] .fill { border-radius: 0; background-image: none !important; }
-.dash[data-chart="meter"] .bar::after { content: counter(p) "%"; position: absolute; right: -74px; bottom: -3px; min-width: 66px; text-align: right; font: 800 1.55rem/1 var(--font-display), Impact, sans-serif; color: var(--ink, var(--hue)); }
-
-.dash[data-chart="column"] .row:has(.bar) { position: relative; padding-right: 42px; }
-.dash[data-chart="column"] .bar { position: absolute; right: 14px; top: 9px; bottom: 9px; width: 14px; height: auto; border-radius: 0; background: rgba(20, 20, 20, 0.12); -webkit-mask-image: repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 6px); mask-image: repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 6px); }
-.dash[data-chart="column"] .fill { inset: auto 0 0 0; width: 100% !important; height: calc(min(var(--pct), 100) * 1%); border-radius: 0; background-image: none !important; box-shadow: none; }
-
-.dash[data-chart="power"] .row:has(.bar) { position: relative; padding-right: 100px; }
-.dash[data-chart="power"] .bar { position: absolute; right: 10px; top: 50%; translate: 0 -50%; width: 80px; height: 42px; border-radius: 0; background: #141414; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); counter-reset: p var(--pcti); overflow: hidden; }
-.dash[data-chart="power"] .fill { top: auto; bottom: 0; height: 4px; border-radius: 0; background-image: none !important; }
-.dash[data-chart="power"] .bar::before { content: "PWR"; position: absolute; left: 12px; top: 6px; font: 700 0.55rem/1 var(--font-display), sans-serif; letter-spacing: 0.18em; color: #9a9aa3; }
-.dash[data-chart="power"] .bar::after { content: counter(p) "%"; position: absolute; right: 12px; top: 15px; font: 800 1.05rem/1 var(--font-display), Impact, sans-serif; color: #fff; text-shadow: 0 0 8px var(--ink, var(--hue)); }
-
-/* ==== Dec 31 (his three reference pictures): Poster, Torn panel and Woodblock looks, style only, original shapes. ==== */
+/* ==== The two design systems, Poster and Woodblock (his Dec 31 reference pictures; style only, original shapes). ==== */
 .dash[data-theme] { counter-reset: sec; }
 .dash[data-theme] .card { counter-increment: sec; }
 .dash[data-theme] .bannerWrap::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: multiply; }
@@ -427,32 +120,6 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="poster"] .check[data-met] { background: #111; border: 2px solid #111; color: #fff; box-shadow: 3px 3px 0 #fff; }
 .dash[data-theme="poster"] .check[data-met] .checkBox { background: #f1c40f; border-color: #f1c40f; color: #111; }
 
-/* -- Torn panel: cream paper with grit, deep red and navy, ripped diagonal edges, thick ink outlines. -- */
-:global(:root[data-bannerdash]:has([data-theme="torn"])), :global(:root[data-bannerdash]:has([data-theme="torn"])) body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(160deg, #efe6d3, #e3d6bb) fixed !important; }
-.dash[data-theme="torn"] { color: #1b1f36; }
-.dash[data-theme="torn"] .card { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #f3ead8; border: 3px solid #14162a; box-shadow: 7px 7px 0 #8e1b1e; overflow: visible; }
-.dash[data-theme="torn"] .bannerWrap { overflow: hidden; margin-bottom: -10px !important; }
-.dash[data-theme="torn"] .bannerWrap :global(.habit-hero) :is(canvas, svg) { filter: grayscale(1) contrast(1.4); }
-.dash[data-theme="torn"] .bannerWrap::after { background: linear-gradient(120deg, #a3161a 0 55%, #1c2350 55%); }
-.dash[data-theme="torn"] .bannerWrap :global(.habit-hero.habit-hero-strip) { clip-path: none !important; height: 150px !important; }
-.dash[data-theme="torn"] .bannerWrap { clip-path: polygon(0 0, 100% 0, 100.0% 84.5%, 96.2% 81.0%, 92.3% 91.0%, 88.5% 79.4%, 84.6% 88.7%, 80.8% 85.3%, 76.9% 79.2%, 73.1% 88.1%, 69.2% 78.7%, 65.4% 86.7%, 61.5% 79.4%, 57.7% 79.8%, 53.8% 86.5%, 50.0% 94.5%, 46.2% 80.5%, 42.3% 82.5%, 38.5% 90.5%, 34.6% 97.0%, 30.8% 89.5%, 26.9% 85.9%, 23.1% 97.5%, 19.2% 78.9%, 15.4% 95.2%, 11.5% 83.8%, 7.7% 80.9%, 3.8% 80.4%, 0.0% 84.2%); }
-.dash[data-theme="torn"] .bannerScore { color: #f3ead8; text-shadow: 3px 3px 0 #14162a; font-size: 2rem; }
-.dash[data-theme="torn"] .bannerWrap :global(.habit-hero-strip .habit-hero-label) { background: #f3ead8 !important; color: #14162a !important; box-shadow: 3px 3px 0 #14162a; }
-.dash[data-theme="torn"] .rows { padding: 2px 12px 14px; }
-.dash[data-theme="torn"] .row, .dash[data-theme="torn"] .dayRow { border-radius: 0; border-bottom: 2px solid rgba(20, 22, 42, 0.18); }
-.dash[data-theme="torn"] .row:hover { background: rgba(163, 22, 26, 0.07); }
-.dash[data-theme="torn"] .label { color: #8e1b1e; }
-.dash[data-theme="torn"] .flower { background: #a3161a !important; color: #f3ead8; clip-path: polygon(3% 8%, 22% 0, 48% 6%, 74% 0, 97% 9%, 100% 52%, 95% 92%, 70% 100%, 44% 93%, 18% 100%, 2% 90%, 0 46%); padding: 4px 11px; }
-.dash[data-theme="torn"] .stamp { background: #1c2350; color: #f3ead8; clip-path: polygon(3% 8%, 22% 0, 48% 6%, 74% 0, 97% 9%, 100% 52%, 95% 92%, 70% 100%, 44% 93%, 18% 100%, 2% 90%, 0 46%); padding: 4px 11px; }
-.dash[data-theme="torn"] .week { background: #1c2350; box-shadow: none; clip-path: polygon(3% 8%, 22% 0, 48% 6%, 74% 0, 97% 9%, 100% 52%, 95% 92%, 70% 100%, 44% 93%, 18% 100%, 2% 90%, 0 46%); }
-.dash[data-theme="torn"] .bar { height: 13px; margin-top: 6px; border-radius: 0; background: #1c2350; outline: 2px solid #14162a; overflow: hidden; transform: rotate(-0.6deg); }
-.dash[data-theme="torn"] .fill { border-radius: 0; background-image: none !important; box-shadow: none; clip-path: polygon(0 0, calc(100% + -1.3px) 0.0%, calc(100% + -5.7px) 16.7%, calc(100% + -2.9px) 33.3%, calc(100% + -2.5px) 50.0%, calc(100% + -4.4px) 66.7%, calc(100% + -3.2px) 83.3%, calc(100% + -6.6px) 100.0%, 0 100%); }
-.dash[data-theme="torn"] .dayRow { background: #1c2350; color: #f3ead8; clip-path: polygon(0 4%, 100% 0, 98.5% 100%, 1% 94%); }
-.dash[data-theme="torn"] .dayRow[data-met] { background: #a3161a; box-shadow: none; }
-.dash[data-theme="torn"] .check { clip-path: polygon(3% 8%, 22% 0, 48% 6%, 74% 0, 97% 9%, 100% 52%, 95% 92%, 70% 100%, 44% 93%, 18% 100%, 2% 90%, 0 46%); border: 0; background: rgba(28, 35, 80, 0.1); color: #1b1f36; }
-.dash[data-theme="torn"] .check[data-met] { background: #a3161a; color: #f3ead8; box-shadow: none; }
-.dash[data-theme="torn"] .check[data-met] .checkBox { border-color: #f3ead8; color: #a3161a; }
-
 /* -- Woodblock: cream paper, indigo, swirling cloud shapes, rust accents, a red seal for the score. -- */
 :global(:root[data-bannerdash]:has([data-theme="wood"])), :global(:root[data-bannerdash]:has([data-theme="wood"])) body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #ece0c6 fixed !important; }
 .dash[data-theme="wood"] { color: #1f2a44; }
@@ -479,38 +146,7 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="wood"] .check { clip-path: none; border: 2px dashed rgba(31, 58, 95, 0.45); border-radius: 4px; color: #1f3a5f; }
 .dash[data-theme="wood"] .check[data-met] { background: var(--ink); background-image: radial-gradient(circle at 50% 100%, transparent 5px, rgba(255, 255, 255, 0.28) 5.5px 7px, transparent 7.5px 10px, rgba(255, 255, 255, 0.2) 10.5px 12px, transparent 12.5px); background-size: 26px 14px; border: 2px solid var(--ink); color: #fff; box-shadow: none; }
 
-/* -- Indigo print (his fourth reference): one cobalt ink on warm beige, a giant vertical section title, columns of
-      tiny editorial text as texture, halftone print grain, cream knocked out of the ink. -- */
-:global(:root[data-bannerdash]:has([data-theme="print"])), :global(:root[data-bannerdash]:has([data-theme="print"])) body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .3 0 0 0 .25 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #dcd5c1 fixed !important; }
-.dash[data-theme="print"] { color: #1d3a8f; }
-.dash[data-theme="print"] .card { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .3 0 0 0 .25 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #e2dbc8; border: 0; box-shadow: none; overflow: hidden; padding-left: 26px; }
-.dash[data-theme="print"] .card::before { content: ""; position: absolute; left: 6px; top: 160px; bottom: 12px; width: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='48'%3E%3Cg fill='%232448a8'%3E%3Crect x='0' y='1' width='22' height='2'/%3E%3Crect x='25' y='1' width='14' height='2'/%3E%3Crect x='42' y='1' width='18' height='2'/%3E%3Crect x='0' y='7' width='9' height='2'/%3E%3Crect x='12' y='7' width='30' height='2'/%3E%3Crect x='45' y='7' width='15' height='2'/%3E%3Crect x='0' y='13' width='34' height='2'/%3E%3Crect x='37' y='13' width='23' height='2'/%3E%3Crect x='0' y='19' width='16' height='2'/%3E%3Crect x='19' y='19' width='12' height='2'/%3E%3Crect x='34' y='19' width='26' height='2'/%3E%3Crect x='0' y='25' width='28' height='2'/%3E%3Crect x='31' y='25' width='29' height='2'/%3E%3Crect x='0' y='31' width='11' height='2'/%3E%3Crect x='14' y='31' width='24' height='2'/%3E%3Crect x='41' y='31' width='19' height='2'/%3E%3Crect x='0' y='37' width='38' height='2'/%3E%3Crect x='41' y='37' width='10' height='2'/%3E%3Crect x='0' y='43' width='19' height='2'/%3E%3Crect x='22' y='43' width='38' height='2'/%3E%3C/g%3E%3C/svg%3E") 0 0/60px 48px; opacity: 0.55; pointer-events: none; }
-.dash[data-theme="print"] .card::after { content: attr(data-title); position: absolute; right: -6px; top: 150px; writing-mode: vertical-rl; font: 800 3.4rem/1 var(--font-display), sans-serif; letter-spacing: 0.02em; text-transform: uppercase; color: #2448a8; opacity: 0.13; pointer-events: none; white-space: nowrap; }
-.dash[data-theme="print"] .bannerWrap { margin-left: -26px !important; }
-.dash[data-theme="print"] .bannerWrap :global(.habit-hero) :is(canvas, svg) { filter: grayscale(1) contrast(1.5) brightness(1.15); }
-.dash[data-theme="print"] .bannerWrap::after { background: radial-gradient(rgba(255, 255, 255, 0.35) 0.8px, transparent 1.2px) 0 0/5px 5px, #2f5bc4; }
-.dash[data-theme="print"] .bannerWrap :global(.habit-hero.habit-hero-strip) { clip-path: none !important; height: 140px !important; }
-.dash[data-theme="print"] .bannerWrap :global(.habit-hero-strip .habit-hero-label) { background: #e2dbc8 !important; color: #1d3a8f !important; box-shadow: none !important; }
-.dash[data-theme="print"] .bannerScore { top: 8px; right: 12px; font: 800 2.6rem/1 var(--font-display), sans-serif; color: #e2dbc8; text-shadow: none; }
-.dash[data-theme="print"] .rows { padding: 6px 12px 16px 0; position: relative; z-index: 1; }
-.dash[data-theme="print"] .row, .dash[data-theme="print"] .dayRow { border-radius: 0; border-bottom: 1px solid rgba(36, 72, 168, 0.3); }
-.dash[data-theme="print"] .row:hover { background: rgba(36, 72, 168, 0.06); }
-.dash[data-theme="print"] .label { color: #2448a8; }
-.dash[data-theme="print"] .value b { color: #1d3a8f; }
-.dash[data-theme="print"] .value i { color: #5a6aa0; }
-.dash[data-theme="print"] .flower { background: #2448a8 !important; color: #efe8d6; clip-path: none; letter-spacing: 0.16em; }
-.dash[data-theme="print"] .stamp { background: transparent; color: #2448a8; border: 2px solid #2448a8; clip-path: none; }
-.dash[data-theme="print"] .week { background: #2448a8; color: #efe8d6; clip-path: none; box-shadow: none; }
-.dash[data-theme="print"] .bar { height: 12px; margin-top: 6px; border-radius: 0; background: repeating-linear-gradient(90deg, rgba(36, 72, 168, 0.22) 0 1px, transparent 1px 4px); overflow: hidden; }
-.dash[data-theme="print"] .fill { border-radius: 0; box-shadow: none; background-image: radial-gradient(rgba(239, 232, 214, 0.45) 0.9px, transparent 1.3px) !important; background-size: 4px 4px !important; }
-.dash[data-theme="print"] .dayRow { background: #2448a8; color: #efe8d6; }
-.dash[data-theme="print"] .dayRow .label { color: #efe8d6; }
-.dash[data-theme="print"] .dayRow[data-met] { box-shadow: inset 6px 0 0 #efe8d6; }
-.dash[data-theme="print"] .check { clip-path: none; border: 2px dashed rgba(36, 72, 168, 0.45); color: #2448a8; }
-.dash[data-theme="print"] .check[data-met] { background: radial-gradient(rgba(239, 232, 214, 0.25) 0.9px, transparent 1.3px) 0 0/4px 4px, #2448a8; border: 2px solid #2448a8; color: #efe8d6; box-shadow: none; }
-.dash[data-theme="print"] .check[data-met] .checkBox { background: #efe8d6; border-color: #efe8d6; color: #2448a8; }
-
-/* ==== Dec 31 (his notes on the new looks): Poster with less black; Torn panel out of the list; Woodblock redone as an ink drawing. ==== */
+/* ==== Dec 31 (his notes): Poster with less black; Woodblock redone as an ink drawing. ==== */
 /* Poster: yellow and white carry it; black stays in thin lines, small labels and numbers. */
 .dash[data-theme="poster"] .card { border-width: 1.5px; }
 .dash[data-theme="poster"] .bannerWrap :global(.habit-hero) :is(canvas, svg) { filter: grayscale(1) contrast(0.85) brightness(1.75); }
@@ -558,19 +194,8 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="wood"] .check[data-met] { background: repeating-linear-gradient(-45deg, rgba(34,49,77,.28) 0 1px, transparent 1px 5px), #22314d; border: 2px solid #22314d; color: #efe3c8; }
 .dash[data-theme="wood"] .check[data-met] .checkBox { background: #efe3c8; border-color: #efe3c8; color: #a8321f; border-radius: 3px 6px 3px 5px; }
 
-/* ==== Dec 31 (his notes): Poster is the only look, with colour palettes, chart types, and light done tiles. ==== */
-.dash[data-theme="poster"][data-pal="mustard"] { --pa: #f1c40f; --pa2: #f6cf2a; }
-:global(:root[data-bannerdash]:has([data-pal="mustard"])), :global(:root[data-bannerdash]:has([data-pal="mustard"])) body { background: #f1c40f !important; }
-.dash[data-theme="poster"][data-pal="coral"] { --pa: #ff7a59; --pa2: #ff8f72; }
-:global(:root[data-bannerdash]:has([data-pal="coral"])), :global(:root[data-bannerdash]:has([data-pal="coral"])) body { background: #ff7a59 !important; }
-.dash[data-theme="poster"][data-pal="mint"] { --pa: #4fd1a5; --pa2: #6edbb6; }
-:global(:root[data-bannerdash]:has([data-pal="mint"])), :global(:root[data-bannerdash]:has([data-pal="mint"])) body { background: #4fd1a5 !important; }
-.dash[data-theme="poster"][data-pal="sky"] { --pa: #7cc6f2; --pa2: #94d1f5; }
-:global(:root[data-bannerdash]:has([data-pal="sky"])), :global(:root[data-bannerdash]:has([data-pal="sky"])) body { background: #7cc6f2 !important; }
-.dash[data-theme="poster"][data-pal="pink"] { --pa: #ff9cbc; --pa2: #ffb0ca; }
-:global(:root[data-bannerdash]:has([data-pal="pink"])), :global(:root[data-bannerdash]:has([data-pal="pink"])) body { background: #ff9cbc !important; }
-.dash[data-theme="poster"][data-pal="lilac"] { --pa: #b9a6ff; --pa2: #c8b9ff; }
-:global(:root[data-bannerdash]:has([data-pal="lilac"])), :global(:root[data-bannerdash]:has([data-pal="lilac"])) body { background: #b9a6ff !important; }
+/* ==== Dec 31 (his notes): Poster in mustard, with light done tiles. ==== */
+.dash[data-theme="poster"] { --pa: #f1c40f; --pa2: #f6cf2a; }
 .dash[data-theme="poster"] .card { background: var(--pa2, #f6cf2a); }
 .dash[data-theme="poster"] .bannerWrap::after { background: var(--pa, #f1c40f); }
 .dash[data-theme="poster"] .value i { color: rgba(0, 0, 0, 0.6); }
@@ -579,17 +204,6 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="poster"] .check[data-met] { background: #fff; color: #111; border: 1.5px solid #111; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.15); }
 .dash[data-theme="poster"] .check[data-met] .checkBox { background: var(--pa, #f1c40f); border: 1.5px solid #111; color: #111; }
 .dash[data-theme="poster"] .check:not([data-met]) .checkBox { border: 1.5px solid #111; }
-/* Big number */
-.dash[data-theme="poster"][data-chart="meter"] .row:has(.bar) { position: relative; padding-right: 86px; }
-.dash[data-theme="poster"][data-chart="meter"] .bar { height: 3px; margin-top: 8px; border: 0; background: rgba(0, 0, 0, 0.15); overflow: visible; counter-reset: p var(--pcti); }
-.dash[data-theme="poster"][data-chart="meter"] .fill { border-right: 0; }
-.dash[data-theme="poster"][data-chart="meter"] .bar::after { content: counter(p) "%"; inset: auto; position: absolute; right: -76px; bottom: -4px; min-width: 68px; text-align: right; background: none; opacity: 1; font: 800 1.6rem/1 var(--font-display), sans-serif; color: #111; }
-/* Stat column */
-.dash[data-theme="poster"][data-chart="column"] .row:has(.bar) { position: relative; padding-right: 46px; }
-.dash[data-theme="poster"][data-chart="column"] .bar { position: absolute; right: 14px; top: 9px; bottom: 9px; width: 16px; height: auto; margin: 0; border: 1.5px solid #111; background: #fff; -webkit-mask-image: none; mask-image: none; }
-.dash[data-theme="poster"][data-chart="column"] .bar::after { background: repeating-linear-gradient(0deg, transparent 0 calc(10% - 1px), #111 calc(10% - 1px) 10%); opacity: 0.3; }
-.dash[data-theme="poster"][data-chart="column"] .fill { inset: auto 0 0 0; width: 100% !important; height: calc(min(var(--pct), 100) * 1%); border-right: 0; }
-.swatch { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 1.5px solid #141414; vertical-align: -1px; }
 
 /* Dec 31 (his call): section title bars stay black, done tiles a pale cream rather than white, less white overall,
    and the big section scores a little smaller with a black outline. */
@@ -598,7 +212,6 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="poster"] .flower { background: #fbf3dc !important; }
 .dash[data-theme="poster"] .week { background: #fbf3dc; }
 .dash[data-theme="poster"] .bar { background: #fbf3dc; }
-.dash[data-theme="poster"][data-chart="column"] .bar { background: #fbf3dc; }
 .dash[data-theme="poster"] .dayRow { background: #fbf3dc; }
 .dash[data-theme="poster"] .dayRow[data-met] { background: #fbf3dc; }
 .dash[data-theme="poster"] .check[data-met] { background: #fbf3dc; }
@@ -607,7 +220,7 @@ button.kpi { cursor: pointer; }
 /* Dec 31 (his call): poster scores smaller again, padded in from the edges, with a thicker black outline. */
 .dash[data-theme="poster"] .bannerScore { font-size: 2.6rem; top: 12px; right: 14px; letter-spacing: 0; -webkit-text-stroke: 4px #111; paint-order: stroke fill; }
 
-/* Dec 31 (his call): slot-machine digits that spin on every date change. */
+/* Dec 31 (his call): slot-machine digits that spin on every date change (the only motion on a date change). */
 .slot { display: inline-flex; align-items: flex-end; white-space: nowrap; }
 .reel { display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom; padding: 0 1px; margin: 0 -1px; }
 .strip { display: flex; flex-direction: column; transform: translateY(calc((10 + var(--d)) * -1.2em)); animation: slotSpin calc(0.7s + var(--i) * 0.09s) cubic-bezier(0.15, 0.8, 0.25, 1.06) both; }

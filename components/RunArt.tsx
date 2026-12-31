@@ -1,77 +1,103 @@
 "use client";
 
 /**
- * The three running drawings he is choosing between, drawn in the comic theme's ink style on a 300 x 120 grid
- * with no background, so they sit on a strip's gray frame (HabitArt) or a library card.
+ * The running art he chose (Dec 28): an abstract, fluid ink ninja running right across a warm sun, drawn the way the
+ * swim art is: a bold ink silhouette with screentone, a glow and one accent stroke in the habit's color (--tc), paper
+ * highlights, and a few parts that move. Drawn in HabitArt's own 600-wide space (rows 112 to 262).
  */
 
-const INK = "#141414";
+type Ids = { tone: string; fine: string; hatch: string; glow: string };
+const INK = "#111114";
+const PAPER = "#f3f3f6";
 
-export function RunSpike() {
+/** The ninja run, abstract and fluid, drawn in the same language as the swim, bike and workout art:
+ *  one flowing ink mass (body sweeping back into a comet tail), crescent arms swept back, curved filled legs in a
+ *  sprint stride, a glowing accent scarf, halftone shadow, paper highlight contours and spray. Runs right across a sun. */
+export function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
+  const sun = `${ids.glow}-sun`;
+  const ground = `${ids.glow}-ground`;
+  const groundLine = `${ids.glow}-gline`;
+  // The Home strip only shows about y 131 to 194, so there the whole scene is drawn smaller and higher.
+  const place = hero ? "translate(-10 16)" : "translate(300 187) scale(0.8) translate(-300 -176)";
+  const body = "M404,146 C392,170 362,192 334,208 C300,214 250,200 200,186 C170,178 140,176 104,172 C146,160 190,158 230,156 C280,154 330,140 360,124 C378,114 396,116 404,128 Z";
+  const legA = (
+    <>
+      <path d="M326,196 C346,198 364,204 374,212 C370,226 362,236 356,250 C351,238 351,228 354,221 C344,217 330,215 316,210 Z" fill={INK} />
+      <path d="M332,204 C312,214 296,222 280,227 C266,231 250,235 234,233 C249,226 264,220 275,214 C291,206 305,198 318,193 Z" fill={INK} />
+    </>
+  );
+  const legB = (
+    <>
+      <path d="M326,196 C341,206 351,218 357,228 C365,234 375,238 388,240 C374,243 361,243 350,239 C343,229 333,219 316,210 Z" fill={INK} />
+      <path d="M332,204 C319,218 307,231 297,241 C291,247 284,251 274,253 C279,243 285,234 291,226 C299,214 307,204 318,193 Z" fill={INK} />
+    </>
+  );
   return (
-    <g>
-  {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-    <line key={i} x1="0" y1={22 + i * 11} x2={40 + (i % 3) * 22} y2={22 + i * 11} stroke={INK} strokeWidth={1 + (i % 3)} opacity="0.75" />
-  ))}
-  {[[46, 96, 10], [30, 88, 7], [58, 104, 6]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#d8d8dd" stroke={INK} strokeWidth="2" />)}
-  <g transform="rotate(-10 150 70)">
-    <path d="M92,34 Q62,8 36,16 Q58,24 64,32 Q42,28 28,38 Q52,40 66,46 Q50,46 42,56 Q66,56 88,54 Z" fill="#f3f3f6" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-    <path d="M84,90 L222,90 Q252,90 252,76 Q248,62 216,58 L178,48 Q160,26 136,22 L106,18 Q90,18 88,34 L80,70 Q74,84 84,90 Z" fill={INK} />
-    <path d="M92,30 Q98,22 110,24" fill="none" stroke="#f3f3f6" strokeWidth="2.5" />
-    <path d="M112,40 L160,82 M128,36 L178,78" stroke="#c9302f" strokeWidth="7" strokeLinecap="round" />
-    <path d="M140,34 l10,-4 M150,42 l10,-4 M160,50 l10,-4" stroke="#f3f3f6" strokeWidth="2.5" strokeLinecap="round" />
-    <path d="M78,90 L252,90 Q258,92 254,99 L82,100 Q72,98 78,90 Z" fill="#f3f3f6" stroke={INK} strokeWidth="2.5" />
-    {[160, 180, 200, 220, 238].map((x) => <polygon key={x} points={`${x},100 ${x + 8},100 ${x + 4},110`} fill={INK} />)}
-    <path d="M214,64 Q238,68 244,78" fill="none" stroke="#f3f3f6" strokeWidth="2" opacity="0.8" />
-  </g>
-    </g>
+    <>
+      <defs>
+        <linearGradient id={ground} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor={INK} stopOpacity="0" />
+          <stop offset="0.2" stopColor={INK} stopOpacity="0.9" />
+          <stop offset="0.8" stopColor={INK} stopOpacity="0.9" />
+          <stop offset="1" stopColor={INK} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={groundLine} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor={PAPER} stopOpacity="0" />
+          <stop offset="0.3" stopColor={PAPER} stopOpacity="0.6" />
+          <stop offset="0.7" stopColor={PAPER} stopOpacity="0.6" />
+          <stop offset="1" stopColor={PAPER} stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id={sun} cx="0.5" cy="0.45" r="0.6">
+          <stop offset="0" stopColor="#ffd6a6" />
+          <stop offset="0.55" stopColor="#ff9a52" />
+          <stop offset="1" stopColor="#e8452c" />
+        </radialGradient>
+      </defs>
+      <g transform={place} className="ninja-run">
+        {/* the sun sits on the horizon behind him (Dec 29: grounded, so he no longer floats) */}
+        <circle className="art-breathe" cx="400" cy="214" r="58" fill={`url(#${sun})`} />
+        {[222, 233, 243].map((y, i) => <rect key={y} x="330" y={y} width="140" height={2 + i * 1.5} fill="#8e0b24" opacity="0.8" />)}
+        <ellipse cx="320" cy="176" rx="190" ry="80" fill={`url(#${ids.glow})`} opacity="0.6" />
+        {/* Dec 29: taps on the Running banner speed him up, then he shoots off and comes back (see .ninja-dash) */}
+        <g className="ninja-dash">
+        <g className="art-streak">
+          {[[120, 150, 2], [138, 110, 3], [226, 130, 2.5], [240, 90, 2]].map(([y, len, w], i) => (
+            <path key={i} d={`M${250 - i * 6},${y - w} L${250 - i * 6 - len},${y} L${250 - i * 6},${y + w} Z`} fill={INK} opacity="0.7" />
+          ))}
+        </g>
+        <g className="art-bob ninja-bob">
+          {/* far arm, behind the body */}
+          <path d="M392,144 C360,140 320,143 276,148 C314,152 350,157 386,160 Z" fill={INK} opacity="0.85" />
+          {/* legs in a sprint stride, swapping each step, with a faint smear of the other pose */}
+          <g opacity="0.2" transform="translate(-10 0)">{legB}</g>
+          <g className="art-legA">{legA}</g>
+          <g className="art-legB">{legB}</g>
+          {/* the flowing body and tail, with its halftone shadow */}
+          <path d={body} fill={INK} />
+          <path d={body} fill={`url(#${ids.tone})`} opacity="0.25" transform="translate(6,4)" />
+          {/* accent scarf streaming back */}
+          <path className="art-acc art-flutter" d="M398,132 C360,118 320,128 280,120 C250,114 222,118 190,106 C220,128 250,129 280,133 C320,141 362,135 396,143 Z" fill="var(--tc)" />
+          {/* near arm: a crescent swept straight back */}
+          <path d="M400,130 C370,120 330,115 282,118 C320,127 356,138 394,147 Z" fill={INK} />
+          {/* head and swept hair */}
+          <circle cx="418" cy="124" r="16" fill={INK} />
+          <path d="M412,110 C394,96 368,95 346,102 C368,106 386,113 402,123 Z" fill={INK} />
+          {/* paper highlight contours, like the swim art */}
+          <path d="M398,121 C372,132 332,148 282,157 C240,164 190,166 140,171" fill="none" stroke={PAPER} strokeWidth="2" strokeLinecap="round" opacity="0.75" />
+          <path d="M398,140 C380,166 356,186 332,200" fill="none" stroke={PAPER} strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
+          <path d="M370,124 C340,121 310,120 290,121" fill="none" stroke={PAPER} strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
+          <path d="M422,119 l10,2" stroke={PAPER} strokeWidth="3" strokeLinecap="round" />
+        </g>
+        </g>
+        {/* the ground: a horizon line he runs on, with a darker band below that hides the sun's lower half */}
+        <rect x="-60" y="253" width="760" height="22" fill={`url(#${ground})`} />
+        <rect x="-60" y="253" width="760" height="2" fill={`url(#${groundLine})`} />
+        <g className="art-streak">{[[150, 70], [300, 50], [470, 60]].map(([x, len], i) => <rect key={i} x={x} y={259 + (i % 2) * 5} width={len} height="1.6" fill={PAPER} opacity="0.35" />)}</g>
+        {/* dust kicked up where the feet strike the ground */}
+        {Array.from({ length: 16 }, (_, i) => (
+          <circle key={i} className="art-step" style={{ animationDelay: `${(i % 5) * 0.08}s`, animationDuration: "0.6s" }} cx={(250 - (i % 8) * 14 + Math.sin(i * 2.1) * 6).toFixed(1)} cy={(246 + Math.cos(i * 1.7) * 6).toFixed(1)} r={(1 + (i % 3) * 1.1).toFixed(1)} fill={i % 4 === 0 ? "var(--tc)" : PAPER} />
+        ))}
+      </g>
+    </>
   );
 }
-
-export function RunSerpent() {
-  return (
-    <g>
-  {[0, 1, 2, 3, 4].map((i) => (
-    <line key={i} x1={0} y1={20 + i * 8} x2={60 + i * 14} y2={20 + i * 8} stroke={INK} strokeWidth="1.5" opacity="0.6" />
-  ))}
-  <path d="M-10,118 C60,118 70,60 130,64 S200,104 236,58" fill="none" stroke={INK} strokeWidth="38" strokeLinecap="round" />
-  <path d="M-10,118 C60,118 70,60 130,64 S200,104 236,58" fill="none" stroke="#c9302f" strokeWidth="30" strokeLinecap="round" />
-  <path d="M-10,110 C60,110 70,52 130,56 S200,96 236,50" fill="none" stroke="#f3f3f6" strokeWidth="2.2" strokeDasharray="10 7" />
-  <path d="M-10,126 C60,126 70,68 130,72 S200,112 236,66" fill="none" stroke="#f3f3f6" strokeWidth="2.2" strokeDasharray="10 7" />
-  <path d="M224,42 Q246,22 276,30 Q296,36 292,52 L266,56 L290,62 Q288,76 262,78 Q236,80 226,66 Z" fill="#c9302f" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-  <circle cx="258" cy="40" r="6" fill="#f3f3f6" stroke={INK} strokeWidth="2.5" />
-  <circle cx="260" cy="40" r="2.5" fill={INK} />
-  {[270, 278, 286].map((x) => <polygon key={x} points={`${x},56 ${x + 5},56 ${x + 2.5},50`} fill="#f3f3f6" stroke={INK} strokeWidth="1" />)}
-  <path d="M268,59 Q286,66 300,58 M284,62 Q296,76 300,80" fill="none" stroke="#f3f3f6" strokeWidth="3" />
-  <path d="M232,34 l-6,-12 M244,28 l-2,-13" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-    </g>
-  );
-}
-
-export function RunWatch() {
-  return (
-    <g>
-  {[0, 1, 2, 3, 4, 5].map((i) => (
-    <line key={i} x1={20} y1={24 + i * 12} x2={110 + (i % 3) * 16} y2={24 + i * 12} stroke={INK} strokeWidth={1 + (i % 2)} opacity="0.75" />
-  ))}
-  <ellipse cx="190" cy="112" rx="60" ry="5" fill={INK} opacity="0.35" />
-  <path d="M176,80 L150,98 L128,96" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-  <path d="M200,80 L214,100 L236,104" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-  <path d="M120,92 q4,-8 14,-4 l2,10 q-14,4 -16,-6 z" fill="#c9302f" stroke={INK} strokeWidth="2" />
-  <path d="M232,96 q12,-4 18,4 l-2,8 q-14,2 -18,-4 z" fill="#c9302f" stroke={INK} strokeWidth="2" />
-  <rect x="182" y="10" width="14" height="10" fill={INK} />
-  <line x1="210" y1="20" x2="218" y2="12" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-  <circle cx="189" cy="52" r="34" fill="#f3f3f6" stroke={INK} strokeWidth="5" />
-  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
-    const a = (i / 12) * Math.PI * 2;
-    return <line key={i} x1={189 + Math.cos(a) * 26} y1={52 + Math.sin(a) * 26} x2={189 + Math.cos(a) * 30} y2={52 + Math.sin(a) * 30} stroke={INK} strokeWidth={i % 3 ? 1.5 : 3} />;
-  })}
-  <path d="M189,52 L189,30" stroke="#c9302f" strokeWidth="4" strokeLinecap="round" />
-  <path d="M189,52 L203,60" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-  <circle cx="189" cy="52" r="4" fill={INK} />
-  <path d="M228,30 q6,6 0,10 q-6,-4 0,-10 z M236,46 q5,5 0,8 q-5,-3 0,-8 z" fill="#f3f3f6" stroke={INK} strokeWidth="1.5" />
-    </g>
-  );
-}
-
-export const RUN_ART: Record<string, () => React.ReactElement> = { spike: RunSpike, serpent: RunSerpent, watch: RunWatch };

@@ -79,8 +79,6 @@
 /* Dec 31 (his call): Woodblock vertical bars match its brush-stroke horizontal bars. */
 :root[data-demo][data-dtheme="wood"] .tc-chart-col { stroke: none !important; mask: url(#brushV); filter: url(#inkRough) saturate(0.75); }
 
-/* Poster horizontal bars: same as its columns, solid fill with a black outline; the value sits beside it. */
-
 /* Dec 31 round 2 (his call + screenshots). */
 /* Woodblock: titles sit on dark bars, so they get cream text, in every chart and in the side panel. */
 :root[data-demo][data-dtheme="wood"] :is(.card, .stat-card, .detail-panel) :is(h2, h3) { color: #f3e9d2 !important; background-color: #22314d !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }

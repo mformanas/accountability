@@ -29,113 +29,24 @@ import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 import manga from "./MangaPages.module.css";
-import { doodleFor, JournalDoodle } from "./JournalDoodle";
-import { numberWord, WatercolorDefs, WatercolorSticker } from "./WatercolorSticker";
 import { IndiaDash } from "./IndiaDash";
 
-/** The journal look for the demo home page (Dec 30 trial). Off since his Dec 31 call; the styles stay in MangaPages.module.css. */
-const JOURNAL = false;
-/** Dec 31 (his call, demo only): the comic look written as a diary, one entry line per goal. The panel spread stays underneath. */
-const DIARY = true;
-/** Dec 31 (his call): the diary in black and white, handwritten, with no colors or screentone dots. False = the colored diary. */
-const DIARY_BW = true;
-/** Dec 31 (his reference picture): the black-and-white diary dressed as a decorated journal: grid paper, typed stamps,
- *  tape strips, a dated heading, a big hand-lettered line and a side note. False = the plain black-and-white diary. */
-const DIARY_JOURNAL = true;
-/** Dec 31 (his watercolor journal pictures): cream dotted paper, outlined serif headings, soft watercolor stickers and
- *  pastel washi tape over the black-and-white journal. False = the black-and-white journal. */
-const DIARY_WATERCOLOR = true;
-/** Dec 31 (his call): the demo home as an Indian-inspired KPI dashboard in place of the book. False = the diary book
- *  above (watercolor journal, black-and-white journal or comic, by the switches above). */
-const INDIA_DASH = true;
-/** Dec 31 (his next call): the dashboard in the comic look rather than the Indian one. False = the Indian dashboard. */
-const COMIC_DASH = true;
-/** Dec 31 (his later call): one more theme, the dashboard in watercolor. False = the comic dashboard (or Indian, above). */
-const WC_DASH = true;
-/** Dec 31 (his next call): the watercolor dashboard made painterly (paper, blooming washes, brush strokes). False =
- *  the plain watercolor dashboard. */
-const WC_PAINT = true;
-/** Dec 31 (his later call, "anime style but not comic"): the dashboard in an anime look. False = the watercolor
- *  dashboards above. */
-const ANIME_DASH = true;
-/** Dec 31 (his next call): the dashboard in the style of the detail page banners. False = the anime dashboard. */
-const BANNER_DASH = true;
+/**
+ * The demo (?demo=1) shows the dashboard as IndiaDash in the Poster or Woodblock look (picked in the three-dot menu,
+ * see lib/demoStyle.ts and docs/DESIGN-SYSTEMS.md). His real data at the root keeps the comic (manga) pages below.
+ */
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 /** limit: a ceiling, not a target (calories, carbs, fat: his Dec 29 call). Going over is a warning, never a win. */
 export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean };
-/** Three sections, in this order (his Dec 29 call): daily goals, workouts, then nutrition with the macros as bars. */
-// Dec 29 12:20 PM (his call): daily goals are only what he sets under Every day (steps and his own goals); running,
-// biking and swimming are cardio goals; the workouts are strength goals.
-const ORDER: Group[] = ["daily", "cardio", "workouts", "calories", "macros"];
-const SECTION: Record<Group, string> = { daily: "Daily goals", cardio: "Cardio goals", workouts: "Strength goals", calories: "Nutrition", macros: "Nutrition" };
-/** Units worth showing beside the numbers; steps, reps and days read fine bare. */
-const shortUnit = (u: string) => (["steps", "reps", "days", "kcal"].includes(u) ? (u === "kcal" ? u : "") : u);
 type Loaded = { day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
-/** ?preview=sample: made-up numbers so the page can be seen full before there is real data. Nothing is read or saved. */
-const SAMPLE: { day: Row[]; week: Row[] } = {
-  day: [
-    { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: 6420, target: 8000 },
-    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: 4.2, target: 4, fine: true },
-    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: 0, target: null, fine: true },
-    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: 0, target: null },
-    { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: 1, target: null, weekly: true },
-    { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: 0, target: null, weekly: true },
-    { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: 0, target: null, weekly: true },
-    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: 60, target: 50 },
-    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: 12, target: 20 },
-    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: 40, target: 50 },
-    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: 1.5, target: 3, fine: true },
-    { id: "kcal", group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: 1640, target: 2300 },
-    { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: 112, target: 140 },
-    { id: "carbs", group: "macros", kind: "protein", label: "Carbs", unit: "g", done: 150, target: 250 },
-    { id: "fat", group: "macros", kind: "protein", label: "Fat", unit: "g", done: 48, target: 70 },
-  ],
-  week: [
-    { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: 31800, target: 56000 },
-    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: 9.7, target: 14, fine: true },
-    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: 22, target: 40, fine: true },
-    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: 2400, target: 2000 },
-    { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: 2, target: 2, weekly: true },
-    { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: 0, target: 1, weekly: true },
-    { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: 1, target: 1, weekly: true },
-    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: 230, target: 350 },
-    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: 68, target: 140 },
-    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: 210, target: 350 },
-    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: 9, target: 21, fine: true },
-    { id: "kcal", group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: 8900, target: 16100 },
-    { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: 560, target: 980 },
-    { id: "carbs", group: "macros", kind: "protein", label: "Carbs", unit: "g", done: 905, target: 1750 },
-    { id: "fat", group: "macros", kind: "protein", label: "Fat", unit: "g", done: 262, target: 490 },
-  ],
-};
-
 export function GoalProgressView() {
-  // New designs show only in the demo (?demo=1), on its sample data; his own page keeps the version he has.
-  // Dec 30 (his call): two links of the manga pages, his real data at /progress/ and sample data at ?demo=1. The old
-  // dashboard (GoalProgressLive) is no longer shown; it stays in the code and in git.
-  const [sample] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "sample");
-  return sample ? <SamplePreview /> : <LiveProgress />;
-}
-
-function SamplePreview() {
-  const href = (() => {
-    const u = new URL(window.location.href);
-    u.searchParams.delete("preview");
-    return u.pathname + u.search;
-  })();
-  return (
-    <div className={styles.wrap}>
-      <p className={styles.previewBar} role="note">
-        <b>Preview with sample numbers.</b> Nothing here is yours or saved. <a href={href}>See my real progress</a>
-      </p>
-      <ProgressPanel day={SAMPLE.day} week={SAMPLE.week} />
-    </div>
-  );
+  // Dec 30 (his call): two links, his real data at the root and sample data at ?demo=1.
+  return <LiveProgress />;
 }
 
 /**
@@ -343,54 +254,6 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   ];
 }
 
-function ProgressPanel({ day, week, date, today, onPick, weight }: { day: Row[]; week: Row[]; date?: string; today?: string; onPick?: (d: string) => void; weight?: WeightView }) {
-  // Only today's goals (Dec 29 12:32 PM, his call). Cardio also shows how much of the week's plan is done, so a
-  // run, ride or swim stays listed on a day it isn't planned when the week has one.
-  const rows = day.map((d, i) => ({ d, w: week[i] })).filter(({ d, w }) => d.target || (d.group === "cardio" && w.target));
-  const count = (list: Row[]) => {
-    // Limits (calories, carbs, fat) aren't goals to finish, so they stay out of the count.
-    const set = list.filter((r) => r.target && !r.limit);
-    return { done: set.filter((r) => r.done >= r.target!).length, of: set.length };
-  };
-  const dayCount = count(day);
-
-  if (rows.length === 0)
-    return (
-      <p className={styles.empty}>
-        No goals set yet. <Link href="/goals/">Set your goals</Link> to see how much of each you&apos;ve done today.
-      </p>
-    );
-
-  const ordered = ORDER.filter((g) => g !== "macros").flatMap((g) => rows.filter(({ d }) => d.group === g));
-  const macros = rows.filter(({ d }) => d.group === "macros");
-  return (
-    <section className={styles.panel} aria-label="Goal progress">
-      <div className={styles.dayBar}>
-        <span className={styles.col}>
-          {!date || date === today ? "Today" : dayLabel(date)} <small>{dayCount.done}/{dayCount.of} done</small>
-        </span>
-        {date && today && onPick && <DayPicker date={date} today={today} onPick={onPick} />}
-      </div>
-      <ul className={styles.rows}>
-        {ordered.map(({ d, w }, i) => {
-          const starts = i === 0 || SECTION[ordered[i - 1].d.group] !== SECTION[d.group];
-          return (
-            <Fragment key={d.id}>
-              {starts && <li className={styles.section} data-sec={SECTION[d.group]} data-first={i === 0 || undefined}>{SECTION[d.group]}</li>}
-              <GoalRow d={d} w={w} gap={false} mix={d.id === "kcal" ? mixOf(day) : undefined} />
-              {d.id === "steps" && weight && <WeightRow v={weight} />}
-            </Fragment>
-          );
-        })}
-        {macros.length > 0 && !ordered.some(({ d }) => d.group === "calories") && <li className={styles.section} data-sec="Nutrition">Nutrition</li>}
-        {macros.length > 0 && <MacroRow rows={macros} gap={false} />}
-      </ul>
-      <p className={styles.hint}>Tap a goal to see how much is left. Run, bike and swim targets come from your race plan on Goals.</p>
-    </section>
-  );
-}
-
-
 const mixOf = (rows: Row[]): Mix | undefined => {
   const g = (id: string) => rows.find((r) => r.id === id)?.done ?? 0;
   const m = { protein: g("protein"), carbs: g("carbs"), fat: g("fat") };
@@ -406,7 +269,7 @@ function DayPicker({ date, today, onPick, counts }: { date: string; today: strin
       <button type="button" aria-label="Day before" onClick={() => onPick(addDays(date, -1))}>
         ‹
       </button>
-      {INDIA_DASH && isDemo() ? (
+      {isDemo() ? (
         // Dec 31 (his call, third time): the dashboard calendar is the very same calendar the detail pages use,
         // so in Poster and Woodblock the two can never look different.
         <span className={styles.pcalWrap}>
@@ -549,68 +412,6 @@ function CalendarPick({ date, today, onPick, counts }: { date: string; today: st
   );
 }
 
-/**
- * The calorie bar in three parts (his Dec 29 call): the calories from protein, carbs and fat (4, 4 and 9 per gram),
- * scaled so together they fill as far as the calories eaten.
- */
-function MixBar({ mix, done, target }: { mix: Mix; done: number; target: number }) {
-  const kcal = { protein: mix.protein * 4, carbs: mix.carbs * 4, fat: mix.fat * 9 };
-  const sum = kcal.protein + kcal.carbs + kcal.fat || 1;
-  const filled = Math.min(100, (done / target) * 100);
-  return (
-    <span className={`${styles.bar} ${styles.mixBar}`} title={`Protein ${Math.round(kcal.protein)} kcal, carbs ${Math.round(kcal.carbs)} kcal, fat ${Math.round(kcal.fat)} kcal`}>
-      {(["protein", "carbs", "fat"] as const).map((k) => (
-        <span key={k} data-part={k} style={{ width: `${(filled * kcal[k]) / sum}%` }} />
-      ))}
-    </span>
-  );
-}
-
-/** Protein, carbs and fat as standing bars side by side, today and this week (his Dec 29 call). */
-function MacroRow({ rows, gap }: { rows: { d: Row; w: Row }[]; gap: boolean }) {
-  const [open, setOpen] = useState(false);
-  const bars = (list: Row[]) => (
-    <span className={styles.macros}>
-      {list.map((r) => {
-        if (!r.target) return <span key={r.id} className={styles.macro} />;
-        const over = !!r.limit && r.done > r.target;
-        const met = !r.limit && r.done >= r.target;
-        return (
-          <span key={r.id} className={styles.macro} data-macro={r.id} data-met={met || undefined} data-over={over || undefined}>
-            <span className={styles.vbar} aria-hidden="true">
-              <span style={{ height: `${Math.min(100, (r.done / r.target) * 100)}%` }} />
-            </span>
-            <span className={styles.mnum}>
-              <b>{num(r.done)}</b>
-              <small>/ {num(r.target)} g</small>
-              {over ? (
-                <em className={styles.overBy}>+{num(r.done - r.target)} over</em>
-              ) : (
-                open && <em className={styles.left}>{met ? "hit it" : r.limit ? `${num(r.target - r.done)} left` : `${num(r.target - r.done)} to go`}</em>
-              )}
-            </span>
-            <span className={styles.mlabel}>{r.label}</span>
-          </span>
-        );
-      })}
-    </span>
-  );
-  return (
-    <li className={styles.row} data-kind="protein" data-group="macros" data-gap={gap || undefined}>
-      <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className={styles.swatch} aria-hidden="true" />
-        Macros
-      </button>
-      <span className={styles.cellWrap}>
-        <span className="visually-hidden">Today: </span>
-        {bars(rows.map((x) => x.d))}
-      </span>
-      <span />
-    </li>
-  );
-}
-
-/** One goal: its name, then a bar for today and a bar for this week. A tap shows the numbers behind both. */
 /** The day's weigh-in against the weight goal on the Goals page (his Dec 29 call). */
 type WeightView = { now?: number; prev?: WeightEntry; last?: WeightEntry; start: number; target: number; by?: string };
 
@@ -622,134 +423,8 @@ function weightView(goal: WeightGoal | undefined, list: WeightEntry[], day: stri
   return { now: todays?.lb, prev: before[before.length - 1], last: todays ? undefined : before[before.length - 1], start: goal.current, target: goal.target, by: goal.date };
 }
 
-function WeightRow({ v }: { v: WeightView }) {
-  const [open, setOpen] = useState(false);
-  const losing = v.target < v.start;
-  const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
-  const short = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const now = v.now;
-  const met = now !== undefined && (losing ? now <= v.target : now >= v.target);
-  const pct = now === undefined ? 0 : Math.max(0, Math.min(100, ((v.start - now) / (v.start - v.target)) * 100));
-  const change = now !== undefined && v.prev ? now - v.prev.lb : null;
-  const toward = change !== null && (losing ? change < 0 : change > 0);
-  return (
-    <li className={styles.row} data-kind="weight" data-id="weight" data-group="daily" data-met={met || undefined}>
-      <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className={styles.swatch} aria-hidden="true" />
-        Weight
-      </button>
-      <span className={styles.cellWrap}>
-        {now === undefined ? (
-          <span className={styles.noWeigh}>
-            No weigh-in this day{v.last ? ` · last ${lb(v.last.lb)} lb on ${short(v.last.date)}` : ""}
-          </span>
-        ) : (
-          <span className={styles.cell} data-met={met || undefined}>
-            <span className={styles.nums}>
-              <b>{lb(now)}</b> lb <small>· goal {lb(v.target)}{v.by ? ` by ${short(v.by)}` : ""}</small>
-              {change !== null && (
-                <em className={styles.trend} data-good={toward || undefined} data-flat={change === 0 || undefined}>
-                  {change === 0 ? "same as last" : `${change < 0 ? "▼" : "▲"} ${lb(Math.abs(change))} since ${short(v.prev!.date)}`}
-                </em>
-              )}
-              {open && <em className={styles.left}>{met ? "goal reached" : `${lb(Math.abs(now - v.target))} lb to go, from ${lb(v.start)} at the start`}</em>}
-            </span>
-            <span className={styles.bar}>
-              <span style={{ width: `${pct}%` }} />
-            </span>
-          </span>
-        )}
-      </span>
-      {met ? (
-        <span className={styles.burst} aria-hidden="true">
-          <span>Done!</span>
-        </span>
-      ) : (
-        <span />
-      )}
-    </li>
-  );
-}
-
 /** Grams of protein, carbs and fat for the day, so the calorie bar can show where the calories came from. */
 type Mix = { protein: number; carbs: number; fat: number };
-
-function GoalRow({ d, w, gap, mix }: { d: Row; w: Row; gap: boolean; mix?: Mix }) {
-  const [open, setOpen] = useState(false);
-  const cell = (r: Row, when: string) => {
-    // Not on today's plan (a leg day on a push day, a swim on a run day): no goal shown for today (his Dec 29 call).
-    if (!r.target) return <span className={styles.none} aria-label={`No goal ${when}`} />;
-    const met = !r.limit && r.done >= r.target;
-    const over = !!r.limit && r.done > r.target;
-    const u = shortUnit(r.unit);
-    return (
-      <span className={styles.cell} data-met={met || undefined} data-over={over || undefined}>
-        <span className={styles.nums}>
-          <b>{num(r.done, r.fine)}</b> / {num(r.target, r.fine)}
-          {u && <small> {u}</small>}
-          {over ? (
-            <em className={styles.overBy}>+{num(r.done - r.target, r.fine)} over</em>
-          ) : (
-            open && (
-              <em className={styles.left}>
-                {met
-                  ? r.done > r.target
-                    ? `${num(r.done - r.target, r.fine)} extra`
-                    : "hit it"
-                  : r.limit
-                    ? `${num(r.target - r.done, r.fine)} left`
-                    : `${num(r.target - r.done, r.fine)} to go`}
-              </em>
-            )
-          )}
-        </span>
-        {mix && when === "today" ? (
-          <MixBar mix={mix} done={r.done} target={r.target} />
-        ) : (
-          <span className={styles.bar}>
-            <span style={{ width: `${Math.min(100, (r.done / r.target) * 100)}%` }} />
-          </span>
-        )}
-      </span>
-    );
-  };
-  const dMet = !!d.target && !d.limit && d.done >= d.target;
-  const dOver = !!d.target && !!d.limit && d.done > d.target;
-  return (
-    <li className={styles.row} data-kind={d.kind} data-id={d.id} data-group={d.group} data-gap={gap || undefined} data-met={dMet || undefined} data-over={dOver || undefined}>
-      <button type="button" className={styles.name} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className={styles.swatch} aria-hidden="true" />
-        {d.label}
-      </button>
-      <span className={styles.cellWrap}>
-        <span className="visually-hidden">Today: </span>
-        {cell(d, "today")}
-      </span>
-      {d.group === "cardio" && w.target ? (
-        <span className={styles.week} data-met={w.done >= w.target || undefined}>
-          <span className={styles.weekPct}>
-            <small>Week</small> {Math.round((w.done / w.target) * 100)}%
-          </span>
-          {open && (
-            <span className={styles.weekNums}>
-              {num(w.done, w.fine)} of {num(w.target, w.fine)} {w.unit}
-            </span>
-          )}
-        </span>
-      ) : dMet ? (
-        <span className={styles.burst} aria-hidden="true">
-          <span>Done!</span>
-        </span>
-      ) : dOver ? (
-        <span className={styles.warn} aria-hidden="true">
-          Over!
-        </span>
-      ) : (
-        <span />
-      )}
-    </li>
-  );
-}
 
 /* ------------------------------------------------------------------------------------------------------------
    Manga pages (Dec 29 evening, his call: "as if I'm reading a couple of pages of manga"). Two pages: Daily goals
@@ -891,7 +566,6 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     const prev = prevDate.current;
     prevDate.current = date;
     if (prev === date) return;
-    window.dispatchEvent(new Event("manga-turn"));
     if (!lastPages.current.length) return;
     const gap = Math.round((fromISO(date).getTime() - fromISO(prev).getTime()) / 86400000);
     const count = Math.abs(gap) <= 1 ? 1 : Math.min(6, Math.ceil(Math.log2(Math.abs(gap))) + 1);
@@ -912,46 +586,26 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     // The page's own title row gives way to the row with his name.
     const root = document.documentElement;
     root.setAttribute("data-manga-progress", "");
-    // Dec 30 (his call, demo first): try the home page as a journal; same pages, page turns and zooms.
-    // Dec 31 (his call): back to the comic look. The journal look is kept: set JOURNAL to true (and see the
-    // journal-style branch for the sketches and notes) to bring it back.
-    if (INDIA_DASH && isDemo()) {
-      const attr = BANNER_DASH ? "data-bannerdash" : ANIME_DASH ? "data-anime" : WC_DASH && WC_PAINT ? "data-wcpaint" : WC_DASH ? "data-wcdash" : COMIC_DASH ? "data-comicdash" : "data-india";
-      root.setAttribute(attr, "");
-      return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute(attr); };
-    }
-    if (JOURNAL && isDemo()) root.setAttribute("data-journal", "");
-    if (DIARY && isDemo()) root.setAttribute("data-diary", "");
-    if (DIARY && DIARY_BW && isDemo()) root.setAttribute("data-bw", "");
-    if (DIARY && DIARY_BW && DIARY_JOURNAL && isDemo()) root.setAttribute("data-jlook", "");
-    if (DIARY && DIARY_BW && DIARY_JOURNAL && DIARY_WATERCOLOR && isDemo()) root.setAttribute("data-wc", "");
-    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); root.removeAttribute("data-diary"); root.removeAttribute("data-bw"); root.removeAttribute("data-jlook"); root.removeAttribute("data-wc"); };
+    // Demo: the dashboard (IndiaDash) paints its own page background (IndiaDash.module.css, :root[data-bannerdash]).
+    if (isDemo()) root.setAttribute("data-bannerdash", "");
+    return () => {
+      root.removeAttribute("data-manga-progress");
+      root.removeAttribute("data-bannerdash");
+    };
   }, []);
   useEffect(() => {
+    // The comic pages fill the window below the header (the demo dashboard has no book to fit).
     const fit = () => {
       const el = book.current;
       if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY;
-      if (!isDemo()) return setH(Math.max(420, window.innerHeight - top - 10));
-      // Dec 30 (his call, demo first): the comic page never scrolls. Fit the spread to the window, then take off
-      // whatever still spills below it (page padding, the tab bar, the demo strip).
-      document.documentElement.setAttribute("data-manga-fit", "");
-      const first = Math.max(260, window.innerHeight - top - 10);
-      const cur = el.getBoundingClientRect().height;
-      const spill = document.documentElement.scrollHeight - window.innerHeight;
-      setH(Math.max(260, Math.min(first, spill > 0 ? cur - spill : first)));
+      setH(Math.max(420, window.innerHeight - top - 10));
     };
     fit();
     const t = setTimeout(fit, 250);
     window.addEventListener("resize", fit);
-    // Demo: fit again whenever the page around the spread changes size (it loads after this runs).
-    let raf = 0;
-    const ro = isDemo() ? new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); }) : null;
-    ro?.observe(document.body);
     return () => {
       clearTimeout(t);
-      cancelAnimationFrame(raf);
-      ro?.disconnect();
       window.removeEventListener("resize", fit);
     };
   }, []);
@@ -984,14 +638,6 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
   const list = (g: Group[]) =>
     pairs.filter(({ d, w }) => g.includes(d.group) && (editing || d.target || (d.group === "cardio" && w.target))).map(({ d, w }) => ({ key: d.id, node: panel(d, w), span: 0 }));
   const daily = list(["daily"]);
-  // Demo only: &extra=N adds N sample daily goals, to see the page reflow.
-  const extra = typeof window !== "undefined" && isDemo() ? Math.min(20, Number(new URLSearchParams(window.location.search).get("extra")) || 0) : 0;
-  const names = ["Read", "Stretch", "Floss", "Journal", "Meditate", "Walk dog", "Vitamins", "No sugar", "Sleep by 11", "Practice"];
-  for (let i = 0; i < extra; i++) {
-    const t = 1;
-    const d: Row = { id: `extra${i}`, kind: "custom", group: "daily", label: names[i % names.length] + (i >= names.length ? ` ${Math.floor(i / names.length) + 1}` : ""), unit: "days", done: i % 2, target: t };
-    daily.push({ key: d.id, node: panel(d), span: 0 });
-  }
   // Dec 30 (his call): Strength is two columns. Squats, dead hang, pull-ups and push-ups stacked in one; the day's
   // workout (push, leg or pull day) in the other, or just "Rest day" when none is on the calendar.
   function strength() {
@@ -1126,7 +772,6 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
   };
   return (
     <div className={manga.wrap}>
-      {(DIARY_WATERCOLOR || WC_DASH) && isDemo() && <WatercolorDefs />}
       {/* His name in place of the page title, with the day's count and the date picker on the same row (his Dec 29
           call). The back arrow stays at top left. */}
       <div className={manga.head}>
@@ -1186,16 +831,15 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
           </button>
         </span>
       </div>
-      {INDIA_DASH && isDemo() ? (
+      {isDemo() ? (
         // Dec 31 (his calls): on a date change only the numbers roll and the bars change; nothing else moves.
         <div className={styles.dayAnim}>
         <IndiaDash
-          pairs={pairs.filter(({ d }) => !d.id.startsWith("extra"))}
+          pairs={pairs}
           weight={weight}
           open={(el, d) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))}
           openWeight={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))}
           openRest={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))}
-          look={BANNER_DASH ? "banner" : ANIME_DASH ? "anime" : WC_DASH && WC_PAINT ? "paint" : WC_DASH ? "watercolor" : COMIC_DASH ? "comic" : "india"}
         />
         </div>
       ) : (
@@ -1213,15 +857,13 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       >
         {chapters.map((pg, pi) => (
           <article key={pi} className={manga.page} data-pg={pi} aria-label={`Page ${pi + 1}: ${pg.map((c) => c.title).join(" and ")}`}>
-            {pi === 0 && <JournalHead date={date} />}
-            {pi === 0 && <WatercolorSticker kind="latte" className={manga.wcLatte} />}
             {pg
               .filter((c) => c.panels.length)
               .map((c) => (
                 <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
                   {/* Dec 30 (his call): each panel, not the section name, opens its own detail page. */}
                   <h2 className={manga.title}>{c.title}</h2>
-                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day && c.panels.length > 1 && !((JOURNAL || DIARY) && isDemo())) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
+                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day && c.panels.length > 1) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
                       <div key={p.key} className={manga.cell} data-cell={p.key} data-chapter={c.title} data-dragging={dragKey === p.key || undefined} data-wide={flatOf(c, p.key, i) || undefined} style={{ gridColumn: `span ${p.span}`, gridRow: tallOf(c, p.key) > 1 ? `span ${tallOf(c, p.key)}` : undefined, animationDelay: editing ? undefined : `${0.05 * i}s` }}>
                         {p.node}
@@ -1249,7 +891,6 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
                   </div>
                 </section>
               ))}
-            {pi === chapters.length - 1 && <JournalFoot day={day} />}
           </article>
         ))}
       </div>
@@ -1317,64 +958,6 @@ function MangaRest({ go }: { go: (el: HTMLElement) => void }) {
       <span className={manga.restWord}>Rest day</span>
     </button>
   );
-}
-
-/** A tap: the panel squishes and a splash of ink drops and a little heart pop out where you tapped. */
-type Tap = { n: number; x: number; y: number };
-type Mood = "done" | "push" | "over";
-function useTap(lines: string[] = [], mood: Mood = "push") {
-  const [tap, setTap] = useState<Tap | null>(null);
-  // A page turn clears any shout or splash, so nothing pops up again on the new day (his Dec 29 call).
-  useEffect(() => {
-    const clear = () => setTap(null);
-    window.addEventListener("manga-turn", clear);
-    return () => window.removeEventListener("manga-turn", clear);
-  }, []);
-  const onTap = (e: React.MouseEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX ? e.clientX - r.left : r.width / 2;
-    const y = e.clientY ? e.clientY - r.top : r.height / 2;
-    setTap((t) => ({ n: (t?.n ?? 0) + 1, x, y }));
-  };
-  const splash = tap ? (
-    <span key={tap.n} className={manga.splash} data-mood={mood} style={{ left: tap.x, top: tap.y }} aria-hidden="true">
-      {Array.from({ length: 8 }, (_, i) => (
-        <i key={i} style={{ "--a": `${i * 45 + (tap.n % 2) * 22}deg` } as React.CSSProperties} />
-      ))}
-      <b data-mood={mood}>{mood === "done" ? "♥" : mood === "over" ? "!?" : "✦"}</b>
-    </span>
-  ) : null;
-  // An anime-style shout: kudos when the goal is done, a push with what's left when it isn't (his Dec 29 call).
-  const shout =
-    tap && lines.length ? (
-      <span key={`s${tap.n}`} className={manga.shout} aria-live="polite">
-        <span>{lines[(tap.n - 1) % lines.length]}</span>
-      </span>
-    ) : null;
-  return { tap, onTap, splash: (
-    <>
-      {splash}
-      {shout}
-    </>
-  ) };
-}
-
-const KUDOS = ["Sugoi!! You did it!", "Goal crushed!", "Unstoppable!", "That's the spirit!", "Hero mode: on!", "Yatta! Nailed it!"];
-const PUSH = ["Fight-o!", "You got this!", "Don't give up!", "Keep going!", "Almost there!", "Ganbatte!"];
-/** What the shout says for a goal, in a few short lines that take turns on each tap. */
-function shoutLines(d: Row): string[] {
-  const t = d.target;
-  if (!t) return ["Rest day. Recharge!", "Rest up, hero!", "Easy day. Breathe."];
-  const u = d.unit === "kcal" ? "kcal" : d.unit === "days" ? "" : d.unit;
-  const amt = (n: number) => `${num(n, d.fine)}${u ? ` ${u}` : ""}`;
-  if (d.limit) {
-    if (d.done > t) return [`${amt(d.done - t)} over. Easy now!`, `Over by ${amt(d.done - t)}. Tomorrow's a new day!`, "Over today. Reset tomorrow!"];
-    return [`${amt(t - d.done)} left. Nice control!`, `Under the limit. Steady!`, `Room for ${amt(t - d.done)} more.`];
-  }
-  if (d.done >= t) return KUDOS;
-  const left = t - d.done;
-  const what = d.unit === "days" ? "Still to do today!" : `${amt(left)} to go!`;
-  return PUSH.map((p) => `${p} ${what}`);
 }
 
 function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdit?: () => void; onReset?: () => void }) {
@@ -1470,78 +1053,8 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
   );
 }
 
-/** The diary's sentence for a goal (demo diary look), built from its real numbers. */
-/** Journal look only: the month in boxed typed letters, the day in a stamp, and "Dear diary,". */
-function JournalHead({ date }: { date: string }) {
-  const d = fromISO(date);
-  const month = d.toLocaleDateString("en-US", { month: "long" }).toLowerCase();
-  const wd = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
-  return (
-    <div className={manga.jHead} aria-hidden="true">
-      <span className={manga.jMonth}>
-        {[...month].map((c, i) => (
-          <span key={i}>{c}</span>
-        ))}
-      </span>
-      <span className={manga.jDay}>
-        {d.getDate()} {wd}
-      </span>
-      <span className={manga.jBig}>{numberWord(d.getDate())}</span>
-      <span className={manga.jScript}>{d.toLocaleDateString("en-US", { weekday: "long" }).toLowerCase()}</span>
-      <span className={manga.jDear}>Dear diary,</span>
-    </div>
-  );
-}
-
-/** Journal look only: one big hand-lettered line for the day, and a slanted side note of what's still open, both from
- *  the day's real numbers. */
-function JournalFoot({ day }: { day: Row[] }) {
-  const set = day.filter((r) => r.target && !r.limit);
-  const done = set.filter((r) => r.done >= r.target!).length;
-  if (!set.length) return null;
-  const open = set.filter((r) => r.done < r.target!).map((r) => r.label);
-  const over = day.filter((r) => r.limit && r.target && r.done > r.target).map((r) => r.label);
-  const cheer = done === set.length ? "Every goal done!" : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
-  const list = (a: string[]) => (a.length > 3 ? `${a.slice(0, 3).join(", ")} and ${a.length - 3} more` : a.join(", "));
-  return (
-    <div className={manga.jFoot} aria-hidden="true">
-      <span className={manga.jCount}>
-        <span className={manga.jBig}>{numberWord(done)}</span>
-        <span className={manga.jScript}>of {numberWord(set.length)} goals done</span>
-      </span>
-      <p className={manga.jQuote}>
-        {done} of {set.length} goals done.
-        <br />
-        {cheer}
-      </p>
-      <p className={manga.jNote}>
-        {open.length ? <>Still to do: {list(open)}.</> : <>Nothing left to do. Rest up.</>}
-        {over.length > 0 && <> Went over on {list(over).toLowerCase()}.</>}
-      </p>
-      <span className={manga.wcFrame}>
-        <WatercolorSticker kind="sprig" className={manga.wcSprig} />
-      </span>
-      <WatercolorSticker kind="butterfly" className={manga.wcFly} />
-    </div>
-  );
-}
-
-function diaryLine(d: Row, met: boolean, over: boolean, u?: string) {
-  const t = d.target;
-  if (!t) return <>Rest day.</>;
-  const unit = u ? ` ${u}` : "";
-  const n = <b>{num(d.done, d.fine)}</b>;
-  if (t === 1 && d.unit === "days") return met ? <em>Done today!</em> : <>Not yet.</>;
-  if (met) return <>{n}{unit}. <em>Beat the {num(t, d.fine)} goal!</em></>;
-  if (over) return <>{n}{unit}. {num(d.done - t, d.fine)} over the limit.</>;
-  if (d.limit) return <>{n} of {num(t, d.fine)}{unit}. {num(t - d.done, d.fine)} left.</>;
-  return <>{n} of {num(t, d.fine)}{unit}. {num(t - d.done, d.fine)} to go.</>;
-}
-
-function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: string; go?: (el: HTMLElement) => void }) {
-  const [open, setOpen] = useState(false);
-  const mood: Mood = d.target && d.limit && d.done > d.target ? "over" : d.target && !d.limit && d.done >= d.target ? "done" : "push";
-  const { tap, onTap, splash } = useTap(shoutLines(d), mood);
+/** One goal as a comic panel. A tap flies into the panel and opens its page (his Dec 30 call: no reaction any more). */
+function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: string; go: (el: HTMLElement) => void }) {
   const t = d.target;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
   const met = !!t && !d.limit && d.done >= t;
@@ -1552,7 +1065,7 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
   const k = mix ? { p: mix.protein * 4, c: mix.carbs * 4, f: mix.fat * 9 } : null;
   const ks = k ? k.p + k.c + k.f || 1 : 1;
   return (
-    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-yesno={(t === 1 && d.unit === "days") || undefined} data-tap={tap ? tap.n % 2 : undefined} data-zoom={d.id} onClick={(e) => { if (go) return go(e.currentTarget); setOpen((o) => !o); onTap(e); }} aria-pressed={go ? undefined : open}>
+    <button type="button" className={manga.panel} style={{ "--ink": ink } as React.CSSProperties} data-met={met || undefined} data-over={over || undefined} data-rest={!t || undefined} data-yesno={(t === 1 && d.unit === "days") || undefined} data-zoom={d.id} onClick={(e) => go(e.currentTarget)}>
       {t &&
         (k ? (
           <span className={`${manga.tone} ${manga.toneMix}`} style={{ width: `${pct}%` }} data-full={pct >= 100 || undefined} aria-hidden="true">
@@ -1568,14 +1081,9 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
       <DotNum text={t ? num(d.done, d.fine) : "–"} />
       <span className={manga.bubble}>
         {t ? `of ${num(t, d.fine)}${u ? ` ${u}` : ""}` : "rest day"}
-        {open && t && !over && !met && <> · {num(t - d.done, d.fine)} {d.limit ? "left" : "to go"}</>}
         {over && <> · {num(d.done - t, d.fine)} over</>}
       </span>
       {weekPct !== null && <span className={manga.week}>Week {weekPct}%</span>}
-      {/* Diary look only: the day's line for this goal, from the real numbers. */}
-      <span className={manga.diary}>{diaryLine(d, met, over, u)}</span>
-      <JournalDoodle kind={doodleFor(d.id, d.kind, d.label)} className={manga.doodle} />
-      <WatercolorSticker kind={doodleFor(d.id, d.kind, d.label)} className={manga.sticker} />
       {met && (
         <span className={manga.sfx} aria-hidden="true">
           {sfx}
@@ -1586,28 +1094,18 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
           Over
         </span>
       )}
-      {splash}
       <span className="visually-hidden">{met ? "Done." : over ? "Over the limit." : ""}</span>
     </button>
   );
 }
 
-function MangaWeight({ v, go }: { v: WeightView; go?: (el: HTMLElement) => void }) {
+function MangaWeight({ v, go }: { v: WeightView; go: (el: HTMLElement) => void }) {
   const lb = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
-  const gap = v.now !== undefined ? v.now - v.target : null;
-  const reached = gap !== null && (v.target < v.start ? gap <= 0 : gap >= 0);
-  const { tap, onTap, splash } = useTap(
-    gap === null ? ["Step on the scale!", "Weigh in today!"] : reached ? KUDOS : [`${lb(Math.abs(gap))} lb to go. Keep going!`, `Fight-o! ${lb(Math.abs(gap))} lb left!`, "Slow and steady wins!"],
-    reached ? "done" : "push",
-  );
   return (
-    <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-tap={tap ? tap.n % 2 : undefined} data-zoom="weight" onClick={(e) => { if (go) return go(e.currentTarget); onTap(e); }}>
+    <button type="button" className={manga.panel} style={{ "--ink": INK.weight } as React.CSSProperties} data-rest={v.now === undefined || undefined} data-zoom="weight" onClick={(e) => go(e.currentTarget)}>
       <span className={manga.caption}>Weight</span>
       <DotNum text={v.now !== undefined ? lb(v.now) : "–"} />
       <span className={manga.bubble}>{v.now !== undefined ? `lb · goal ${lb(v.target)}` : "no weigh-in today"}</span>
-      <JournalDoodle kind="scale" className={manga.doodle} />
-      <WatercolorSticker kind="scale" className={manga.sticker} />
-      {splash}
     </button>
   );
 }

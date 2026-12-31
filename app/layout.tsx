@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { AppTabs } from "@/components/AppTabs";
 import { DemoBanner } from "@/components/DemoBanner";
 import { DataGeneration } from "@/lib/dataRefresh";
-import { ThemePreview } from "@/components/ThemePreview";
 import { MangaDefs } from "@/components/MangaDefs";
 import { MangaMotion } from "@/components/MangaMotion";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
@@ -35,7 +34,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <ThemePreview />
         <MangaDefs />
         <MangaMotion />
         <DemoBanner />

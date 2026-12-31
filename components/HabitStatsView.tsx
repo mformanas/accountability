@@ -4,7 +4,7 @@ import { habitHeat, heatOf } from "@/lib/heat";
 import { habitKind } from "@/lib/habitKind";
 import { HabitHero } from "@/components/HabitScene";
 import { BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
-import { currentTheme, isAnime } from "@/lib/theme";
+import { currentTheme } from "@/lib/theme";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
@@ -157,7 +157,7 @@ export function HabitStatsView() {
   // Comic preview: a page opened with no period in its address starts on Week; protein reads as Nutrients.
   const [comic, setComic] = useState(false);
   useEffect(() => {
-    const c = currentTheme() === "manga" && !isAnime();
+    const c = currentTheme() === "manga";
     setComic(c);
     // The period he picked anywhere else this visit wins; a page opened fresh with none starts on Year (Dec 30, his call).
     const kept = getPick(PERIOD_KEY);
