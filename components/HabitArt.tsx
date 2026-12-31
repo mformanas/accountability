@@ -334,7 +334,9 @@ function sector(cx: number, cy: number, r0: number, r1: number, a0: number, a1: 
 function Daily({ ids }: { ids: Ids }) {
   const tick =
     "M268,140 C284,146 300,164 318,190 C356,138 414,98 498,72 C510,68 516,80 506,86 C442,124 384,178 330,236 C322,244 312,244 306,236 C292,210 278,184 262,162 C254,150 258,136 268,140 Z";
+  // Drawn round (440, 162) and then scaled down onto (BX, BY), where the banner crop shows it whole, clear of the title.
   const [cx, cy] = [440, 162];
+  const [BX, BY, K] = [398, 142, 0.72];
   const wedges = Array.from({ length: 20 }, (_, i) => {
     const a0 = i * 18 - 9;
     const a1 = a0 + 18;
@@ -351,7 +353,7 @@ function Daily({ ids }: { ids: Ids }) {
   return (
     <>
       <g className="art-pulse art-rays art-tick-set">{focusLines(430, 190, 46, 90, 560, 4)}</g>
-      <g className="art-pulse art-rays art-dart-set">{focusLines(cx, cy, 70, 110, 560, 4)}</g>
+      <g className="art-pulse art-rays art-dart-set">{focusLines(BX, BY, 56, 100, 560, 4)}</g>
       <ellipse cx="430" cy="196" rx="190" ry="150" fill={`url(#${ids.glow})`} />
       <g className="art-tick-set">
         <path d="M346,206 A84,84 0 0 1 514,206 Z" fill="var(--tc)" stroke={INK} strokeWidth="5" className="art-acc" />
@@ -365,22 +367,24 @@ function Daily({ ids }: { ids: Ids }) {
         <path d="M276,150 C290,160 304,178 318,200 M330,196 C370,148 420,112 488,86" fill="none" stroke={PAPER} strokeWidth="3" strokeLinecap="round" opacity="0.75" />
       </g>
       <g className="art-figure art-dart-set">
-        <circle cx={cx} cy={cy} r="72" fill={INK} />
-        {wedges}
-        <g stroke={PAPER} strokeWidth="0.8" opacity="0.55" fill="none">
-          {[10, 33, 38, 56, 62].map((r) => (
-            <circle key={r} cx={cx} cy={cy} r={r} />
-          ))}
+        <g transform={`translate(${BX} ${BY}) scale(${K}) translate(${-cx} ${-cy})`}>
+          <circle cx={cx} cy={cy} r="72" fill={INK} />
+          {wedges}
+          <g stroke={PAPER} strokeWidth="0.8" opacity="0.55" fill="none">
+            {[10, 33, 38, 56, 62].map((r) => (
+              <circle key={r} cx={cx} cy={cy} r={r} />
+            ))}
+          </g>
+          <circle cx={cx} cy={cy} r="10" fill="var(--tc)" stroke={INK} strokeWidth="1.5" />
+          <circle cx={cx} cy={cy} r="4.5" fill={INK} />
         </g>
-        <circle cx={cx} cy={cy} r="10" fill="var(--tc)" stroke={INK} strokeWidth="1.5" />
-        <circle cx={cx} cy={cy} r="4.5" fill={INK} />
-        {/* The dart, thrown from the upper right, its point in the bull. */}
+        {/* The dart, thrown from the upper left at a shallow angle, its point in the bull. */}
         <g strokeLinecap="round">
-          <line x1={cx + 3} y1={cy - 3} x2={cx + 30} y2={cy - 30} stroke={PAPER} strokeWidth="2.5" />
-          <line x1={cx + 30} y1={cy - 30} x2={cx + 58} y2={cy - 58} stroke={INK} strokeWidth="7" />
-          <line x1={cx + 31} y1={cy - 31} x2={cx + 57} y2={cy - 57} stroke={PAPER} strokeWidth="1.5" opacity="0.6" />
-          <path d={`M${cx + 56},${cy - 56} L${cx + 84},${cy - 70} L${cx + 74},${cy - 60} L${cx + 82},${cy - 50} Z`} fill="var(--tc)" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-          <path d={`M${cx + 56},${cy - 56} L${cx + 70},${cy - 84} L${cx + 60},${cy - 74} L${cx + 50},${cy - 82} Z`} fill="var(--tc)" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+          <line x1={BX - 2} y1={BY - 1} x2={BX - 20} y2={BY - 11} stroke={PAPER} strokeWidth="2.5" />
+          <line x1={BX - 20} y1={BY - 11} x2={BX - 44} y2={BY - 25} stroke={INK} strokeWidth="6" />
+          <line x1={BX - 21} y1={BY - 12} x2={BX - 43} y2={BY - 24} stroke={PAPER} strokeWidth="1.3" opacity="0.6" />
+          <path d={`M${BX - 42},${BY - 24} L${BX - 66},${BY - 26} L${BX - 56},${BY - 30} L${BX - 60},${BY - 40} Z`} fill="var(--tc)" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+          <path d={`M${BX - 42},${BY - 24} L${BX - 54},${BY - 46} L${BX - 54},${BY - 35} L${BX - 64},${BY - 32} Z`} fill="var(--tc)" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
         </g>
       </g>
       {[
