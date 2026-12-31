@@ -196,13 +196,15 @@
    other animation." On the demo every entrance, tap and impact animation is off: no tilt, stretch, slam, bounce,
    flash or shake. Kept: the numbers' roll (a JS count-up and the dashboard reels), charts growing in plainly,
    the looping banner art, and the slow egg turn he asked for. */
-:root[data-demo] :is(main, main *):not(.egg-turn):not([class*="strip"]):not(.habit-art *):not(.ink-loader *):not(:is(.tc-chart-col, .tc-chart-line, .tc-chart-area, .tc-chart-point, .tc-chart-dot, .trend-bar, .bar, .row-bar, .zone-fill)),
+:root[data-demo] :is(main, main *):not(.egg-turn):not([class*="strip"]):not(.habit-art *):not(.egg-hero *):not(.veg):not(.ink-loader *):not(:is(.tc-chart-col, .tc-chart-line, .tc-chart-area, .tc-chart-point, .tc-chart-dot, .trend-bar, .bar, .row-bar, .zone-fill)),
 :root[data-demo] :is(main, main *):not(.habit-art *)::before,
 :root[data-demo] :is(main, main *):not(.habit-art *)::after,
-:root[data-demo] .habit-hero[data-tap] .habit-art *,
 :root[data-demo] :is(.m-flash, .m-slash, .m-ring, .m-sfx, .m-punch),
 :root[data-demo] :is(.m-flash, .m-slash, .m-ring)::after { animation: none !important; }
 :root[data-demo] :is(.m-flash, .m-slash, .m-ring, .m-sfx) { display: none !important; }
+/* Dec 31 (his call): tapping a banner plays its art again (the Nutrition egg cracks and veggies fly from the tap,
+   the swimmer's sea monster leaps, the runner dashes). Only the "pow" word stays off. */
+:root[data-demo] .egg-hero .egg-pow { display: none !important; }
 /* Charts still grow in, but straight up with no overshoot or flash. */
 :root[data-demo] :is(.tc-chart-col, .trend-bar, .bar) { animation-name: m-shoot !important; animation-timing-function: ease-out !important; animation-duration: 0.45s !important; }
 :root[data-demo] :is(.tc-chart-point, .tc-chart-dot) { animation-timing-function: ease-out !important; }

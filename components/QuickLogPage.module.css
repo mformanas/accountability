@@ -49,3 +49,27 @@
 .exercise > button { justify-self: start; padding: 6px 14px; font-weight: 700; cursor: pointer; }
 .wrap > *, .stack > *, .card, .exercise, .grid > *, .moves > * { min-width: 0; }
 .chart { min-width: 0; overflow: hidden; }
+/* Dec 31 (his call): favorite workouts, and the exercise chart opens on a tap. */
+.favs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.favLabel { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
+.fav { display: inline-flex; align-items: stretch; gap: 2px; }
+.fav > button:first-child { padding: 6px 12px; font-weight: 700; cursor: pointer; }
+.saveRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.saveRow > button:not(:first-child) { padding: 6px 14px; font-weight: 700; cursor: pointer; }
+.favForm { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.favForm > button { padding: 6px 14px; font-weight: 700; cursor: pointer; }
+.exercise > button.chartToggle { padding: 4px 10px; font-size: 0.8rem; }
+/* Dec 31 (his call): pick a day to see, edit or add entries; the day's list has Edit and Remove on each. */
+.dayRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.dayName { font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.dayTotals { margin: 0; font-size: 0.85rem; opacity: 0.85; }
+.list li.histItem { grid-template-columns: 5.5em 9em 1fr auto; }
+.histActs { display: inline-flex; gap: 6px; justify-self: end; }
+.histActs button { padding: 4px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.histActs button[aria-pressed="true"] { text-decoration: underline; }
+.histEdit { grid-column: 1 / -1; display: grid; gap: 8px; padding: 6px 0 4px; }
+@media (max-width: 560px) {
+  .list li.histItem { grid-template-columns: 5em 1fr; }
+  .list li.histItem > :is(span, .histActs) { grid-column: 2; }
+  .histActs { justify-self: start; }
+}

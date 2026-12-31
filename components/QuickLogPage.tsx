@@ -12,9 +12,11 @@ import { loadRacePlan, type CustomGoal } from "@/lib/racePlan";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
-import { EXERCISES, getExercise, isWorkoutCategory, setsOf, type WorkoutLog } from "@/lib/workouts";
+import { EXERCISES, getExercise, isWorkoutCategory, setsOf, type FavoriteWorkout, type WorkoutLog } from "@/lib/workouts";
 import { RequireUser } from "@/components/RequireUser";
 import { TrendChart } from "@/components/workout/TrendChart";
+import { DayHistory } from "@/components/DayHistory";
+import { DayPicker } from "@/components/GoalProgressView";
 import s from "./QuickLogPage.module.css";
 
 /**
@@ -62,13 +64,21 @@ export function QuickLogPage() {
 }
 
 function QuickLog() {
-  const day = todayISO();
+  const today = todayISO();
+  // Dec 31 (his call): a date picker, to see, edit or add entries on an earlier day. ?day= opens on that day.
+  const [day, setDay] = useState(today);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("day");
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && q <= today) setDay(q);
+  }, [today]);
   const [tab, setTab] = useState<Tab>("daily");
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
   const [custom, setCustom] = useState<CustomGoal[]>([]);
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
   const [note, setNote] = useState("");
+  const [rev, setRev] = useState(0);
+  const [editLog, setEditLog] = useState<WorkoutLog | null>(null);
   useEffect(() => {
     setEntries(readLog());
     api.categories().then(setCats, () => {});
@@ -76,15 +86,27 @@ function QuickLog() {
     workoutApi.logs(100).then(setLogs, () => {});
   }, []);
   const workoutCat = cats.find((c) => isWorkoutCategory(c.name));
-  const done = (e: LogEntry, msg?: string) => {
+  const when = day === today ? "" : ` for ${shortDay(day)}`;
+  const say = (msg: string) => {
     setEntries(readLog());
-    setNote(msg ?? `${e.label} logged at ${timeOf(e.at)}.`);
+    setRev((r) => r + 1);
+    setNote(msg);
   };
+  const done = (e: LogEntry, msg?: string) => say(msg ?? `${e.label} logged${when} at ${timeOf(e.at)}.`);
   const fail = (err: unknown) => setNote(`Couldn't log that. ${(err as Error).message ?? ""}`);
-  const ctx = { day, cats, custom, logs, workoutCat, done, fail, refreshLogs: () => workoutApi.logs(100).then(setLogs, () => {}) };
-  const today = entries.filter((e) => e.date === day);
+  const refreshLogs = () => workoutApi.logs(100).then(setLogs, () => {});
+  const ctx = { day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit: () => setEditLog(null) };
+  const pick = (d: string) => {
+    setDay(d > today ? today : d);
+    setEditLog(null);
+    setNote("");
+  };
   return (
     <div className={s.wrap}>
+      <div className={s.dayRow}>
+        <span className={s.dayName}>{day === today ? "Today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</span>
+        <DayPicker date={day} today={today} onPick={pick} />
+      </div>
       <div role="tablist" aria-label="What to log" className={s.tabs}>
         {TABS.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setNote(""); }}>
@@ -95,32 +117,35 @@ function QuickLog() {
       <p role="status" className={s.note}>
         {note}
       </p>
-      {tab === "daily" && <DailyForm {...ctx} />}
+      {tab === "daily" && <DailyForm key={day} {...ctx} />}
       {tab === "meal" && <MealForm {...ctx} />}
       {tab === "cardio" && <CardioForm {...ctx} />}
       {tab === "strength" && <StrengthForm {...ctx} />}
-      <section className={s.history} aria-labelledby="ql-today">
-        <h2 id="ql-today">Logged today</h2>
-        {today.length === 0 ? (
-          <p className={s.empty}>Nothing logged yet today.</p>
-        ) : (
-          <ul className={s.list}>
-            {today.map((e) => (
-              <li key={e.id}>
-                <time dateTime={e.at}>{timeOf(e.at)}</time>
-                <strong>{e.label}</strong>
-                <span>{e.detail}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <DayHistory
+        day={day}
+        today={today}
+        cats={cats}
+        entries={entries}
+        workoutCat={workoutCat}
+        rev={rev}
+        say={(m) => {
+          say(m);
+          refreshLogs();
+        }}
+        onEditWorkout={(log) => {
+          setEditLog(log);
+          setTab("strength");
+          setNote("");
+          window.scrollTo({ top: 0 });
+        }}
+      />
     </div>
   );
 }
 
 type Ctx = {
   day: string;
+  today: string;
   cats: Category[];
   custom: CustomGoal[];
   logs: WorkoutLog[];
@@ -128,6 +153,9 @@ type Ctx = {
   done: (e: LogEntry, msg?: string) => void;
   fail: (err: unknown) => void;
   refreshLogs: () => void;
+  say: (msg: string) => void;
+  editLog: WorkoutLog | null;
+  endEdit: () => void;
 };
 
 /** A labelled number box. */
@@ -143,7 +171,7 @@ function Field({ label, value, onChange, unit, step = "any", wide }: { label: st
   );
 }
 
-function DailyForm({ day, cats, custom, done, fail }: Ctx) {
+function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
   const [steps, setSteps] = useState("");
   const [water, setWater] = useState("");
   const [weight, setWeight] = useState("");
@@ -169,14 +197,14 @@ function DailyForm({ day, cats, custom, done, fail }: Ctx) {
     <div className={s.grid}>
       <section className={s.card}>
         <h2>Steps</h2>
-        <Field label="Steps today" value={steps} onChange={setSteps} step="1" />
+        <Field label={day === today ? "Steps today" : "Steps that day"} value={steps} onChange={setSteps} step="1" />
         <button
           type="button"
           className="primary-button"
           disabled={!(num(steps) >= 0) || !stepsCat}
           onClick={() => run(() => api.setAmount(day, stepsCat!.id, num(steps)), { date: day, kind: "steps", label: "Steps", detail: `${Math.round(num(steps)).toLocaleString()} steps` }, () => setSteps(""))}
         >
-          Save steps
+          Log steps
         </button>
       </section>
       <section className={s.card}>
@@ -190,7 +218,7 @@ function DailyForm({ day, cats, custom, done, fail }: Ctx) {
             run(async () => {}, { date: day, kind: "water", label: "Water", detail: `${fmt(num(water))} ${waterUnit}`, health: [{ metric: "water", value: Math.round(toMl(num(water))), unit: "mL" }] }, () => setWater(""))
           }
         >
-          Add water
+          Log water
         </button>
       </section>
       <section className={s.card}>
@@ -202,13 +230,13 @@ function DailyForm({ day, cats, custom, done, fail }: Ctx) {
           disabled={!(num(weight) > 0)}
           onClick={() => run(() => api.setWeight(day, weight), { date: day, kind: "weight", label: "Weight", detail: `${fmt(num(weight))} lb` }, () => setWeight(""))}
         >
-          Save weight
+          Log weight
         </button>
       </section>
       {cookCat && (
         <section className={s.card}>
           <h2>Cooking</h2>
-          <p className={s.ask}>Did you cook today?</p>
+          <p className={s.ask}>{day === today ? "Did you cook today?" : "Did you cook that day?"}</p>
           <div className={s.pair}>
             <button type="button" className="primary-button" onClick={() => run(() => api.setCheckIn(day, cookCat.id, true), { date: day, kind: "cooking", label: "Cooking", detail: "Done" }, () => {})}>
               Yes, cooked
@@ -246,7 +274,7 @@ function DailyForm({ day, cats, custom, done, fail }: Ctx) {
                     )
                   }
                 >
-                  Add
+                  Log
                 </button>
               </>
             ) : (
@@ -292,7 +320,7 @@ function MealForm({ day, done }: Ctx) {
   };
   return (
     <section className={s.card}>
-      <h2>Save a meal</h2>
+      <h2>Log a meal</h2>
       <label className={`${s.field} ${s.wide}`}>
         <span>Meal</span>
         <span className={s.input}>
@@ -306,7 +334,7 @@ function MealForm({ day, done }: Ctx) {
         <Field label="Fat" value={fat} onChange={setFat} unit="g" />
       </div>
       <button type="button" className="primary-button" disabled={!ok} onClick={save}>
-        Save meal
+        Log meal
       </button>
     </section>
   );
@@ -381,7 +409,7 @@ function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
         <Field label="Calories" value={cal} onChange={setCal} unit="kcal" step="1" />
       </div>
       <button type="button" className="primary-button" disabled={!ok} onClick={save}>
-        Save {sp.label.toLowerCase()}
+        Log {sp.label.toLowerCase()}
       </button>
     </section>
   );
@@ -397,12 +425,39 @@ type Kind = Split | "other";
 const KIND_NAME: Record<Kind, string> = { legs: "Leg day", push: "Push day", pull: "Pull day", other: "Workout" };
 type SetRow = { reps: string; weight: string };
 type Picked = { id: string; sets: SetRow[] };
+/** Which day type a saved workout is: the split all its exercises share, or any exercise when they're mixed. */
+const kindOf = (ids: string[]): Kind => {
+  const splits = new Set(ids.map((id) => splitOf(id)));
+  const only = splits.size === 1 ? [...splits][0] : null;
+  return only === "legs" || only === "push" || only === "pull" ? only : "other";
+};
+const toItems = (picked: Picked[]) =>
+  picked
+    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}) })) }))
+    .filter((x) => x.setList.length);
 
-function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs }: Ctx) {
+function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit }: Ctx) {
   const [moves, setMoves] = useState<Record<string, string>>({});
   const [kind, setKind] = useState<Kind>("legs");
   const [picked, setPicked] = useState<Picked[]>([]);
   const [choice, setChoice] = useState("");
+  // Dec 31 (his call): whole workouts saved as favorites, to load again through the week.
+  const [favs, setFavs] = useState<FavoriteWorkout[]>([]);
+  const [naming, setNaming] = useState(false);
+  const [favName, setFavName] = useState("");
+  const [favMsg, setFavMsg] = useState("");
+  // Editing a saved workout from the day's list: its exercises and sets come in to change, then save over it.
+  useEffect(() => {
+    if (!editLog) return;
+    setKind(kindOf(editLog.items.map((x) => x.exerciseId)));
+    setPicked(editLog.items.map((x) => ({ id: x.exerciseId, sets: setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "" })) })));
+    setNaming(false);
+    setFavMsg("");
+  }, [editLog]);
+  const loadFavs = () => workoutApi.favorites().then((f) => setFavs(f.filter((x) => x.source === "custom" && x.items.length)), () => {});
+  useEffect(() => {
+    loadFavs();
+  }, []);
   const options = useMemo(() => EXERCISES.filter((e) => e.measure !== "time" && !["run", "cycle", "swim-pool"].includes(e.id) && (kind === "other" || splitOf(e.id) === kind)), [kind]);
   // Exercises he has logged before come first, so last time's numbers and the chart show straight away.
   const doneBefore = useMemo(() => {
@@ -423,22 +478,70 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs }: Ctx) {
       fail(e);
     }
   };
-  const add = (id: string) => {
-    if (!id || picked.some((p) => p.id === id)) return;
+  // Start from last time's sets so he can adjust from there.
+  const lastSets = (id: string): SetRow[] | null => {
     const last = exerciseHistory(logs, id, 1).sessions[0];
     const prev = last ? setsOf(last.item) : [];
-    // Start from last time's sets so he can adjust from there.
-    const sets = prev.length ? prev.map((x) => ({ reps: x.reps ? String(x.reps) : "", weight: x.weight ? String(x.weight) : "" })) : [{ reps: "", weight: "" }];
-    setPicked((p) => [...p, { id, sets }]);
+    return prev.length ? prev.map((x) => ({ reps: x.reps ? String(x.reps) : "", weight: x.weight ? String(x.weight) : "" })) : null;
+  };
+  const add = (id: string) => {
+    if (!id || picked.some((p) => p.id === id)) return;
+    setPicked((p) => [...p, { id, sets: lastSets(id) ?? [{ reps: "", weight: "" }] }]);
     setChoice("");
+  };
+  const saveFav = async () => {
+    const name = favName.trim() || KIND_NAME[kind];
+    const items = toItems(picked);
+    if (!items.length) return setFavMsg("Add reps to at least one set first.");
+    try {
+      const same = favs.find((f) => f.name.toLowerCase() === name.toLowerCase());
+      if (same) await workoutApi.updateFavorite(same.id, items);
+      else await workoutApi.saveCustom(name, items);
+      await loadFavs();
+      setNaming(false);
+      setFavMsg(`Saved "${name}" as a workout template.`);
+    } catch (e) {
+      setFavMsg((e as Error).message);
+    }
+  };
+  // Loading a favorite fills in its exercises, each from last time's sets when there are some, else the saved ones.
+  const loadFav = (f: FavoriteWorkout) => {
+    setKind(kindOf(f.items.map((x) => x.exerciseId)));
+    setPicked(
+      f.items.map((x) => {
+        const saved = setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "" }));
+        return { id: x.exerciseId, sets: lastSets(x.exerciseId) ?? (saved.length ? saved : [{ reps: "", weight: "" }]) };
+      }),
+    );
+    setNaming(false);
+    setFavMsg(`Loaded "${f.name}".`);
+  };
+  const dropFav = async (f: FavoriteWorkout) => {
+    try {
+      await workoutApi.removeFavorite(f.id);
+      setFavs((l) => l.filter((x) => x.id !== f.id));
+      setFavMsg(`Removed the "${f.name}" template.`);
+    } catch (e) {
+      setFavMsg((e as Error).message);
+    }
   };
   const edit = (i: number, j: number, k: keyof SetRow, v: string) =>
     setPicked((p) => p.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.map((r, b) => (b !== j ? r : { ...r, [k]: v })) })));
   const saveWorkout = async () => {
-    const items = picked
-      .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}) })) }))
-      .filter((x) => x.setList.length);
+    const items = toItems(picked);
     if (!items.length || !workoutCat) return;
+    if (editLog) {
+      try {
+        await workoutApi.saveWorkout(editLog, { name: KIND_NAME[kind], items, minutes: editLog.minutes ?? null, open: false });
+        endEdit();
+        setPicked([]);
+        say(`${KIND_NAME[kind]} changed.`);
+        refreshLogs();
+      } catch (e) {
+        fail(e);
+      }
+      return;
+    }
     try {
       await workoutApi.log({ date: day, name: KIND_NAME[kind], mode: "manual", items, categoryId: workoutCat.id });
       const sets = items.reduce((a, x) => a + x.setList.length, 0);
@@ -459,14 +562,14 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs }: Ctx) {
             <div key={m.id} className={s.move}>
               <Field label={m.label} value={moves[m.id] ?? ""} onChange={(v) => setMoves((p) => ({ ...p, [m.id]: v }))} unit={m.unit} step={m.unit === "min" ? "any" : "1"} />
               <button type="button" className="primary-button" disabled={!(num(moves[m.id] ?? "") > 0)} onClick={() => logMove(m)}>
-                Add
+                Log
               </button>
             </div>
           ))}
         </div>
       </section>
       <section className={s.card}>
-        <h2>Log a workout</h2>
+        <h2>{editLog ? `Edit ${editLog.name.toLowerCase()} from ${shortDay(editLog.date)}` : "Log a workout"}</h2>
         <div role="tablist" aria-label="Workout type" className={s.seg}>
           {(Object.keys(KIND_NAME) as Kind[]).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
@@ -474,6 +577,26 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs }: Ctx) {
             </button>
           ))}
         </div>
+        {favs.length > 0 && (
+          <div className={s.favs} role="group" aria-label="Workout templates">
+            <span className={s.favLabel}>Templates</span>
+            {favs.map((f) => (
+              <span key={f.id} className={s.fav}>
+                <button type="button" onClick={() => loadFav(f)} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
+                  {f.name}
+                </button>
+                <button type="button" className={s.remove} aria-label={`Remove ${f.name} template`} onClick={() => dropFav(f)}>
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        {favMsg && (
+          <p className={s.note} role="status">
+            {favMsg}
+          </p>
+        )}
         <div className={s.pickRow}>
           <label className={`${s.field} ${s.wide}`}>
             <span>Add an exercise</span>
@@ -512,9 +635,49 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs }: Ctx) {
           />
         ))}
         {picked.length > 0 && (
-          <button type="button" className="primary-button" onClick={saveWorkout}>
-            Save {KIND_NAME[kind].toLowerCase()}
-          </button>
+          <div className={s.saveRow}>
+            <button type="button" className="primary-button" onClick={saveWorkout}>
+              {editLog ? "Update workout" : `Log ${KIND_NAME[kind].toLowerCase()}`}
+            </button>
+            {editLog && (
+              <button
+                type="button"
+                onClick={() => {
+                  endEdit();
+                  setPicked([]);
+                }}
+              >
+                Cancel
+              </button>
+            )}
+            {!naming && !editLog && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFavName(KIND_NAME[kind]);
+                  setNaming(true);
+                }}
+              >
+                Save as template
+              </button>
+            )}
+          </div>
+        )}
+        {picked.length > 0 && naming && (
+          <div className={s.favForm}>
+            <label className={s.field}>
+              <span>Template name</span>
+              <span className={s.input}>
+                <input type="text" value={favName} onChange={(e) => setFavName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveFav()} autoFocus />
+              </span>
+            </label>
+            <button type="button" className="primary-button" onClick={saveFav}>
+              Save template
+            </button>
+            <button type="button" onClick={() => setNaming(false)}>
+              Cancel
+            </button>
+          </div>
         )}
       </section>
     </div>
@@ -528,6 +691,8 @@ function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }
   const lastSets = last ? setsOf(last.item) : [];
   const now = picked.sets.map((r) => ({ reps: num(r.reps) || 0, weight: num(r.weight) || 0 }));
   const sessions = [...hist.sessions].reverse();
+  // Dec 31 (his call): the chart stays closed until he taps to open it.
+  const [chartOpen, setChartOpen] = useState(false);
   return (
     <div className={s.exercise}>
       <div className={s.exHead}>
@@ -566,8 +731,8 @@ function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }
         <thead>
           <tr>
             <th scope="col">Set</th>
-            <th scope="col">Reps</th>
             <th scope="col">Weight (lb)</th>
+            <th scope="col">Reps</th>
             <th scope="col">
               <span className="visually-hidden">Remove</span>
             </th>
@@ -578,10 +743,10 @@ function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }
             <tr key={j}>
               <th scope="row">{j + 1}</th>
               <td>
-                <input type="number" inputMode="numeric" min="0" step="1" aria-label={`Set ${j + 1} reps`} value={r.reps} onChange={(e) => onEdit(j, "reps", e.target.value)} />
+                <input type="number" inputMode="decimal" min="0" step="any" aria-label={`Set ${j + 1} weight`} value={r.weight} onChange={(e) => onEdit(j, "weight", e.target.value)} />
               </td>
               <td>
-                <input type="number" inputMode="decimal" min="0" step="any" aria-label={`Set ${j + 1} weight`} value={r.weight} onChange={(e) => onEdit(j, "weight", e.target.value)} />
+                <input type="number" inputMode="numeric" min="0" step="1" aria-label={`Set ${j + 1} reps`} value={r.reps} onChange={(e) => onEdit(j, "reps", e.target.value)} />
               </td>
               <td>
                 {picked.sets.length > 1 && (
@@ -598,6 +763,11 @@ function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }
         Add set
       </button>
       {sessions.length > 1 && (
+        <button type="button" className={s.chartToggle} aria-expanded={chartOpen} onClick={() => setChartOpen((o) => !o)}>
+          {chartOpen ? "▾ Hide volume chart" : "▸ Show volume chart"}
+        </button>
+      )}
+      {sessions.length > 1 && chartOpen && (
         <div className={s.chart}>
           <TrendChart
             title={`${ex?.name ?? picked.id}: volume`}

@@ -263,7 +263,7 @@ const mixOf = (rows: Row[]): Mix | undefined => {
 const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
 /** Back a day, forward a day (not past today), or any earlier date from the calendar. */
-function DayPicker({ date, today, onPick, counts }: { date: string; today: string; onPick: (d: string) => void; counts?: Counts }) {
+export function DayPicker({ date, today, onPick, counts }: { date: string; today: string; onPick: (d: string) => void; counts?: Counts }) {
   return (
     <span className={styles.picker}>
       <button type="button" aria-label="Day before" onClick={() => onPick(addDays(date, -1))}>

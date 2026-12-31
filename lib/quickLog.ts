@@ -71,3 +71,21 @@ export function healthOverlay(from: string, to: string): Record<string, string>[
 
 /** "9:42 AM" in the person's own clock. */
 export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
+/** Changes one entry (its detail, label or health rows) in place, keeping when it was logged. */
+export function updateLog(id: string, patch: Partial<Omit<LogEntry, "id" | "at" | "date" | "kind">>) {
+  try {
+    storage()?.setItem(KEY, JSON.stringify(readLog().map((e) => (e.id === id ? { ...e, ...patch } : e))));
+  } catch {
+    // Storage blocked: nothing changes.
+  }
+}
+
+/** Takes one entry out. */
+export function removeLog(id: string) {
+  try {
+    storage()?.setItem(KEY, JSON.stringify(readLog().filter((e) => e.id !== id)));
+  } catch {
+    // Storage blocked: nothing changes.
+  }
+}

@@ -3,6 +3,8 @@
  * until it fills the screen, then its detail page shows. Going back reverses it: the screen shrinks back into
  * the very panel it came from, from the back arrow or the browser's back button.
  */
+import { isDemo } from "./demo";
+
 const KEY = "zoom-panel";
 const PAPER = "#fffdf7";
 const MS = 460;
@@ -23,7 +25,9 @@ const write = (s: Saved | null) => {
     else sessionStorage.removeItem(KEY);
   } catch {}
 };
-const still = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Dec 31 (his call): "I don't like the zoom in zoom out animation anymore." The demo opens and closes detail pages
+// with a plain switch; the real-data pages keep the zoom until he moves them over.
+const still = () => typeof window !== "undefined" && (isDemo() || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 /** Scale and shift that make a box of this size cover the whole screen from its center. */
 function cover(r: DOMRect) {

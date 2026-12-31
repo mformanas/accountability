@@ -1,0 +1,336 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { fromISO } from "@/lib/dates";
+import { isCookingName } from "@/lib/activity";
+import { removeLog, timeOf, updateLog, type LogEntry } from "@/lib/quickLog";
+import { isStepsCategory, type Category, type CheckIn } from "@/lib/store/types";
+import type { WeightEntry } from "@/lib/weight";
+import { workoutApi } from "@/lib/workoutApi";
+import { describeItem, getExercise, LOOSE_NAME, setsOf, type WorkoutItem, type WorkoutLog } from "@/lib/workouts";
+import s from "./QuickLogPage.module.css";
+
+/**
+ * Dec 31 (his call): "In the log today, there should be a date picker and I should be able to go back and see my
+ * history and edit it or log something in the past as well." Everything saved for the picked day, each with Edit and
+ * Remove. Edits go to the same store the dashboard and detail pages read, so they show there for that day.
+ */
+type FieldSpec = { k: string; label: string; unit?: string; value: string; text?: boolean };
+type Item = {
+  key: string;
+  time?: string;
+  label: string;
+  detail: string;
+  fields?: FieldSpec[];
+  save?: (v: Record<string, string>) => Promise<unknown> | void;
+  choices?: { label: string; run: () => Promise<unknown> }[];
+  open?: () => void;
+  remove?: () => Promise<unknown> | void;
+};
+
+const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
+const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
+const isSport = (i: WorkoutItem) => !!getExercise(i.exerciseId)?.sport;
+const nameOf = (id: string) => getExercise(id)?.name ?? id;
+
+export function DayHistory({
+  day,
+  today,
+  cats,
+  entries,
+  workoutCat,
+  rev,
+  say,
+  onEditWorkout,
+}: {
+  day: string;
+  today: string;
+  cats: Category[];
+  entries: LogEntry[];
+  workoutCat?: Category;
+  rev: number;
+  say: (msg: string) => void;
+  onEditWorkout: (log: WorkoutLog) => void;
+}) {
+  const [checks, setChecks] = useState<CheckIn[]>([]);
+  const [weight, setWeight] = useState<WeightEntry | undefined>();
+  const [logs, setLogs] = useState<WorkoutLog[]>([]);
+  const [totals, setTotals] = useState<Record<string, number>>({});
+  const [editing, setEditing] = useState<string | null>(null);
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setEditing(null);
+    Promise.all([
+      api.checkIns(day, day).catch(() => [] as CheckIn[]),
+      api.weights(day, day).catch(() => [] as WeightEntry[]),
+      workoutApi.history().catch(() => [] as WorkoutLog[]),
+      api.healthRows(day, day).catch(() => ({ daily: [] as Record<string, string>[] })),
+    ]).then(([c, w, l, h]) => {
+      if (!live) return;
+      setChecks(c);
+      setWeight(w.find((x) => x.date === day));
+      setLogs(l.filter((x) => x.date === day && x.items.length > 0));
+      const t: Record<string, number> = {};
+      for (const r of (h as { daily: Record<string, string>[] }).daily ?? []) if (r.date === day) t[r.metric] = (t[r.metric] ?? 0) + (Number(r.value) || 0);
+      setTotals(t);
+    });
+    return () => {
+      live = false;
+    };
+  }, [day, rev, tick]);
+
+  const reload = (msg: string) => {
+    setEditing(null);
+    setTick((n) => n + 1);
+    say(msg);
+  };
+  const dayEntries = entries.filter((e) => e.date === day);
+  const timeFor = (kind: string, label?: string) => {
+    const e = dayEntries.find((x) => x.kind === kind && (!label || x.label.toLowerCase() === label.toLowerCase()));
+    return e ? timeOf(e.at) : undefined;
+  };
+  const catName = (id: string) => cats.find((c) => c.id === id)?.name ?? "";
+  const items: Item[] = [];
+
+  for (const c of checks) {
+    const name = catName(c.categoryId);
+    if (!name || c.categoryId === workoutCat?.id || /^weight$/i.test(name)) continue;
+    if (isStepsCategory(name)) {
+      if (!c.value) continue;
+      items.push({
+        key: `c-${c.categoryId}`,
+        time: timeFor("steps"),
+        label: "Steps",
+        detail: `${c.value.toLocaleString()} steps`,
+        fields: [{ k: "v", label: "Steps", value: String(c.value) }],
+        save: (v) => api.setAmount(day, c.categoryId, num(v.v)),
+        remove: () => api.setAmount(day, c.categoryId, 0),
+      });
+    } else if (c.value) {
+      items.push({
+        key: `c-${c.categoryId}`,
+        time: timeFor("goal", name),
+        label: name,
+        detail: fmt(c.value),
+        fields: [{ k: "v", label: name, value: String(c.value) }],
+        save: (v) => api.setAmount(day, c.categoryId, num(v.v)),
+        remove: () => api.setAmount(day, c.categoryId, 0),
+      });
+    } else {
+      items.push({
+        key: `c-${c.categoryId}`,
+        time: timeFor(isCookingName(name) ? "cooking" : "goal", isCookingName(name) ? undefined : name),
+        label: name,
+        detail: c.done ? "Done" : "Not done",
+        choices: [
+          { label: "Done", run: () => api.setCheckIn(day, c.categoryId, true) },
+          { label: "Not done", run: () => api.setCheckIn(day, c.categoryId, false) },
+        ],
+      });
+    }
+  }
+  if (weight)
+    items.push({
+      key: "weight",
+      time: timeFor("weight"),
+      label: "Weight",
+      detail: `${fmt(weight.lb)} lb`,
+      fields: [{ k: "v", label: "Weight", unit: "lb", value: String(weight.lb) }],
+      save: (v) => api.setWeight(day, v.v),
+      remove: () => api.removeWeight(day),
+    });
+  for (const log of logs) {
+    const sport = log.items.find(isSport);
+    const loose = log.name === LOOSE_NAME;
+    const base: Item = {
+      key: `w-${log.id}`,
+      time: timeFor(sport ? "cardio" : loose ? "moves" : "workout", sport ? undefined : loose ? undefined : log.name),
+      label: loose ? "Daily moves" : log.name,
+      detail: log.items.map((i) => (log.items.length > 1 || loose ? `${nameOf(i.exerciseId)} ${describeItem(i)}` : sport ? describeItem(i) : `${nameOf(i.exerciseId)} ${describeItem(i)}`)).join(" · "),
+      remove: () => workoutApi.removeLog(log, workoutCat?.id ?? ""),
+    };
+    if (sport) {
+      base.fields = [
+        { k: "d", label: "Distance", unit: sport.unit, value: sport.distance ? String(sport.distance) : "" },
+        { k: "m", label: "Time", unit: "min", value: sport.minutes ? String(sport.minutes) : log.minutes ? String(log.minutes) : "" },
+      ];
+      base.save = (v) => {
+        const d = num(v.d);
+        const m = num(v.m);
+        const next = { ...sport, ...(d > 0 ? { distance: d } : {}), ...(m > 0 ? { minutes: m } : {}) };
+        if (!(d > 0)) delete next.distance;
+        if (!(m > 0)) delete next.minutes;
+        return workoutApi.saveWorkout(log, { name: log.name, items: log.items.map((i) => (i === sport ? next : i)), minutes: m > 0 ? m : null, open: false });
+      };
+    } else if (loose) {
+      base.fields = log.items.map((i, n) => {
+        const set = setsOf(i)[0];
+        const timed = !!set?.seconds;
+        return { k: `i${n}`, label: nameOf(i.exerciseId), unit: timed ? "min" : "reps", value: timed ? fmt((set.seconds ?? 0) / 60) : String(set?.reps ?? "") };
+      });
+      base.save = (v) =>
+        workoutApi.saveWorkout(log, {
+          name: log.name,
+          items: log.items
+            .map((i, n) => {
+              const x = num(v[`i${n}`]);
+              if (!(x > 0)) return null;
+              const timed = !!setsOf(i)[0]?.seconds;
+              const item: WorkoutItem = { exerciseId: i.exerciseId, setList: [timed ? { seconds: Math.round(x * 60) } : { reps: Math.round(x) }] };
+              return item;
+            })
+            .filter((i): i is WorkoutItem => !!i),
+          open: false,
+        });
+    } else {
+      base.open = () => onEditWorkout(log);
+    }
+    items.push(base);
+  }
+  for (const e of dayEntries) {
+    if (e.kind === "meal") {
+      const h = (m: string) => e.health?.find((x) => x.metric === m)?.value ?? 0;
+      items.push({
+        key: e.id,
+        time: timeOf(e.at),
+        label: e.label,
+        detail: e.detail,
+        fields: [
+          { k: "name", label: "Meal", value: e.label, text: true },
+          { k: "kcal", label: "Calories", unit: "kcal", value: h("dietary_energy") ? String(h("dietary_energy")) : "" },
+          { k: "protein", label: "Protein", unit: "g", value: h("protein") ? String(h("protein")) : "" },
+          { k: "carbs", label: "Carbs", unit: "g", value: h("carbs") ? String(h("carbs")) : "" },
+          { k: "fat", label: "Fat", unit: "g", value: h("fat") ? String(h("fat")) : "" },
+        ],
+        save: (v) => {
+          const n = (k: string) => (num(v[k]) > 0 ? num(v[k]) : 0);
+          const parts = [n("kcal") && `${Math.round(n("kcal"))} kcal`, n("protein") && `${fmt(n("protein"))} g protein`, n("carbs") && `${fmt(n("carbs"))} g carbs`, n("fat") && `${fmt(n("fat"))} g fat`].filter(Boolean);
+          const health = [
+            { metric: "dietary_energy", value: n("kcal"), unit: "kcal" },
+            { metric: "protein", value: n("protein"), unit: "g" },
+            { metric: "carbs", value: n("carbs"), unit: "g" },
+            { metric: "fat", value: n("fat"), unit: "g" },
+          ].filter((x) => x.value > 0);
+          updateLog(e.id, { label: v.name.trim().slice(0, 60) || "Meal", detail: parts.join(" · "), health });
+        },
+        remove: () => removeLog(e.id),
+      });
+    } else if (e.kind === "water") {
+      const [amt, ...unitBits] = e.detail.split(" ");
+      const unit = unitBits.join(" ");
+      const ml = e.health?.find((x) => x.metric === "water")?.value ?? 0;
+      items.push({
+        key: e.id,
+        time: timeOf(e.at),
+        label: "Water",
+        detail: e.detail,
+        fields: [{ k: "v", label: "Water", unit, value: amt.replace(/,/g, "") }],
+        save: (v) => {
+          const x = num(v.v);
+          const old = num(amt.replace(/,/g, ""));
+          updateLog(e.id, { detail: `${fmt(x)} ${unit}`, health: [{ metric: "water", value: Math.round(old > 0 ? (ml * x) / old : ml), unit: "mL" }] });
+        },
+        remove: () => removeLog(e.id),
+      });
+    }
+  }
+
+  const run = async (label: string, work: () => Promise<unknown> | void, verb: string) => {
+    setBusy(true);
+    try {
+      await work();
+      reload(`${label} ${verb}.`);
+    } catch (err) {
+      say(`Couldn't change that. ${(err as Error).message ?? ""}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const startEdit = (it: Item) => {
+    setEditing(it.key);
+    setVals(Object.fromEntries((it.fields ?? []).map((f) => [f.k, f.value])));
+  };
+  const dayName = day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const sum = [
+    totals.steps && `${Math.round(totals.steps).toLocaleString()} steps`,
+    totals.dietary_energy && `${Math.round(totals.dietary_energy).toLocaleString()} kcal`,
+    totals.protein && `${Math.round(totals.protein)} g protein`,
+    totals.water && `${fmt(totals.water / 1000)} L water`,
+  ].filter(Boolean);
+
+  return (
+    <section className={s.history} aria-labelledby="ql-day">
+      <h2 id="ql-day">Logged {day === today ? "today" : `on ${dayName}`}</h2>
+      {sum.length > 0 && <p className={s.dayTotals}>Day totals from Apple Health and your logs: {sum.join(" · ")}</p>}
+      {items.length === 0 ? (
+        <p className={s.empty}>Nothing logged {day === today ? "yet today" : `on ${dayName}`}.</p>
+      ) : (
+        <ul className={s.list}>
+          {items.map((it) => (
+            <li key={it.key} className={s.histItem}>
+              <time>{it.time ?? ""}</time>
+              <strong>{it.label}</strong>
+              <span>{it.detail}</span>
+              <span className={s.histActs}>
+                {it.choices ? (
+                  it.choices.map((c) => (
+                    <button key={c.label} type="button" disabled={busy} aria-pressed={it.detail === c.label} onClick={() => run(it.label, c.run, `set to ${c.label.toLowerCase()}`)}>
+                      {c.label}
+                    </button>
+                  ))
+                ) : it.open ? (
+                  <button type="button" onClick={it.open}>
+                    Edit
+                  </button>
+                ) : it.fields && editing !== it.key ? (
+                  <button type="button" onClick={() => startEdit(it)}>
+                    Edit
+                  </button>
+                ) : null}
+                {it.remove && editing !== it.key && (
+                  <button type="button" disabled={busy} aria-label={`Remove ${it.label}`} onClick={() => run(it.label, it.remove!, "removed")}>
+                    Remove
+                  </button>
+                )}
+              </span>
+              {editing === it.key && it.fields && (
+                <div className={s.histEdit}>
+                  <div className={s.row4}>
+                    {it.fields.map((f) => (
+                      <label key={f.k} className={s.field}>
+                        <span>{f.label}</span>
+                        <span className={s.input}>
+                          <input
+                            type={f.text ? "text" : "number"}
+                            inputMode={f.text ? undefined : "decimal"}
+                            min={f.text ? undefined : "0"}
+                            step="any"
+                            value={vals[f.k] ?? ""}
+                            onChange={(e) => setVals((p) => ({ ...p, [f.k]: e.target.value }))}
+                          />
+                          {f.unit && <em>{f.unit}</em>}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className={s.pair}>
+                    <button type="button" className="primary-button" disabled={busy} onClick={() => run(it.label, () => it.save!(vals), "changed")}>
+                      Update
+                    </button>
+                    <button type="button" onClick={() => setEditing(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
