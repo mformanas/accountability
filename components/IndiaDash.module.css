@@ -366,3 +366,4 @@
    Banners." The figures sit above the banner's wash, so their white hairline reads as white (the ink filter stays). */
 .dash[data-theme="wood"] .card:is([data-title="Daily goals"], [data-title="Cardio"], [data-title="Strength"]) .bannerWrap :global(.habit-hero-strip > .habit-art) { z-index: 3; }
 .dash[data-theme="wood"] .card:is([data-title="Daily goals"], [data-title="Cardio"], [data-title="Strength"]) .bannerWrap :global(.habit-art svg) { mix-blend-mode: normal !important; }
+.dash[data-theme="wood"] .bannerWrap::before { z-index: 4; }
