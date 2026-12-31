@@ -287,3 +287,6 @@
 .dash[data-theme="poster"] .card[data-title="Nutrition"] .bannerWrap::after { background: #8fd48f; }
 .dash[data-theme="poster"] .card[data-title="Cardio"] .bannerWrap::after { background: #ff7f66; }
 .dash[data-theme="poster"] .card[data-title="Strength"] .bannerWrap::after { background: #f28cc6; }
+/* The egg keeps its own white shell on the green Nutrition banner: it sits above the colour layer, untinted. */
+.dash[data-theme="poster"] .card[data-title="Nutrition"] .bannerWrap :global(.habit-hero-strip > .habit-art) { z-index: 3; }
+.dash[data-theme="poster"] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { filter: none !important; }

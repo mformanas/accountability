@@ -62,6 +62,13 @@
 
 /* Dec 31 (his call): Poster detail banners get a black outline like the rest of Poster, and a softer, less yellow ground. */
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip { background: linear-gradient(160deg, var(--poster-cream) 0%, var(--poster-sand) 100%) !important; border: 1.5px solid var(--poster-ink) !important; clip-path: none !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; }
+/* Dec 31 (his call, matching the dashboard): each detail banner's paper fades into its habit colour. */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip:is([data-kind="steps"], [data-kind="daily"]) { background: linear-gradient(160deg, var(--poster-cream) 0%, #ffc48a 100%) !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip:is([data-kind="run"], [data-kind="cooking"]) { background: linear-gradient(160deg, var(--poster-cream) 0%, #ffad9c 100%) !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip:is([data-kind="ride"], [data-kind="protein"]) { background: linear-gradient(160deg, var(--poster-cream) 0%, #b4e3b4 100%) !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip:is([data-kind="swim"], [data-kind="water"]) { background: linear-gradient(160deg, var(--poster-cream) 0%, #a9dcf0 100%) !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip[data-kind="workouts"] { background: linear-gradient(160deg, var(--poster-cream) 0%, #f6b6da 100%) !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip[data-kind="weight"] { background: linear-gradient(160deg, var(--poster-cream) 0%, #9fd6d6 100%) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(1.1) brightness(1.15) !important; }
 
 /* Dec 31 (his call): the chart-point side panel, horizontal bars, best tiles and the date picker in each look. */
