@@ -126,3 +126,6 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card) { isolation: isolate; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card)::after { z-index: -1; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .card { padding-left: max(18px, 4.5%) !important; padding-right: max(18px, 4.5%) !important; }
+/* Demo looks: no comic tap effects. A tap only changes the button's picked state (his ask, Dec 31). */
+:root[data-demo][data-dtheme] :is(.m-sfx, .m-slash, .m-ring, .m-flash, .m-trail) { display: none !important; }
+:root[data-demo][data-dtheme] main.m-quake { animation: none !important; }
