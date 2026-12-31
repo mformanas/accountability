@@ -290,4 +290,4 @@
 /* On a banner the triangle sits on the banner's own colour, so it takes a darker step of the hue to stand apart. */
 :root[data-demo]:not([data-bannerdash]) .habit-hero-strip .habit-hero-label { --title-hue: color-mix(in srgb, var(--hc, #ffa04a) 70%, #000); }
 /* Chart titles on the detail pages meet the card's left border (the card has 20px of padding and a 1.5px border). */
-:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-stats .stat-card h2 { margin-left: -20px !important; --title-hue: var(--hc, #ffa04a); }
+:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-stats .stat-card h2 { margin-left: -22px !important; --title-hue: var(--hc, #ffa04a); }
