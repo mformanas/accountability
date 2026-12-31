@@ -10,6 +10,9 @@ let current: Look | null = null;
 function read(): Look {
   if (current) return current;
   try {
+    // A link can carry the pick (?style=wood or ?style=poster), which is then kept like a pick from the menu.
+    const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("style") : null;
+    if (q === "wood" || q === "poster") localStorage.setItem(KEY, q);
     const v = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
     current = v === "wood" ? "wood" : "poster";
   } catch {
