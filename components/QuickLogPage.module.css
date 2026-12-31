@@ -150,3 +150,4 @@
    the color would be like a inverted triangle." The shared slanted title (app/demo-styles.css, .slant-title rules); here
    it only meets the card's left border (the cards have 16px of padding). */
 :global(:root[data-demo]) .wrap :is(.card, .history) > h2 { margin-left: -16px !important; }
+.nameShown { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 1.05rem; }

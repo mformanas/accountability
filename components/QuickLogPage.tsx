@@ -7,7 +7,7 @@ import { isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
 import { HOME_MEAL, isCookingName, mealBit, MEALS, mealsIn } from "@/lib/activity";
-import { loadRacePlan, type CustomGoal } from "@/lib/racePlan";
+import { buildCalendar, loadRacePlan, type CustomGoal } from "@/lib/racePlan";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
@@ -532,7 +532,7 @@ const toItems = (picked: Picked[]) =>
 // should preserve everything." / "when I hit log workout, then it should save in the database. But if I refresh the page,
 // the state should be maintained." The unfinished workout is kept on this device only (demo and real apart) until he logs
 // it or clears every exercise.
-type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null };
+type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean };
 const draftKey = () => `accountability:strength-draft:${isDemo() ? "demo" : "real"}`;
 export function readStrengthDraft(): StrengthDraft | null {
   try {
@@ -550,6 +550,10 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   const [ask, setAsk] = useState(false);
   const saving = useRef(false);
   const [nameErr, setNameErr] = useState(false);
+  // Dec 31 (his calls): "Once I'm done, that field will not be editable... and edit icon next to it." / "once I change
+  // it, it will be frozen, and then only clicking on edit icon is the way to change it again." Enter or clicking away after
+  // changing it counts as done.
+  const [nameLocked, setNameLocked] = useState(draft?.nameLocked ?? false);
   const nameRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<Picked[]>(draft?.picked ?? []);
   const [choice, setChoice] = useState("");
@@ -569,15 +573,32 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   useEffect(() => {
     if (inPanel || editLog) return;
     try {
-      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName } satisfies StrengthDraft));
+      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked } satisfies StrengthDraft));
       else localStorage.removeItem(draftKey());
     } catch {
       /* private mode: nothing kept */
     }
-  }, [inPanel, editLog, day, picked, custom, favName]);
+  }, [inPanel, editLog, day, picked, custom, favName, nameLocked]);
   const part = (h: number) => (h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night");
-  // Dec 31 (his call): "just name the workout Thursday morning workout or whatnot, and I can change the name."
-  const defaultName = `${fromISO(day).toLocaleDateString("en-US", { weekday: "long" })} ${part(new Date().getHours())} workout`;
+  // Dec 31 (his calls): "just name the workout Thursday morning workout or whatnot" / "If it's a leg day, fill the name
+  // like Thursday morning leg day." The day type comes from his Set goals calendar for that date; with more than one
+  // planned, the first of leg, push, pull is used.
+  const [planned, setPlanned] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    loadRacePlan()
+      .then((rp) => {
+        if (!alive) return;
+        const plan = rp ? buildCalendar(rp, rp.split) : null;
+        setPlanned(plan ? plan.day(day).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []);
+      })
+      .catch(() => alive && setPlanned([]));
+    return () => {
+      alive = false;
+    };
+  }, [day]);
+  const dayWord = planned[0] ? planned[0].toLowerCase() : "workout";
+  const defaultName = `${fromISO(day).toLocaleDateString("en-US", { weekday: "long" })} ${part(new Date().getHours())} ${dayWord}`;
   const workoutName = (custom ?? "").trim() || favName || defaultName;
   const shownName = custom ?? favName ?? defaultName;
   // In the edit panel: has anything changed since it opened? Then a tap outside asks before closing.
@@ -639,6 +660,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     const key = (n: string) => n.trim().replace(/\s+/g, " ").toLowerCase();
     if (favs.some((f) => key(f.name) === key(name))) {
       setNameErr(true);
+      setNameLocked(false);
       nameRef.current?.focus();
       return;
     }
@@ -736,6 +758,20 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         {!inPanel && <h2>Log a workout</h2>}
         <label className={`${s.field} ${s.wide}`}>
           <span>Workout name</span>
+          {nameLocked && !nameErr ? (
+            <span className={s.nameShown}>
+              <strong>{workoutName}</strong>
+              <IconAction
+                kind="edit"
+                label="Edit workout name"
+                className={s.iconSm}
+                onClick={() => {
+                  setNameLocked(false);
+                  window.setTimeout(() => nameRef.current?.focus(), 0);
+                }}
+              />
+            </span>
+          ) : (
           <span className={s.input}>
             <input
               ref={nameRef}
@@ -748,9 +784,21 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                 setCustom(e.target.value);
                 setNameErr(false);
               }}
-              onBlur={() => !(custom ?? "").trim() && setCustom(null)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              onBlur={() => {
+                const typed = (custom ?? "").trim();
+                if (!typed) setCustom(null);
+                // "once I change it, it will be frozen": a default he hasn't touched stays open.
+                if (!inPanel && typed) setNameLocked(true);
+              }}
             />
           </span>
+          )}
           {nameErr && (
             <span id="fav-name-err" className={s.err} role="alert">
               You already have a favorite with this name. Change the name to save it.
