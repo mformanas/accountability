@@ -304,3 +304,5 @@ button.kpi { cursor: pointer; }
 .dash[data-look="banner"] .dayRow .label { color: #fff; font: 1.05rem/1 var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; }
 .dash[data-look="banner"] .dayRow i { color: #fff; font: 0.85rem/1 var(--font-display), Impact, sans-serif; letter-spacing: 0.12em; }
 .dash[data-look="banner"] .dayRow[data-met] { box-shadow: inset 5px 0 0 var(--hue); }
+/* Dec 31 (his call): just the four sections, no top row of tiles. */
+.dash[data-look="banner"] .hero { display: none; }
