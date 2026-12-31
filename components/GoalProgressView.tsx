@@ -271,7 +271,7 @@ const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday
 /** Back a day, forward a day (not past today), or any earlier date from the calendar. */
 export function DayPicker({ date, today, onPick, counts }: { date: string; today: string; onPick: (d: string) => void; counts?: Counts }) {
   return (
-    <span className={styles.picker}>
+    <span className={`${styles.picker} day-picker`}>
       <button type="button" aria-label="Day before" onClick={() => onPick(addDays(date, -1))}>
         ‹
       </button>

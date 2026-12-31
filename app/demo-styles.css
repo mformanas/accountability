@@ -168,9 +168,9 @@
 :root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) [role="tablist"] { background: none !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; padding: 3px !important; gap: 3px; }
 :root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) [role="tab"] { background: var(--gs-card) !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; font-weight: 700 !important; font-style: normal !important; text-transform: none !important; letter-spacing: 0.02em !important; box-shadow: none !important; transform: none !important; }
 :root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) [role="tab"][aria-selected="true"] { background: var(--gs-on) !important; color: var(--gs-on-ink) !important; }
-:root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) button:not([role="tab"]):not([role="gridcell"]) { background: var(--gs-card) !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; transform: none !important; font-weight: 700 !important; }
+:root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) button:not([role="tab"]):not([role="gridcell"]):not(.icon-action):not(.day-picker *) { background: var(--gs-card) !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; transform: none !important; font-weight: 700 !important; }
 :root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) .primary-button { background: var(--gs-on) !important; color: var(--gs-on-ink) !important; }
-:root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) :is(input, select, textarea) { background: #fff !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
+:root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) :is(input, select, textarea):not(.day-picker *) { background: #fff !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
 :root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) [role="columnheader"] { background: var(--gs-pill) !important; color: var(--gs-pill-ink) !important; font-family: "Orbitron", sans-serif !important; }
 :root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) [role="gridcell"] { background: var(--gs-card) !important; color: var(--gs-ink) !important; border-color: color-mix(in srgb, var(--gs-line) 25%, transparent) !important; }
 :root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) [role="gridcell"] > span:not(:first-child) { background: var(--gs-bg) !important; color: var(--gs-ink) !important; border: 1px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
@@ -257,16 +257,16 @@
 
 /* Dec 31 (his call): "the icons for edit and delete, on hovering, the color should change." Colour only, no movement;
    keyboard focus gets the same colours; touch screens have no hover, so a tap never leaves them coloured. */
-@media (hover: hover) {
-  :root[data-demo][data-dtheme="poster"] .icon-action.is-edit:not(:disabled):hover { background: #ffa04a; color: #141414; }
-  :root[data-demo][data-dtheme="poster"] .icon-action.is-remove:not(:disabled):hover { background: #e0412b; color: #fff8e1; }
-  :root[data-demo][data-dtheme="wood"] .icon-action.is-edit:not(:disabled):hover { background: var(--wood-indigo-deep, #1f3a5f); color: var(--wood-paper, #f4ead2); }
-  :root[data-demo][data-dtheme="wood"] .icon-action.is-remove:not(:disabled):hover { background: #b5452e; color: var(--wood-paper, #f4ead2); border-color: #b5452e; }
+@media (any-hover: hover) {
+  :root[data-demo][data-dtheme="poster"] .icon-action.is-edit:not(:disabled):hover { background: #ffa04a !important; color: #141414 !important; }
+  :root[data-demo][data-dtheme="poster"] .icon-action.is-remove:not(:disabled):hover { background: #e0412b !important; color: #fff8e1 !important; }
+  :root[data-demo][data-dtheme="wood"] .icon-action.is-edit:not(:disabled):hover { background: var(--wood-indigo-deep, #1f3a5f) !important; color: var(--wood-paper, #f4ead2) !important; }
+  :root[data-demo][data-dtheme="wood"] .icon-action.is-remove:not(:disabled):hover { background: #b5452e !important; color: var(--wood-paper, #f4ead2) !important; border-color: #b5452e !important; }
 }
-:root[data-demo][data-dtheme="poster"] .icon-action.is-edit:focus-visible { background: #ffa04a; color: #141414; }
-:root[data-demo][data-dtheme="poster"] .icon-action.is-remove:focus-visible { background: #e0412b; color: #fff8e1; }
-:root[data-demo][data-dtheme="wood"] .icon-action.is-edit:focus-visible { background: var(--wood-indigo-deep, #1f3a5f); color: var(--wood-paper, #f4ead2); }
-:root[data-demo][data-dtheme="wood"] .icon-action.is-remove:focus-visible { background: #b5452e; color: var(--wood-paper, #f4ead2); border-color: #b5452e; }
+:root[data-demo][data-dtheme="poster"] .icon-action.is-edit:focus-visible { background: #ffa04a !important; color: #141414 !important; }
+:root[data-demo][data-dtheme="poster"] .icon-action.is-remove:focus-visible { background: #e0412b !important; color: #fff8e1 !important; }
+:root[data-demo][data-dtheme="wood"] .icon-action.is-edit:focus-visible { background: var(--wood-indigo-deep, #1f3a5f) !important; color: var(--wood-paper, #f4ead2) !important; }
+:root[data-demo][data-dtheme="wood"] .icon-action.is-remove:focus-visible { background: #b5452e !important; color: var(--wood-paper, #f4ead2) !important; border-color: #b5452e !important; }
 
 /* The main button of a pair (Log workout, Delete, Update) is filled; the other stays an outline (his Dec 31 call:
    "make log workout as primary button"). */

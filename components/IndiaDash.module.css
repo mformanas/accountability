@@ -294,7 +294,7 @@
 /* Dec 31 (his call): "Remove the rays coming out of daily goal dashboard banner." / "The rays should come out only when
    I'm hovering." Hidden until the pointer is over the banner; phones have no hover, so a tap never leaves them on. */
 .card[data-title="Daily goals"] .bannerWrap :global(.art-rays) { visibility: hidden; }
-@media (hover: hover) {
+@media (any-hover: hover) {
   .card[data-title="Daily goals"] .bannerWrap:hover :global(.art-rays) { visibility: visible; }
 }
 
