@@ -731,3 +731,32 @@
 /* Weight has no goal line: its number and note sit on the entry as text. */
 :global(:root[data-diary]) .panel:not(:has(.diary)) .num { position: relative !important; left: 0 !important; top: auto !important; translate: none !important; z-index: 2; font-size: 1.55rem !important; }
 :global(:root[data-diary]) .panel:not(:has(.diary)) .bubble { position: relative !important; left: 0 !important; bottom: auto !important; z-index: 2; }
+
+/* Diary doodles (his Dec 31 call): quick ink sketches beside most entries, food for nutrition, and a few journal
+   scribbles on the pages. */
+.doodle { display: none; }
+:global(:root[data-diary]) .doodle {
+  display: block; position: relative; z-index: 2; order: 9; flex: 0 0 auto; width: 46px; height: 36px; margin-left: auto; color: #141414; rotate: -7deg;
+  filter: drop-shadow(1.5px 1.5px 0 #fffdf7) drop-shadow(-1.5px -1.5px 0 #fffdf7);
+}
+:global(:root[data-diary]) .cell:nth-child(even) .doodle { rotate: 6deg; }
+:global(:root[data-diary]) .panel:not(:has(.diary)) .doodle { margin-left: auto; }
+:global(:root[data-diary]) .title { overflow: visible; }
+:global(:root[data-diary]) .chapter { position: relative; }
+:global(:root[data-diary]) .chapter::after {
+  content: ""; position: absolute; top: -2px; left: 9.5em; width: 92px; height: 30px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 30'%3E%3Cg fill='none' stroke='%23141414' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20 C14 8 22 26 32 14 S48 6 54 16'/%3E%3Cpath d='M50 11 L55 16 L49 19'/%3E%3Cpath d='M66 6 L68 12 L74 13 L68 15 L66 21 L64 15 L58 13 L64 12 Z'/%3E%3Cpath d='M82 4 l0 6 M79 7 l6 0'/%3E%3Ccircle cx='80' cy='22' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+:global(:root[data-diary]) .page { position: relative; }
+:global(:root[data-diary]) .page:first-child::after {
+  content: ""; position: absolute; right: 18px; bottom: 14px; width: 130px; height: 98px; pointer-events: none; rotate: -4deg;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Cg fill='none' stroke='%23141414' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 40 L24 78 C25 82 28 84 32 84 L58 84 C62 84 65 82 66 78 L70 40 Z'/%3E%3Cpath d='M70 48 C82 46 84 66 68 68'/%3E%3Cpath d='M34 32 C30 26 38 22 34 14 M46 32 C42 26 50 22 46 12 M58 32 C54 26 62 22 58 16'/%3E%3Cpath d='M12 86 L82 86' opacity='.6'/%3E%3Cpath d='M92 30 C96 22 104 22 106 30 C108 22 116 22 116 30 C116 38 106 44 104 48 C100 44 92 38 92 30 Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+:global(:root[data-diary]) .page:last-child::after {
+  content: ""; position: absolute; left: 22px; bottom: 16px; width: 160px; height: 104px; pointer-events: none; rotate: 3deg;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 90'%3E%3Cg fill='none' stroke='%23141414' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='34' cy='42' r='14'/%3E%3Cpath d='M34 18 L34 10 M34 66 L34 74 M10 42 L2 42 M58 42 L66 42 M17 25 L12 20 M51 59 L56 64 M51 25 L56 20 M17 59 L12 64'/%3E%3Cpath d='M80 60 C90 40 100 70 112 50 S130 40 134 52'/%3E%3Cpath d='M128 46 L134 52 L127 56'/%3E%3Cpath d='M96 18 L98 24 L104 25 L98 27 L96 33 L94 27 L88 25 L94 24 Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+@media (max-width: 899px) {
+  :global(:root[data-diary]) .doodle { width: 36px; height: 28px; }
+  :global(:root[data-diary]) .page:first-child::after, :global(:root[data-diary]) .page:last-child::after { width: 96px; height: 70px; }
+}

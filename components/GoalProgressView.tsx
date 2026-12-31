@@ -27,6 +27,7 @@ import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 import manga from "./MangaPages.module.css";
+import { doodleFor, JournalDoodle } from "./JournalDoodle";
 
 /** The journal look for the demo home page (Dec 30 trial). Off since his Dec 31 call; the styles stay in MangaPages.module.css. */
 const JOURNAL = false;
@@ -1416,6 +1417,7 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
       {weekPct !== null && <span className={manga.week}>Week {weekPct}%</span>}
       {/* Diary look only: the day's line for this goal, from the real numbers. */}
       <span className={manga.diary}>{diaryLine(d, met, over, u)}</span>
+      <JournalDoodle kind={doodleFor(d.id, d.kind, d.label)} className={manga.doodle} />
       {met && (
         <span className={manga.sfx} aria-hidden="true">
           {sfx}
@@ -1445,6 +1447,7 @@ function MangaWeight({ v, go }: { v: WeightView; go?: (el: HTMLElement) => void 
       <span className={manga.caption}>Weight</span>
       <DotNum text={v.now !== undefined ? lb(v.now) : "–"} />
       <span className={manga.bubble}>{v.now !== undefined ? `lb · goal ${lb(v.target)}` : "no weigh-in today"}</span>
+      <JournalDoodle kind="scale" className={manga.doodle} />
       {splash}
     </button>
   );
