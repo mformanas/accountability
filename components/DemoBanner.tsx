@@ -27,6 +27,13 @@ export function DemoBanner() {
         <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" />
       </filter>
+      {/* Woodblock: dry-brush streaks for vertical chart bars, so they match the brush-stroke horizontal bars. */}
+      <mask id="brushV" maskContentUnits="objectBoundingBox">
+        <path fill="white" d="M0.12 0.02C0.4 0 0.7 0.01 0.9 0.03C0.97 0.3 0.99 0.7 0.95 0.99C0.6 1 0.35 1 0.06 0.98C0.01 0.7 0.03 0.3 0.12 0.02Z" />
+        <g stroke="black" strokeLinecap="round" strokeWidth="0.035">
+          <path d="M0.3 0.15V0.6M0.55 0.3V0.85M0.75 0.1V0.45M0.42 0.7V0.95M0.82 0.6V0.9M0.2 0.5V0.8" />
+        </g>
+      </mask>
     </svg>
     <div className="demo-banner" role="region" aria-label="Demo">
       <p>

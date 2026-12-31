@@ -55,3 +55,32 @@
 /* Dec 31 (his call): Poster detail banners get a black outline like the rest of Poster, and a softer, less yellow ground. */
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip { background: linear-gradient(160deg, #fbf3dc 0%, #f3dfa0 100%) !important; border: 1.5px solid #111 !important; clip-path: none !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(1.1) brightness(1.15) !important; }
+
+/* Dec 31 (his call): the chart-point side panel, horizontal bars, best tiles and the date picker in each look. */
+/* Poster */
+:root[data-demo][data-dtheme="poster"] .detail-panel { background: #fbf3dc !important; border: 1.5px solid #111 !important; border-radius: 0 !important; box-shadow: -4px 0 0 rgba(0, 0, 0, 0.18) !important; color: #111; font-family: "Exo 2", system-ui, sans-serif; }
+:root[data-demo][data-dtheme="poster"] .detail-panel-head { background: #fbf3dc !important; border-bottom: 1.5px solid #111; padding-bottom: 8px; }
+:root[data-demo][data-dtheme="poster"] .detail-panel :is(h2, h3) { font-family: "Orbitron", sans-serif; letter-spacing: 0.04em; }
+:root[data-demo][data-dtheme="poster"] .detail-panel .icon-button { background: #fff !important; border: 1.5px solid #111 !important; border-radius: 0 !important; box-shadow: none !important; color: #111 !important; }
+:root[data-demo][data-dtheme="poster"] :is(.detail-rows div, .record-list li) { background: #fbf3dc !important; border: 1.5px solid #111 !important; border-top-width: 1.5px !important; border-radius: 0 !important; box-shadow: none !important; padding-top: 30px !important; }
+:root[data-demo][data-dtheme="poster"] :is(.detail-rows div, .record-list li)::after { display: none !important; }
+:root[data-demo][data-dtheme="poster"] :is(.detail-rows dt, .record-list li > span:first-child) { position: absolute; top: 0; left: 0; padding: 3px 10px 2px; background: #111 !important; color: #fff !important; font: 700 0.72rem/1.2 "Exo 2", sans-serif !important; letter-spacing: 0.1em; text-transform: uppercase; box-shadow: inset 4px 0 0 var(--tc, #f1c40f); }
+:root[data-demo][data-dtheme="poster"] :is(.detail-rows dd, .record-list strong) { font-family: "Orbitron", sans-serif !important; font-weight: 800; color: #111 !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
+:root[data-demo][data-dtheme="poster"] .detail-list li { background: #fff; border: 1px solid #111; border-radius: 0; }
+:root[data-demo][data-dtheme="poster"] .row-bar-wrap { height: 14px !important; background: #fbf3dc repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.25) calc(10% - 1px) 10%) !important; border: 1.5px solid #111 !important; border-radius: 0 !important; overflow: hidden; }
+:root[data-demo][data-dtheme="poster"] .row-bar { height: 100% !important; border-radius: 0 !important; background: var(--sport, var(--hc, #f1c40f)) !important; background-image: none !important; border: 0 !important; border-right: 1.5px solid #111 !important; box-shadow: none !important; }
+:root[data-demo][data-dtheme="poster"] .row-bars td { font-family: "Orbitron", sans-serif; }
+/* Woodblock */
+:root[data-demo][data-dtheme="wood"] .detail-panel { background: #f1e6cd !important; border: 2px solid #22314d !important; border-radius: 6px 0 0 14px !important; color: #22314d; font-family: "Exo 2", system-ui, sans-serif; }
+:root[data-demo][data-dtheme="wood"] .detail-panel-head { background: #f1e6cd !important; border-bottom: 1.5px solid rgba(34, 49, 77, 0.5); padding-bottom: 8px; }
+:root[data-demo][data-dtheme="wood"] .detail-panel :is(h2, h3) { font-family: "Orbitron", sans-serif; color: #22314d; }
+:root[data-demo][data-dtheme="wood"] .detail-panel .icon-button { background: transparent !important; border: 1.5px solid #22314d !important; border-radius: 4px 10px 5px 9px !important; box-shadow: none !important; color: #22314d !important; }
+:root[data-demo][data-dtheme="wood"] :is(.detail-rows div, .record-list li) { background: transparent !important; border: 2px solid #22314d !important; border-top-width: 2px !important; border-radius: 4px 12px 5px 10px !important; box-shadow: none !important; padding-top: 30px !important; }
+:root[data-demo][data-dtheme="wood"] :is(.detail-rows div, .record-list li)::after { display: none !important; }
+:root[data-demo][data-dtheme="wood"] :is(.detail-rows dt, .record-list li > span:first-child) { position: absolute; top: 4px; left: 4px; padding: 2px 9px; background: #22314d !important; color: #efe3c8 !important; border-radius: 3px 9px 4px 8px; font: 700 0.72rem/1.2 "Exo 2", sans-serif !important; letter-spacing: 0.1em; text-transform: uppercase; }
+:root[data-demo][data-dtheme="wood"] :is(.detail-rows dd, .record-list strong) { font-family: "Orbitron", sans-serif !important; font-weight: 800; color: #22314d !important; text-shadow: 2px 2px 0 rgba(168, 50, 31, 0.35) !important; -webkit-text-stroke: 0 !important; }
+:root[data-demo][data-dtheme="wood"] .detail-list li { background: transparent; border: 1.5px solid rgba(34, 49, 77, 0.5); border-radius: 4px 12px 5px 10px; }
+:root[data-demo][data-dtheme="wood"] .row-bar-wrap { height: 14px !important; background: rgba(34, 49, 77, 0.1) !important; border: 0 !important; border-radius: 8px !important; }
+:root[data-demo][data-dtheme="wood"] .row-bar { height: 100% !important; border: 0 !important; box-shadow: none !important; background: var(--sport, var(--hc, #22314d)) !important; background-image: none !important; }
+/* Dec 31 (his call): Woodblock vertical bars match its brush-stroke horizontal bars. */
+:root[data-demo][data-dtheme="wood"] .tc-chart-col { stroke: none !important; mask: url(#brushV); filter: url(#inkRough) saturate(0.75); }
