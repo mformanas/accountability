@@ -144,3 +144,8 @@
 :global(:root[data-demo]) .wrap :is(.card, .history, .panelForm) > h2 { justify-self: start; align-self: flex-start; width: fit-content !important; max-width: 100%; }
 :global(:root[data-demo][data-dtheme="poster"]) .wrap :is(.card, .history, .panelForm) > h2 { background: #141414 !important; color: #fff8e1 !important; border-radius: 0 !important; padding: 4px 18px 4px 12px !important; box-shadow: inset 6px 0 0 var(--title-hue) !important; clip-path: polygon(0 0, 100% 0, calc(100% - 0.55em) 100%, 0 100%) !important; }
 :global(:root[data-demo][data-dtheme="wood"]) .wrap :is(.card, .history, .panelForm) > h2 { box-shadow: inset 5px 0 0 var(--title-hue) !important; padding-left: 14px !important; }
+/* Home meal: a logged meal fills with a tick and its time (his Dec 31 call: "some visual change feedback"). */
+.meal { display: inline-flex !important; align-items: center; gap: 6px; }
+.mealHad { background: #141414 !important; color: #fff8e1 !important; border-color: #141414 !important; cursor: default !important; }
+.mealWhen { font-size: 0.72rem; font-weight: 600; opacity: 0.85; }
+:global(:root[data-dtheme="wood"]) .mealHad { background: var(--wood-indigo, #22314d) !important; color: var(--wood-paper, #f4ead2) !important; border-color: var(--wood-indigo, #22314d) !important; }

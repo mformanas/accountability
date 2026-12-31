@@ -296,6 +296,8 @@ export function DayHistory({
     try {
       await work();
       reload(`${label} ${verb}.`);
+      // The log boxes above (Home meal) read the day again.
+      window.dispatchEvent(new Event("quicklog-changed"));
     } catch (err) {
       say(`Couldn't change that. ${(err as Error).message ?? ""}`);
     } finally {

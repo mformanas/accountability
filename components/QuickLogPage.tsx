@@ -7,7 +7,7 @@ import { isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { splitOf, type Split } from "@/lib/goals";
 import { exerciseHistory } from "@/lib/exerciseHistory";
-import { HOME_MEAL, isCookingName, mealBit, MEALS } from "@/lib/activity";
+import { HOME_MEAL, isCookingName, mealBit, MEALS, mealsIn } from "@/lib/activity";
 import { loadRacePlan, type CustomGoal } from "@/lib/racePlan";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
@@ -215,6 +215,51 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
   const waterUnit = waterGoal?.unit?.trim() || "L";
   const toMl = (v: number) => (/^l/i.test(waterUnit) ? v * 1000 : /oz/i.test(waterUnit) ? v * 29.5735 : /cup/i.test(waterUnit) ? v * 236.6 : v);
 
+  // Dec 31 (his calls): "When I'm selecting home meal... there is no feedback that it's been logged." / "each meal I
+  // should able to log only once." The day's meals are read from the store; a tapped meal fills at once with a tick and
+  // its time, a logged one can't be logged again, and one save at a time goes out.
+  const [meals, setMeals] = useState<{ mask: number; at?: string } | null>(null);
+  const [mealTimes, setMealTimes] = useState<Record<string, string>>({});
+  const mealSaving = useRef(false);
+  useEffect(() => {
+    if (!cookCat) return;
+    const read = () =>
+      api.checkIns(day, day).then(
+        (rows) => {
+          const r = rows.find((x) => x.categoryId === cookCat.id && x.done);
+          setMeals({ mask: r?.value ?? 0, at: r?.updatedAt });
+        },
+        () => setMeals({ mask: 0 }),
+      );
+    read();
+    window.addEventListener("quicklog-changed", read);
+    return () => window.removeEventListener("quicklog-changed", read);
+  }, [day, cookCat]);
+  const logMeal = async (m: string) => {
+    if (!cookCat || mealSaving.current) return;
+    const bit = mealBit(m);
+    const before = meals?.mask ?? 0;
+    if (before & bit) return;
+    mealSaving.current = true;
+    const at = new Date().toISOString();
+    setMeals((p) => ({ mask: (p?.mask ?? 0) | bit, at }));
+    setMealTimes((p) => ({ ...p, [m]: timeOf(at) }));
+    try {
+      const now = (await api.checkIns(day, day)).find((r) => r.categoryId === cookCat.id)?.value ?? 0;
+      if (!(now & bit)) await api.setAmount(day, cookCat.id, now | bit, true);
+      done(addLog({ date: day, kind: "cooking", label: `${HOME_MEAL}: ${m}`, detail: m }));
+    } catch (e) {
+      setMeals((p) => ({ mask: (p?.mask ?? 0) & ~bit, at: p?.at }));
+      setMealTimes((p) => {
+        const { [m]: _, ...rest } = p;
+        return rest;
+      });
+      fail(e);
+    } finally {
+      mealSaving.current = false;
+    }
+  };
+
   const run = async (work: () => Promise<unknown>, entry: Omit<LogEntry, "id" | "at">, clear: () => void) => {
     try {
       await work();
@@ -272,24 +317,21 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
               meal; more than one a day is fine, and any one is the day done. */}
           <p className={s.ask}>{day === today ? "Which meals did you have at home today?" : "Which meals did you have at home that day?"}</p>
           <div className={s.pair}>
-            {MEALS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() =>
-                  run(
-                    async () => {
-                      const now = (await api.checkIns(day, day)).find((r) => r.categoryId === cookCat.id)?.value ?? 0;
-                      await api.setAmount(day, cookCat.id, now | mealBit(m), true);
-                    },
-                    { date: day, kind: "cooking", label: `${HOME_MEAL}: ${m}`, detail: m },
-                    () => {},
-                  )
-                }
-              >
-                {m}
-              </button>
-            ))}
+            {MEALS.map((m) => {
+              const had = !!((meals?.mask ?? 0) & mealBit(m));
+              const when = mealTimes[m] ?? (had && mealsIn(meals?.mask).length === 1 && meals?.at ? timeOf(meals.at) : undefined);
+              return (
+                <button key={m} type="button" className={had ? `${s.meal} ${s.mealHad}` : s.meal} aria-pressed={had} aria-disabled={had || undefined} onClick={() => logMeal(m)}>
+                  {had && (
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                  {m}
+                  {had && when && <small className={s.mealWhen}>{when}</small>}
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
