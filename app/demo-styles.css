@@ -223,3 +223,5 @@
   :root[data-demo]:not([data-bannerdash]) .row-bars .row-bar-wrap { flex-wrap: wrap !important; row-gap: 3px; padding-right: 0 !important; }
   :root[data-demo]:not([data-bannerdash]) .row-bars .row-value { flex: 1 0 100%; }
 }
+/* Dec 31: in Woodblock the line under a KPI number ("2,139 kcal a day over 365 days logged") was cut with "…" on a phone; it wraps now. */
+:root[data-demo] .habit-stats .habit-tiles dd.stat-sub { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
