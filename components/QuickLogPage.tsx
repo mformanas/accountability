@@ -839,22 +839,6 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
 
   return (
     <div className={s.stack}>
-      {!inPanel && (
-      <section className={s.card}>
-        <h2>Daily moves</h2>
-        <div className={s.moves}>
-          {MOVES.map((m) => (
-            <div key={m.id} className={s.move}>
-              <Field label={m.label} value={moves[m.id] ?? ""} onChange={(v) => setMoves((p) => ({ ...p, [m.id]: v }))} unit={m.unit} step={m.unit === "min" ? "any" : "1"} />
-              <button type="button" className="primary-button" disabled={!(num(moves[m.id] ?? "") > 0)} onClick={() => logMove(m)}>
-                {/* Dec 31 (his words): "everything should say log steps, log water, not save." */}
-                Log {m.label.toLowerCase()}
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
-      )}
       <section className={inPanel ? s.panelForm : s.card}>
         {!inPanel && <h2>Log a workout</h2>}
         {showStart && (
@@ -1061,6 +1045,23 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         )}
         </>)}
       </section>
+      {/* Dec 31 (his call): "Put log a workout as a first section and then daily moves." */
+      {!inPanel && (
+      <section className={s.card}>
+        <h2>Daily moves</h2>
+        <div className={s.moves}>
+          {MOVES.map((m) => (
+            <div key={m.id} className={s.move}>
+              <Field label={m.label} value={moves[m.id] ?? ""} onChange={(v) => setMoves((p) => ({ ...p, [m.id]: v }))} unit={m.unit} step={m.unit === "min" ? "any" : "1"} />
+              <button type="button" className="primary-button" disabled={!(num(moves[m.id] ?? "") > 0)} onClick={() => logMove(m)}>
+                {/* Dec 31 (his words): "everything should say log steps, log water, not save." */}
+                Log {m.label.toLowerCase()}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+      )}
     </div>
   );
 }
