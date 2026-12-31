@@ -603,3 +603,5 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="poster"] .check[data-met] { background: #fbf3dc; }
 .dash[data-theme="poster"] .check .checkBox { background: #fbf3dc; }
 .dash[data-theme="poster"] .check[data-met] .checkBox { background: var(--pa, #f1c40f); }
+/* Dec 31 (his call): poster scores smaller again, padded in from the edges, with a thicker black outline. */
+.dash[data-theme="poster"] .bannerScore { font-size: 2.6rem; top: 12px; right: 14px; letter-spacing: 0; -webkit-text-stroke: 4px #111; paint-order: stroke fill; }
