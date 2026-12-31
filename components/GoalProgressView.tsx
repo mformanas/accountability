@@ -27,6 +27,7 @@ import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 import manga from "./MangaPages.module.css";
+import { doodleFor, JournalDoodle } from "./JournalDoodle";
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -1359,6 +1360,17 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
   );
 }
 
+/** The journal's short note for a goal, from its real numbers: done, how much is left, or how far over a limit. */
+function journalNote(d: Row, met: boolean, over: boolean, u?: string) {
+  const t = d.target!;
+  if (t === 1 && d.unit === "days") return met ? "done!" : "not yet";
+  const unit = u ? ` ${u}` : "";
+  if (met) return d.done > t ? `done, ${num(d.done - t, d.fine)} extra` : "done!";
+  if (over) return `${num(d.done - t, d.fine)}${unit} over`;
+  if (d.limit) return `${num(t - d.done, d.fine)}${unit} left`;
+  return `${num(t - d.done, d.fine)}${unit} to go`;
+}
+
 function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: string; go?: (el: HTMLElement) => void }) {
   const [open, setOpen] = useState(false);
   const mood: Mood = d.target && d.limit && d.done > d.target ? "over" : d.target && !d.limit && d.done >= d.target ? "done" : "push";
@@ -1393,6 +1405,9 @@ function MangaGoal({ d, w, mix, sfx, go }: { d: Row; w?: Row; mix?: Mix; sfx: st
         {over && <> · {num(d.done - t, d.fine)} over</>}
       </span>
       {weekPct !== null && <span className={manga.week}>Week {weekPct}%</span>}
+      {/* Journal look only: a quick pen sketch and a short note from the real numbers. */}
+      <JournalDoodle kind={doodleFor(d.id, d.kind, d.label)} className={manga.doodle} />
+      {t ? <span className={manga.jnote} data-tone={met ? "done" : over ? "over" : "left"}>{journalNote(d, met, over, u)}</span> : null}
       {met && (
         <span className={manga.sfx} aria-hidden="true">
           {sfx}
