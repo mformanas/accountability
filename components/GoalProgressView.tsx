@@ -33,6 +33,8 @@ import { doodleFor, JournalDoodle } from "./JournalDoodle";
 const JOURNAL = false;
 /** Dec 31 (his call, demo only): the comic look written as a diary, one entry line per goal. The panel spread stays underneath. */
 const DIARY = true;
+/** Dec 31 (his call): the diary in black and white, handwritten, with no colors or screentone dots. False = the colored diary. */
+const DIARY_BW = true;
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -863,7 +865,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     // journal-style branch for the sketches and notes) to bring it back.
     if (JOURNAL && isDemo()) root.setAttribute("data-journal", "");
     if (DIARY && isDemo()) root.setAttribute("data-diary", "");
-    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); root.removeAttribute("data-diary"); };
+    if (DIARY && DIARY_BW && isDemo()) root.setAttribute("data-bw", "");
+    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); root.removeAttribute("data-diary"); root.removeAttribute("data-bw"); };
   }, []);
   useEffect(() => {
     const fit = () => {
@@ -1136,7 +1139,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         }}
       >
         {chapters.map((pg, pi) => (
-          <article key={pi} className={manga.page} aria-label={`Page ${pi + 1}: ${pg.map((c) => c.title).join(" and ")}`}>
+          <article key={pi} className={manga.page} data-pg={pi} aria-label={`Page ${pi + 1}: ${pg.map((c) => c.title).join(" and ")}`}>
             {pg
               .filter((c) => c.panels.length)
               .map((c) => (

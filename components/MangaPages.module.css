@@ -678,7 +678,7 @@
    --------------------------------------------------------------------------------------------------------------- */
 .diary { display: none; }
 :global(:root[data-diary]) .page { justify-content: flex-start; gap: 10px !important; }
-:global(:root[data-diary]) .page:first-child::before {
+:global(:root[data-diary]) .page[data-pg="0"]::before {
   content: "Dear diary,"; display: block; font-family: var(--font-display), Impact, sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; color: #141414; transform: rotate(-2deg); transform-origin: left; margin: -2px 0 -4px 4px;
 }
 :global(:root[data-diary]) .chapter { flex: 0 0 auto !important; gap: 6px !important; }
@@ -748,15 +748,59 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 30'%3E%3Cg fill='none' stroke='%23141414' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20 C14 8 22 26 32 14 S48 6 54 16'/%3E%3Cpath d='M50 11 L55 16 L49 19'/%3E%3Cpath d='M66 6 L68 12 L74 13 L68 15 L66 21 L64 15 L58 13 L64 12 Z'/%3E%3Cpath d='M82 4 l0 6 M79 7 l6 0'/%3E%3Ccircle cx='80' cy='22' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 :global(:root[data-diary]) .page { position: relative; }
-:global(:root[data-diary]) .page:first-child::after {
+:global(:root[data-diary]) .page[data-pg="0"]::after {
   content: ""; position: absolute; right: 18px; bottom: 14px; width: 130px; height: 98px; pointer-events: none; rotate: -4deg;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Cg fill='none' stroke='%23141414' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 40 L24 78 C25 82 28 84 32 84 L58 84 C62 84 65 82 66 78 L70 40 Z'/%3E%3Cpath d='M70 48 C82 46 84 66 68 68'/%3E%3Cpath d='M34 32 C30 26 38 22 34 14 M46 32 C42 26 50 22 46 12 M58 32 C54 26 62 22 58 16'/%3E%3Cpath d='M12 86 L82 86' opacity='.6'/%3E%3Cpath d='M92 30 C96 22 104 22 106 30 C108 22 116 22 116 30 C116 38 106 44 104 48 C100 44 92 38 92 30 Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
-:global(:root[data-diary]) .page:last-child::after {
+:global(:root[data-diary]) .page[data-pg="1"]::after {
   content: ""; position: absolute; left: 22px; bottom: 16px; width: 160px; height: 104px; pointer-events: none; rotate: 3deg;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 90'%3E%3Cg fill='none' stroke='%23141414' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='34' cy='42' r='14'/%3E%3Cpath d='M34 18 L34 10 M34 66 L34 74 M10 42 L2 42 M58 42 L66 42 M17 25 L12 20 M51 59 L56 64 M51 25 L56 20 M17 59 L12 64'/%3E%3Cpath d='M80 60 C90 40 100 70 112 50 S130 40 134 52'/%3E%3Cpath d='M128 46 L134 52 L127 56'/%3E%3Cpath d='M96 18 L98 24 L104 25 L98 27 L96 33 L94 27 L88 25 L94 24 Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 @media (max-width: 899px) {
   :global(:root[data-diary]) .doodle { width: 36px; height: 28px; }
-  :global(:root[data-diary]) .page:first-child::after, :global(:root[data-diary]) .page:last-child::after { width: 96px; height: 70px; }
+  :global(:root[data-diary]) .page[data-pg="0"]::after, :global(:root[data-diary]) .page[data-pg="1"]::after { width: 96px; height: 70px; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Diary in black and white (his Dec 31 call, demo only): no colors and no screentone dots. Ink on paper, written
+   by hand. Page turns, doodles and the entry layout stay as they are.
+   --------------------------------------------------------------------------------------------------------------- */
+:global(:root[data-diary][data-bw]) body { background: #fff !important; }
+:global(:root[data-diary][data-bw]) main h1 { filter: grayscale(1) contrast(1.6); }
+:global(:root[data-diary][data-bw]) .page { background: #fff !important; }
+:global(:root[data-diary][data-bw]) .page[data-pg="0"]::before { font-family: "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive; font-weight: 700; font-size: 2rem; letter-spacing: 0; text-transform: none; }
+:global(:root[data-diary][data-bw]) .title {
+  background: none !important; color: #141414 !important; clip-path: none !important; padding: 0 4px !important;
+  font-family: "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive; font-weight: 700; font-size: 1.6rem; letter-spacing: 0; text-transform: none; line-height: 1.1;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+:global(:root[data-diary][data-bw]) .titleLink, :global(:root[data-diary][data-bw]) .titleLink:visited, :global(:root[data-diary][data-bw]) .titleLink:hover { color: #141414 !important; }
+:global(:root[data-diary][data-bw]) .panel,
+:global(:root[data-diary][data-bw]) .slant,
+:global(:root[data-diary][data-bw]) .slant[data-rest],
+:global(:root[data-diary][data-bw]) .slant[data-done] {
+  background: #fff !important; background-image: none !important; border: 2px solid #141414 !important;
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px !important;
+}
+:global(:root[data-diary][data-bw]) .panel::before, :global(:root[data-diary][data-bw]) .slant::before { content: none !important; }
+:global(:root[data-diary][data-bw]) .tone, :global(:root[data-diary][data-bw]) .speed, :global(:root[data-diary][data-bw]) .dotCanvas { display: none !important; }
+:global(:root[data-diary][data-bw]) .caption {
+  background: none !important; color: #141414 !important; box-shadow: none !important; border-right: 2px solid #141414;
+  font: 700 1.3rem/1 "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+:global(:root[data-diary][data-bw]) .diary { font-family: "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive; font-weight: 500; font-size: 1.5rem; letter-spacing: 0; text-transform: none; text-shadow: none; }
+:global(:root[data-diary][data-bw]) .diary b { font-weight: 700; font-size: 1.75rem; text-shadow: none; }
+:global(:root[data-diary][data-bw]) .num, :global(:root[data-diary][data-bw]) .num[data-dots] {
+  font-family: "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive !important; font-weight: 700; font-size: 1.75rem !important; color: #141414 !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; letter-spacing: 0;
+}
+:global(:root[data-diary][data-bw]) .bubble { background: none !important; border: 0 !important; font: 500 1.35rem/1 "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive !important; }
+:global(:root[data-diary][data-bw]) .week { background: none !important; border: 0 !important; font: 700 1.3rem/1 "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive !important; letter-spacing: 0 !important; text-transform: none !important; }
+:global(:root[data-diary][data-bw]) .stamp { background: none !important; border-width: 2px !important; border-radius: 10px 3px 12px 4px; font: 700 1.3rem/1.1 "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive !important; letter-spacing: 0 !important; text-transform: none !important; }
+:global(:root[data-diary][data-bw]) .slantWord { color: #141414 !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; font-family: "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive !important; font-weight: 700; font-size: 1.6rem !important; letter-spacing: 0 !important; text-transform: none !important; }
+:global(:root[data-diary][data-bw]) .slantDone { font-family: "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive; font-size: 1.6rem; }
+:global(:root[data-diary][data-bw]) .doodle { filter: none; }
+@media (max-width: 899px) {
+  :global(:root[data-diary][data-bw]) .caption { font-size: 1.1rem !important; }
+  :global(:root[data-diary][data-bw]) .diary { font-size: 1.25rem; }
+  :global(:root[data-diary][data-bw]) .diary b { font-size: 1.45rem; }
 }
