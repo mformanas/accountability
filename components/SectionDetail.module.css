@@ -62,17 +62,17 @@
 .onBanner :global(.habit-hero-label) { font-size: clamp(1.4rem, 4vw, 2.4rem) !important; padding: 6px 22px 4px 14px !important; }
 
 /* Dec 31 (his call): the Poster and Woodblock looks on the detail pages. */
-:global(:root[data-demo][data-dtheme="poster"]) .chapter { font-family: "Orbitron", sans-serif; background: #111; color: #fff; }
-:global(:root[data-demo][data-dtheme="poster"]) .panel { background: #f6cf2a; border: 1.5px solid #111; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18); animation: none; }
-:global(:root[data-demo][data-dtheme="poster"]) .caption { background: #111; color: #fff; font-family: "Exo 2", sans-serif; box-shadow: none; }
-:global(:root[data-demo][data-dtheme="poster"]) .big { font-family: "Orbitron", sans-serif; font-weight: 800; color: #fff; -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: none; }
-:global(:root[data-demo][data-dtheme="poster"]) .facts li { background: #fbf3dc; border: 1px solid #111; font-family: "Exo 2", sans-serif; }
+:global(:root[data-demo][data-dtheme="poster"]) .chapter { font-family: var(--ds-font-display); background: var(--poster-ink); color: var(--poster-paper); }
+:global(:root[data-demo][data-dtheme="poster"]) .panel { background: var(--poster-mustard-card); border: 1.5px solid var(--poster-ink); box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18); animation: none; }
+:global(:root[data-demo][data-dtheme="poster"]) .caption { background: var(--poster-ink); color: var(--poster-paper); font-family: "Exo 2", sans-serif; box-shadow: none; }
+:global(:root[data-demo][data-dtheme="poster"]) .big { font-family: var(--ds-font-display); font-weight: 800; color: var(--poster-paper); -webkit-text-stroke: 3px var(--poster-ink); paint-order: stroke fill; text-shadow: none; }
+:global(:root[data-demo][data-dtheme="poster"]) .facts li { background: var(--poster-cream); border: 1px solid var(--poster-ink); font-family: "Exo 2", sans-serif; }
 
-:global(:root[data-demo][data-dtheme="wood"]) .chapter { font-family: "Orbitron", sans-serif; background: #22314d; color: #efe3c8; clip-path: none; border-radius: 3px 12px 4px 10px; }
-:global(:root[data-demo][data-dtheme="wood"]) .panel { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #f1e6cd; border: 0; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.14); color: #22314d; animation: none; }
+:global(:root[data-demo][data-dtheme="wood"]) .chapter { font-family: var(--ds-font-display); background: var(--wood-indigo); color: var(--wood-paper); clip-path: none; border-radius: 3px 12px 4px 10px; }
+:global(:root[data-demo][data-dtheme="wood"]) .panel { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), var(--wood-paper-panel); border: 0; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.14); color: var(--wood-indigo); animation: none; }
 :global(:root[data-demo][data-dtheme="wood"]) .panel::after { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%2322314d' stroke-linecap='round'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='3' d='M1.6 2.4C25 1.2 60 2.6 98.2 1.8C97.4 25 98.9 66 98 98.1C64 97.2 33 98.8 1.9 97.9C2.8 70 1.1 31 1.6 2.4Z'/%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1' d='M3.6 4.6C40 3.8 70 4.9 96.1 4.2C95.6 40 96.7 70 96.2 95.9C60 95.2 30 96.4 3.9 95.7C4.6 66 3.3 33 3.6 4.6Z'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat; pointer-events: none; }
-:global(:root[data-demo][data-dtheme="wood"]) .caption { top: 6px; left: 6px; background: #efe3c8; color: #22314d; border: 1.5px solid #22314d; border-radius: 3px 8px 4px 7px; box-shadow: none; z-index: 1; }
-:global(:root[data-demo][data-dtheme="wood"]) .big { font-family: "Orbitron", sans-serif; font-weight: 800; color: #22314d; -webkit-text-stroke: 0; text-shadow: 2px 2px 0 rgba(168, 50, 31, 0.35); }
-:global(:root[data-demo][data-dtheme="wood"]) .facts li { background: transparent; border: 1.5px solid #22314d; border-radius: 4px 10px 5px 9px; color: #22314d; }
+:global(:root[data-demo][data-dtheme="wood"]) .caption { top: 6px; left: 6px; background: var(--wood-paper); color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); border-radius: 3px 8px 4px 7px; box-shadow: none; z-index: 1; }
+:global(:root[data-demo][data-dtheme="wood"]) .big { font-family: var(--ds-font-display); font-weight: 800; color: var(--wood-indigo); -webkit-text-stroke: 0; text-shadow: 2px 2px 0 rgba(168, 50, 31, 0.35); }
+:global(:root[data-demo][data-dtheme="wood"]) .facts li { background: transparent; border: 1.5px solid var(--wood-indigo); border-radius: var(--wood-radius); color: var(--wood-indigo); }
 
 :global(:root[data-demo][data-dtheme="wood"]) .onBanner :global(.habit-hero.habit-hero-strip) { clip-path: none !important; }

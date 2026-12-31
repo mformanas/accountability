@@ -1,0 +1,37 @@
+/* Design tokens for the two demo design systems, Poster and Woodblock (docs/DESIGN-SYSTEMS.md).
+   The Style pick in the dashboard's three-dot menu sets data-dtheme on <html> (lib/demoStyle.ts) and data-theme on the
+   dashboard (components/IndiaDash.tsx); both get the same tokens, so a rule anywhere can use var(--poster-…) or
+   var(--wood-…). Rules that use them: app/demo-styles.css (detail pages, KPIs, charts, side panel, Set goals, menu),
+   components/IndiaDash.module.css (dashboard), and the :root[data-dtheme] rules in the PeriodCal, SectionDetail,
+   SetGoalsCalendar and GoalProgressView CSS modules. */
+
+/* Shared by both systems: Game HUD lettering. */
+:root[data-dtheme], [data-theme="poster"], [data-theme="wood"] {
+  --ds-font-display: "Orbitron", sans-serif;
+  --ds-font-body: "Exo 2", system-ui, sans-serif;
+}
+
+/* Poster: a flat fashion poster. Mustard, black and a pale cream, square corners, thin black outlines. */
+:root[data-dtheme="poster"], [data-theme="poster"] {
+  --poster-ink: #111;
+  --poster-paper: #fff;
+  --poster-cream: #fbf3dc;
+  --poster-mustard: #f1c40f;
+  --poster-mustard-card: #f6cf2a;
+  --poster-sand: #f3dfa0;
+  --poster-shadow: rgba(0, 0, 0, 0.18);
+}
+
+/* Woodblock: an indigo ink drawing on cream paper, rust-red seals, hand-cut uneven corners, ink-rough art. */
+:root[data-dtheme="wood"], [data-theme="wood"] {
+  --wood-indigo: #22314d;
+  --wood-indigo-deep: #1f3a5f;
+  --wood-paper: #efe3c8;
+  --wood-paper-panel: #f1e6cd;
+  --wood-paper-light: #f3e9d2;
+  --wood-seal: #a8321f;
+  --wood-shadow: rgba(34, 49, 77, 0.14);
+  --wood-radius: 4px 10px 5px 9px;
+  --wood-radius-sm: 3px 9px 4px 8px;
+  --wood-radius-lg: 4px 12px 5px 10px;
+}

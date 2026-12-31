@@ -6,6 +6,7 @@ import { MangaMotion } from "@/components/MangaMotion";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 import "./theme-manga.css";
+import "./design-tokens.css";
 import "./demo-styles.css";
 
 export const metadata: Metadata = {

@@ -52,8 +52,8 @@
 /* Demo (Poster, Woodblock): the dashboard uses the detail pages' calendar (PeriodCal) as is; only the Today button
    beside it takes the look here. */
 .pcalWrap { display: inline-flex; }
-:global(:root[data-demo][data-dtheme="poster"]) .picker .todayBtn { background: #f1c40f; border: 1.5px solid #111; border-radius: 0; }
-:global(:root[data-demo][data-dtheme="wood"]) .picker .todayBtn { background: #a8321f; color: #f3e9d2; border: 0; border-radius: 3px 9px 4px 8px; }
+:global(:root[data-demo][data-dtheme="poster"]) .picker .todayBtn { background: var(--poster-mustard); border: 1.5px solid var(--poster-ink); border-radius: 0; }
+:global(:root[data-demo][data-dtheme="wood"]) .picker .todayBtn { background: var(--wood-seal); color: var(--wood-paper-light); border: 0; border-radius: var(--wood-radius-sm); }
 
 /* Dec 31 (his call): "when I am changing the date on the dashboard, the rays should not come up. Only the number should
    change." The dashboard wrapper has no animation of its own; only the slot-machine numbers move. */

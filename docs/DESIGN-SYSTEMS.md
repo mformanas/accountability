@@ -1,0 +1,110 @@
+# Design systems: Poster and Woodblock
+
+The app has exactly two design systems, **Poster** and **Woodblock**. They are picked in the dashboard's three-dot
+menu (Style) on the demo (`?demo=1`) and restyle every demo page: the dashboard, the detail pages with their banners,
+KPI tiles and charts, the date pickers, the chart-point side panel, Set goals and the menu itself.
+
+Underneath both sits the app's base comic look (`data-theme="manga"`, `app/theme-manga.css`, spec in
+`docs/design-system-manga.md`). His real-data site at the root shows that base look as it is, with the comic
+"manga pages" dashboard (`MangaPages` in `components/GoalProgressView.tsx`). Poster and Woodblock are layered on top
+of it, only on the demo.
+
+## How a look is picked
+
+| Piece | Where |
+| --- | --- |
+| The pick, kept in `localStorage` (`demo-style`) across refreshes | `lib/demoStyle.ts` (`demoStyle()`, `setDemoStyle()`) |
+| `data-demo` and `data-dtheme="poster" \| "wood"` on `<html>` | `components/DemoBanner.tsx` (also renders the Woodblock SVG filter `#inkRough` and mask `#brushV`) |
+| Style group in the three-dot menu | `GoalsMenu` in `components/GoalProgressView.tsx` (classes `menuWrap`, `menu`, `menuLook` in `components/MangaPages.module.css`) |
+| `data-theme="poster" \| "wood"` on the dashboard | `components/IndiaDash.tsx` (listens for the `demo-style` event) |
+| `data-bannerdash` on `<html>` while the demo dashboard is shown | `components/GoalProgressView.tsx` (lets page-wide rules skip or target the dashboard) |
+
+## Tokens
+
+All tokens live in **`app/design-tokens.css`**. They are defined both on `:root[data-dtheme=…]` and on
+`[data-theme=…]` (the dashboard), so any rule can use them.
+
+### Shared
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--ds-font-display` | `"Orbitron", sans-serif` | Titles, numbers, labels on plates ("Game HUD") |
+| `--ds-font-body` | `"Exo 2", system-ui, sans-serif` | Body text |
+
+The dashboard also sets `--font-display: "Orbitron", "Rajdhani", sans-serif` and `--font-body: "Exo 2", …` on
+`.dash[data-font="hud"]` (`components/IndiaDash.module.css`).
+
+### Poster: a flat fashion poster
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--poster-ink` | `#111` | Text, outlines, section title plates (black stays behind section headings) |
+| `--poster-paper` | `#fff` | Picked chips, white days |
+| `--poster-cream` | `#fbf3dc` | Not-done tiles, bar tracks, side panel, pickers (pale off-white, not white) |
+| `--poster-mustard` | `#f1c40f` | Page ground, the one accent, done check boxes |
+| `--poster-mustard-card` | `#f6cf2a` | Cards and chart panels |
+| `--poster-sand` | `#f3dfa0` | Detail banner gradient end, soft fills |
+| `--poster-shadow` | `rgba(0, 0, 0, 0.18)` | Flat offset shadows |
+
+Borders: `1.5px solid var(--poster-ink)`; corners square (`border-radius: 0`); shadows flat offsets
+(`3px 3px 0 var(--poster-shadow)`) or none. Art: grayscale, high contrast, multiplied onto the cream or mustard
+ground. Progress bars: cream track with a black outline and ten tick marks, solid fill with a black edge.
+Section scores: big white numbers with a thick black outline, padded in from the edges. Small technical codes
+("SEC-01 / LOG") and a barcode sit at the bottom of each dashboard card.
+
+### Woodblock: an indigo ink drawing on cream paper
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--wood-indigo` | `#22314d` | Ink: text, outlines, title bars, picked chips |
+| `--wood-indigo-deep` | `#1f3a5f` | Deeper indigo for washes |
+| `--wood-paper` | `#efe3c8` | Paper, text on indigo |
+| `--wood-paper-panel` | `#f1e6cd` | Panels, side panel, pickers |
+| `--wood-paper-light` | `#f3e9d2` | Light text on indigo bars |
+| `--wood-seal` | `#a8321f` | Red seal: scores, done ticks, today ring |
+| `--wood-shadow` | `rgba(34, 49, 77, 0.14)` | Soft paper shadows (`0 8px 18px`) |
+| `--wood-radius` / `-sm` / `-lg` | `4px 10px 5px 9px` / `3px 9px 4px 8px` / `4px 12px 5px 10px` | Hand-cut, uneven corners |
+
+Paper grain is an inline SVG noise background; art runs through `filter: url(#inkRough)`; vertical chart bars use the
+`#brushV` dry-brush mask so they match the brush-stroke horizontal bars; dashboard banners carry a small ink-wash
+cloud whose flat bottom sits on the banner's bottom edge. No wobbly double frame lines over text (Set goals page,
+calendars).
+
+### Rules both systems keep (his calls)
+
+- Calories, carbs and fat are limits: going over shows an **OVER** tag, never red.
+- Macro colours: protein green, carbs purple, fat yellow, calories orange; water is blue
+  (`GOAL_INK` and `WATER` in `components/IndiaDash.tsx`; ring colours `RING_INK` for Move, Exercise, Stand).
+- A done goal just says **Done** (no "Goal met").
+- On a date change only the numbers roll (`Slot` in `IndiaDash.tsx`, `.slot`/`.reel`/`.strip` in its CSS) and
+  the bars and charts change. No other animation, no comic tap effects (`.m-sfx`, `.m-slash`, … are hidden on
+  the demo in `app/demo-styles.css`). The only idle motion on the dashboard is the slow egg turn on the Nutrition
+  banner (`.egg-turn`) and the banner scenes themselves.
+- Every page but the dashboard opens with its back arrow and title at the top left; only the dashboard shows his name.
+
+## Where the styles live
+
+| File | What it styles |
+| --- | --- |
+| `app/design-tokens.css` | The tokens above |
+| `app/demo-styles.css` | Every demo page in each look: detail banners (`.habit-hero`), cards and chart panels (`.card`, `.stat-card`), KPI tiles (`.stats`), period switches (`.range-switch`, `.period-row`), best tiles (`.record-list`), charts (`.tc-chart-*`, `.ot-*`, `.row-bars`, `.trend-track`), chart type icons (`.tc-view-switch`), side panel (`.detail-panel`, `.detail-rows`, `.detail-list`), session list (`.habit-sessions`), Set goals (`.goals-page`, `dialog[aria-label="Goals"]`), the three-dot menu (`[role="menu"]`), and open pickers never clipped |
+| `components/IndiaDash.module.css` | The dashboard: base grid and rows, the shared banner layer (`.dash[data-look="banner"]`), Game HUD lettering (`.dash[data-font="hud"]`), then `.dash[data-theme="poster"]` and `.dash[data-theme="wood"]`; rings; slot digits; egg turn; ninja placement |
+| `components/PeriodCal.module.css` | The date picker (dashboard and detail pages use the same `PeriodCal`) |
+| `components/SectionDetail.module.css` | Section detail pages (`/progress/section/`) |
+| `components/SetGoalsCalendar.module.css` | Set goals (variables `--gs-*` in `app/demo-styles.css` map to the tokens) |
+| `components/GoalProgressView.module.css` | The Today button beside the dashboard's date |
+| `components/BlockStats.module.css` | Per-chart period blocks with dotted bars in the habit's colour |
+
+## Shared themed components
+
+Every demo page is built from these; style them once and both looks follow.
+
+- `IndiaDash` (dashboard): four sections, Daily goals, Nutrition, Cardio, Strength, each opening with its banner;
+  `Rings` (Move, Exercise, Stand), `CheckTile` (yes/no goals and weigh-in), `Slot` (rolling digits).
+- `HabitHero` / `HabitScene` (`components/HabitScene.tsx`) with `HabitArt` and `EggHero`: the animated banners on the
+  dashboard cards and detail pages (`.habit-hero`, `.habit-hero-strip`, `.habit-hero-label`).
+- `PeriodCal` (date picker with per-day progress bars) and `PeriodPicker` (period row).
+- `SectionDetail` (detail pages), `BlockStats` (per-chart period blocks), `TrendChart` (bar, dot and line charts with
+  the icon switch), `OverTime` (this period against the last and the average), `DetailPanel` (chart-point side
+  panel), `HabitStatsView` (habit pages: KPI tiles, best tiles, session list).
+- `SetGoalsCalendar` (Set goals, opened as its own page on the demo) and `GoalsMenu` (three-dot menu with Style).

@@ -50,18 +50,18 @@
 .legend i { width: 6px; height: 6px; border-radius: 50%; background: var(--hc, #141414); box-shadow: 0 0 0 1px #141414; display: inline-block; }
 
 /* Dec 31 (his call): the date picker in the Poster and Woodblock looks. */
-:global(:root[data-demo][data-dtheme="poster"]) .pop { background: #f6cf2a !important; border: 1.5px solid #111 !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2) !important; border-radius: 0 !important; font-family: "Exo 2", sans-serif; }
-:global(:root[data-demo][data-dtheme="poster"]) .day { background: #fbf3dc; border-radius: 0 !important; }
-:global(:root[data-demo][data-dtheme="poster"]) :is(.head, .months, .dow) { font-family: "Orbitron", sans-serif; }
-:global(:root[data-demo][data-dtheme="wood"]) .pop { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #f1e6cd !important; border: 2px solid #22314d !important; border-radius: 4px 12px 5px 10px !important; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.2) !important; color: #22314d; font-family: "Exo 2", sans-serif; }
+:global(:root[data-demo][data-dtheme="poster"]) .pop { background: var(--poster-mustard-card) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2) !important; border-radius: 0 !important; font-family: "Exo 2", sans-serif; }
+:global(:root[data-demo][data-dtheme="poster"]) .day { background: var(--poster-cream); border-radius: 0 !important; }
+:global(:root[data-demo][data-dtheme="poster"]) :is(.head, .months, .dow) { font-family: var(--ds-font-display); }
+:global(:root[data-demo][data-dtheme="wood"]) .pop { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), var(--wood-paper-panel) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.2) !important; color: var(--wood-indigo); font-family: "Exo 2", sans-serif; }
 :global(:root[data-demo][data-dtheme="wood"]) .day { border-radius: 3px 8px 4px 7px !important; }
-:global(:root[data-demo][data-dtheme="wood"]) :is(.head, .months, .dow) { font-family: "Orbitron", sans-serif; color: #22314d; }
+:global(:root[data-demo][data-dtheme="wood"]) :is(.head, .months, .dow) { font-family: var(--ds-font-display); color: var(--wood-indigo); }
 /* Dec 31 (his call): the Poster date picker was too yellow to read; cream ground, white days, black text. */
-:global(:root[data-demo][data-dtheme="poster"]) .pop { background: #fbf3dc !important; color: #111; }
-:global(:root[data-demo][data-dtheme="poster"]) .day { background: #fff; color: #111; }
+:global(:root[data-demo][data-dtheme="poster"]) .pop { background: var(--poster-cream) !important; color: var(--poster-ink); }
+:global(:root[data-demo][data-dtheme="poster"]) .day { background: var(--poster-paper); color: var(--poster-ink); }
 /* Dec 31: the picked day stays readable in Poster (white on black), on the dashboard and on the detail pages alike. */
-:global(:root[data-demo][data-dtheme="poster"]) :is(.day, .cell)[data-on] { background: #111 !important; color: #fff !important; }
-:global(:root[data-demo][data-dtheme="wood"]) :is(.day, .cell)[data-on] { background: #22314d !important; color: #f3e9d2 !important; }
+:global(:root[data-demo][data-dtheme="poster"]) :is(.day, .cell)[data-on] { background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
+:global(:root[data-demo][data-dtheme="wood"]) :is(.day, .cell)[data-on] { background: var(--wood-indigo) !important; color: var(--wood-paper-light) !important; }
 /* Demo: the picked day stays solid even on a day with no data. */
 :global(:root[data-demo]) :is(.day, .cell)[data-on] { opacity: 1 !important; }
 
