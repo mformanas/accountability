@@ -28,8 +28,31 @@ export type ChartKind = "columns" | "line" | "area" | "dots";
  */
 const VIEW_PICKS = new Map<string, ChartKind>();
 const VIEW_NAMES: Record<ChartKind, string> = { columns: "Bars", line: "Line", area: "Area", dots: "Dots" };
+function ViewIcon({ k }: { k: ChartKind }) {
+  return (
+    <svg className="tc-view-icon" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true" focusable="false">
+      {k === "columns" && (
+        <g fill="currentColor">
+          <rect x="2" y="8" width="4" height="7" />
+          <rect x="8" y="3" width="4" height="12" />
+          <rect x="14" y="6" width="4" height="9" />
+        </g>
+      )}
+      {k === "line" && <polyline points="1.5,13 6.5,7 11,10 18.5,3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />}
+      {k === "dots" && (
+        <g fill="currentColor">
+          <circle cx="4" cy="11" r="2.2" />
+          <circle cx="9" cy="6" r="2.2" />
+          <circle cx="13" cy="10" r="2.2" />
+          <circle cx="17" cy="4" r="2.2" />
+        </g>
+      )}
+    </svg>
+  );
+}
 function viewOptions(k: ChartKind): ChartKind[] {
-  return k === "dots" ? ["dots", "line"] : ["columns", "line", "area"];
+  // Dec 31 (his call): "there should not be any area graph".
+  return k === "dots" ? ["dots", "line"] : ["columns", "line"];
 }
 
 const HEIGHT = 190;
@@ -110,7 +133,7 @@ export function TrendChart({
   useEffect(() => setDemo(isDemo()), []);
   const [picked, setPicked] = useState<ChartKind | undefined>(() => VIEW_PICKS.get(viewKey));
   const options = viewOptions(givenKind);
-  const kind: ChartKind = demo && picked && options.includes(picked) ? picked : givenKind;
+  const kind: ChartKind = demo && picked && options.includes(picked) ? picked : demo && givenKind === "area" ? "line" : givenKind;
   const pickView = (k: ChartKind) => { VIEW_PICKS.set(viewKey, k); setPicked(k); };
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -251,7 +274,10 @@ export function TrendChart({
       {demo && points.length > 1 && (
         <div className="range-switch tc-view-switch" role="group" aria-label="Chart type">
           {options.map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickView(k)}>{VIEW_NAMES[k]}</button>
+            // Dec 31 (his call): "whenever there is a bar, dot, or line, don't say it. Just have like [an] icon."
+            <button key={k} type="button" aria-pressed={kind === k} aria-label={VIEW_NAMES[k]} title={VIEW_NAMES[k]} onClick={() => pickView(k)}>
+              <ViewIcon k={k} />
+            </button>
           ))}
         </div>
       )}
