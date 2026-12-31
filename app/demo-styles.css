@@ -92,3 +92,14 @@
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .row-bar-wrap { display: flex !important; align-items: center; gap: 8px; background: none !important; border: 0 !important; box-shadow: none !important; height: auto !important; padding: 0 !important; font: 800 0.9rem "Orbitron", sans-serif; color: #111; white-space: nowrap; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .row-bar { flex: none; height: 16px !important; min-width: 3px; border-radius: 0 !important; background: var(--sport, var(--hc, #f39c12)) !important; background-image: none !important; border: 1.5px solid #111 !important; box-shadow: none !important; }
 :root[data-demo]:not([data-bannerdash]) .row-bars td { white-space: nowrap; }
+/* Dec 31 (his call): the session list at the bottom of every detail page follows the look. */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-sessions button { background: #fbf3dc !important; border: 1.5px solid #111 !important; border-left: 8px solid var(--hc, #111) !important; border-radius: 0 !important; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18) !important; color: #111; font-family: "Exo 2", system-ui, sans-serif; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-sessions button:hover { background: #fff !important; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25) !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-session-title { font-family: "Orbitron", sans-serif; font-weight: 800; letter-spacing: 0.02em; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-session-meta { color: #333; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-sessions + .text-button, :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) #habit-list .text-button { background: #111 !important; color: #fff !important; border: 0 !important; border-radius: 0 !important; padding: 6px 14px; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-sessions button { background: transparent !important; border: 2px solid #22314d !important; border-radius: 4px 14px 6px 12px !important; box-shadow: none !important; color: #22314d; font-family: "Exo 2", system-ui, sans-serif; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-sessions button:hover { background: rgba(34, 49, 77, 0.07) !important; transform: none; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-session-title { font-family: "Orbitron", sans-serif; font-weight: 800; color: #22314d; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-session-meta { color: #4a5670; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) #habit-list .text-button { background: #22314d !important; color: #f3e9d2 !important; border: 0 !important; border-radius: 3px 9px 4px 8px !important; padding: 6px 14px; }
