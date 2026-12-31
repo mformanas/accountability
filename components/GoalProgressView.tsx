@@ -1001,46 +1001,48 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
       </button>
       {menu && (
         <div className={manga.menu} role="menu">
-          {/* Dec 31 (his call): on the demo, Set goals opens as its own page. */}
           {isDemo() ? (
-            <Link role="menuitem" href="/goals/?demo=1">Set goals</Link>
-          ) : (
-            <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen(true); }}>
-              Set goals
-            </button>
-          )}
-          {/* Dec 31 (his call): "Remove edit layout, reset layout, your habits, and people. From the three dots." Demo first. */}
-          {onEdit && !isDemo() && (
-            <button type="button" role="menuitem" onClick={() => { setMenu(false); onEdit(); }}>
-              Edit layout
-            </button>
-          )}
-          {onReset && !isDemo() && (
-            <button type="button" role="menuitem" onClick={() => { setMenu(false); onReset(); }}>
-              Reset layout
-            </button>
-          )}
-          {/* Dec 31 (his call): "Put the style option in the three dots." Demo only, kept across refresh. */}
-          {isDemo() && (
-            <div className={manga.menuLook} role="group" aria-label="Style">
-              <span>Style</span>
-              <div>
-                {([["poster", "Poster"], ["wood", "Woodblock"]] as const).map(([k, name]) => (
-                  <button key={k} type="button" role="menuitemradio" aria-checked={look === k} onClick={() => { setDemoStyle(k); setLook(k); }}>
-                    {name}
-                  </button>
-                ))}
+            <>
+              {/* Dec 31 (his calls): "First should be log today, then set goals, then connect with Apple." / "The style option
+                  should be the last" / "The connect with Apple and the style should be like separated from the above two." */}
+              <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
+              <Link role="menuitem" href="/goals/?demo=1">Set goals</Link>
+              <hr className={manga.menuRule} aria-hidden="true" />
+              {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. */}
+              <Link role="menuitem" href={`/health/${dq0}`}>Connect Apple Health</Link>
+              <div className={manga.menuLook} role="group" aria-label="Style">
+                <span>Style</span>
+                <div>
+                  {([["poster", "Poster"], ["wood", "Woodblock"]] as const).map(([k, name]) => (
+                    <button key={k} type="button" role="menuitemradio" aria-checked={look === k} onClick={() => { setDemoStyle(k); setLook(k); }}>
+                      {name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            </>
+          ) : (
+            <>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen(true); }}>
+                Set goals
+              </button>
+              {onEdit && (
+                <button type="button" role="menuitem" onClick={() => { setMenu(false); onEdit(); }}>
+                  Edit layout
+                </button>
+              )}
+              {onReset && (
+                <button type="button" role="menuitem" onClick={() => { setMenu(false); onReset(); }}>
+                  Reset layout
+                </button>
+              )}
+              <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
+              <Link role="menuitem" href={`/categories/${dq0}`}>Your habits</Link>
+              <Link role="menuitem" href={`/stats/${dq0}`}>Workout stats</Link>
+              <Link role="menuitem" href={`/health/${dq0}`}>Apple Health</Link>
+              <Link role="menuitem" href={`/people/${dq0}`}>People</Link>
+            </>
           )}
-          {/* Dec 30 (his call): what the old Home had, now that it's gone. */}
-          <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
-          {!isDemo() && <Link role="menuitem" href={`/categories/${dq0}`}>Your habits</Link>}
-          {/* Dec 31 (his call): "Remove the workout stats, from the three dots." */}
-          {!isDemo() && <Link role="menuitem" href={`/stats/${dq0}`}>Workout stats</Link>}
-          {/* Dec 31 (his words): "Instead of saying Apple Health, say connect with Apple Health." Demo first. */}
-          <Link role="menuitem" href={`/health/${dq0}`}>{isDemo() ? "Connect with Apple Health" : "Apple Health"}</Link>
-          {!isDemo() && <Link role="menuitem" href={`/people/${dq0}`}>People</Link>}
         </div>
       )}
       <dialog ref={dlg} className={manga.goalSheet} aria-label="Goals" onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === dlg.current && close()}>

@@ -8,7 +8,7 @@ import { HealthView, CopyButton } from "@/components/HealthView";
 import { RequireUser } from "@/components/RequireUser";
 import s from "./QuickLogPage.module.css";
 
-/** Demo: Connect with Apple Health, with only the link and the steps. Real data: the Apple Health page as before. */
+/** Demo: Connect Apple Health, with only the link and the steps. Real data: the Apple Health page as before. */
 export function HealthRoute() {
   const [demo, setDemo] = useState<boolean | null>(null);
   useEffect(() => setDemo(isDemo()), []);
@@ -42,7 +42,7 @@ function ConnectHealth() {
         <Link href="/?demo=1" className="back-icon" aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
-        <h1 className="goals-page-title">Connect with Apple Health</h1>
+        <h1 className="goals-page-title">Connect Apple Health</h1>
       </div>
       <div className={s.wrap} data-tab="health">
         <p className={s.connectLead}>

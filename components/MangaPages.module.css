@@ -303,3 +303,10 @@
 .menuLook > div { display: flex; gap: 6px; }
 .menu .menuLook button { width: auto; flex: 1; padding: 6px 8px; text-align: center; border: 2px solid currentColor; }
 .menu .menuLook button[aria-checked="true"] { background: #141414; color: #fffdf7; }
+
+/* Dec 31 (his calls): the demo menu is two groups, Log today and Set goals, then Connect Apple Health and Style, split
+   by the same 2px line the menu already used under Style. Every item stays on one line; the menu widens to fit. */
+.menu { width: max-content; max-width: calc(100vw - 24px); }
+.menu :is(button, a), .menuLook > span { white-space: nowrap; }
+.menuRule { border: 0; border-top: 2px solid currentColor; margin: 6px 0; height: 0; }
+.menuRule ~ .menuLook { border-bottom: 0; margin-bottom: 0; }
