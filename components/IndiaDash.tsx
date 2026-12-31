@@ -96,9 +96,9 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
 
 /** His Dec 31 call ("maybe combined yes and no goal together"): the yes/no daily goals (cooking,
  *  weighing in) sit together as check tiles, filled in with a big tick once done. */
-function CheckTile({ label, done, sub, color, onOpen }: { label: string; done: boolean; sub?: string; color: string; onOpen: (el: HTMLElement) => void }) {
+function CheckTile({ label, done, sub, note, color, onOpen }: { label: string; done: boolean; sub?: string; note?: string; color: string; onOpen: (el: HTMLElement) => void }) {
   return (
-    <button type="button" className={s.check} data-met={done || undefined} style={{ "--ink": color } as CSSProperties} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${label} ${done ? "Done" : "Not yet"}`}>
+    <button type="button" className={s.check} data-met={done || undefined} style={{ "--ink": color } as CSSProperties} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${label} ${done ? "Done" : note ?? "Not yet"}`}>
       <span className={s.checkBox} aria-hidden="true">
         {done && (
           <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -106,7 +106,7 @@ function CheckTile({ label, done, sub, color, onOpen }: { label: string; done: b
       </span>
       <span className={s.checkText}>
         <span className={s.checkLabel}>{label}</span>
-        <span className={s.checkSub}>{done ? sub || "Done" : sub ? `Not yet · ${sub}` : "Not yet"}</span>
+        <span className={s.checkSub}>{done ? sub || "Done" : note ?? (sub ? `Not yet · ${sub}` : "Not yet")}</span>
       </span>
     </button>
   );
@@ -221,7 +221,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
             <div className={s.checks}>
               {weight && <CheckTile label="Weigh-in" done={weight.now !== undefined} sub={weight.now !== undefined ? `${num(weight.now, true)} lb · goal ${num(weight.target, true)}` : `goal ${num(weight.target, true)} lb`} color={HUE.weight} onOpen={openWeight} />}
               {daily.filter(({ d }) => isYesNo(d)).map(({ d }) => (
-                <CheckTile key={d.id} label={d.label} done={met(d)} color={inkOf(d, HUE.daily)} onOpen={(el) => open(el, d)} />
+                <CheckTile key={d.id} label={d.label} done={met(d)} note={d.note} color={inkOf(d, HUE.daily)} onOpen={(el) => open(el, d)} />
               ))}
             </div>
           </Card>

@@ -18,7 +18,7 @@ import s from "./QuickLogPage.module.css";
  * history and edit it or log something in the past as well." Everything saved for the picked day, each with Edit and
  * Remove. Edits go to the same store the dashboard and detail pages read, so they show there for that day.
  */
-type FieldSpec = { k: string; label: string; unit?: string; value: string; text?: boolean };
+type FieldSpec = { k: string; label: string; unit?: string; value: string; text?: boolean; choice?: string[] };
 export type LogTab = "daily" | "meal" | "cardio" | "strength";
 type Item = {
   key: string;
@@ -96,11 +96,25 @@ export function DayHistory({
     say(msg);
   };
   const dayEntries = entries.filter((e) => e.date === day);
-  const timeFor = (kind: string, label?: string) => {
+  // Dec 31 (his call): "have a timestamp next to the activity when it was logged." The time this browser logged it,
+  // else the time the entry was saved. Saved on another day (an entry added for a past day later on): that date and
+  // time. Never a made-up time: Apple Health workouts carry none here, so they show none.
+  const savedAt = (iso?: string) => {
+    if (!iso || Number.isNaN(Date.parse(iso))) return undefined;
+    const d = new Date(iso);
+    const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return local === day ? timeOf(iso) : `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${timeOf(iso)}`;
+  };
+  const timeFor = (kind: string, label?: string, saved?: string) => {
     const e = dayEntries.find((x) => x.kind === kind && (!label || x.label.toLowerCase() === label.toLowerCase()));
-    return e ? timeOf(e.at) : undefined;
+    return e ? timeOf(e.at) : savedAt(saved);
   };
   const catName = (id: string) => cats.find((c) => c.id === id)?.name ?? "";
+  // Cooking edits in the side panel with the same question as Log today: Yes (cooked at home) or No (ate outside).
+  const cookEdit = (id: string, now: "Yes" | "No") => ({
+    fields: [{ k: "v", label: day === today ? "Did you cook today?" : "Did you cook that day?", value: now, choice: ["Yes", "No"] }],
+    save: (v: Record<string, string>) => (v.v === "Yes" ? api.setCheckIn(day, id, true) : api.setAmount(day, id, 0, false)),
+  });
   const items: Item[] = [];
 
   for (const c of checks) {
@@ -111,7 +125,7 @@ export function DayHistory({
       items.push({
         tab: "daily",
         key: `c-${c.categoryId}`,
-        time: timeFor("steps"),
+        time: timeFor("steps", undefined, c.updatedAt),
         label: "Steps",
         detail: `${c.value.toLocaleString()} steps`,
         fields: [{ k: "v", label: "Steps", value: String(c.value) }],
@@ -123,7 +137,7 @@ export function DayHistory({
         // Protein, calories, carbs and fat goals sit with the meals.
         tab: /protein|calorie|carb|fat/i.test(name) ? "meal" : "daily",
         key: `c-${c.categoryId}`,
-        time: timeFor("goal", name),
+        time: timeFor("goal", name, c.updatedAt),
         label: name,
         detail: fmt(c.value),
         fields: [{ k: "v", label: name, value: String(c.value) }],
@@ -131,14 +145,29 @@ export function DayHistory({
         remove: () => api.setAmount(day, c.categoryId, 0),
       });
     } else if (c.done) {
-      // Dec 31 (his call): "If I've already logged, it means it's done." A yes/no goal shows only once it is logged,
-      // with no done or not-done wording; removing it takes the log away.
+      // Dec 31 (his calls): "If I've already logged, it means it's done." A yes/no goal shows only once it is logged,
+      // with no not-done wording; "if it's logged, just say done in front of it, like cooking done." Removing it takes
+      // the log away.
       items.push({
         tab: "daily",
         key: `c-${c.categoryId}`,
-        time: timeFor(isCookingName(name) ? "cooking" : "goal", isCookingName(name) ? undefined : name),
+        time: timeFor(isCookingName(name) ? "cooking" : "goal", isCookingName(name) ? undefined : name, c.updatedAt),
         label: name,
-        detail: "",
+        // Dec 31 (his calls): Cooking reads Yes (cooked at home, goal met) or No (ate outside, logged, goal not met).
+        detail: isCookingName(name) ? "Yes" : "Done",
+        ...(isCookingName(name) ? cookEdit(c.categoryId, "Yes") : {}),
+        remove: () => api.setCheckIn(day, c.categoryId, false),
+      });
+    } else if (isCookingName(name) && c.value === 0) {
+      // Ate outside: logged, but the Cooking goal isn't met that day. Stored as a 0 on the day, so a removed or
+      // never-logged day (no value) stays blank.
+      items.push({
+        tab: "daily",
+        key: `c-${c.categoryId}`,
+        time: timeFor("cooking", undefined, c.updatedAt),
+        label: name,
+        detail: "No",
+        ...cookEdit(c.categoryId, "No"),
         remove: () => api.setCheckIn(day, c.categoryId, false),
       });
     }
@@ -147,7 +176,7 @@ export function DayHistory({
     items.push({
       tab: "daily",
       key: "weight",
-      time: timeFor("weight"),
+      time: timeFor("weight", undefined, weight.updatedAt),
       label: "Weight",
       detail: `${fmt(weight.lb)} lb`,
       fields: [{ k: "v", label: "Weight", unit: "lb", value: String(weight.lb) }],
@@ -161,7 +190,7 @@ export function DayHistory({
       // Runs, rides and swims sit under Cardio; gym workouts and the daily moves (logged on Strength) under Strength.
       tab: sport ? "cardio" : "strength",
       key: `w-${log.id}`,
-      time: timeFor(sport ? "cardio" : loose ? "moves" : "workout", sport ? undefined : loose ? undefined : log.name),
+      time: timeFor(sport ? "cardio" : loose ? "moves" : "workout", sport ? undefined : loose ? undefined : log.name, log.id.startsWith("health-") ? undefined : log.createdAt),
       label: loose ? "Daily moves" : log.name,
       detail: log.items.map((i) => (log.items.length > 1 || loose ? `${nameOf(i.exerciseId)} ${describeItem(i)}` : sport ? describeItem(i) : `${nameOf(i.exerciseId)} ${describeItem(i)}`)).join(" · "),
       remove: () => workoutApi.removeLog(log, workoutCat?.id ?? ""),
@@ -302,8 +331,10 @@ export function DayHistory({
         <ul className={s.list}>
           {shown.map((it) => (
             <li key={it.key} className={s.histItem}>
-              <time>{it.time ?? ""}</time>
-              <strong>{it.label}</strong>
+              <strong>
+                {it.label}
+                {it.time && <time className={s.histTime}>{it.time}</time>}
+              </strong>
               <span>{it.detail}</span>
               <span className={s.histActs}>
                 {/* Dec 31 (his call): "for anything, edit and remove, always put icons." */}
@@ -324,7 +355,28 @@ export function DayHistory({
         {edited?.fields && (
           <div className={s.histEdit}>
             <div className={s.row4}>
-              {edited.fields.map((f) => (
+              {edited.fields.map((f) =>
+                f.choice ? (
+                  <div key={f.k} className={s.field} role="group" aria-label={f.label}>
+                    <span>{f.label}</span>
+                    <div className={s.pair}>
+                      {f.choice.map((o) => (
+                        <button
+                          key={o}
+                          type="button"
+                          aria-pressed={vals[f.k] === o}
+                          className={vals[f.k] === o ? "primary-button" : undefined}
+                          onClick={() => {
+                            setWarn(false);
+                            setVals((p) => ({ ...p, [f.k]: o }));
+                          }}
+                        >
+                          {o}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
                 <label key={f.k} className={s.field}>
                   <span>{f.label}</span>
                   <span className={s.input}>
@@ -342,7 +394,8 @@ export function DayHistory({
                     {f.unit && <em>{f.unit}</em>}
                   </span>
                 </label>
-              ))}
+                ),
+              )}
             </div>
             {warn && (
               <p className={s.note} role="status">

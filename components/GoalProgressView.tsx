@@ -39,7 +39,7 @@ import { IndiaDash } from "./IndiaDash";
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 /** limit: a ceiling, not a target (calories, carbs, fat: his Dec 29 call). Going over is a warning, never a win. */
-export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean };
+export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean; note?: string };
 type Loaded = { day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
@@ -59,10 +59,13 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
   const inRange = (d: string) => d >= from && d <= today;
   const cat = data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
   let done = 0;
+  let note: string | undefined;
   let tracked = !!cat;
   if (cat) {
     const rows = data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date));
     done = c.target ? rows.reduce((n, r) => n + (typeof r.value === "number" ? r.value : r.done ? 1 : 0), 0) : rows.filter((r) => r.done).length;
+    // Dec 31 (his call): Cooking is "cooked at home" or "ate outside"; ate outside is saved as a 0 and leaves the goal unmet.
+    if (!c.target && days === 1 && !done && rows.some((r) => !r.done && r.value === 0)) note = "No";
   } else if (/water/i.test(name)) {
     const ml = (data.healthDaily ?? []).filter((r) => r.metric === "water" && inRange(r.date)).reduce((n, r) => n + (Number(r.value) || 0), 0);
     done = /^l/i.test(unit) ? ml / 1000 : /oz/i.test(unit) ? ml / 29.5735 : /cup/i.test(unit) ? ml / 236.6 : ml;
@@ -70,7 +73,7 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
   }
   return {
     id: `custom-${c.id}`, kind: "custom", group: "daily", label: name, unit: c.target ? unit : "days",
-    done, target: tracked ? (c.target ?? 1) * days : null, fine: !!c.target && c.target % 1 !== 0 || /^l/i.test(unit),
+    done, target: tracked ? (c.target ?? 1) * days : null, fine: !!c.target && c.target % 1 !== 0 || /^l/i.test(unit), note,
   };
 }
 

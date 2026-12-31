@@ -5,7 +5,13 @@
 .tabs button, .seg button { padding: 8px 14px; font-weight: 700; cursor: pointer; }
 .seg { margin: 4px 0 10px; }
 .note { min-height: 1.2em; margin: 0; font-weight: 700; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-items: stretch; grid-auto-rows: 1fr; }
+/* Dec 31 (his call): "the cooking box should be a same size as other boxes." Every daily box is one size; its log
+   buttons sit at the bottom. */
+.grid > .card { display: flex; flex-direction: column; gap: 10px; }
+.grid > .card > * { align-self: flex-start; }
+.grid > .card > :is(h2, label, .ask, div:not(.pair)) { align-self: stretch; }
+.grid > .card > :last-child { margin-top: auto; }
 .stack { display: grid; gap: 14px; }
 .card { display: grid; gap: 10px; padding: 14px 16px; position: relative; }
 .card h2 { margin: 0 0 2px; font-size: 1rem; text-transform: uppercase; }
@@ -63,15 +69,17 @@
 .dayRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .dayName { font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 .dayTotals { margin: 0; font-size: 0.85rem; opacity: 0.85; }
-.list li.histItem { grid-template-columns: 5.5em 9em 1fr auto; }
+.list li.histItem { grid-template-columns: minmax(11em, max-content) 1fr auto; }
+/* Dec 31 (his call): the time it was logged sits right after the name, small. */
+.histTime { margin-left: 8px; font-size: 0.78rem; font-weight: 600; opacity: 0.7; white-space: nowrap; }
 .histActs { display: inline-flex; gap: 6px; justify-self: end; }
 .histActs button { padding: 4px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 .histActs button[aria-pressed="true"] { text-decoration: underline; }
 .histEdit { grid-column: 1 / -1; display: grid; gap: 8px; padding: 6px 0 4px; }
 @media (max-width: 560px) {
-  .list li.histItem { grid-template-columns: 5em 1fr; }
-  .list li.histItem > :is(span, .histActs) { grid-column: 2; }
-  .histActs { justify-self: start; }
+  .list li.histItem { grid-template-columns: 1fr auto; }
+  .list li.histItem > span:not(.histActs) { grid-column: 1; grid-row: 2; }
+  .list li.histItem > .histActs { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 }
 /* Dec 31 (his call): edit and remove are always icons; a 40px tap target here so rows stay compact. */
 .iconSm { width: 40px !important; height: 40px !important; box-shadow: none !important; }

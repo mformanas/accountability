@@ -84,9 +84,16 @@ calendars).
 - Edit and remove are always icons, never words ("for anything, edit and remove, always put icons", Dec 31): the
   shared pencil and trash `IconAction` (`components/workout/IconAction.tsx`), each with its words as the label for
   screen readers, at least 40px to tap. Poster draws them ink on pale white, Woodblock indigo on paper
-  (`app/demo-styles.css`); they don't move on hover or press. Anything new uses the same pair.
+  (`app/demo-styles.css`); they don't move on hover or press. On hover, or keyboard focus, only their colour changes
+  ("on hovering, the color should change", Dec 31): Poster edit turns orange `#ffa04a` with an ink pencil, remove
+  turns red `#e0412b` with a pale trash; Woodblock edit turns deep indigo, remove vermilion `#b5452e`, both with a
+  paper icon. Touch screens get no hover colour. Anything new uses the same pair.
 - Move, Exercise and Stand rings: one continuous band of colour; in Poster the unfilled part is pale white.
-- A Log today entry that is listed is done: no done / not done wording. The list follows the tab picked.
+- A Log today entry that is listed is done: no not-done wording. A logged yes/no goal reads "Done"; Cooking reads
+  "Yes" or "No" (only Yes meets the goal; No is saved as a 0 so an unlogged day stays blank). Each entry shows the
+  time it was logged after its name; Apple Health workouts show none. The list follows the tab picked.
+- Log today's daily boxes are all one size, with their log buttons at the bottom.
+- The dashboard Daily goals banner shows its rays only while the pointer is over it.
 - Editing anything already logged or saved happens in the side panel ("that editing should happen on the right
   panel", Dec 31): the one `SidePanel` in `components/workout/DetailPanel.tsx` (the same panel the chart details use),
   from the right on wide screens, a sheet from the bottom on phones. A tap outside closes it, except when something

@@ -266,10 +266,12 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
           <h2>Cooking</h2>
           <p className={s.ask}>{day === today ? "Did you cook today?" : "Did you cook that day?"}</p>
           <div className={s.pair}>
-            <button type="button" className="primary-button" onClick={() => run(() => api.setCheckIn(day, cookCat.id, true), { date: day, kind: "cooking", label: "Cooking", detail: "Done" }, () => {})}>
-              Yes, cooked
+            {/* Dec 31 (his calls): "keep the option as did you cook today? Yes and no." Yes means cooked at home (the goal is
+                met) and shows Cooking: Yes; No shows Cooking: No (logged, goal not met). */}
+            <button type="button" className="primary-button" onClick={() => run(() => api.setCheckIn(day, cookCat.id, true), { date: day, kind: "cooking", label: "Cooking", detail: "Yes" }, () => {})}>
+              Yes
             </button>
-            <button type="button" onClick={() => run(() => api.setCheckIn(day, cookCat.id, false), { date: day, kind: "cooking", label: "Cooking", detail: "Not done" }, () => {})}>
+            <button type="button" onClick={() => run(() => api.setAmount(day, cookCat.id, 0, false), { date: day, kind: "cooking", label: "Cooking", detail: "No" }, () => {})}>
               No
             </button>
           </div>

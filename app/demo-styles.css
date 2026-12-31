@@ -254,3 +254,16 @@
 :root[data-demo][data-dtheme="poster"] .icon-action { background: #fff8e1; color: #141414; border: 2px solid #141414; border-radius: 0; }
 :root[data-demo][data-dtheme="poster"] .icon-action.is-remove { color: #141414; }
 :root[data-demo][data-dtheme="wood"] .icon-action { background: var(--wood-paper-panel, #f2e8d2); color: var(--wood-indigo-deep, #1f3a5f); border: 1.5px solid var(--wood-indigo-deep, #1f3a5f); }
+
+/* Dec 31 (his call): "the icons for edit and delete, on hovering, the color should change." Colour only, no movement;
+   keyboard focus gets the same colours; touch screens have no hover, so a tap never leaves them coloured. */
+@media (hover: hover) {
+  :root[data-demo][data-dtheme="poster"] .icon-action.is-edit:not(:disabled):hover { background: #ffa04a; color: #141414; }
+  :root[data-demo][data-dtheme="poster"] .icon-action.is-remove:not(:disabled):hover { background: #e0412b; color: #fff8e1; }
+  :root[data-demo][data-dtheme="wood"] .icon-action.is-edit:not(:disabled):hover { background: var(--wood-indigo-deep, #1f3a5f); color: var(--wood-paper, #f4ead2); }
+  :root[data-demo][data-dtheme="wood"] .icon-action.is-remove:not(:disabled):hover { background: #b5452e; color: var(--wood-paper, #f4ead2); border-color: #b5452e; }
+}
+:root[data-demo][data-dtheme="poster"] .icon-action.is-edit:focus-visible { background: #ffa04a; color: #141414; }
+:root[data-demo][data-dtheme="poster"] .icon-action.is-remove:focus-visible { background: #e0412b; color: #fff8e1; }
+:root[data-demo][data-dtheme="wood"] .icon-action.is-edit:focus-visible { background: var(--wood-indigo-deep, #1f3a5f); color: var(--wood-paper, #f4ead2); }
+:root[data-demo][data-dtheme="wood"] .icon-action.is-remove:focus-visible { background: #b5452e; color: var(--wood-paper, #f4ead2); border-color: #b5452e; }
