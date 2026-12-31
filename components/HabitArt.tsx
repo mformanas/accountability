@@ -381,7 +381,7 @@ function Daily({ ids }: { ids: Ids }) {
       <g className="art-dart-set">
         {/* speed lines trailing the dart, like the ninja's and the wheel's */}
         {Array.from({ length: 7 }, (_, i) => (
-          <path key={i} d={`M${282 - (i % 3) * 18},${112 + i * 11} l${-70 - (i % 4) * 22},${-14 + i * 0.6}`} fill="none" stroke={i % 3 === 1 ? "var(--tc)" : PAPER} strokeWidth={i % 3 === 1 ? 4 : 2.2} strokeLinecap="round" opacity="0.85" />
+          <path key={i} d={`M${222 - (i % 3) * 16},${104 + i * 11} l${-64 - (i % 4) * 20},${-13 + i * 0.6}`} fill="none" stroke={i % 3 === 1 ? "var(--tc)" : PAPER} strokeWidth={i % 3 === 1 ? 4 : 2.2} strokeLinecap="round" opacity="0.85" />
         ))}
       </g>
       <g className="art-figure art-dart-set">
@@ -402,19 +402,21 @@ function Daily({ ids }: { ids: Ids }) {
         {/* a small impact flash where the dart went in */}
         <path d={`M${TX + 2},${TY - 20} L${TX + 6},${TY - 6} L${TX + 20},${TY - 10} L${TX + 9},${TY} L${TX + 18},${TY + 14} L${TX + 4},${TY + 6} L${TX - 2},${TY + 20} L${TX - 3},${TY + 6}Z`} fill={PAPER} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
         {/* shadow of the dart on the board */}
-        <path d={`M${pt(4, 6)} L${pt(70, 14)}`} stroke={INK} strokeWidth="6" strokeLinecap="round" opacity="0.5" />
+        <path d={`M${pt(6, 8)} L${pt(84, 18)}`} stroke={INK} strokeWidth="8" strokeLinecap="round" opacity="0.5" />
         <g strokeLinecap="round" strokeLinejoin="round">
-          <path d={`M${pt(0)} L${pt(12)}`} stroke={PAPER} strokeWidth="2.5" />
-          <path d={`M${pt(12, -4.5)} L${pt(60, -6)} L${pt(66, -3)} L${pt(66, 3)} L${pt(60, 6)} L${pt(12, 4.5)} Z`} fill={INK} />
-          {[24, 34, 44].map((d) => (
-            <path key={d} d={`M${pt(d, -5)} L${pt(d, 5)}`} stroke={PAPER} strokeWidth="1.4" opacity="0.7" />
+          <path d={`M${pt(0)} L${pt(16)}`} stroke={PAPER} strokeWidth="3" />
+          {/* a light metal barrel with a heavy ink outline and dark grip rings, so it reads against the dark board */}
+          <path d={`M${pt(16, -6)} L${pt(78, -8)} L${pt(86, -4)} L${pt(86, 4)} L${pt(78, 8)} L${pt(16, 6)} Z`} fill={PAPER} stroke={INK} strokeWidth="3" />
+          {[30, 40, 50, 60].map((d) => (
+            <path key={d} d={`M${pt(d, -6.5)} L${pt(d, 6.5)}`} stroke={INK} strokeWidth="2.6" />
           ))}
-          <path d={`M${pt(14, -2.5)} L${pt(58, -3.5)}`} stroke={PAPER} strokeWidth="1.4" opacity="0.85" />
-          <path d={`M${pt(66)} L${pt(112)}`} stroke={INK} strokeWidth="3.2" />
+          <path d={`M${pt(18, 3.5)} L${pt(76, 5)}`} stroke={`url(#${ids.fine})`} strokeWidth="4" />
+          <path d={`M${pt(86)} L${pt(146)}`} stroke={INK} strokeWidth="6" />
+          <path d={`M${pt(86)} L${pt(146)}`} stroke={PAPER} strokeWidth="1.6" opacity="0.8" />
           {/* two flights in an X, angled with the throw */}
-          <path d={`M${pt(96)} L${pt(108, -20)} L${pt(130, -24)} L${pt(118)} Z`} fill="var(--tc)" stroke={INK} strokeWidth="2.2" />
-          <path d={`M${pt(96)} L${pt(106, 16)} L${pt(126, 22)} L${pt(118)} Z`} fill="var(--tc)" stroke={INK} strokeWidth="2.2" />
-          <path d={`M${pt(100, -3)} L${pt(122, -18)}`} stroke={PAPER} strokeWidth="1.4" opacity="0.8" />
+          <path d={`M${pt(124)} L${pt(140, -28)} L${pt(172, -32)} L${pt(154)} Z`} fill="var(--tc)" stroke={INK} strokeWidth="3" />
+          <path d={`M${pt(124)} L${pt(138, 22)} L${pt(166, 30)} L${pt(154)} Z`} fill="var(--tc)" stroke={INK} strokeWidth="3" />
+          <path d={`M${pt(130, -4)} L${pt(160, -24)}`} stroke={PAPER} strokeWidth="2" opacity="0.85" />
         </g>
       </g>
       {[
