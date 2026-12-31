@@ -38,9 +38,11 @@ export function DemoBanner() {
           <feMergeNode in="SourceGraphic" />
         </feMerge>
       </filter>
+      {/* Woodblock (Dec 31, his call): "a very fine white outline" on the Cardio, Strength and Daily goals figures: a
+          crisp pure white hairline, thinner than Poster's edge. */}
       <filter id="paperEdge" x="-10%" y="-10%" width="120%" height="120%">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d" />
-        <feFlood floodColor="#f4ead2" floodOpacity="0.7" />
+        <feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="d" />
+        <feFlood floodColor="#ffffff" floodOpacity="1" />
         <feComposite in2="d" operator="in" />
         <feMerge>
           <feMergeNode />
