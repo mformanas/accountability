@@ -240,7 +240,6 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
     let svg: SVGSVGElement;
     let busy = false;
     let dead = false;
-    const hold = isDemo() && new URLSearchParams(window.location.search).get("tour") === "hold";
     const anims: Animation[] = [];
     const layers: HTMLElement[] = [];
     const timers: number[] = [];
@@ -272,11 +271,6 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
         { duration: 950, easing: "linear", fill: "forwards" },
       );
       anims.push(a);
-      if (hold) {
-        a.pause();
-        a.currentTime = 475;
-        return;
-      }
       await a.finished.catch(() => {});
       box.remove();
     };
@@ -308,7 +302,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
         await pass(h, geo);
         await wait(60);
       }
-      if (dead || hold) return;
+      if (dead) return;
       out.cancel();
       const back = dash.animate(
         [{ transform: "translate(-1100px, 0) skewX(-22deg)" }, { transform: "translate(14px, 0) skewX(-6deg)", offset: 0.85 }, { transform: "none" }],
@@ -324,7 +318,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
     });
     mo.observe(el, { attributes: true, attributeFilter: ["data-tap"], subtree: true });
     // Demo only, like ?hide=: ?tour=1 plays the run once, two seconds after load, for checking it on screen.
-    if (isDemo() && new URLSearchParams(window.location.search).get("tour")?.match(/^(1|hold)$/)) timers.push(window.setTimeout(() => void tour(), 2000));
+    if (isDemo() && new URLSearchParams(window.location.search).get("tour") === "1") timers.push(window.setTimeout(() => void tour(), 2000));
     return () => {
       dead = true;
       mo.disconnect();
