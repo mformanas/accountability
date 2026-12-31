@@ -331,4 +331,5 @@
 .dash[data-theme="wood"] .week { --wk-pale: #efe4cc; }
 /* Dec 31 (his call): the egg "a little more whitish", the same shared egg as the Nutrition detail page. Woodblock keeps
    only its rough ink edge, above the banner's dark wash, so the off-white shell and the yellow yolk show. */
-.dash[data-theme="wood"] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { filter: url(#inkRough) !important; mix-blend-mode: normal !important; z-index: 3; }
+.dash[data-theme] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { mix-blend-mode: normal !important; z-index: 3; }
+.dash[data-theme="wood"] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { filter: url(#inkRough) !important; }
