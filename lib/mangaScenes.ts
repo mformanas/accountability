@@ -32,6 +32,8 @@ export type SceneOptions = {
   /** Drawn straight onto the page, like ink on paper, with no dark panel behind it. */
   open?: boolean;
   still: boolean;
+  /** Dec 31 (his call): "The rays should come out only when I'm hovering." Focus lines only while a mouse is over it. */
+  raysOnHover?: boolean;
 };
 
 export class HabitSceneRunner {
@@ -65,6 +67,7 @@ export class HabitSceneRunner {
   private angle = 0;
   private omega = 0;
   private focusSeed = 0;
+  private hover = false;
   private text = "";
   visible = true;
   private cleanup: (() => void)[] = [];
@@ -90,6 +93,7 @@ export class HabitSceneRunner {
       this.p.x = x;
       this.p.y = y;
       this.p.inside = true;
+      if (e.pointerType === "mouse") this.hover = true;
       if (o.kind === "swim" && this.p.moved > 14) {
         this.p.moved = 0;
         this.wakes.push({ x, y, t0: this.t, big: Math.min(1.4, 0.4 + Math.hypot(this.p.vx, this.p.vy) / 14) });
@@ -97,6 +101,7 @@ export class HabitSceneRunner {
       if (o.kind === "ride" && (this.p.down || e.pointerType === "mouse")) this.omega += this.p.vx * (this.p.down ? 0.05 : 0.012);
     };
     const leave = () => {
+      this.hover = false;
       this.p.inside = false;
       this.p.down = false;
     };
@@ -671,6 +676,8 @@ export class HabitSceneRunner {
   }
 
   private drawFocus(I: number) {
+    // Touch screens never set hover, so a tap doesn't leave the rays on.
+    if (this.o.raysOnHover && !this.hover) return;
     const { w, h, p } = this;
     const cx = p.inside ? w * 0.65 + (p.x - w * 0.65) * 0.5 : w * 0.7;
     const cy = p.inside ? h * 0.42 + (p.y - h * 0.42) * 0.5 : h * 0.42;

@@ -36,7 +36,9 @@ function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null,
       if (!alive) return;
       runner?.destroy();
       if (runner) stopScene(runner);
-      runner = new HabitSceneRunner(canvas, { textEl, hitEl, kind, hero, open, still, intensity: () => intensityFrom(kind, textEl.textContent ?? "") });
+      // Dec 31 (his call): the dashboard's Daily goals banner shows its rays only while hovered.
+      const raysOnHover = kind === "daily" && !!hitEl.closest('[data-title="Daily goals"]');
+      runner = new HabitSceneRunner(canvas, { textEl, hitEl, kind, hero, open, still, raysOnHover, intensity: () => intensityFrom(kind, textEl.textContent ?? "") });
       if (!still) startScene(runner);
       // Cards and panels fly in with a little scale and slide; lay the number out again once they have landed.
       window.setTimeout(() => alive && runner?.relayout(), 900);
