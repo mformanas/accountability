@@ -706,7 +706,7 @@
   text-shadow: 1.5px 1.5px 0 #fffdf7, -1.5px 1.5px 0 #fffdf7, 1.5px -1.5px 0 #fffdf7, -1.5px -1.5px 0 #fffdf7;
 }
 :global(:root[data-diary]) .diary b { font-weight: 400; font-size: 1.55rem; text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7, 3px 3px 0 var(--ink); }
-:global(:root[data-diary]) .num, :global(:root[data-diary]) .bubble { display: none !important; }
+:global(:root[data-diary]) .panel:has(.diary) .num, :global(:root[data-diary]) .panel:has(.diary) .bubble { display: none !important; }
 :global(:root[data-diary]) .week { position: relative !important; z-index: 2; flex: 0 0 auto; align-self: stretch; display: flex; align-items: center; top: 0 !important; right: 0 !important; border-bottom: 0 !important; }
 :global(:root[data-diary]) .stamp { position: relative !important; z-index: 3; flex: 0 0 auto; top: auto !important; right: auto !important; translate: none !important; font-size: 1rem !important; }
 :global(:root[data-diary]) .sfx { position: relative !important; z-index: 3; flex: 0 0 auto; right: auto !important; bottom: auto !important; font-size: 1.5rem !important; }
@@ -722,3 +722,12 @@
   :global(:root[data-diary]) .diary b { font-size: 1.25rem; }
   :global(:root[data-diary]) .sfx { font-size: 1.1rem !important; }
 }
+
+/* Diary (his Dec 31 call): just the text. No burst lines in the boxes and no sound-effect words. */
+:global(:root[data-diary]) .speed, :global(:root[data-diary]) .sfx { display: none !important; }
+:global(:root[data-diary]) .slant[data-done] { background: color-mix(in srgb, var(--id-workouts, #d6409f) 45%, #fffdf7) radial-gradient(rgba(20, 20, 20, 0.2) 1.1px, transparent 1.4px) 0 0 / 7px 7px !important; }
+:global(:root[data-diary]) .slantRow .caption { left: 0 !important; }
+:global(:root[data-diary]) .slantRow .bubble { left: auto !important; }
+/* Weight has no goal line: its number and note sit on the entry as text. */
+:global(:root[data-diary]) .panel:not(:has(.diary)) .num { position: relative !important; left: 0 !important; top: auto !important; translate: none !important; z-index: 2; font-size: 1.55rem !important; }
+:global(:root[data-diary]) .panel:not(:has(.diary)) .bubble { position: relative !important; left: 0 !important; bottom: auto !important; z-index: 2; }
