@@ -122,3 +122,7 @@
 }
 :root[data-demo]:not([data-bannerdash]) .row-bars .row-bar-wrap { box-sizing: border-box; width: 100%; padding-right: min(12.5em, 45%) !important; position: relative; }
 :root[data-demo]:not([data-bannerdash]) .row-bars .row-value { white-space: nowrap; font-size: 0.85rem; }
+/* Woodblock: the sketched frame sits behind the content, and wide cards get room inside the frame so titles and row labels are never crossed. */
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card) { isolation: isolate; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card)::after { z-index: -1; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .card { padding-left: max(18px, 4.5%) !important; padding-right: max(18px, 4.5%) !important; }
