@@ -765,8 +765,10 @@
    Diary in black and white (his Dec 31 call, demo only): no colors and no screentone dots. Ink on paper, written
    by hand. Page turns, doodles and the entry layout stay as they are.
    --------------------------------------------------------------------------------------------------------------- */
+:global(:root[data-diary][data-bw]) { --bg: #fff; background: #fff !important; }
 :global(:root[data-diary][data-bw]) body { background: #fff !important; }
-:global(:root[data-diary][data-bw]) main h1 { filter: grayscale(1) contrast(1.6); }
+:global(:root[data-diary][data-bw]) body::before, :global(:root[data-diary][data-bw]) body::after { background: none !important; }
+:global(:root[data-diary][data-bw]) main :has(> h1) { filter: grayscale(1) contrast(1.4); }
 :global(:root[data-diary][data-bw]) .page { background: #fff !important; }
 :global(:root[data-diary][data-bw]) .page[data-pg="0"]::before { font-family: "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive; font-weight: 700; font-size: 2rem; letter-spacing: 0; text-transform: none; }
 :global(:root[data-diary][data-bw]) .title {
