@@ -261,12 +261,10 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       const dashCopy = copy.querySelector<SVGGElement>(".ninja-dash");
       if (dashCopy) dashCopy.style.visibility = "visible";
       copy.style.cssText = `position:absolute;left:0;top:${g.top}px;width:${g.sw}px;height:${g.sh}px;visibility:hidden;filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode};max-width:none;`;
-      const wrap = document.createElement("div");
-      wrap.className = "habit-art";
-      // .habit-art is display:none unless a banner shows it, and its leg and bob animations hang off that class.
-      wrap.style.cssText = "position:absolute;inset:0;display:block;";
-      wrap.appendChild(copy);
-      box.appendChild(wrap);
+      // The copy is the banner's own .habit-art svg (its leg and bob animations hang off that class), which is
+      // display:none unless it sits straight in a banner strip, so it is shown here by hand.
+      copy.style.display = "block";
+      box.appendChild(copy);
       target.appendChild(box);
       layers.push(box);
       const a = copy.animate(
@@ -275,9 +273,6 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       );
       anims.push(a);
       if (hold) {
-        box.style.outline = "3px solid red";
-        copy.style.visibility = "visible";
-        copy.style.outline = "3px solid lime";
         a.pause();
         a.currentTime = 475;
         return;
@@ -310,12 +305,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       const order = [...heros.slice(i + 1), ...heros.slice(0, i)];
       for (const h of order) {
         if (dead) return;
-        try {
-          await pass(h, geo);
-        } catch (e) {
-          if (hold) document.title = `tour error: ${String(e)}`;
-        }
-        if (hold) document.title = `${document.title} | heros ${heros.length} i ${i} boxes ${el.querySelectorAll(".ninja-tour").length}`;
+        await pass(h, geo);
         await wait(60);
       }
       if (dead || hold) return;
