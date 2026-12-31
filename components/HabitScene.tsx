@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useState } from "react";
 import { currentTheme } from "@/lib/theme";
 import { HabitArt } from "@/components/HabitArt";
 import { EggHero } from "@/components/EggHero";
@@ -12,9 +12,13 @@ import { HabitSceneRunner, intensityFrom, startScene, stopScene } from "@/lib/ma
  * the page as text.
  */
 
+// Dec 31 (his call, no jump when a detail page opens): the banner and its label are set before the first paint,
+// so the page never shows without its banner and then gets pushed down when it arrives.
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 const useManga = () => {
   const [on, setOn] = useState(false);
-  useEffect(() => setOn(currentTheme() === "manga"), []);
+  useBeforePaint(() => setOn(currentTheme() === "manga"), []);
   return on;
 };
 
@@ -98,7 +102,7 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
   const [num, setNum] = useState<HTMLElement | null>(null);
   const [stat, setStat] = useState<{ label: string; value: string } | null>(null);
 
-  useEffect(() => {
+  useBeforePaint(() => {
     if (!on || !panel) return;
     const root = panel.parentElement;
     if (!root) return;
@@ -117,7 +121,7 @@ export function HabitHero({ kind, kinds, noNumber }: { kind: string; kinds?: str
   // In the comic version the panel is one of Home's strips: the ink drawing on a gray frame shows through,
   // and the scene draws its motion and the dot number over it.
   const [comic, setComic] = useState(false);
-  useEffect(() => setComic(on), [on]);
+  useBeforePaint(() => setComic(on), [on]);
   useRunner(canvas, stat ? num : null, panel, kind, true, comic);
   // Dec 29 (his call): on the Swimming banner, taps in a row make the sea monster play up: a wiggle, then a wave,
   // then a big leap out of the water that settles back.

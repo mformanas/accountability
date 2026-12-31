@@ -245,7 +245,7 @@ function Section({ id, day }: { id: string; day: string }) {
   const bannerLabel = pick === "others" ? "Other workouts" : pick === "all" ? sec.title : (SPORT_NAME[pick] ?? items.find((x) => x.id === pick)?.label ?? sec.title);
 
   return (
-    <div className={`${css.wrap} ${ready ? css.onBanner : ""}`}>
+    <div className={`${css.wrap} ${css.onBanner}`}>
       {/* Dec 30 (his call): the banner starts the page; his name, the back arrow and the switcher sit on it. */}
       <div className={css.head}>
         <Link href={`/?day=${day}${isDemo() ? "&demo=1" : ""}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
@@ -258,8 +258,12 @@ function Section({ id, day }: { id: string; day: string }) {
           {items.length > 1 && <PeriodPicker className={`range-switch ${css.range} item-switch`} label="Show" options={items} value={pick} onPick={pickItem} />}
         </div>
       </div>
+      {/* Dec 31 (his call): "when I click, the loading animation should load, and then page should show." The back arrow
+          stays where it ends up, and the loader holds the banner's place so nothing moves when the page swaps in. */}
       {!ready ? (
-        <InkLoader label="Adding up your goals" />
+        <div className={css.loading}>
+          <InkLoader label="Adding up your goals" />
+        </div>
       ) : (
         <div className="habit-stats" data-kind={bannerKind}>
           {/* One goal picked: its own banner, as on its habit page. */}

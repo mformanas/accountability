@@ -48,6 +48,7 @@
 
 /* The banner starts the page, and the header row sits on top of it (his Dec 30 call). */
 .onBanner { position: relative; margin-top: -24px; }
+.loading { padding-top: 64px; }
 .onBanner > .head { position: absolute; top: 14px; left: 0; right: 0; z-index: 6; margin: 0; flex-wrap: nowrap; }
 .onBanner :global(.habit-hero.habit-hero-strip) {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 34px)) !important;
