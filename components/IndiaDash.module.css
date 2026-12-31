@@ -349,3 +349,6 @@
 .dash[data-theme] .bannerWrap :global(.ninja-bob > g[opacity="0.2"]) { display: none; }
 .dash[data-theme="poster"] .bannerWrap :global(.art-ring) { stroke: #ffffff; stroke-opacity: 0.7; stroke-width: 2.5; }
 .dash[data-theme="wood"] .bannerWrap :global(.art-ring) { stroke: #f4ead2; stroke-opacity: 0.7; stroke-width: 2.5; }
+/* Cardio: the Done stamp sits under the Week tag, on the value line, so the Week tag stays right-aligned. */
+.valueTag { display: flex; align-items: center; gap: 8px; }
+.valueTag > :is(.flower, .stamp) { margin-left: auto; }

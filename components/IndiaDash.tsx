@@ -73,23 +73,30 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
   const quiet = met(d) && !over(d); // his Dec 31 call: just "Done", no "Goal met"
   // Dec 31: a session logged on an unplanned day shows what was done, not "Rest day".
   const note = !t ? (d.done > 0 ? `${num(d.done, d.fine)} ${u} today` : "Rest day") : yesno ? (met(d) ? "Done" : "Not yet") : over(d) ? `${num(d.done - t, d.fine)} over` : `${num(t - d.done, d.fine)} ${d.limit ? "left" : "to go"}`;
+  // Over a limit (calories, carbs, fat) is an OVER tag, never red (his call).
+  const tag = over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">Done</span> : null;
+  // Dec 31 (his call): "done should be under the week progress, so that the week progress is right align".
+  const under = wk !== null && tag;
+  const text = t && !yesno ? (
+    <>
+      <b><Slot v={num(d.done, d.fine)} /></b> / <Slot v={num(t, d.fine)} /> {u} {!quiet && <i>· {note}</i>}
+    </>
+  ) : quiet ? null : <i>{note}</i>;
   return (
     <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {wk !== null && <span className={s.week} style={{ "--wk": Math.min(100, Math.max(0, wk)) } as CSSProperties}>Week <Slot v={`${wk}%`} /></span>}
-        {/* Over a limit (calories, carbs, fat) is an OVER tag, never red (his call). */}
-        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">Done</span> : null}
+        {!under && tag}
       </span>
-      {t && !yesno ? (
-        <span className={s.value}>
-          <b><Slot v={num(d.done, d.fine)} /></b> / <Slot v={num(t, d.fine)} /> {u} {!quiet && <i>· {note}</i>}
+      {under ? (
+        <span className={`${s.value} ${s.valueTag}`}>
+          <span>{text}</span>
+          {tag}
         </span>
-      ) : quiet ? null : (
-        <span className={s.value}>
-          <i>{note}</i>
-        </span>
-      )}
+      ) : text ? (
+        <span className={s.value}>{text}</span>
+      ) : null}
       {t && !yesno ? <Bar d={d} color={color} /> : null}
     </button>
   );
