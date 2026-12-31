@@ -157,3 +157,19 @@ Detail cards use a plain edge border (the hand-drawn double frame inside cards w
 
 ## Shared parts never take page styles
 - A page wrapper (like `.goals-page`) must not restyle shared parts: the date picker, icon buttons, chosen Home meal buttons are excluded from the Set goals button rule.
+
+## Dec 31 additions (his calls)
+
+- **Woodblock rings match the bars.** The Move, Exercise and Stand rings take the Woodblock bar treatment: the empty
+  part is the bars' thin indigo ink line (45%), the filled part stays one continuous colour per ring with the bars'
+  dry-brush streaks (SVG mask `#ringBrush` in `IndiaDash.tsx`), the `#inkRough` edge and `saturate(0.75)`. Poster rings
+  are unchanged.
+- **Poster chart grid lines** are a solid ink line at 35% (`rgba(20,20,20,.35)`, 1px) on every detail page chart
+  (`.ot-grid`, `.chart-grid`, `.tc-chart-grid`), set once in `app/demo-styles.css`. Woodblock keeps its dashed line.
+- **Week tag is a progress bar.** On the dashboard's Cardio rows the Week tag fills with the row's colour up to the
+  week's percentage (full at 100 or more) over the look's pale bar colour, easing like the other bars.
+- **Done strength day (Poster)** fills with the Strength colour with ink text; pale cream only for a day not done.
+- **Three-dot menu (demo):** Log today, Set goals, a 2px divider, Connect Apple Health, Style. One line per item; the
+  menu widens to fit.
+- **Phone dashboard (640px and under):** name, the date picker as arrows plus its calendar icon (the date stays in its
+  label), and the three dots share the top row; the day and its count sit on the row under it.

@@ -26,7 +26,11 @@
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .record-list li { border-color: rgba(0, 0, 0, 0.3) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.tc-chart-col, .tc-chart-dot) { stroke: var(--poster-ink) !important; stroke-width: 1px !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.ot-axis, .chart-tick, .ot-grid) { color: var(--poster-ink); }
-:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .ot-grid line { stroke: rgba(0, 0, 0, 0.18) !important; }
+/* Dec 31 (his call): "In the detail page, the horizontal lines in the graph are not like visible... contrast is so bad."
+   Poster's grid lines are a solid ink line at 35%: clear on the cream panel, still quieter than the bars, dots and
+   lines. (The shared .ot-grid opacity used to fade them a second time, so it is reset here.) */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .ot-grid { opacity: 1 !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.ot-grid line, line.chart-grid, line.tc-chart-grid, .chart-grid line, .tc-chart-grid line) { stroke: rgba(20, 20, 20, 0.35) !important; stroke-width: 1px; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .trend-track { background: var(--poster-cream) !important; border: 1.5px solid var(--poster-ink); border-radius: 0 !important; }
 
 /* ---------------- Woodblock ---------------- */
