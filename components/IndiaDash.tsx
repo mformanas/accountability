@@ -9,6 +9,8 @@
  * Dec 31 (his next call, "more ... like watercolor spreading on the paper, strokes of the brush"): look="paint" goes
  * further: cold-press paper, washes that bloom into it with darker wet edges and grain, colours bleeding into each
  * other, and brush strokes for the progress bars and headings.
+ * Dec 31 (his later call, "anime style but not comic"): look="anime": an anime dusk sky with glows and light flares,
+ * clean game-HUD panels with glowing edges in his habit colours, a glowing score gauge, no ink, dots or panels.
  */
 import type { CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
@@ -19,7 +21,7 @@ import { WatercolorSticker } from "./WatercolorSticker";
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 type W = { now?: number; start: number; target: number };
 type Open = (el: HTMLElement, d: Row) => void;
-type Look = "india" | "comic" | "watercolor" | "paint";
+type Look = "india" | "comic" | "watercolor" | "paint" | "anime";
 
 /** Section colours: saffron, peacock teal, rani pink, turmeric, with indigo ink throughout. */
 const HUE_INDIA = { daily: "#e2711d", cardio: "#0f7c7c", strength: "#c2185b", food: "#d99a00", weight: "#2b3a8c" };
@@ -28,6 +30,9 @@ const HUE_COMIC = { daily: "#ff8a1f", cardio: "#12b5d8", strength: "#d6409f", fo
 /** Watercolor look: soft painted hues. Macros keep his colours, softened: protein green, carbs purple, fat yellow. */
 const HUE_WC = { daily: "#e79a6a", cardio: "#7fa9c4", strength: "#d98c95", food: "#8fae78", weight: "#8f9fc4" };
 const GOAL_WC: Record<string, string> = { steps: "#eea073", run: "#df8a6c", ride: "#8fae78", swim: "#86b2cf", kcal: "#eea073", protein: "#86ad73", carbs: "#a995d6", fat: "#e3c25a" };
+/** Anime look: vivid versions of his habit colours. */
+const HUE_ANIME = { daily: "#ff9a3c", cardio: "#3fd0ff", strength: "#ff5fb0", food: "#4fe08a", weight: "#9b8cff" };
+const GOAL_ANIME: Record<string, string> = { steps: "#ff9a3c", run: "#ff6a4f", ride: "#39e0b0", swim: "#3fd0ff", kcal: "#ff9a3c", protein: "#4fe08a", carbs: "#a98bff", fat: "#ffd84a" };
 /** Comic look: each goal's own ink, as on the comic pages. */
 const GOAL_INK: Record<string, string> = { steps: "#ff8a1f", run: "#ff5a36", ride: "#1fb89a", swim: "#12b5d8", kcal: "#ff8a1f", protein: "#2e9e4f", carbs: "#7c5cff", fat: "#e6b400" };
 /** His macro colours stay: protein green, carbs purple, fat yellow, calories orange. */
@@ -157,6 +162,37 @@ function BrushRing({ total, done }: { total: number; done: number }) {
   );
 }
 
+/** Anime look: a glowing gauge, one tick per goal. */
+function AnimeRing({ total, done }: { total: number; done: number }) {
+  const n = Math.max(total, 1);
+  const pct = total ? done / total : 0;
+  const c = 2 * Math.PI * 46;
+  return (
+    <svg className={s.rangoli} viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="anGauge" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7ff6ff" />
+          <stop offset="0.5" stopColor="#9b8cff" />
+          <stop offset="1" stopColor="#ff7ac8" />
+        </linearGradient>
+        <filter id="anGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3.2" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="9" />
+      <circle cx="60" cy="60" r="46" fill="none" stroke="url(#anGauge)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} transform="rotate(-90 60 60)" filter="url(#anGlow)" />
+      {Array.from({ length: n }, (_, i) => (
+        <rect key={i} x="59" y="4" width="2" height="5" rx="1" fill={i < done ? "#ffffff" : "rgba(255,255,255,0.3)"} transform={`rotate(${(360 / n) * i + 180 / n} 60 60)`} />
+      ))}
+      <circle cx="60" cy="60" r="34" fill="rgba(10,16,48,0.55)" stroke="rgba(255,255,255,0.12)" />
+    </svg>
+  );
+}
+
 function WashRing({ total, done }: { total: number; done: number }) {
   const pct = total ? done / total : 0;
   const c = 2 * Math.PI * 44;
@@ -194,7 +230,7 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {wk !== null && <span className={s.week}>Week {wk}%</span>}
-        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : wcl ? "done!" : "✿"}</span> : null}
+        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : look === "anime" ? "Clear" : wcl ? "done!" : "✿"}</span> : null}
       </span>
       {t && !yesno ? (
         <span className={s.value}>
@@ -232,10 +268,11 @@ function Card({ title, hue, score, children, wide, paint, hue2, v }: { title: st
 
 export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "india" }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; look?: Look }) {
   const comic = look === "comic";
+  const anime = look === "anime";
   const paint = look === "paint";
   const wc = look === "watercolor" || paint;
-  const HUE = comic ? HUE_COMIC : wc ? HUE_WC : HUE_INDIA;
-  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : wc ? GOAL_WC[d.id] ?? fallback : fallback);
+  const HUE = comic ? HUE_COMIC : wc ? HUE_WC : anime ? HUE_ANIME : HUE_INDIA;
+  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : wc ? GOAL_WC[d.id] ?? fallback : anime ? GOAL_ANIME[d.id] ?? fallback : fallback);
   const day = pairs.map((p) => p.d);
   const set = day.filter((r) => r.target && !r.limit);
   const done = set.filter(met).length;
@@ -252,17 +289,17 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
     return t.length ? `${ok}/${t.length}` : "Rest";
   };
   const cardioAvg = cardio.filter(({ w }) => w?.target).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));
-  const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : wc ? "Every goal met. Lovely day." : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
+  const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : anime ? "Mission complete!" : wc ? "Every goal met. Lovely day." : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   return (
     <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined}>
       {paint && <PaintDefs />}
-      {!comic && !wc && <div className={s.toran} aria-hidden="true" />}
+      {!comic && !wc && !anime && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>
         <div className={s.scoreBox}>
           {paint && <Wash hue="#eeb4a8" hue2="#e3b25a" v={0} strong={0.45} />}
-          {comic ? <Burst total={set.length} done={done} /> : paint ? <BrushRing total={set.length} done={done} /> : wc ? <WashRing total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
+          {anime ? <AnimeRing total={set.length} done={done} /> : comic ? <Burst total={set.length} done={done} /> : paint ? <BrushRing total={set.length} done={done} /> : wc ? <WashRing total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
           <div className={s.scoreText}>
             <span className={s.big}>
               {done}
@@ -316,7 +353,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
               dayPlan.map(({ d }) => (
                 <button key={d.id} type="button" className={s.dayRow} data-met={d.done >= 1 || undefined} onClick={(e) => open(e.currentTarget, d)}>
                   <span className={s.label}>{dayName(d.id)}</span>
-                  <i>{d.done >= 1 ? (comic ? "Done!" : wc ? "done!" : "Done ✿") : "Planned today"}</i>
+                  <i>{d.done >= 1 ? (comic ? "Done!" : anime ? "Clear" : wc ? "done!" : "Done ✿") : "Planned today"}</i>
                 </button>
               ))
             ) : (
