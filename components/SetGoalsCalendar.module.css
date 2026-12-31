@@ -389,4 +389,4 @@
 .inputs label:has(select) { grid-column: span 2; }
 @media (max-width: 400px) { .inputs label:has(select) { grid-column: 1 / -1; } }
 /* The clash list is one of the page's rows (red left edge, like the race rows' coloured edge), not a separate box. */
-:global(:root[data-demo][data-dtheme]) .clashBox { border: 2px solid var(--ink) !important; border-left: 6px solid #e0412b !important; border-radius: 6px !important; box-shadow: none !important; }
+:global(:root[data-demo][data-dtheme]) :is(:global(dialog[aria-label="Goals"]), :global(.goals-page)) .clashBox[role="note"] { border: 2px solid var(--ink) !important; border-left: 6px solid #e0412b !important; border-radius: 6px !important; box-shadow: none !important; }

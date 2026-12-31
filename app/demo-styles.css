@@ -320,4 +320,4 @@
 :root[data-demo][data-dtheme="poster"] .goals-page [role="tab"][aria-selected="true"] { box-shadow: inset 7px 0 0 #ffa04a !important; padding-left: 20px !important; }
 :root[data-demo][data-dtheme="wood"] .goals-page [role="tab"][aria-selected="true"] { box-shadow: inset 7px 0 0 #b5452e !important; padding-left: 20px !important; }
 /* Dec 31 (his call, "too many boxes"): the tab switch is just its tabs, side by side, with no frame around them. */
-:root[data-demo][data-dtheme] .goals-page [role="tablist"] { border: 0 !important; padding: 0 !important; gap: 8px !important; box-shadow: none !important; background: none !important; }
+:root[data-demo][data-dtheme] :is(dialog[aria-label="Goals"], .goals-page) [role="tablist"][role] { border: 0 !important; padding: 0 !important; gap: 8px !important; box-shadow: none !important; background: none !important; }
