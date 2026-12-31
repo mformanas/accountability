@@ -78,7 +78,11 @@
 /* Dec 31 (his call): the time it was logged sits right after the name, small. */
 .histTime { margin-left: 8px; font-size: 0.78rem; font-weight: 600; opacity: 0.7; white-space: nowrap; }
 .histActs { display: inline-flex; gap: 6px; justify-self: end; }
-.list li.histItem > .histActs { grid-row: 1; align-self: start; }
+/* Name, value and the icons share one line, centred; the icons always sit in the last column, on the first line, so a
+   note (on its own line below) never pushes them down. A workout's longer list keeps everything at the top. */
+.list li.histItem { align-items: center; }
+.list li.histItem:has(.histWorkout) { align-items: start; }
+.list li.histItem > .histActs { grid-column: 3; grid-row: 1; }
 .histActs button { padding: 4px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 .histActs button[aria-pressed="true"] { text-decoration: underline; }
 .histEdit { grid-column: 1 / -1; display: grid; gap: 8px; padding: 6px 0 4px; }
