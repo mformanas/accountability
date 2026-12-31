@@ -556,3 +556,36 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="wood"] .check { border: 2px dashed rgba(34, 49, 77, 0.5); border-radius: 4px 10px 5px 9px; }
 .dash[data-theme="wood"] .check[data-met] { background: repeating-linear-gradient(-45deg, rgba(34,49,77,.28) 0 1px, transparent 1px 5px), #22314d; border: 2px solid #22314d; color: #efe3c8; }
 .dash[data-theme="wood"] .check[data-met] .checkBox { background: #efe3c8; border-color: #efe3c8; color: #a8321f; border-radius: 3px 6px 3px 5px; }
+
+/* ==== Dec 31 (his notes): Poster is the only look, with colour palettes, chart types, and light done tiles. ==== */
+.dash[data-theme="poster"][data-pal="mustard"] { --pa: #f1c40f; --pa2: #f6cf2a; }
+:global(:root[data-bannerdash]:has([data-pal="mustard"])), :global(:root[data-bannerdash]:has([data-pal="mustard"])) body { background: #f1c40f !important; }
+.dash[data-theme="poster"][data-pal="coral"] { --pa: #ff7a59; --pa2: #ff8f72; }
+:global(:root[data-bannerdash]:has([data-pal="coral"])), :global(:root[data-bannerdash]:has([data-pal="coral"])) body { background: #ff7a59 !important; }
+.dash[data-theme="poster"][data-pal="mint"] { --pa: #4fd1a5; --pa2: #6edbb6; }
+:global(:root[data-bannerdash]:has([data-pal="mint"])), :global(:root[data-bannerdash]:has([data-pal="mint"])) body { background: #4fd1a5 !important; }
+.dash[data-theme="poster"][data-pal="sky"] { --pa: #7cc6f2; --pa2: #94d1f5; }
+:global(:root[data-bannerdash]:has([data-pal="sky"])), :global(:root[data-bannerdash]:has([data-pal="sky"])) body { background: #7cc6f2 !important; }
+.dash[data-theme="poster"][data-pal="pink"] { --pa: #ff9cbc; --pa2: #ffb0ca; }
+:global(:root[data-bannerdash]:has([data-pal="pink"])), :global(:root[data-bannerdash]:has([data-pal="pink"])) body { background: #ff9cbc !important; }
+.dash[data-theme="poster"][data-pal="lilac"] { --pa: #b9a6ff; --pa2: #c8b9ff; }
+:global(:root[data-bannerdash]:has([data-pal="lilac"])), :global(:root[data-bannerdash]:has([data-pal="lilac"])) body { background: #b9a6ff !important; }
+.dash[data-theme="poster"] .card { background: var(--pa2, #f6cf2a); }
+.dash[data-theme="poster"] .bannerWrap::after { background: var(--pa, #f1c40f); }
+.dash[data-theme="poster"] .value i { color: rgba(0, 0, 0, 0.6); }
+.dash[data-theme="poster"] .dayRow { background: rgba(255, 255, 255, 0.92); color: #111; border: 1.5px solid #111; box-shadow: none; }
+.dash[data-theme="poster"] .dayRow[data-met] { background: #fff; box-shadow: inset 5px 0 0 var(--pa, #f1c40f), inset 6px 0 0 #111; }
+.dash[data-theme="poster"] .check[data-met] { background: #fff; color: #111; border: 1.5px solid #111; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.15); }
+.dash[data-theme="poster"] .check[data-met] .checkBox { background: var(--pa, #f1c40f); border: 1.5px solid #111; color: #111; }
+.dash[data-theme="poster"] .check:not([data-met]) .checkBox { border: 1.5px solid #111; }
+/* Big number */
+.dash[data-theme="poster"][data-chart="meter"] .row:has(.bar) { position: relative; padding-right: 86px; }
+.dash[data-theme="poster"][data-chart="meter"] .bar { height: 3px; margin-top: 8px; border: 0; background: rgba(0, 0, 0, 0.15); overflow: visible; counter-reset: p var(--pcti); }
+.dash[data-theme="poster"][data-chart="meter"] .fill { border-right: 0; }
+.dash[data-theme="poster"][data-chart="meter"] .bar::after { content: counter(p) "%"; inset: auto; position: absolute; right: -76px; bottom: -4px; min-width: 68px; text-align: right; background: none; opacity: 1; font: 800 1.6rem/1 var(--font-display), sans-serif; color: #111; }
+/* Stat column */
+.dash[data-theme="poster"][data-chart="column"] .row:has(.bar) { position: relative; padding-right: 46px; }
+.dash[data-theme="poster"][data-chart="column"] .bar { position: absolute; right: 14px; top: 9px; bottom: 9px; width: 16px; height: auto; margin: 0; border: 1.5px solid #111; background: #fff; -webkit-mask-image: none; mask-image: none; }
+.dash[data-theme="poster"][data-chart="column"] .bar::after { background: repeating-linear-gradient(0deg, transparent 0 calc(10% - 1px), #111 calc(10% - 1px) 10%); opacity: 0.3; }
+.dash[data-theme="poster"][data-chart="column"] .fill { inset: auto 0 0 0; width: 100% !important; height: calc(min(var(--pct), 100) * 1%); border-right: 0; }
+.swatch { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 1.5px solid #141414; vertical-align: -1px; }

@@ -322,6 +322,24 @@ let pickedChart = "fill";
 // His Dec 31 references (a flat yellow fashion poster, a torn red-and-navy split panel, an indigo woodblock print):
 // three dashboard looks inspired by their style only, with original shapes. "Banner" is the look before them.
 let pickedTheme = "poster";
+// His Dec 31 notes: "I liked the post[er] look the most ... keep that, and give more color pallete options to choose,
+// as well as charts type such as default, big number, stat column" / "remove other styles." Poster is the only look;
+// the other looks leave the Style button (their code stays in git history and the CSS).
+let pickedPal = "mustard";
+let pickedPosterChart = "default";
+const PALETTES = [
+  ["mustard", "Mustard", "#f1c40f"],
+  ["coral", "Coral", "#ff7a59"],
+  ["mint", "Mint", "#4fd1a5"],
+  ["sky", "Sky", "#7cc6f2"],
+  ["pink", "Pink", "#ff9cbc"],
+  ["lilac", "Lilac", "#b9a6ff"],
+] as const;
+const POSTER_CHARTS = [
+  ["default", "Default"],
+  ["meter", "Big number"],
+  ["column", "Stat column"],
+] as const;
 const THEMES = [
   ["poster", "Poster"],
   ["wood", "Woodblock"],
@@ -335,7 +353,7 @@ const CHARTS_NEW = [
   ["power", "Power level"],
 ] as const;
 
-function StylePicker({ theme, chart, setTheme, setChart }: { theme: string; chart: string; setTheme: (v: string) => void; setChart: (v: string) => void }) {
+function StylePicker({ pal, chart, setPal, setChart }: { pal: string; chart: string; setPal: (v: string) => void; setChart: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -352,18 +370,21 @@ function StylePicker({ theme, chart, setTheme, setChart }: { theme: string; char
     <div className={s.picker} ref={box}>
       {open && (
         <div className={s.pickPanel} role="group" aria-label="Dashboard style">
-          <p>Look</p>
+          <p>Colors</p>
           <div>
-            {THEMES.map(([k, name]) => (
-              <button key={k} type="button" aria-pressed={theme === k} onClick={() => setTheme(k)}>{name}</button>
+            {PALETTES.map(([k, name, hex]) => (
+              <button key={k} type="button" aria-pressed={pal === k} onClick={() => setPal(k)}>
+                <span className={s.swatch} style={{ background: hex }} aria-hidden="true" />
+                {name}
+              </button>
             ))}
           </div>
-          {theme === "banner" && <p>Charts</p>}
-          {theme === "banner" && <div>
-            {CHARTS_NEW.map(([k, name]) => (
+          <p>Charts</p>
+          <div>
+            {POSTER_CHARTS.map(([k, name]) => (
               <button key={k} type="button" aria-pressed={chart === k} onClick={() => setChart(k)}>{name}</button>
             ))}
-          </div>}
+          </div>
         </div>
       )}
       <button type="button" className={s.pickBtn} aria-expanded={open} onClick={() => setOpen(!open)}>Style</button>
@@ -437,12 +458,15 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   const [font] = useState(pickedFont);
-  const [theme, setThemeState] = useState(pickedTheme);
-  const setTheme = (v: string) => { pickedTheme = v; setThemeState(v); };
+  const theme = pickedTheme;
+  const [pal, setPalState] = useState(pickedPal);
+  const setPal = (v: string) => { pickedPal = v; setPalState(v); };
+  const [pchart, setPchartState] = useState(pickedPosterChart);
+  const setPchart = (v: string) => { pickedPosterChart = v; setPchartState(v); };
   const [chart, setChartState] = useState(pickedChart);
   const setChart = (v: string) => { pickedChart = v; setChartState(v); };
   return (
-    <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined} data-font={banner ? font : undefined} data-chart={banner && theme === "banner" ? chart : undefined} data-theme={banner && theme !== "banner" ? theme : undefined}>
+    <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined} data-font={banner ? font : undefined} data-chart={banner && theme === "banner" ? chart : banner && pchart !== "default" ? pchart : undefined} data-theme={banner && theme !== "banner" ? theme : undefined} data-pal={banner && theme === "poster" ? pal : undefined}>
       {banner && theme === "wood" && (
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
           <filter id="inkRough" x="-5%" y="-5%" width="110%" height="110%">
@@ -451,7 +475,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
           </filter>
         </svg>
       )}
-      {banner && <StylePicker theme={theme} chart={chart} setTheme={setTheme} setChart={setChart} />}
+      {banner && <StylePicker pal={pal} chart={pchart} setPal={setPal} setChart={setPchart} />}
       {paint && <PaintDefs />}
       {!comic && !wc && !anime && !banner && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>
