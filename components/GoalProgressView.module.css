@@ -301,3 +301,7 @@
 
 /* Dec 31: the demo dashboard uses the detail pages' calendar as is; nothing of the picker above reaches into it. */
 .pcalWrap { display: inline-flex; }
+/* Dec 31 (his call): "when I am changing the date on the dashboard, the rays should not come up. Only the number should change."
+   The themed transition is off; only the slot-machine numbers move. */
+.dayAnim, .dayAnim::after { animation: none !important; }
+.dayAnim::after { display: none !important; }
