@@ -15,7 +15,7 @@
  * its detail page banner, the same live animated scene (ninja runner, bike, swim ripples, bench, egg), the KPI tiles
  * are small banner strips with the habit art, and the rows sit on clean light panels.
  */
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
 import { doodleFor } from "./JournalDoodle";
@@ -219,7 +219,7 @@ function Bar({ d, color }: { d: Row; color: string }) {
   const t = d.target ?? 0;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
   return (
-    <span className={s.bar} aria-hidden="true">
+    <span className={s.bar} aria-hidden="true" style={{ "--pct": pct } as CSSProperties}>
       <span className={s.fill} style={{ width: `${pct}%`, background: color }} />
     </span>
   );
@@ -279,11 +279,62 @@ function WeightRow({ w, color, open }: { w: W; color: string; open: (el: HTMLEle
         )}
       </span>
       {has && (
-        <span className={s.bar} aria-hidden="true">
+        <span className={s.bar} aria-hidden="true" style={{ "--pct": pct } as CSSProperties}>
           <span className={s.fill} style={{ width: `${pct}%`, background: color }} />
         </span>
       )}
     </button>
+  );
+}
+
+/** Dec 31 (his call: "Explore more font style as well as chart and graph style. For anime."): switchable
+ *  font and chart styles on the banner dashboard, kept until a page refresh. */
+const FONTS = [
+  ["now", "Current"],
+  ["hud", "Game HUD"],
+  ["sport", "Sports anime"],
+  ["round", "Rounded UI"],
+  ["title", "Title card"],
+] as const;
+const CHARTS = [
+  ["now", "Current"],
+  ["hp", "HP segments"],
+  ["slash", "Slash bar"],
+  ["ring", "Power ring"],
+  ["pips", "Energy pips"],
+] as const;
+let pickedFont = "hud";
+let pickedChart = "hp";
+
+function StylePicker({ font, chart, setFont, setChart }: { font: string; chart: string; setFont: (v: string) => void; setChart: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", off);
+    return () => document.removeEventListener("pointerdown", off);
+  }, [open]);
+  return (
+    <div className={s.picker} ref={box}>
+      {open && (
+        <div className={s.pickPanel} role="group" aria-label="Dashboard style">
+          <p>Font</p>
+          <div>
+            {FONTS.map(([k, name]) => (
+              <button key={k} type="button" data-font-opt={k} aria-pressed={font === k} onClick={() => setFont(k)}>{name}</button>
+            ))}
+          </div>
+          <p>Charts</p>
+          <div>
+            {CHARTS.map(([k, name]) => (
+              <button key={k} type="button" aria-pressed={chart === k} onClick={() => setChart(k)}>{name}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      <button type="button" className={s.pickBtn} aria-expanded={open} onClick={() => setOpen(!open)}>Style</button>
+    </div>
   );
 }
 
@@ -345,8 +396,13 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : anime || banner ? "Mission complete!" : wc ? "Every goal met. Lovely day." : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
+  const [font, setFontState] = useState(pickedFont);
+  const [chart, setChartState] = useState(pickedChart);
+  const setFont = (v: string) => { pickedFont = v; setFontState(v); };
+  const setChart = (v: string) => { pickedChart = v; setChartState(v); };
   return (
-    <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined}>
+    <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined} data-font={banner ? font : undefined} data-chart={banner ? chart : undefined}>
+      {banner && <StylePicker font={font} chart={chart} setFont={setFont} setChart={setChart} />}
       {paint && <PaintDefs />}
       {!comic && !wc && !anime && !banner && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>

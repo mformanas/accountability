@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=Special+Elite&family=Alfa+Slab+One&family=Cormorant+Garamond:wght@500;600&family=Rozha+One&family=Rajdhani:wght@600;700&family=Mukta:wght@400;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=Special+Elite&family=Alfa+Slab+One&family=Cormorant+Garamond:wght@500;600&family=Rozha+One&family=Rajdhani:wght@600;700&family=Mukta:wght@400;600;700;800&family=Orbitron:wght@600;800&family=Exo+2:wght@500;700&family=Teko:wght@500;600;700&family=Barlow+Condensed:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700&family=Dela+Gothic+One&family=Kosugi+Maru&display=swap"
         />
       </head>
       <body>

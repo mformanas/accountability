@@ -306,3 +306,53 @@ button.kpi { cursor: pointer; }
 .dash[data-look="banner"] .dayRow[data-met] { box-shadow: inset 5px 0 0 var(--hue); }
 /* Dec 31 (his call): just the four sections, no top row of tiles. */
 .dash[data-look="banner"] .hero { display: none; }
+
+/* ---- Dec 31 (his call): font and chart styles to compare on the banner dashboard, with a small Style picker. ---- */
+.dash[data-font="hud"] { --font-display: "Orbitron", "Rajdhani", sans-serif; --font-body: "Exo 2", system-ui, sans-serif; }
+.dash[data-font="sport"] { --font-display: "Teko", "Bebas Neue", Impact, sans-serif; --font-body: "Barlow Condensed", system-ui, sans-serif; }
+.dash[data-font="round"] { --font-display: "M PLUS Rounded 1c", "Nunito", sans-serif; --font-body: "Zen Maru Gothic", "Nunito", sans-serif; }
+.dash[data-font="title"] { --font-display: "Dela Gothic One", Impact, sans-serif; --font-body: "Kosugi Maru", system-ui, sans-serif; }
+.dash[data-font]:not([data-font="now"]) .bannerWrap :global(.habit-hero-label) { font-family: var(--font-display) !important; }
+.dash[data-font="hud"] .value b, .dash[data-font="hud"] .bannerScore { font-weight: 800; letter-spacing: 0.04em; font-size: 1.15rem; }
+.dash[data-font="hud"] .bannerScore { font-size: 1.45rem; }
+.dash[data-font="hud"] .flower, .dash[data-font="hud"] .stamp, .dash[data-font="hud"] .week { font-weight: 800; font-size: 0.66rem; letter-spacing: 0.14em; }
+.dash[data-font="hud"] .label { font-weight: 700; letter-spacing: 0.12em; }
+.dash[data-font="hud"] .dayRow .label, .dash[data-font="hud"] .dayRow i { font-weight: 800; font-size: 0.82rem; letter-spacing: 0.12em; }
+.dash[data-font="sport"] .value b { font-size: 1.9rem; font-weight: 700; line-height: 0.8; letter-spacing: 0; }
+.dash[data-font="sport"] .bannerScore { font-size: 2.4rem; font-weight: 700; }
+.dash[data-font="sport"] .label { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.06em; }
+.dash[data-font="sport"] .value { font-size: 1.05rem; }
+.dash[data-font="sport"] .flower, .dash[data-font="sport"] .stamp, .dash[data-font="sport"] .week { font-size: 1rem; font-weight: 600; padding-top: 4px; }
+.dash[data-font="sport"] .dayRow .label { font-size: 1.4rem; font-weight: 600; }
+.dash[data-font="round"] .value b, .dash[data-font="round"] .bannerScore { font-weight: 800; letter-spacing: 0; }
+.dash[data-font="round"] .label { font-weight: 700; letter-spacing: 0.06em; text-transform: none; font-size: 0.88rem; }
+.dash[data-font="round"] .flower, .dash[data-font="round"] .stamp, .dash[data-font="round"] .week { font-weight: 800; clip-path: none; border-radius: 999px; letter-spacing: 0.06em; }
+.dash[data-font="round"] .dayRow .label, .dash[data-font="round"] .dayRow i { font-weight: 800; }
+.dash[data-font="title"] .value b { font-size: 1.25rem; letter-spacing: 0.02em; }
+.dash[data-font="title"] .label { letter-spacing: 0.1em; }
+.dash[data-font="title"] .flower, .dash[data-font="title"] .stamp, .dash[data-font="title"] .week { font-size: 0.7rem; letter-spacing: 0.1em; }
+.dash[data-font="title"] .dayRow .label { font-size: 0.95rem; }
+
+.dash[data-chart="hp"] .bar { height: 12px; border-radius: 2px; background: #1d1d24; transform: skewX(-14deg); overflow: hidden; -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); mask-image: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); }
+.dash[data-chart="hp"] .fill { border-radius: 0; background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 55%) !important; box-shadow: none; }
+.dash[data-chart="slash"] .bar { height: 14px; margin-top: 4px; border-radius: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(255, 255, 255, 0.25) calc(25% - 1px) 25%), #22222a; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); overflow: hidden; }
+.dash[data-chart="slash"] .fill { border-radius: 0; background-image: linear-gradient(90deg, transparent 55%, rgba(255, 255, 255, 0.85)) !important; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); box-shadow: none; }
+.dash[data-chart="ring"] .row { position: relative; padding-right: 66px; min-height: 58px; }
+.dash[data-chart="ring"] .bar { position: absolute; right: 12px; top: 50%; translate: 0 -50%; width: 46px; height: 46px; border-radius: 50%; overflow: visible; background: conic-gradient(var(--ink, var(--hue)) calc(var(--pct) * 1%), rgba(20, 20, 20, 0.1) 0); -webkit-mask-image: radial-gradient(farthest-side, transparent 64%, #000 66%); mask-image: radial-gradient(farthest-side, transparent 64%, #000 66%); }
+.dash[data-chart="ring"] .bar::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from calc(var(--pct) * 3.6deg - 8deg), transparent, rgba(255, 255, 255, 0.9) 8deg, transparent 10deg); }
+.dash[data-chart="ring"] .fill { display: none; }
+.dash[data-chart="ring"] .row[data-met] .bar { filter: drop-shadow(0 0 5px var(--ink)); }
+.dash[data-chart="pips"] .bar { height: 12px; margin-top: 3px; border-radius: 0; background: rgba(20, 20, 20, 0.12); -webkit-mask: radial-gradient(circle, #000 4.6px, transparent 5.2px) 0 50% / 13px 13px repeat-x; mask: radial-gradient(circle, #000 4.6px, transparent 5.2px) 0 50% / 13px 13px repeat-x; }
+.dash[data-chart="pips"] .fill { border-radius: 0; background-image: none !important; box-shadow: none; }
+
+.picker { position: fixed; left: 12px; bottom: 12px; z-index: 60; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; font-family: "Nunito", system-ui, sans-serif; }
+.pickBtn { padding: 8px 16px; border: 2px solid #141414; background: #141414; color: #fff; font: 800 0.9rem/1 "Nunito", system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); cursor: pointer; box-shadow: inset 4px 0 0 #ff8a1f; }
+.pickPanel { width: min(330px, calc(100vw - 24px)); padding: 10px 12px 12px; background: #fffdf9; border: 2px solid #141414; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); }
+.pickPanel p { margin: 6px 0 6px; font-weight: 900; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: #55555f; }
+.pickPanel div { display: flex; flex-wrap: wrap; gap: 6px; }
+.pickPanel button { padding: 6px 10px; border: 1.5px solid #141414; background: #fff; color: #141414; font: 700 0.85rem/1 "Nunito", system-ui, sans-serif; cursor: pointer; border-radius: 4px; }
+.pickPanel button[aria-pressed="true"] { background: #141414; color: #fff; }
+.pickPanel button[data-font-opt="hud"] { font-family: "Orbitron", sans-serif; font-size: 0.72rem; }
+.pickPanel button[data-font-opt="sport"] { font-family: "Teko", sans-serif; font-size: 1.05rem; font-weight: 600; }
+.pickPanel button[data-font-opt="round"] { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; }
+.pickPanel button[data-font-opt="title"] { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 0.78rem; }
