@@ -953,3 +953,5 @@
   :global(:root[data-diary][data-bw][data-jlook][data-wc]) .wcFly { right: 76px; width: 32px; height: 28px; }
 }
 :global(:root[data-diary][data-bw][data-jlook][data-wc]) .jDear { display: none !important; }
+:global(:root[data-diary][data-bw][data-jlook][data-wc]) .wcFly { right: -2px; bottom: auto; top: -14px; z-index: 4; }
+@media (max-width: 899px) { :global(:root[data-diary][data-bw][data-jlook][data-wc]) .wcFly { right: -2px; } }
