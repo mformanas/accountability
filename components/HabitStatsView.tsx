@@ -72,7 +72,7 @@ function raceTime(min: number) {
   const s = String(total % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
-const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
+const mmss = (sec: number) => { const t = Math.round(sec); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 const clock = (min: number) => mmss(min * 60);
 
 const SPORT: Record<Sport, { title: string; noun: string; plural: string; emoji: string }> = {
