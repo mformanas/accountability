@@ -280,8 +280,6 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
         hero.appendChild(layer);
       }
       const cs = getComputedStyle(art);
-      layer.style.filter = cs.filter;
-      layer.style.mixBlendMode = cs.mixBlendMode;
       const tc = cs.getPropertyValue("--tc");
       if (tc) layer.style.setProperty("--tc", tc);
       const hr = hero.getBoundingClientRect();
