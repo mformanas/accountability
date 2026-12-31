@@ -176,3 +176,5 @@
 :root[data-demo][data-dtheme] .goals-page :is(section, [role="region"], [role="note"], .card, .stat-card)::after { display: none !important; }
 :root[data-demo][data-dtheme="wood"] .goals-page :is(section, [role="region"], [role="note"], .card, .stat-card)::before { background-image: none !important; }
 :root[data-demo][data-dtheme] .goals-page.goals-page { border: 0 !important; box-shadow: none !important; background: none !important; }
+:root[data-demo] .goals-page .goals-page-title { white-space: nowrap !important; width: auto !important; max-width: none !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; text-decoration: none !important; background: none !important; clip-path: none !important; font-size: 1.5rem !important; line-height: 1.2 !important; color: var(--gs-ink) !important; }
+:root[data-demo] .goals-page .goals-page-title::before, :root[data-demo] .goals-page .goals-page-title::after { display: none !important; }
