@@ -20,6 +20,7 @@ import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
+import { isDemo } from "@/lib/demo";
 import { doodleFor } from "./JournalDoodle";
 import { WatercolorSticker } from "./WatercolorSticker";
 import { HabitHero } from "./HabitScene";
@@ -457,7 +458,10 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const day = pairs.map((p) => p.d);
   const set = day.filter((r) => r.target && !r.limit);
   const done = set.filter(met).length;
-  const g = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || (d.group === "cardio" && w?.target)));
+  // Demo only: ?hide=cardio,strength hides sections, for checking the layout with fewer columns.
+  const hide = typeof window !== "undefined" && isDemo() ? (new URLSearchParams(window.location.search).get("hide") ?? "").split(",") : [];
+  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || (d.group === "cardio" && w?.target)));
+  const g = (gs: string[]) => (gs.some((x) => hide.includes(x === "workouts" ? "strength" : x === "calories" || x === "macros" ? "nutrition" : x)) ? [] : g0(gs));
   const daily = g(["daily"]);
   const cardio = g(["cardio"]);
   const food = g(["calories", "macros"]);
