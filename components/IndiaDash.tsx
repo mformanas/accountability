@@ -256,34 +256,25 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
   );
 }
 
-/** Banner look: weight as a row in Daily goals (his Dec 31 call), with how far it has come from the start. */
+/** Banner look: weight as a row in Daily goals (his Dec 31 call). His later call: taking the weight is a daily
+ *  yes/no goal, like cooking. The target shows, and once today's weight is logged the row is Done. */
 function WeightRow({ w, color, open }: { w: W; color: string; open: (el: HTMLElement) => void }) {
   const has = w.now !== undefined;
-  const span = Math.abs(w.start - w.target) || 1;
-  const pct = has ? Math.max(0, Math.min(100, ((w.start - w.now!) / (w.start - w.target || 1)) * 100)) : 0;
-  const left = has ? Math.round(Math.abs(w.now! - w.target) * 10) / 10 : null;
-  const reached = has && (w.target < w.start ? w.now! <= w.target : w.now! >= w.target);
-  void span;
   return (
-    <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget)} data-met={reached || undefined}>
+    <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget)} data-met={has || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>Weight</span>
-        {reached && <span className={s.flower} aria-label="Done">Done</span>}
+        {has && <span className={s.flower} aria-label="Done">Done</span>}
       </span>
       <span className={s.value}>
         {has ? (
           <>
-            <b>{num(w.now!, true)}</b> lb · goal {num(w.target, true)} {!reached && <i>· {num(left!, true)} to go</i>}
+            <b>{num(w.now!, true)}</b> lb <i>· goal {num(w.target, true)}</i>
           </>
         ) : (
-          <i>No weigh-in today</i>
+          <i>Not yet · goal {num(w.target, true)} lb</i>
         )}
       </span>
-      {has && (
-        <span className={s.bar} aria-hidden="true" style={{ "--pct": pct } as CSSProperties}>
-          <span className={s.fill} style={{ width: `${pct}%`, background: color }} />
-        </span>
-      )}
     </button>
   );
 }
@@ -398,6 +389,12 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
     const ok = t.filter(({ d }) => (d.limit ? !over(d) : met(d))).length;
     return t.length ? `${ok}/${t.length}` : "Rest";
   };
+  /** Banner look: weight counts as one more daily goal, done once today's weight is logged. */
+  const dailyWithWeight = () => {
+    const t = daily.filter(({ d }) => d.target);
+    const ok = t.filter(({ d }) => (d.limit ? !over(d) : met(d))).length + (weight?.now !== undefined ? 1 : 0);
+    return `${ok}/${t.length + 1}`;
+  };
   const cardioAvg = cardio.filter(({ w }) => w?.target).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));
   const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : anime || banner ? "Mission complete!" : wc ? "Every goal met. Lovely day." : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
@@ -452,7 +449,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
       </div>
       <div className={s.grid}>
         {(daily.length > 0 || (banner && weight)) && (
-          <Card title="Daily goals" hue={HUE.daily} score={scoreOf(daily)} paint={paint} hue2={HUE.food} v={0} art={banner ? { kind: "daily" } : undefined}>
+          <Card title="Daily goals" hue={HUE.daily} score={banner && weight ? dailyWithWeight() : scoreOf(daily)} paint={paint} hue2={HUE.food} v={0} art={banner ? { kind: "daily" } : undefined}>
             {daily.map(({ d }, i) => (
               <Fragment key={d.id}>
                 <GoalRow d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
