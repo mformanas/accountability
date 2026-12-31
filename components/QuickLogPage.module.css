@@ -29,7 +29,7 @@
 .last > div { display: grid; gap: 2px; }
 .last dt { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
 .last dd { margin: 0; font-weight: 700; }
-.sets { border-collapse: separate; border-spacing: 6px 4px; margin-left: -6px; }
+.sets { width: auto !important; border-collapse: separate; border-spacing: 6px 4px; margin-left: -6px; }
 .sets th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; }
 .sets tbody th { text-align: center; }
 .sets input { width: 92px; padding: 6px 8px; font-size: 1rem; font-weight: 600; }
@@ -44,3 +44,4 @@
   .list li { grid-template-columns: 5em 1fr; }
   .list li span { grid-column: 2; }
 }
+.exercise > button { justify-self: start; padding: 6px 14px; font-weight: 700; cursor: pointer; }

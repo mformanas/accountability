@@ -404,6 +404,11 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs }: Ctx) {
   const [picked, setPicked] = useState<Picked[]>([]);
   const [choice, setChoice] = useState("");
   const options = useMemo(() => EXERCISES.filter((e) => e.measure !== "time" && !["run", "cycle", "swim-pool"].includes(e.id) && (kind === "other" || splitOf(e.id) === kind)), [kind]);
+  // Exercises he has logged before come first, so last time's numbers and the chart show straight away.
+  const doneBefore = useMemo(() => {
+    const seen = new Set(logs.flatMap((l) => l.items.map((i) => i.exerciseId)));
+    return options.filter((e) => seen.has(e.id));
+  }, [options, logs]);
 
   const logMove = async (m: (typeof MOVES)[number]) => {
     const v = num(moves[m.id] ?? "");
@@ -475,11 +480,22 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs }: Ctx) {
             <span className={s.input}>
               <select value={choice} onChange={(e) => add(e.target.value)}>
                 <option value="">Pick an exercise…</option>
-                {options.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
+                {doneBefore.length > 0 && (
+                  <optgroup label="Done before">
+                    {doneBefore.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label={doneBefore.length ? "All exercises" : "Exercises"}>
+                  {options.filter((e) => !doneBefore.includes(e)).map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </span>
           </label>
