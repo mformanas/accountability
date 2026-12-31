@@ -264,7 +264,8 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       copy.style.cssText = `position:absolute;left:0;top:${sr.top - hr.top}px;width:${sr.width}px;height:${sr.height}px;visibility:hidden;filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode};max-width:none;`;
       const wrap = document.createElement("div");
       wrap.className = "habit-art";
-      wrap.style.cssText = "position:absolute;inset:0;";
+      // .habit-art is display:none unless a banner shows it, and its leg and bob animations hang off that class.
+      wrap.style.cssText = "position:absolute;inset:0;display:block;";
       wrap.appendChild(copy);
       box.appendChild(wrap);
       target.appendChild(box);
