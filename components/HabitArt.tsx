@@ -337,8 +337,9 @@ function Daily({ ids }: { ids: Ids }) {
   // Dec 31 (his call): anime ink like the ninja and lifter, the board angled (turned away, an ellipse), only part of
   // it showing, running off the right and top/bottom, and one dart flying in from the left with its tip pointing right.
   // The board is drawn flat round (0, 0) at radius 100 and squashed by BOARD into place.
-  const [BX, BY] = [404, 168];
-  const BOARD = `translate(${BX} ${BY}) rotate(-14) scale(0.6 1.32)`;
+  const [BX, BY] = [385, 160];
+  const BOARD = `translate(${BX} ${BY}) rotate(-14) scale(0.42 0.7)`;
+  const DART = 0.66; // the dart's size against the board
   const wedges = Array.from({ length: 20 }, (_, i) => {
     const a0 = i * 18 - 9;
     const a1 = a0 + 18;
@@ -355,7 +356,7 @@ function Daily({ ids }: { ids: Ids }) {
     );
   });
   // The dart, in screen space: tip in the bull, barrel and shaft back to the upper left, flights at the tail.
-  const [TX, TY] = [BX - 6, BY - 1];
+  const [TX, TY] = [BX - 3, BY];
   const ang = Math.atan2(-34, -150); // direction from the tip back to the tail
   const pt = (d: number, off = 0) => {
     const x = TX + Math.cos(ang) * d - Math.sin(ang) * off;
@@ -365,7 +366,7 @@ function Daily({ ids }: { ids: Ids }) {
   return (
     <>
       <g className="art-pulse art-rays art-tick-set">{focusLines(430, 190, 46, 90, 560, 4)}</g>
-      <g className="art-pulse art-rays art-dart-set">{focusLines(BX, BY, 56, 130, 560, 4)}</g>
+      <g className="art-pulse art-rays art-dart-set">{focusLines(BX, BY, 56, 90, 560, 4)}</g>
       <ellipse cx="430" cy="196" rx="190" ry="150" fill={`url(#${ids.glow})`} />
       <g className="art-tick-set">
         <path d="M346,206 A84,84 0 0 1 514,206 Z" fill="var(--tc)" stroke={INK} strokeWidth="5" className="art-acc" />
@@ -381,15 +382,15 @@ function Daily({ ids }: { ids: Ids }) {
       <g className="art-dart-set">
         {/* speed lines trailing the dart, like the ninja's and the wheel's */}
         {Array.from({ length: 7 }, (_, i) => (
-          <path key={i} d={`M${222 - (i % 3) * 16},${104 + i * 11} l${-64 - (i % 4) * 20},${-13 + i * 0.6}`} fill="none" stroke={i % 3 === 1 ? "var(--tc)" : PAPER} strokeWidth={i % 3 === 1 ? 4 : 2.2} strokeLinecap="round" opacity="0.85" />
+          <path key={i} d={`M${262 - (i % 3) * 14},${108 + i * 9} l${-58 - (i % 4) * 18},${-12 + i * 0.6}`} fill="none" stroke={i % 3 === 1 ? "var(--tc)" : PAPER} strokeWidth={i % 3 === 1 ? 4 : 2.2} strokeLinecap="round" opacity="0.85" />
         ))}
       </g>
       <g className="art-figure art-dart-set">
         {/* the board's side edge, seen because it is turned away, then its face */}
-        <g transform={`translate(-16 4)`}>
+        <g transform={`translate(-10 3)`}>
           <ellipse transform={BOARD} rx="104" ry="104" fill={INK} />
         </g>
-        <g transform={BOARD}>
+        <g transform={BOARD} className="dart-board">
           <circle r="104" fill={INK} />
           <circle r="100" fill="none" stroke={PAPER} strokeWidth="2" opacity="0.6" />
           {wedges}
@@ -399,6 +400,7 @@ function Daily({ ids }: { ids: Ids }) {
           <path d="M-74,-74 A105,105 0 0 1 30,-100" fill="none" stroke={PAPER} strokeWidth="6" strokeLinecap="round" />
           <path d="M98,30 A104,104 0 0 1 20,102" fill="none" stroke={`url(#${ids.tone})`} strokeWidth="14" />
         </g>
+        <g transform={`translate(${TX} ${TY}) scale(${DART}) translate(${-TX} ${-TY})`}>
         {/* a small impact flash where the dart went in */}
         <path d={`M${TX + 2},${TY - 20} L${TX + 6},${TY - 6} L${TX + 20},${TY - 10} L${TX + 9},${TY} L${TX + 18},${TY + 14} L${TX + 4},${TY + 6} L${TX - 2},${TY + 20} L${TX - 3},${TY + 6}Z`} fill={PAPER} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
         {/* shadow of the dart on the board */}
@@ -417,6 +419,7 @@ function Daily({ ids }: { ids: Ids }) {
           <path d={`M${pt(124)} L${pt(140, -28)} L${pt(172, -32)} L${pt(154)} Z`} fill="var(--tc)" stroke={INK} strokeWidth="3" />
           <path d={`M${pt(124)} L${pt(138, 22)} L${pt(166, 30)} L${pt(154)} Z`} fill="var(--tc)" stroke={INK} strokeWidth="3" />
           <path d={`M${pt(130, -4)} L${pt(160, -24)}`} stroke={PAPER} strokeWidth="2" opacity="0.85" />
+        </g>
         </g>
       </g>
       {[

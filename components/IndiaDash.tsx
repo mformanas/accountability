@@ -232,6 +232,103 @@ function Rings({ rows }: { rows: Row[] }) {
 }
 
 /**
+ * Dec 31 (his call): "When I click multiple times on the goal banner, multiple darts should hit the board." Each click
+ * on the Daily goals banner throws one dart: it flies in from the left, tip to the right, and sticks at once in a
+ * different spot on the board's face, at a slightly different angle, drawn like the resting dart with the same white
+ * edge. Up to eight stay (the oldest goes as a new one lands); three seconds after the last click they fade, and the
+ * resting dart in the bull stays. Reduced motion: the dart appears in place without flying. No words, no shake.
+ */
+const DART_SVG = (() => {
+  // Tip at (178, 32), pointing right; the same parts as the banner's resting dart.
+  const ink = "#111114";
+  const paper = "#f3f3f6";
+  const X = (d: number) => (178 - d).toFixed(1);
+  const Y = (o: number) => (32 - o).toFixed(1);
+  const P = (d: number, o = 0) => `${X(d)},${Y(o)}`;
+  const rings = [30, 40, 50, 60].map((d) => `<path d="M${P(d, -6.5)} L${P(d, 6.5)}" stroke="${ink}" stroke-width="2.6"/>`).join("");
+  return `<svg viewBox="0 0 180 64" width="100%" height="100%" style="display:block;overflow:visible"><g class="art-figure" stroke-linecap="round" stroke-linejoin="round">
+<path d="M${P(0)} L${P(16)}" stroke="${paper}" stroke-width="3"/>
+<path d="M${P(16, -6)} L${P(78, -8)} L${P(86, -4)} L${P(86, 4)} L${P(78, 8)} L${P(16, 6)} Z" fill="${paper}" stroke="${ink}" stroke-width="3"/>
+${rings}
+<path d="M${P(86)} L${P(146)}" stroke="${ink}" stroke-width="6"/>
+<path d="M${P(86)} L${P(146)}" stroke="${paper}" stroke-width="1.6" opacity="0.8"/>
+<path d="M${P(124)} L${P(140, -28)} L${P(172, -32)} L${P(154)} Z" fill="var(--tc)" stroke="${ink}" stroke-width="3"/>
+<path d="M${P(124)} L${P(138, 22)} L${P(166, 30)} L${P(154)} Z" fill="var(--tc)" stroke="${ink}" stroke-width="3"/>
+<path d="M${P(130, -4)} L${P(160, -24)}" stroke="${paper}" stroke-width="2" opacity="0.85"/>
+</g></svg>`;
+})();
+
+function useDarts(root: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let idle = 0;
+    let layer: HTMLDivElement | null = null;
+    const onClick = (e: MouseEvent) => {
+      const wrap = (e.target as HTMLElement).closest<HTMLElement>('[data-title="Daily goals"] [data-kind="daily"]');
+      const hero = wrap?.querySelector<HTMLElement>(".habit-hero");
+      const art = hero?.querySelector<SVGSVGElement>("svg.habit-art");
+      const board = art?.querySelector<SVGGElement>(".dart-board");
+      if (!hero || !art || !board) return;
+      if (!layer || !hero.contains(layer)) {
+        layer = document.createElement("div");
+        layer.className = "dart-layer";
+        layer.setAttribute("aria-hidden", "true");
+        layer.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2";
+        hero.appendChild(layer);
+      }
+      const cs = getComputedStyle(art);
+      layer.style.filter = cs.filter;
+      layer.style.mixBlendMode = cs.mixBlendMode;
+      const tc = cs.getPropertyValue("--tc");
+      if (tc) layer.style.setProperty("--tc", tc);
+      const hr = hero.getBoundingClientRect();
+      const br = board.getBoundingClientRect();
+      // A spot on the board's face, inside the double ring and inside the banner.
+      const cx = br.left + br.width / 2 - hr.left;
+      const cy = br.top + br.height / 2 - hr.top;
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * 0.62;
+      const x = Math.min(hr.width - 6, Math.max(cx - br.width * 0.5, cx + Math.cos(a) * r * (br.width / 2)));
+      const y = Math.min(hr.height - 14, Math.max(14, cy + Math.sin(a) * r * (br.height / 2)));
+      const w = br.height * 0.56;
+      const h = (w * 64) / 180;
+      const rot = 6 + Math.random() * 18;
+      const d = document.createElement("div");
+      d.className = "dart-thrown";
+      d.style.cssText = `position:absolute;left:${(x - w).toFixed(1)}px;top:${(y - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform-origin:100% 50%;transform:rotate(${rot.toFixed(1)}deg)`;
+      d.innerHTML = DART_SVG;
+      layer.appendChild(d);
+      if (!still) {
+        d.animate(
+          [
+            { transform: `rotate(${rot.toFixed(1)}deg) translateX(${(-hr.width * 0.9).toFixed(0)}px)` },
+            { transform: `rotate(${rot.toFixed(1)}deg)` },
+          ],
+          { duration: 170, easing: "cubic-bezier(.5,0,1,1)" },
+        );
+      }
+      while (layer.children.length > 8) layer.firstElementChild?.remove();
+      window.clearTimeout(idle);
+      const box = layer;
+      idle = window.setTimeout(() => {
+        for (const n of Array.from(box.children) as HTMLElement[]) {
+          if (still) n.remove();
+          else n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }).onfinish = () => n.remove();
+        }
+      }, 3000);
+    };
+    el.addEventListener("click", onClick);
+    return () => {
+      el.removeEventListener("click", onClick);
+      window.clearTimeout(idle);
+      layer?.remove();
+    };
+  }, [root]);
+}
+
+/**
  * Dec 31 (his calls): "when on multiple click Ninja runs away, it should run through all the banners and then come
  * back." / "So it should only appear in the banners. Not on the yellow section." / "it always goes right and then
  * leftmost and then come back to cardio." / "when Ninja is leaving the banner, it's a little slow. Make it faster.
@@ -375,6 +472,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
   }, []);
   const dashRef = useRef<HTMLDivElement>(null);
   useNinjaTour(dashRef);
+  useDarts(dashRef);
   return (
     <div ref={dashRef} className={s.dash} data-look="banner" data-font="hud" data-theme={theme} data-score={SCORE_SIDE}>
       <div className={s.grid}>
