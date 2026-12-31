@@ -304,3 +304,18 @@
 }
 :root[data-demo][data-dtheme="poster"] .confirm-pop .confirm-pop-delete:focus-visible { background: #e0412b !important; color: #fff8e1 !important; }
 :root[data-demo][data-dtheme="wood"] .confirm-pop .confirm-pop-delete:focus-visible { background: #b5452e !important; color: var(--wood-paper, #f4ead2) !important; }
+
+/* Dec 31 (his call): the calendar icon is the shared icon button too; it turns the bike green on hover in Poster and
+   deep indigo in Woodblock, like the pencil. */
+@media (any-hover: hover) {
+  :root[data-demo][data-dtheme="poster"] .icon-action.is-calendar:not(:disabled):hover { background: #8fd48f !important; color: #141414 !important; }
+  :root[data-demo][data-dtheme="wood"] .icon-action.is-calendar:not(:disabled):hover { background: var(--wood-indigo-deep, #1f3a5f) !important; color: var(--wood-paper, #f4ead2) !important; }
+}
+:root[data-demo][data-dtheme="poster"] .icon-action.is-calendar:focus-visible { background: #8fd48f !important; color: #141414 !important; }
+:root[data-demo][data-dtheme="wood"] .icon-action.is-calendar:focus-visible { background: var(--wood-indigo-deep, #1f3a5f) !important; color: var(--wood-paper, #f4ead2) !important; }
+
+/* Dec 31 (his calls): "Put some color next to... whatever is selected... Like put a left border color." The selected
+   tab on the demo pages (Set goals Setup and Calendar, the Log a goal tabs) carries a coloured left edge, the same
+   orange as the slanted titles in Poster and vermilion in Woodblock; the other tab has none. */
+:root[data-demo][data-dtheme="poster"] .goals-page [role="tab"][aria-selected="true"] { box-shadow: inset 7px 0 0 #ffa04a !important; padding-left: 20px !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page [role="tab"][aria-selected="true"] { box-shadow: inset 7px 0 0 #b5452e !important; padding-left: 20px !important; }

@@ -668,21 +668,17 @@ export function SetGoalsCalendar() {
                       </span>
                       <span className={styles.raceIcons}>
                         <IconAction kind="edit" label={`Edit ${raceTitle(r)}`} className={styles.iconAct} onClick={() => startRaceEdit(r)} />
-                        <button
-                          type="button"
-                          className={styles.iconBtn}
-                          data-kind="calendar"
-                          aria-label={`Show ${raceTitle(r)} on the calendar`}
-                          title="Show on calendar"
+                        <IconAction
+                          kind="calendar"
+                          label={`Show ${raceTitle(r)} on the calendar`}
+                          className={styles.iconAct}
                           onClick={() => {
                             setMonth(monthOf(r.date));
                             switchTab("calendar");
                             setPicked(r.date);
                             window.scrollTo({ top: 0 });
                           }}
-                        >
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="15.5" cy="15" r="1.6" /></svg>
-                        </button>
+                        />
                         <IconAction
                           kind="remove"
                           label={`Remove ${raceTitle(r)}`}

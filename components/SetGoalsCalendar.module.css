@@ -271,14 +271,6 @@
 .prio { flex: none; font-family: var(--font-display), Impact, sans-serif; font-size: 1.1rem; line-height: 1; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; }
 .raceLine { flex: 1 1 auto; min-width: 0; }
 .raceIcons { flex: none; display: flex; gap: 6px; }
-.iconBtn {
-  width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer;
-  border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); color: var(--ink); box-shadow: 2px 2px 0 var(--ink);
-}
-.iconBtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.iconBtn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
-.iconBtn:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: 2px; }
-.iconBtn[data-danger] { width: auto; padding: 0 8px; background: var(--m-red, #c8102e); color: #fff; }
 @media (max-width: 640px) {
   .raceRow { flex-wrap: wrap; }
   .raceLine { flex-basis: calc(100% - 2.4rem); white-space: normal; }
@@ -310,11 +302,6 @@
 .tab[aria-selected="true"] { background: var(--m-ink, #141414); color: var(--m-page, #fff); }
 .tab:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: -3px; }
 
-/* Icon colors on hover and keyboard focus: edit blue, calendar green, remove red. */
-.iconBtn { transition: background-color 0.15s, color 0.15s, transform 0.1s; }
-.iconBtn[data-kind="edit"]:is(:hover, :focus-visible) { background: var(--m-blue, #1a5fb4); color: #fff; }
-.iconBtn[data-kind="calendar"]:is(:hover, :focus-visible) { background: var(--id-ride, #1fb89a); color: #141414; }
-.iconBtn[data-kind="remove"]:is(:hover, :focus-visible) { background: var(--m-red, #c8102e); color: #fff; }
 
 .macroBox { display: grid; gap: 8px; border: 2px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 6px; padding: 10px 12px; }
 .customList { display: grid; gap: 8px; }

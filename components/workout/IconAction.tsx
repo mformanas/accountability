@@ -8,7 +8,7 @@ import { ButtonHTMLAttributes, forwardRef, useEffect, useRef, useState } from "r
  */
 export const IconAction = forwardRef<
   HTMLButtonElement,
-  { kind: "edit" | "remove"; label: string; busy?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">
+  { kind: "edit" | "remove" | "calendar"; label: string; busy?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">
 >(function IconAction({ kind, label, busy, className, onClick, ...rest }, ref) {
   // Dec 31 (his call): "whenever there is a delete icon and I click it, there should be a pop-up to confirm the delete.
   // It should not just delete anything." Every trash asks first; Cancel, Escape or a click outside changes nothing.
@@ -52,6 +52,13 @@ export const IconAction = forwardRef<
             strokeLinejoin="round"
           />
           <path d="M13.8 7l3.2 3.2" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      ) : kind === "calendar" ? (
+        // Dec 31 (his call): the race row's calendar button is the same shared icon button as edit and trash.
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" className="ia-cal" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3.5" y="5" width="17" height="15" rx="2" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" />
+          <circle cx="15.5" cy="15" r="1.6" />
         </svg>
       ) : (
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" className="ia-trash">
