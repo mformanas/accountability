@@ -626,4 +626,4 @@ button.kpi { cursor: pointer; }
 /* Dec 31 (his call): "the numbers and percentage tag, the red one, reduce the size of that as well." Woodblock only. */
 .dash[data-theme="wood"] .bannerScore { top: 10px; right: 10px; min-width: 38px; height: 34px; padding: 0 6px; font-size: 0.82rem; border-width: 1.5px; }
 /* Dec 31 (his call): "Reduce the size of the running ninja a little bit. So that it's visible." Cardio banner, both looks. */
-.dash[data-look="banner"] .bannerWrap :global(.habit-hero[data-kind="run"] > .habit-art) { transform: scale(0.72); transform-origin: 62% 55%; }
+.dash[data-look="banner"] .bannerWrap :global(.habit-hero[data-kind="run"] > .habit-art) { transform: scale(0.6); transform-origin: 58% 85%; }
