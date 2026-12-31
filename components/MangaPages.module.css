@@ -310,3 +310,18 @@
 .menu :is(button, a), .menuLook > span { white-space: nowrap; }
 .menuRule { border: 0; border-top: 2px solid currentColor; margin: 6px 0; height: 0; }
 .menuRule ~ .menuLook { border-bottom: 0; margin-bottom: 0; }
+
+/* Dec 31 (his call): "In the mobile view, the three dots should also be in the top row... Just show the date picker
+   icon to reduce the length." On a phone the top row is his name, the date picker (arrows and the calendar icon, no
+   date text) and the three dots at the far right; the day and its count sit on the row under it, and say the date
+   whenever it isn't today. The icon keeps the date in its label for screen readers. The Today shortcut is in the
+   calendar itself, so its separate button steps aside here. */
+@media (max-width: 640px) {
+  .head { flex-wrap: wrap; column-gap: 6px; }
+  .head > .name { order: 1; min-width: 0; }
+  .head > :global(.day-picker) { order: 2; margin-left: auto; flex: 0 0 auto; }
+  .head > .menuWrap { order: 3; flex: 0 0 auto !important; }
+  .head > .day { order: 4; flex: 1 0 100%; margin-left: 0; }
+  .head :global(.day-picker) [aria-haspopup="dialog"] > span:first-child { display: none; }
+  .head :global(.day-picker) > button:last-child { display: none; }
+}
