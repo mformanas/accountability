@@ -130,3 +130,18 @@ Every demo page is built from these; style them once and both looks follow.
 
 His rule (Dec 31): no decorative, frame or ink line may cross a chart or text. If one does, remove it.
 Detail cards use a plain edge border (the hand-drawn double frame inside cards was removed for this reason).
+
+## Rules across every page (his Dec 31 calls)
+
+- Date pickers sit at the right end of the row of tabs or the title they belong to ("all the date pickers are on the
+  right side"): the shared `.tab-row` with `.picker-end`. On a phone the picker drops to its own line, still right.
+  A date field inside a form or the edit panel stays with its form. Back arrow and page title stay top left.
+- Section titles are the detail page's black label: it ends where its words end, its right edge is cut on a slant and
+  its left edge carries the section's colour (Log today: daily orange, meal green, cardio red, strength pink).
+- Edit and delete are the shared pencil and trash icons; on hover or keyboard focus only their colour changes.
+- Every trash asks in a pop-up before anything is deleted ("It should not just delete anything"). The pop-up is built
+  into the shared `IconAction`, so any new trash gets it.
+- Editing anything already logged happens in the right side panel (a bottom sheet on a phone).
+- Main actions sit right aligned, the primary (filled) button last: Save to My favorites, then Log workout; Cancel,
+  then Delete; Keep going, then Log workout. Buttons side by side share one height and text size.
+- Pop-ups are small and centred, in the side panel's dialog look, sized to their content, with no animation.

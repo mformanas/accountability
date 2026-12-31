@@ -115,16 +115,20 @@ function QuickLog() {
   };
   return (
     <div className={s.wrap} data-tab={tab}>
-      <div className={s.dayRow}>
-        <span className={s.dayName}>{day === today ? "Today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</span>
-        <DayPicker date={day} today={today} onPick={pick} />
-      </div>
-      <div role="tablist" aria-label="What to log" className={s.tabs}>
-        {TABS.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setNote(""); }}>
-            {label}
-          </button>
-        ))}
+      {/* Dec 31 (his calls): "The date picker in log today should be on the right... In the same row as daily goals,
+          meals" / "all the date pickers are on the right side." */}
+      <div className="tab-row">
+        <div role="tablist" aria-label="What to log" className={s.tabs}>
+          {TABS.map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setNote(""); }}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className={`${s.dayRow} picker-end`}>
+          <span className={s.dayName}>{day === today ? "Today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</span>
+          <DayPicker date={day} today={today} onPick={pick} />
+        </div>
       </div>
       <p role="status" className={s.note}>
         {note}
