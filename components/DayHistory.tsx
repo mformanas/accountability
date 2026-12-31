@@ -1,5 +1,6 @@
 "use client";
 
+import { isDemo } from "@/lib/demo";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { fromISO } from "@/lib/dates";
@@ -26,6 +27,8 @@ type Item = {
   time?: string;
   label: string;
   detail: string;
+  /** Dec 31 (his call): a gym workout reads as each exercise with its sets on their own lines, "clean view", no table. */
+  exercises?: { name: string; sets: string[][]; note?: string }[];
   fields?: FieldSpec[];
   save?: (v: Record<string, string>) => Promise<unknown> | void;
   open?: () => void;
@@ -203,6 +206,17 @@ export function DayHistory({
       detail: log.items.map((i) => (log.items.length > 1 || loose ? `${nameOf(i.exerciseId)} ${describeItem(i)}` : sport ? describeItem(i) : `${nameOf(i.exerciseId)} ${describeItem(i)}`)).join(" · "),
       remove: () => workoutApi.removeLog(log, workoutCat?.id ?? ""),
     };
+    if (!sport && isDemo()) {
+      // Weight before reps (his call); a bodyweight or timed set shows only what it has.
+      base.exercises = log.items.map((i) => {
+        const sets = setsOf(i).map((x, n) => [
+          `Set ${n + 1}`,
+          x.weight ? `${fmt(x.weight)} lb` : "",
+          x.reps ? `${x.reps} reps` : x.seconds ? `${x.seconds >= 60 ? `${fmt(x.seconds / 60)} min` : `${x.seconds} s`}` : "",
+        ]);
+        return { name: nameOf(i.exerciseId), sets, note: sets.length ? undefined : describeItem(i) || undefined };
+      });
+    }
     if (sport) {
       base.fields = [
         { k: "d", label: "Distance", unit: sport.unit, value: sport.distance ? String(sport.distance) : "" },
@@ -345,7 +359,25 @@ export function DayHistory({
                 {it.label}
                 {it.time && <time className={s.histTime}>{it.time}</time>}
               </strong>
-              <span>{it.detail}</span>
+              {it.exercises ? (
+                <div className={s.histWorkout}>
+                  {it.exercises.map((x, k) => (
+                    <div key={k} className={s.histEx}>
+                      <span className={s.histExName}>{x.name}</span>
+                      {x.note && <span className={s.histNote}>{x.note}</span>}
+                      {x.sets.map((row, n) => (
+                        <span key={n} className={s.histSet}>
+                          {row.map((c, m) => (
+                            <span key={m}>{c}</span>
+                          ))}
+                        </span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <span>{it.detail}</span>
+              )}
               <span className={s.histActs}>
                 {/* Dec 31 (his call): "for anything, edit and remove, always put icons." */}
                 {it.open ? (

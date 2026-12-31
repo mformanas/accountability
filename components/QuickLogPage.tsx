@@ -529,9 +529,10 @@ const MOVES: { id: string; label: string; unit: "reps" | "min" }[] = [
 type SetRow = { reps: string; weight: string; effort?: number; done?: boolean; auto?: boolean };
 /** added: when he added it by hand (newest shows first on screen; saved in the order he added them). */
 type Picked = { id: string; sets: SetRow[]; added?: number };
-const toItems = (picked: Picked[]) =>
+/** onlyDone (his Dec 31 call, "they should left out"): logging a new workout keeps only the sets marked done. */
+const toItems = (picked: Picked[], onlyDone = false) =>
   [...picked.filter((p) => p.added == null), ...picked.filter((p) => p.added != null).sort((a, b) => a.added! - b.added!)]
-    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => !r.auto && num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
+    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => !r.auto && num(r.reps) > 0 && (!onlyDone || r.done)).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
     .filter((x) => x.setList.length);
 
 // Dec 31 (his call): "If I accidentally refresh the page while I'm in the middle of logging my strength workout, it
@@ -740,6 +741,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       }),
     );
   const unticked = picked.reduce((n, x) => n + x.sets.filter((r) => !r.auto && !r.done && num(r.reps) > 0).length, 0);
+  const logDay = day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const ticked = picked.reduce((n, x) => n + x.sets.filter((r) => !r.auto && r.done && num(r.reps) > 0).length, 0);
   // Back to the two choices with nothing in hand. Emptying the list also drops the copy kept for a refresh.
   const resetWorkout = () => {
     setPicked([]);
@@ -774,9 +777,11 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       return;
     }
     try {
-      await workoutApi.log({ date: day, name: workoutName, mode: "manual", items, categoryId: workoutCat.id });
-      const sets = items.reduce((a, x) => a + x.setList.length, 0);
-      done(addLog({ date: day, kind: "workout", label: workoutName, detail: `${items.length} ${items.length === 1 ? "exercise" : "exercises"}, ${sets} sets, ${Math.round(items.reduce((a, x) => a + volumeOf(x.setList), 0)).toLocaleString()} lb volume` }));
+      const doneItems = toItems(picked, true);
+      if (!doneItems.length) return;
+      await workoutApi.log({ date: day, name: workoutName, mode: "manual", items: doneItems, categoryId: workoutCat.id });
+      const sets = doneItems.reduce((a, x) => a + x.setList.length, 0);
+      done(addLog({ date: day, kind: "workout", label: workoutName, detail: `${doneItems.length} ${doneItems.length === 1 ? "exercise" : "exercises"}, ${sets} sets, ${Math.round(doneItems.reduce((a, x) => a + volumeOf(x.setList), 0)).toLocaleString()} lb volume` }));
       resetWorkout();
       refreshLogs();
     } catch (e) {
@@ -977,9 +982,17 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             {!editLog && (
               <ConfirmPop
                 open={ask}
-                text={`This ends your workout and saves it for ${day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}.${unticked ? ` ${unticked} ${unticked === 1 ? "set isn't" : "sets aren't"} marked done; ${unticked === 1 ? "it is" : "they are"} saved too.` : ""}`}
-                yes="Log workout"
-                no="Keep going"
+                /* Dec 31 (his calls): sets not marked done are left out, after a warning with "ignore and save or go back
+                   and mark them done". With nothing marked, going back is the only choice. */
+                text={
+                  !ticked
+                    ? "No set is marked done yet. Mark the sets you did, then log the workout."
+                    : unticked
+                      ? `${unticked} ${unticked === 1 ? "set isn't" : "sets aren't"} marked done and won't be saved. Saving ends your workout and logs it for ${logDay}.`
+                      : `This ends your workout and saves it for ${logDay}.`
+                }
+                yes={!ticked ? "" : unticked ? "Ignore and save" : "Log workout"}
+                no={!ticked || unticked ? "Go back" : "Keep going"}
                 onNo={() => setAsk(false)}
                 onYes={async () => {
                   if (saving.current) return;
@@ -1140,7 +1153,7 @@ function ConfirmPop({ open, text, yes, no, onYes, onNo, alt, onAlt }: { open: bo
     <dialog
       ref={ref}
       className={`detail-panel ${s.confirm}`}
-      aria-label={yes}
+      aria-label={yes || no}
       onCancel={(e) => {
         e.preventDefault();
         onNo();
@@ -1159,9 +1172,11 @@ function ConfirmPop({ open, text, yes, no, onYes, onNo, alt, onAlt }: { open: bo
                 {alt}
               </button>
             )}
-            <button type="button" className="primary-button" onClick={onYes}>
-              {yes}
-            </button>
+            {yes && (
+              <button type="button" className="primary-button" onClick={onYes}>
+                {yes}
+              </button>
+            )}
           </div>
         </div>
       )}
