@@ -352,3 +352,6 @@
 /* Cardio: the Done stamp sits under the Week tag, on the value line, so the Week tag stays right-aligned. */
 .valueTag { display: flex; align-items: center; gap: 8px; }
 .valueTag > :is(.flower, .stamp) { margin-left: auto; }
+/* Banner number at the top left (SCORE_SIDE in IndiaDash.tsx), its left edge in line with the title below. */
+.dash[data-look="banner"][data-score="left"] .bannerScore { right: auto; left: 16px; }
+.dash[data-theme="wood"][data-score="left"] .bannerScore { right: auto; left: 14px; }

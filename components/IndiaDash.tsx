@@ -139,6 +139,10 @@ function CheckTile({ label, done, sub, color, onOpen }: { label: string; done: b
   );
 }
 
+/** Dec 31 (his call, a try): the banner number at the top left instead of the top right.
+ *  To put it back, set this to "right". */
+const SCORE_SIDE: "left" | "right" = "left";
+
 function Card({ title, hue, score, children, art }: { title: string; hue: string; score: string; children: React.ReactNode; art: string }) {
   return (
     <section className={s.card} style={{ "--hue": hue } as CSSProperties} data-title={title}>
@@ -247,7 +251,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
     return () => window.removeEventListener("demo-style", on);
   }, []);
   return (
-    <div className={s.dash} data-look="banner" data-font="hud" data-theme={theme}>
+    <div className={s.dash} data-look="banner" data-font="hud" data-theme={theme} data-score={SCORE_SIDE}>
       <div className={s.grid}>
         {(daily.length > 0 || weight) && (
           <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily">
