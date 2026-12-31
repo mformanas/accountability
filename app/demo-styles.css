@@ -5,6 +5,16 @@
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]), :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) body { background: var(--poster-mustard) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) main { font-family: var(--ds-font-body); }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.55) sepia(1) saturate(3.2) hue-rotate(4deg); }
+/* Dec 31 (his call): "bring back some colors. It's little bit too yellow." Each detail banner is tinted in its habit's
+   colour, matching the dashboard: steps and daily orange, running red, biking green, swimming and water blue, workouts
+   pink, protein green, cooking red-orange, weight teal. */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero:is([data-kind="steps"], [data-kind="daily"]) :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.5) sepia(1) saturate(3.4) hue-rotate(-12deg); }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero[data-kind="run"] :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.5) sepia(1) saturate(3.6) hue-rotate(-32deg); }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero:is([data-kind="ride"], [data-kind="protein"]) :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.5) sepia(1) saturate(2.6) hue-rotate(75deg); }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero:is([data-kind="swim"], [data-kind="water"]) :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.5) sepia(1) saturate(2.8) hue-rotate(165deg); }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero[data-kind="workouts"] :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.5) sepia(1) saturate(3) hue-rotate(-75deg); }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero[data-kind="cooking"] :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.5) sepia(1) saturate(3.6) hue-rotate(-24deg); }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero[data-kind="weight"] :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.5) sepia(1) saturate(2.4) hue-rotate(140deg); }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero-label { font-family: var(--ds-font-display) !important; background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.card, .stat-card) { background: var(--poster-mustard-card) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; border-radius: 0 !important; color: var(--poster-ink); }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.card, .stat-card) :is(h2, h3) { font-family: var(--ds-font-display); letter-spacing: 0.06em; }

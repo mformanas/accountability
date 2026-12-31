@@ -277,3 +277,13 @@
 :global(:root[data-dtheme="wood"]) .rings { border-bottom: 1px solid rgba(30, 40, 60, 0.35); }
 .dash[data-theme="wood"] .ringFill { filter: saturate(0.75); }
 @media (prefers-reduced-motion: reduce) { .ringFill { transition: none; } }
+
+/* Dec 31 (his call): "In the poster theme, the ring outline should be black." A thin ink line on both edges. */
+.dash[data-theme="poster"] .ringEdge { stroke: #141414; stroke-width: 1.4; }
+/* Dec 31 (his call): "in the banners, bring back some colors. It's little bit too yellow." Each Poster banner takes its
+   section's habit colour (lightened, so the ink art and the titles read): Daily goals orange like steps, Nutrition green
+   like protein, Cardio red like running, Strength pink like workouts. */
+.dash[data-theme="poster"] .card[data-title="Daily goals"] .bannerWrap::after { background: #ffa04a; }
+.dash[data-theme="poster"] .card[data-title="Nutrition"] .bannerWrap::after { background: #8fd48f; }
+.dash[data-theme="poster"] .card[data-title="Cardio"] .bannerWrap::after { background: #ff7f66; }
+.dash[data-theme="poster"] .card[data-title="Strength"] .bannerWrap::after { background: #f28cc6; }
