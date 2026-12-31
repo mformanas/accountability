@@ -291,3 +291,11 @@
 :root[data-demo]:not([data-bannerdash]) .habit-hero-strip .habit-hero-label { --title-hue: color-mix(in srgb, var(--hc, #ffa04a) 70%, #000); }
 /* Chart titles on the detail pages meet the card's left border (the card has 20px of padding and a 1.5px border). */
 :root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-stats .stat-card h2 { margin-left: -22px !important; --title-hue: var(--hc, #ffa04a); }
+/* Dec 31 (his call): "The delete button should also get red on hover." One delete style: the Delete button in the confirm
+   pop-up turns the same red as the delete icon, in both looks. */
+@media (any-hover: hover) {
+  :root[data-demo][data-dtheme="poster"] .confirm-pop .confirm-pop-delete:not(:disabled):hover { background: #e0412b !important; color: #fff8e1 !important; border-color: #e0412b !important; }
+  :root[data-demo][data-dtheme="wood"] .confirm-pop .confirm-pop-delete:not(:disabled):hover { background: #b5452e !important; color: var(--wood-paper, #f4ead2) !important; border-color: #b5452e !important; }
+}
+:root[data-demo][data-dtheme="poster"] .confirm-pop .confirm-pop-delete:focus-visible { background: #e0412b !important; color: #fff8e1 !important; }
+:root[data-demo][data-dtheme="wood"] .confirm-pop .confirm-pop-delete:focus-visible { background: #b5452e !important; color: var(--wood-paper, #f4ead2) !important; }
