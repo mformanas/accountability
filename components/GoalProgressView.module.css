@@ -255,3 +255,20 @@
 .panel .cell[data-over] .nums b, .panel .macro[data-over] .mnum b { color: inherit; }
 .panel .overBy { color: inherit; }
 .panel .warn { color: var(--m-paper, #fff); background: var(--m-ink, #111); border-color: var(--m-ink, #111); }
+
+/* Dec 31 (his call): the dashboard day calendar follows the chosen demo look. */
+:global(:root[data-demo][data-dtheme="poster"]) .calPop { background: #fbf3dc; border: 1.5px solid #111; border-radius: 0; box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.2); font-family: "Exo 2", system-ui, sans-serif; }
+:global(:root[data-demo][data-dtheme="poster"]) .calHead strong { font-family: "Orbitron", sans-serif; background: #111; color: #fff; padding: 3px 10px; }
+:global(:root[data-demo][data-dtheme="poster"]) .picker .calGrid button { background: #fff; border: 1px solid #111; border-radius: 0; color: #111; font-family: "Orbitron", sans-serif; }
+:global(:root[data-demo][data-dtheme="poster"]) .picker .calGrid button[data-today] { box-shadow: inset 0 0 0 2px #f1c40f; }
+:global(:root[data-demo][data-dtheme="poster"]) .calTally[data-all] .calTrack > i { background: #f1c40f; }
+:global(:root[data-demo][data-dtheme="poster"]) .picker .todayBtn { background: #f1c40f; border: 1.5px solid #111; border-radius: 0; }
+:global(:root[data-demo][data-dtheme="wood"]) .calPop { background: #f1e6cd; border: 2px solid #22314d; border-radius: 4px 14px 6px 12px; box-shadow: 3px 3px 0 rgba(34, 49, 77, 0.25); color: #22314d; font-family: "Exo 2", system-ui, sans-serif; }
+:global(:root[data-demo][data-dtheme="wood"]) .calHead strong { font-family: "Orbitron", sans-serif; background: #22314d; color: #f3e9d2; padding: 3px 10px; border-radius: 3px 9px 4px 8px; }
+:global(:root[data-demo][data-dtheme="wood"]) .picker .calGrid button { background: transparent; border: 1.5px solid rgba(34, 49, 77, 0.55); border-radius: 3px 8px 4px 7px; color: #22314d; font-family: "Orbitron", sans-serif; }
+:global(:root[data-demo][data-dtheme="wood"]) .calTrack { border-color: #22314d; background: transparent; }
+:global(:root[data-demo][data-dtheme="wood"]) .calTrack > i { background: #22314d; }
+:global(:root[data-demo][data-dtheme="wood"]) .calTally[data-all] .calTrack > i { background: #a8321f; }
+:global(:root[data-demo][data-dtheme="wood"]) .picker .calGrid button[data-today] { box-shadow: inset 0 0 0 2px #a8321f; }
+:global(:root[data-demo][data-dtheme="wood"]) .picker .calGrid button[data-on] { background: #22314d !important; color: #f3e9d2 !important; }
+:global(:root[data-demo][data-dtheme="wood"]) .picker .todayBtn { background: #a8321f; color: #f3e9d2; border: 0; border-radius: 3px 9px 4px 8px; }
