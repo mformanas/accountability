@@ -62,3 +62,5 @@
 /* Dec 31: the picked day stays readable in Poster (white on black), on the dashboard and on the detail pages alike. */
 :global(:root[data-demo][data-dtheme="poster"]) :is(.day, .cell)[data-on] { background: #111 !important; color: #fff !important; }
 :global(:root[data-demo][data-dtheme="wood"]) :is(.day, .cell)[data-on] { background: #22314d !important; color: #f3e9d2 !important; }
+/* Demo: the picked day stays solid even on a day with no data. */
+:global(:root[data-demo]) :is(.day, .cell)[data-on] { opacity: 1 !important; }
