@@ -319,21 +319,69 @@ function Focus({ ids }: { ids: Ids }) {
  * Daily goals (his Dec 30 call, a new banner): a day rising over a dark horizon, with one big brush check mark
  * sweeping across the sun. Filled ink shapes only.
  */
+/** Annular wedge of a dartboard, centred at (cx, cy), between radii r0 and r1, from angle a0 to a1 (degrees, 0 = up). */
+function sector(cx: number, cy: number, r0: number, r1: number, a0: number, a1: number) {
+  const p = (r: number, a: number) => `${(cx + r * Math.sin((a * Math.PI) / 180)).toFixed(2)},${(cy - r * Math.cos((a * Math.PI) / 180)).toFixed(2)}`;
+  return `M${p(r1, a0)} A${r1},${r1} 0 0 1 ${p(r1, a1)} L${p(r0, a1)} A${r0},${r0} 0 0 0 ${p(r0, a0)} Z`;
+}
+
+/**
+ * Dec 31 (his call): "Instead of the tick mark in the daily goal banner, have a dartboard. As a illustration." The
+ * dashboard's Daily goals banner shows an ink dartboard (twenty wedges, double and treble rings, bull) with one dart
+ * in the bullseye; the Daily goals detail pages keep the tick. Both sit in the drawing, and CSS shows one: the tick by
+ * default, the dartboard inside the dashboard's Daily goals card (IndiaDash.module.css). The board doesn't bob.
+ */
 function Daily({ ids }: { ids: Ids }) {
   const tick =
     "M268,140 C284,146 300,164 318,190 C356,138 414,98 498,72 C510,68 516,80 506,86 C442,124 384,178 330,236 C322,244 312,244 306,236 C292,210 278,184 262,162 C254,150 258,136 268,140 Z";
+  const [cx, cy] = [440, 162];
+  const wedges = Array.from({ length: 20 }, (_, i) => {
+    const a0 = i * 18 - 9;
+    const a1 = a0 + 18;
+    const odd = i % 2 === 1;
+    return (
+      <g key={i}>
+        <path d={sector(cx, cy, 10, 33, a0, a1)} fill={odd ? PAPER : INK} />
+        <path d={sector(cx, cy, 33, 38, a0, a1)} fill={odd ? INK : "var(--tc)"} />
+        <path d={sector(cx, cy, 38, 56, a0, a1)} fill={odd ? PAPER : INK} />
+        <path d={sector(cx, cy, 56, 62, a0, a1)} fill={odd ? INK : "var(--tc)"} />
+      </g>
+    );
+  });
   return (
     <>
-      <g className="art-pulse art-rays">{focusLines(430, 190, 46, 90, 560, 4)}</g>
+      <g className="art-pulse art-rays art-tick-set">{focusLines(430, 190, 46, 90, 560, 4)}</g>
+      <g className="art-pulse art-rays art-dart-set">{focusLines(cx, cy, 70, 110, 560, 4)}</g>
       <ellipse cx="430" cy="196" rx="190" ry="150" fill={`url(#${ids.glow})`} />
-      <path d="M346,206 A84,84 0 0 1 514,206 Z" fill="var(--tc)" stroke={INK} strokeWidth="5" className="art-acc" />
-      <path d="M372,206 A58,58 0 0 1 430,148" fill="none" stroke={PAPER} strokeWidth="5" strokeLinecap="round" opacity="0.8" />
+      <g className="art-tick-set">
+        <path d="M346,206 A84,84 0 0 1 514,206 Z" fill="var(--tc)" stroke={INK} strokeWidth="5" className="art-acc" />
+        <path d="M372,206 A58,58 0 0 1 430,148" fill="none" stroke={PAPER} strokeWidth="5" strokeLinecap="round" opacity="0.8" />
+      </g>
       <path d="M0,214 C140,200 300,196 640,206 L640,320 L0,320 Z" fill={INK} />
       <path d="M0,232 C160,220 320,218 640,226 L640,320 L0,320 Z" fill={`url(#${ids.tone})`} opacity="0.5" />
-      <g className="art-bob art-figure">
+      <g className="art-bob art-figure art-tick-set">
         <path className="art-tick-shadow" d={tick} transform="translate(8 8)" fill="var(--tc)" opacity="0.55" />
         <path d={tick} fill={INK} />
         <path d="M276,150 C290,160 304,178 318,200 M330,196 C370,148 420,112 488,86" fill="none" stroke={PAPER} strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+      </g>
+      <g className="art-figure art-dart-set">
+        <circle cx={cx} cy={cy} r="72" fill={INK} />
+        {wedges}
+        <g stroke={PAPER} strokeWidth="0.8" opacity="0.55" fill="none">
+          {[10, 33, 38, 56, 62].map((r) => (
+            <circle key={r} cx={cx} cy={cy} r={r} />
+          ))}
+        </g>
+        <circle cx={cx} cy={cy} r="10" fill="var(--tc)" stroke={INK} strokeWidth="1.5" />
+        <circle cx={cx} cy={cy} r="4.5" fill={INK} />
+        {/* The dart, thrown from the upper right, its point in the bull. */}
+        <g strokeLinecap="round">
+          <line x1={cx + 3} y1={cy - 3} x2={cx + 30} y2={cy - 30} stroke={PAPER} strokeWidth="2.5" />
+          <line x1={cx + 30} y1={cy - 30} x2={cx + 58} y2={cy - 58} stroke={INK} strokeWidth="7" />
+          <line x1={cx + 31} y1={cy - 31} x2={cx + 57} y2={cy - 57} stroke={PAPER} strokeWidth="1.5" opacity="0.6" />
+          <path d={`M${cx + 56},${cy - 56} L${cx + 84},${cy - 70} L${cx + 74},${cy - 60} L${cx + 82},${cy - 50} Z`} fill="var(--tc)" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d={`M${cx + 56},${cy - 56} L${cx + 70},${cy - 84} L${cx + 60},${cy - 74} L${cx + 50},${cy - 82} Z`} fill="var(--tc)" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+        </g>
       </g>
       {[
         [196, 120, 9],

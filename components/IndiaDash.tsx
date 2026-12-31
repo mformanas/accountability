@@ -163,8 +163,8 @@ function Card({ title, hue, score, children, art, onBlock }: { title: string; hu
         </dl>
         <span className={s.bannerScore}><Slot v={score} /></span>
       </div>
-      {/* Dec 31 (his calls): Daily goals and Nutrition highlight as one block and the whole block opens the section's
-          page: an item opens its own tab as before; the space between items opens the section's first tab. */}
+      {/* Dec 31 (his calls): Nutrition highlights as one block and the whole block opens its page ("only do it for
+          nutrition because even in daily goals, each section opens in the specific detail page"). */}
       <div
         className={s.rows}
         data-group={onBlock ? "" : undefined}
@@ -338,7 +338,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
   }, [root]);
 }
 
-export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSection }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; openSection: (el: HTMLElement, section: "daily" | "nutrition") => void }) {
+export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSection }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; openSection: (el: HTMLElement, section: "nutrition") => void }) {
   const inkOf = (d: Row, fallback: string) => (d.id === "water" || /water/i.test(d.label) ? WATER : GOAL_INK[d.id]) ?? fallback;
   // Demo only: ?hide=cardio,strength hides sections, for checking the layout with fewer columns.
   const hide = typeof window !== "undefined" && isDemo() ? (new URLSearchParams(window.location.search).get("hide") ?? "").split(",") : [];
@@ -379,7 +379,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
     <div ref={dashRef} className={s.dash} data-look="banner" data-font="hud" data-theme={theme} data-score={SCORE_SIDE}>
       <div className={s.grid}>
         {(daily.length > 0 || weight) && (
-          <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily" onBlock={(el) => openSection(el, "daily")}>
+          <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily">
             {daily.some(({ d }) => d.kind === "ring") && <Rings rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} />}
             {daily.filter(({ d }) => !isYesNo(d) && d.kind !== "ring" && d.kind !== "homemeal").map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} />

@@ -327,9 +327,9 @@
 .dash[data-theme="poster"] .meal[data-had] { background: var(--hue); color: var(--poster-ink); box-shadow: inset 4px 0 0 var(--poster-ink); }
 .dash[data-theme="wood"] .meal { border-radius: var(--wood-radius-sm); background: var(--wood-paper); color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); }
 .dash[data-theme="wood"] .meal[data-had] { background: repeating-linear-gradient(-45deg, rgba(34, 49, 77, 0.22) 0 1px, transparent 1px 5px), var(--wood-stamp); color: var(--wood-paper); border-color: var(--wood-stamp); }
-/* Dec 31 (his call): "for the daily goals, each individual items should not look like they are different. When I
-   hover, all of them should highlight so that it's obvious that they will go into one detail page." / "Actually, only
-   do it for nutrition and daily goals." Their items share one highlight: the pointer anywhere on them lights the whole block in the look's own hover tint, and no
+/* Dec 31 (his calls): "for the daily goals, each individual items should not look like they are different. When I
+   hover, all of them should highlight so that it's obvious that they will go into one detail page." / "Actually, the
+   whole section hovering as once only do it for nutrition." Nutrition's items share one highlight: the pointer anywhere on them lights the whole block in the look's own hover tint, and no
    single item lights, lifts or tints by itself. Pointer devices only, so a tap on a phone leaves nothing lit. */
 .rows[data-group] :is(.row, .check:not([data-met])):hover { background-color: transparent; }
 .rows[data-group] .check:hover { transform: none; }
@@ -389,3 +389,7 @@
 .dash[data-theme="wood"] .card:is([data-title="Daily goals"], [data-title="Cardio"], [data-title="Strength"]) .bannerWrap :global(.habit-hero-strip > .habit-art) { z-index: 3; }
 .dash[data-theme="wood"] .card:is([data-title="Daily goals"], [data-title="Cardio"], [data-title="Strength"]) .bannerWrap :global(.habit-art svg) { mix-blend-mode: normal !important; }
 .dash[data-theme="wood"] .bannerWrap::before { z-index: 4; }
+/* Dec 31 (his call): "Instead of the tick mark in the daily goal banner, have a dartboard." Dashboard only; the detail
+   pages keep the tick. */
+.card[data-title="Daily goals"] .bannerWrap :global(.art-tick-set) { display: none; }
+.card[data-title="Daily goals"] .bannerWrap :global(.art-dart-set) { display: inline; }

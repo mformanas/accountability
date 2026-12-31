@@ -2305,3 +2305,7 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 .progress-block dl.stats.habit-tiles[data-count="6"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 @media (max-width: 640px) { .progress-block dl.stats.habit-tiles[data-count="6"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 .progress-block > section + section { margin-top: 16px; }
+
+/* Dec 31 (his call): the Daily goals drawing holds a tick and a dartboard; the tick shows everywhere but the dashboard's
+   Daily goals card, which shows the dartboard (components/IndiaDash.module.css). */
+.habit-art .art-dart-set { display: none; }
