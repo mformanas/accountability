@@ -1175,8 +1175,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         </span>
       </div>
       {INDIA_DASH && isDemo() ? (
-        // Dec 31 (his call): changing the date plays an animation, a different one for each look.
-        <div key={date} className={styles.dayAnim}>
+        // Dec 31 (his calls): on a date change only the numbers roll and the bars change; nothing else moves.
+        <div className={styles.dayAnim}>
         <IndiaDash
           pairs={pairs.filter(({ d }) => !d.id.startsWith("extra"))}
           weight={weight}

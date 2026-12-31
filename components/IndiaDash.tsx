@@ -224,7 +224,8 @@ const isYesNo = (d: Row) => d.target === 1 && d.unit === "days";
 function Slot({ v }: { v: string | number }) {
   const str = String(v);
   return (
-    <span className={s.slot}>
+    // Keyed by its value: a new number spins once, an unchanged one stays still.
+    <span className={s.slot} key={str}>
       <span className="visually-hidden">{str}</span>
       {[...str].map((ch, i) =>
         /\d/.test(ch) ? (
