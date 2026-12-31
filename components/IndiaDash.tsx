@@ -231,19 +231,20 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
   const u = unitOf(d);
   const yesno = t === 1 && d.unit === "days";
   const wk = week?.target ? Math.round((week.done / week.target) * 100) : null;
+  const quiet = look === "banner" && met(d) && !over(d); // his Dec 31 call: just "Done", no "Goal met"
   const note = !t ? "Rest day" : yesno ? (met(d) ? "Done" : "Not yet") : over(d) ? `${num(d.done - t, d.fine)} over` : met(d) ? "Goal met" : `${num(t - d.done, d.fine)} ${d.limit ? "left" : "to go"}`;
   return (
     <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {wk !== null && <span className={s.week}>Week {wk}%</span>}
-        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : look === "anime" || look === "banner" ? "Clear" : wcl ? "done!" : "✿"}</span> : null}
+        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : look === "banner" ? "Done" : look === "anime" ? "Clear" : wcl ? "done!" : "✿"}</span> : null}
       </span>
       {t && !yesno ? (
         <span className={s.value}>
-          <b>{num(d.done, d.fine)}</b> / {num(t, d.fine)} {u} <i>· {note}</i>
+          <b>{num(d.done, d.fine)}</b> / {num(t, d.fine)} {u} {!quiet && <i>· {note}</i>}
         </span>
-      ) : (
+      ) : quiet ? null : (
         <span className={s.value}>
           <i>{note}</i>
         </span>
@@ -266,12 +267,12 @@ function WeightRow({ w, color, open }: { w: W; color: string; open: (el: HTMLEle
     <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget)} data-met={reached || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>Weight</span>
-        {reached && <span className={s.flower} aria-label="Done">Clear</span>}
+        {reached && <span className={s.flower} aria-label="Done">Done</span>}
       </span>
       <span className={s.value}>
         {has ? (
           <>
-            <b>{num(w.now!, true)}</b> lb · goal {num(w.target, true)} <i>· {reached ? "Goal met" : `${num(left!, true)} to go`}</i>
+            <b>{num(w.now!, true)}</b> lb · goal {num(w.target, true)} {!reached && <i>· {num(left!, true)} to go</i>}
           </>
         ) : (
           <i>No weigh-in today</i>
@@ -419,7 +420,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
               dayPlan.map(({ d }) => (
                 <button key={d.id} type="button" className={s.dayRow} data-met={d.done >= 1 || undefined} onClick={(e) => open(e.currentTarget, d)}>
                   <span className={s.label}>{dayName(d.id)}</span>
-                  <i>{d.done >= 1 ? (comic ? "Done!" : anime || banner ? "Clear" : wc ? "done!" : "Done ✿") : "Planned today"}</i>
+                  <i>{d.done >= 1 ? (comic ? "Done!" : banner ? "Done" : anime ? "Clear" : wc ? "done!" : "Done ✿") : "Planned today"}</i>
                 </button>
               ))
             ) : (
