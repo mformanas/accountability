@@ -1190,9 +1190,13 @@ function ExercisePicker({ options, doneBefore, taken, onPick }: { options: typeo
   const boxRef = useRef<HTMLDivElement>(null);
   const listId = "exercise-picker-list";
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const phrase = words.join(" ");
+  const areaQuery = phrase.length > 2 && [...AREA_ORDER, "Chest", "Back", "Shoulders", "Arms", "Legs", "Core"].some((a) => a.toLowerCase().includes(phrase) && phrase.includes(" "));
   // Typing an area ("upper chest") or a muscle finds its exercises too.
   const match = (e: (typeof EXERCISES)[number]) => {
     if (taken.includes(e.id)) return false;
+    // A search that names an area or muscle ("upper chest", "lats") shows that area; anything else matches by words.
+    if (areaQuery) return `${areaOf(e.id)} ${e.group}`.toLowerCase().includes(phrase);
     const hay = `${e.name} ${areaOf(e.id)} ${e.group}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   };
