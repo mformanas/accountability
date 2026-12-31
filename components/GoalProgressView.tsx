@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { InkLoader } from "@/components/InkLoader";
 import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
 import { isDemo } from "@/lib/demo";
+import { PeriodCal } from "./PeriodCal";
 import { zoomBackIfReturning, zoomInto } from "@/lib/zoomPanel";
 import { getCurrentUser, rememberedName } from "@/lib/session";
 import { getStore } from "@/lib/store";
@@ -394,7 +395,23 @@ function DayPicker({ date, today, onPick, counts }: { date: string; today: strin
       <button type="button" aria-label="Day before" onClick={() => onPick(addDays(date, -1))}>
         ‹
       </button>
-      <CalendarPick date={date} today={today} onPick={onPick} counts={counts} />
+      {INDIA_DASH && isDemo() ? (
+        // Dec 31 (his call, third time): the dashboard calendar is the very same calendar the detail pages use,
+        // so in Poster and Woodblock the two can never look different.
+        <span className={styles.pcalWrap}>
+        <PeriodCal
+          mode="day"
+          value={date}
+          max={today}
+          onPick={(d) => d !== date && onPick(d)}
+          label={fromISO(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          name="Pick a day"
+          nowLabel="Today"
+        />
+        </span>
+      ) : (
+        <CalendarPick date={date} today={today} onPick={onPick} counts={counts} />
+      )}
       <button type="button" aria-label="Day after" disabled={date >= today} onClick={() => onPick(addDays(date, 1))}>
         ›
       </button>

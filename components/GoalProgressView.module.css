@@ -118,12 +118,12 @@
 /* Day picker, top right of the panel. */
 .dayBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 3px solid var(--m-ink, currentColor); }
 .picker { display: inline-flex; align-items: center; gap: 4px; }
-.picker button, .picker input {
+.picker button:not(.pcalWrap *), .picker input {
   height: 30px; border: 2px solid var(--m-ink, currentColor); border-radius: 3px; background: var(--m-paper, #fff); color: inherit; font: inherit; font-weight: 800;
   box-shadow: 2px 2px 0 var(--m-ink, currentColor); cursor: pointer;
 }
-.picker button { min-width: 30px; padding: 0 6px; font-size: 1.1rem; line-height: 1; }
-.picker button:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+.picker button:not(.pcalWrap *) { min-width: 30px; padding: 0 6px; font-size: 1.1rem; line-height: 1; }
+.picker button:not(.pcalWrap *):disabled { opacity: 0.35; cursor: default; box-shadow: none; }
 .picker input { padding: 0 6px; font-size: 0.85rem; cursor: pointer; caret-color: transparent; user-select: none; }
 .picker input:focus, .picker input:focus-visible, .picker input:invalid { outline: none !important; border-color: #141414 !important; }
 .picker input::-webkit-datetime-edit-month-field:focus,
@@ -155,7 +155,7 @@
 .picker .calGrid button[data-on] { background: #141414 !important; color: #fffdf7 !important; }
 .picker .calGrid button:disabled { opacity: 0.25; }
 .picker .todayBtn { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--m-gold, #ffd23f); color: #111; }
-.picker button:not(:disabled):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
+.picker button:not(:disabled):not(.pcalWrap *):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
 
 /* A goal done: the row lights up in its color, the bar shines, and a DONE! burst pops in (his Dec 29 call). */
 .row { position: relative; }
@@ -298,3 +298,6 @@
 @keyframes inkReveal { 0% { opacity: 0; filter: blur(3px); clip-path: inset(0 100% 0 0); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; filter: none; clip-path: inset(0 0 0 0); } }
 @keyframes brushWipe { 0% { opacity: 1; background-position: 120% 0; } 85% { opacity: 1; } 100% { opacity: 0; background-position: -20% 0; } }
 @media (prefers-reduced-motion: reduce) { .dayAnim, .dayAnim::after { animation: none !important; } }
+
+/* Dec 31: the demo dashboard uses the detail pages' calendar as is; nothing of the picker above reaches into it. */
+.pcalWrap { display: inline-flex; }
