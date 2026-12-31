@@ -273,3 +273,19 @@
    "make log workout as primary button"). */
 :root[data-demo][data-dtheme="poster"] :is(.goals-page, .detail-panel) .primary-button:not(:disabled) { background: #141414 !important; color: #fff8e1 !important; border-color: #141414 !important; }
 :root[data-demo][data-dtheme="wood"] :is(.goals-page, .detail-panel) .primary-button:not(:disabled) { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; border-color: var(--wood-indigo) !important; }
+
+/* Dec 31 (his calls): the slanted title, one shape for every page. The outer left edge is straight (it meets the box's
+   left border); the colour fills an upside-down triangle between that edge and the black's slanted left edge, and the
+   right end is slanted the same way. Used by the Log today card titles and the detail page banner titles. */
+:root[data-demo] { --slant: 0.62em; }
+:root[data-demo][data-dtheme] .goals-page [data-tab] :is(section, [role="region"]) > h2,
+:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero.habit-hero-strip .habit-hero-label {
+  background: linear-gradient(to bottom right, var(--title-hue, var(--hc, #ffa04a)) 50%, var(--title-ink, #141414) 50%) 0 0 / var(--slant) 100% no-repeat, var(--title-ink, #141414) !important;
+  color: var(--title-text, #fff8e1) !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%) !important;
+  box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+  padding-left: calc(var(--slant) + 0.45em) !important; padding-right: calc(var(--slant) + 0.6em) !important;
+}
+:root[data-demo][data-dtheme="wood"] { --title-ink: var(--wood-indigo, #22314d); --title-text: var(--wood-paper, #f4ead2); }
+/* On a banner the triangle sits on the banner's own colour, so it takes a darker step of the hue to stand apart. */
+:root[data-demo]:not([data-bannerdash]) .habit-hero-strip .habit-hero-label { --title-hue: color-mix(in srgb, var(--hc, #ffa04a) 70%, #000); }
