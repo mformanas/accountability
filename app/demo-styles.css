@@ -170,7 +170,7 @@
 /* Dec 31 (his call): Set goals as its own page. In Woodblock, no frame lines or paper grain behind its text. */
 .goals-page-head { display: flex; align-items: center; gap: 12px; margin: 8px 0 14px; }
 .goals-page-head .app-tabs-name { margin: 0; }
-.goals-page-title { margin: 0 0 12px; }
+.goals-page-title { margin: 0; font-family: "Orbitron", sans-serif; text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.5rem; }
 :root[data-demo][data-dtheme] .goals-page { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; }
 :root[data-demo][data-dtheme] .goals-page :is(section, [role="region"], [role="note"], .card, .stat-card) { background-image: none !important; }
 :root[data-demo][data-dtheme] .goals-page :is(section, [role="region"], [role="note"], .card, .stat-card)::after { display: none !important; }

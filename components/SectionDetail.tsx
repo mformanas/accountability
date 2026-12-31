@@ -251,7 +251,8 @@ function Section({ id, day }: { id: string; day: string }) {
         <Link href={`/?day=${day}${isDemo() ? "&demo=1" : ""}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
-        <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>
+        {/* Dec 31 (his call): "Show the name only on the dashboard. Remove it from any other page." */}
+        {!isDemo() && <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>}
         <div className={css.filters}>
           {/* Dec 30 (his call): every block carries its own period, so the page has none. */}
           {items.length > 1 && <PeriodPicker className={`range-switch ${css.range} item-switch`} label="Show" options={items} value={pick} onPick={pickItem} />}

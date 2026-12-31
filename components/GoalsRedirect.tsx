@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isDemo } from "@/lib/demo";
-import { rememberedName } from "@/lib/session";
 import { RequireUser } from "@/components/RequireUser";
 import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
 
@@ -16,11 +15,9 @@ import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
 export function GoalsRedirect() {
   const router = useRouter();
   const [demo, setDemo] = useState<boolean | null>(null);
-  const [name, setName] = useState("");
   useEffect(() => {
     const d = isDemo();
     setDemo(d);
-    setName(rememberedName());
     if (!d) router.replace("/?goals=1");
   }, [router]);
   if (demo !== true) return <p className="hint">Opening your goals…</p>;
@@ -31,9 +28,9 @@ export function GoalsRedirect() {
           <Link href="/?demo=1" className="back-icon" aria-label="Back to Goal progress">
             <span aria-hidden="true">←</span>
           </Link>
-          <h1 className="app-tabs-name">{name || "You"}!</h1>
+          {/* Dec 31 (his call): the name shows only on the dashboard. */}
+          <h1 className="goals-page-title">Set goals</h1>
         </div>
-        <h2 className="goals-page-title">Set goals</h2>
         <SetGoalsCalendar />
       </div>
     </RequireUser>
