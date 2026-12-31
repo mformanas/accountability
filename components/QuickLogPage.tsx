@@ -517,7 +517,8 @@ const KIND_NAME: Record<Kind, string> = { legs: "Leg day", push: "Push day", pul
 /** One set as typed. effort keeps an RPE that came from a saved set, so editing or reusing it doesn't drop it. */
 /** done: ticked off mid-workout (his Dec 31 call); auto: a next set offered after the last tick, saved only once touched. */
 type SetRow = { reps: string; weight: string; effort?: number; done?: boolean; auto?: boolean };
-type Picked = { id: string; sets: SetRow[] };
+/** added: when he added it by hand (newest shows first on screen; saved in the order he added them). */
+type Picked = { id: string; sets: SetRow[]; added?: number };
 /** Which day type a saved workout is: the split all its exercises share, or any exercise when they're mixed. */
 const kindOf = (ids: string[]): Kind => {
   const splits = new Set(ids.map((id) => splitOf(id)));
@@ -525,7 +526,7 @@ const kindOf = (ids: string[]): Kind => {
   return only === "legs" || only === "push" || only === "pull" ? only : "other";
 };
 const toItems = (picked: Picked[]) =>
-  picked
+  [...picked.filter((p) => p.added == null), ...picked.filter((p) => p.added != null).sort((a, b) => a.added! - b.added!)]
     .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => !r.auto && num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
     .filter((x) => x.setList.length);
 
@@ -606,7 +607,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   };
   const add = (id: string) => {
     if (!id || picked.some((p) => p.id === id)) return;
-    setPicked((p) => [...p, { id, sets: lastSets(id) ?? [{ reps: "", weight: "" }] }]);
+    // Dec 31 (his call): "The new exercise should get loaded the first. The done one should just move down."
+    setPicked((p) => [{ id, sets: lastSets(id) ?? [{ reps: "", weight: "" }], added: Date.now() }, ...p]);
     setChoice("");
   };
   const saveFav = async () => {
