@@ -130,30 +130,44 @@ function Card({ title, hue, score, children, art }: { title: string; hue: string
   );
 }
 
-/** Dec 31 (his calls): Move, Exercise and Stand from Apple Health as three small vertical bars in one short row
- *  ("I do not like the ring... make vertical bars but keep the space small"). Their numbers roll like the others. */
+/** Dec 31 (his calls): Move, Exercise and Stand as rings, like an Apple Watch, at half size, with the numbers beside.
+ *  "keep it circular. But don't make it like a blocks. Make it a continuous ring color" in both looks. The rings grow
+ *  to their value when shown and move to the new value on a date change; the numbers roll like the others. */
 const RING_INK: Record<string, string> = { move: "#ef3e6d", exercise: "#5fbf1f", stand: "#16b3cf" };
-function ActivityBars({ rows }: { rows: Row[] }) {
+function Rings({ rows }: { rows: Row[] }) {
+  const R = [42, 30, 18];
+  // Start empty, then fill on the next frame, so the ring grows in like the bars.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const f = requestAnimationFrame(() => setShown(true));
+    return () => cancelAnimationFrame(f);
+  }, []);
   return (
-    <dl className={s.acts}>
-      {rows.map((d) => {
-        const t = d.target ?? 0;
-        const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
-        return (
-          <div key={d.id} className={s.act} style={{ "--ink": RING_INK[d.id] } as CSSProperties}>
-            <span className={s.vbar} aria-hidden="true">
-              <span className={s.vfill} style={{ height: `${pct}%` }} />
-            </span>
-            <span className={s.actText}>
-              <dt>{d.label}</dt>
-              <dd>
-                <strong><Slot v={num(d.done)} /></strong> / <Slot v={num(t)} /> {d.unit}
-              </dd>
-            </span>
+    <div className={s.rings}>
+      <svg viewBox="0 0 100 100" className={s.ringArt} role="img" aria-label={rows.map((d) => `${d.label} ${num(d.done)} of ${num(d.target ?? 0)} ${d.unit}`).join(", ")}>
+        {rows.map((d, i) => {
+          const r = R[i] ?? 12;
+          const c = 2 * Math.PI * r;
+          const f = shown && d.target ? Math.min(1, d.done / d.target) : 0;
+          return (
+            <g key={d.id} transform="rotate(-90 50 50)">
+              <circle cx="50" cy="50" r={r} className={s.ringTrack} style={{ stroke: RING_INK[d.id] }} />
+              <circle cx="50" cy="50" r={r} className={s.ringFill} style={{ stroke: RING_INK[d.id], strokeDasharray: `${c * f} ${c}` }} />
+            </g>
+          );
+        })}
+      </svg>
+      <dl className={s.ringList}>
+        {rows.map((d) => (
+          <div key={d.id}>
+            <dt style={{ color: RING_INK[d.id] }}>{d.label}</dt>
+            <dd>
+              <strong><Slot v={num(d.done)} /></strong> / <Slot v={num(d.target ?? 0)} /> {d.unit}
+            </dd>
           </div>
-        );
-      })}
-    </dl>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -196,7 +210,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
       <div className={s.grid}>
         {(daily.length > 0 || weight) && (
           <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily">
-            {daily.some(({ d }) => d.kind === "ring") && <ActivityBars rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} />}
+            {daily.some(({ d }) => d.kind === "ring") && <Rings rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} />}
             {daily.filter(({ d }) => !isYesNo(d) && d.kind !== "ring").map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} />
             ))}
