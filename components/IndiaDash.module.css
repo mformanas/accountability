@@ -1,6 +1,6 @@
 /* Dec 31 (his call, demo only): an Indian-inspired KPI dashboard. Indigo ink, saffron, peacock teal, rani pink and
    turmeric on ivory; a marigold toran, a rangoli score, jharokha-arched cards with a block-print band. */
-.dash { width: min(1240px, calc(100vw - 32px)); margin: 0 auto; color: #24264a; font-family: "Mukta", var(--font-body, system-ui), system-ui, sans-serif; }
+.dash { width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2); min-width: 0; color: #24264a; font-family: "Mukta", var(--font-body, system-ui), system-ui, sans-serif; }
 .toran { height: 40px; margin: -6px 0 4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 40'%3E%3Cpath d='M0 4 Q20 12 40 4 T80 4' fill='none' stroke='%232b3a8c' stroke-width='1.2'/%3E%3Cpath d='M20 8 L20 14' stroke='%235a7d2a' stroke-width='1'/%3E%3Cg transform='translate(20 22)'%3E%3Ccircle r='8' fill='%23f29d1e'/%3E%3Ccircle r='5.5' fill='%23e2711d'/%3E%3Ccircle r='2.5' fill='%23c2185b'/%3E%3C/g%3E%3Cpath d='M60 4 C66 14 66 26 60 36 C54 26 54 14 60 4 Z' fill='%235a7d2a'/%3E%3Cpath d='M60 6 L60 34' stroke='%23a3c26b' stroke-width='0.8'/%3E%3C/svg%3E") 0 0 / 80px 40px repeat-x; }
 .hero { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: stretch; margin-bottom: 18px; }
 .scoreBox { display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 12px; background: #fff7e8; border: 1.5px solid #2b3a8c; border-radius: 18px; box-shadow: 4px 4px 0 #e2711d; }
