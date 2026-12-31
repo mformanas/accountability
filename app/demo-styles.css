@@ -39,3 +39,13 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.tc-chart-col, .tc-chart-dot) { stroke: #22314d !important; stroke-width: 1.2px !important; filter: url(#inkRough); }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .ot-grid line { stroke: rgba(34, 49, 77, 0.2) !important; stroke-dasharray: 3 4; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .trend-track { background: rgba(34, 49, 77, 0.1) !important; border-radius: 6px !important; }
+
+/* Fixes after the first look: KPI labels keep their black tag, numbers solid ink on cream; art tinted by a wash. */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .stats dt { color: inherit !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .stats dd { color: #111 !important; -webkit-text-stroke: 0 !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .stats dd + dd { font-family: "Exo 2", sans-serif !important; font-weight: 600; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .stats dd + dd { font-family: "Exo 2", sans-serif !important; font-weight: 600; text-shadow: none !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip { background: #f1c40f !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(0.9) brightness(1.5) !important; mix-blend-mode: multiply; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-hero.habit-hero-strip { background: linear-gradient(170deg, #efe3c8 0%, #b9c3cf 55%, #6f84a2 100%) !important; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-hero :is(canvas, svg, .habit-art) { filter: url(#inkRough) grayscale(1) contrast(1.6) brightness(1.25) !important; mix-blend-mode: multiply; }
