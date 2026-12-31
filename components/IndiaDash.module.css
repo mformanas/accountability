@@ -288,7 +288,8 @@
 @media (prefers-reduced-motion: reduce) { .ringFill { transition: none; } }
 
 /* Dec 31 (his call): "In the poster theme, the ring outline should be black." A thin ink line on both edges. */
-.dash[data-theme="poster"] .ringEdge { stroke: #141414; stroke-width: 1.4; }
+/* Dec 31 (his calls): "the ring outline should be black" / "put the black stroke a little wide" (Poster only): 1.4 -> 2.2 of the 100-unit ring. */
+.dash[data-theme="poster"] .ringEdge { stroke: #141414; stroke-width: 2.2; }
 /* Dec 31 (his call): "in the banners, bring back some colors. It's little bit too yellow." Each Poster banner takes its
    section's habit colour (lightened, so the ink art and the titles read): Daily goals orange like steps, Nutrition green
    like protein, Cardio red like running, Strength pink like workouts. */
