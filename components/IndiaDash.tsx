@@ -447,10 +447,16 @@ function Card({ title, hue, score, children, wide, paint, hue2, v, art }: { titl
   );
 }
 
-/** Dec 31 (his call): Move, Exercise and Stand as rings, like an Apple Watch, with the numbers beside. */
+/** Dec 31 (his call): Move, Exercise and Stand as rings, like an Apple Watch, with the numbers beside.
+ *  Poster draws each ring as ten blocks like its bars (white when empty, the ring's colour when filled). */
 const RING_INK: Record<string, string> = { move: "#ef3e6d", exercise: "#5fbf1f", stand: "#16b3cf" };
+const arc = (r: number, a0: number, a1: number) => {
+  const p = (a: number) => `${50 + r * Math.cos(a)} ${50 + r * Math.sin(a)}`;
+  return `M ${p(a0)} A ${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}`;
+};
 function Rings({ rows }: { rows: Row[] }) {
-  const R = [42, 31, 20];
+  const R = [42, 30, 18];
+  const SEG = 10;
   return (
     <div className={s.rings}>
       <svg viewBox="0 0 100 100" className={s.ringArt} role="img" aria-label={rows.map((d) => `${d.label} ${num(d.done)} of ${num(d.target ?? 0)} ${d.unit}`).join(", ")}>
@@ -458,10 +464,26 @@ function Rings({ rows }: { rows: Row[] }) {
           const r = R[i] ?? 12;
           const c = 2 * Math.PI * r;
           const f = d.target ? Math.min(1, d.done / d.target) : 0;
+          const lit = Math.floor(f * SEG + 1e-9);
           return (
-            <g key={d.id} transform="rotate(-90 50 50)">
-              <circle cx="50" cy="50" r={r} className={s.ringTrack} style={{ stroke: RING_INK[d.id] }} />
-              <circle cx="50" cy="50" r={r} className={s.ringFill} style={{ stroke: RING_INK[d.id], strokeDasharray: `${c * f} ${c}` }} />
+            <g key={d.id}>
+              <g className={s.ringSmooth} transform="rotate(-90 50 50)">
+                <circle cx="50" cy="50" r={r} className={s.ringTrack} style={{ stroke: RING_INK[d.id] }} />
+                <circle cx="50" cy="50" r={r} className={s.ringFill} style={{ stroke: RING_INK[d.id], strokeDasharray: `${c * f} ${c}` }} />
+              </g>
+              <g className={s.ringBlocks}>
+                {Array.from({ length: SEG }, (_, k) => {
+                  const a0 = -Math.PI / 2 + (k / SEG) * 2 * Math.PI;
+                  const a1 = a0 + (2 * Math.PI) / SEG;
+                  const dpath = arc(r, a0, a1);
+                  return (
+                    <g key={k}>
+                      <path d={dpath} className={s.blockEdge} />
+                      <path d={dpath} className={s.blockFace} style={{ stroke: k < lit ? RING_INK[d.id] : "#fff" }} />
+                    </g>
+                  );
+                })}
+              </g>
             </g>
           );
         })}
