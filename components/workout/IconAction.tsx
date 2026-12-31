@@ -70,7 +70,8 @@ export const IconAction = forwardRef<
   );
 });
 
-function ConfirmDelete({ open, text, onYes, onNo }: { open: boolean; text: string; onYes: () => void; onNo: () => void }) {
+/** The app-wide delete confirm. Also used to throw away an unfinished workout (yes/no labels change, look stays). */
+export function ConfirmDelete({ open, text, onYes, onNo, yes = "Delete", no = "Cancel" }: { open: boolean; text: string; onYes: () => void; onNo: () => void; yes?: string; no?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -97,10 +98,10 @@ function ConfirmDelete({ open, text, onYes, onNo }: { open: boolean; text: strin
           <p className="confirm-pop-text">{text}</p>
           <div className="confirm-pop-row">
             <button type="button" onClick={onNo} autoFocus>
-              Cancel
+              {no}
             </button>
             <button type="button" className="primary-button confirm-pop-delete" onClick={onYes}>
-              Delete
+              {yes}
             </button>
           </div>
         </div>

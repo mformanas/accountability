@@ -11,11 +11,12 @@ import { buildCalendar, loadRacePlan, type CustomGoal } from "@/lib/racePlan";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
+import { AREA_ORDER, areaOf } from "@/lib/exerciseAreas";
 import { EXERCISES, getExercise, isWorkoutCategory, setsOf, type FavoriteWorkout, type WorkoutLog } from "@/lib/workouts";
 import { RequireUser } from "@/components/RequireUser";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { DayHistory } from "@/components/DayHistory";
-import { IconAction } from "@/components/workout/IconAction";
+import { ConfirmDelete, IconAction } from "@/components/workout/IconAction";
 import { SidePanel } from "@/components/workout/DetailPanel";
 import { DayPicker } from "@/components/GoalProgressView";
 import s from "./QuickLogPage.module.css";
@@ -734,6 +735,23 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       }),
     );
   const unticked = picked.reduce((n, x) => n + x.sets.filter((r) => !r.auto && !r.done && num(r.reps) > 0).length, 0);
+  // Back to the two choices with nothing in hand. Emptying the list also drops the copy kept for a refresh.
+  const resetWorkout = () => {
+    setPicked([]);
+    setWName("");
+    setFavName(null);
+    setNameLocked(false);
+    setMode(null);
+    setFavBase(null);
+    setFavId(null);
+    try {
+      localStorage.removeItem(draftKey());
+    } catch {
+      // Nothing kept.
+    }
+  };
+  // Dec 31 (his words): "there should be a way to cancel the logging of the started workout".
+  const [askCancel, setAskCancel] = useState(false);
   const saveWorkout = async () => {
     const items = toItems(picked);
     if (!items.length || !workoutCat) return;
@@ -741,13 +759,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       try {
         await workoutApi.saveWorkout(editLog, { name: workoutName, items, minutes: editLog.minutes ?? null, open: false });
         endEdit();
-        setPicked([]);
-        setWName("");
-        setFavName(null);
-        setNameLocked(false);
-        setMode(null);
-        setFavBase(null);
-        setFavId(null);
+        resetWorkout();
         say(`${workoutName} changed.`);
         refreshLogs();
       } catch (e) {
@@ -759,9 +771,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       await workoutApi.log({ date: day, name: workoutName, mode: "manual", items, categoryId: workoutCat.id });
       const sets = items.reduce((a, x) => a + x.setList.length, 0);
       done(addLog({ date: day, kind: "workout", label: workoutName, detail: `${items.length} ${items.length === 1 ? "exercise" : "exercises"}, ${sets} sets, ${Math.round(items.reduce((a, x) => a + volumeOf(x.setList), 0)).toLocaleString()} lb volume` }));
-      setPicked([]);
-      setWName("");
-      setFavName(null);
+      resetWorkout();
       refreshLogs();
     } catch (e) {
       fail(e);
@@ -823,9 +833,6 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                 className={s.iconSm}
                 onClick={() => {
                   setNameLocked(false);
-        setMode(null);
-        setFavBase(null);
-        setFavId(null);
                   window.setTimeout(() => nameRef.current?.focus(), 0);
                 }}
               />
@@ -884,6 +891,27 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             onRemove={() => setPicked((all) => all.filter((_, a) => a !== i))}
           />
         ))}
+        {!editLog && !inPanel && (
+          <ConfirmDelete
+            open={askCancel}
+            text="Cancel this workout? What you entered is thrown away and nothing is logged."
+            no="Keep going"
+            yes="Cancel workout"
+            onNo={() => setAskCancel(false)}
+            onYes={() => {
+              setAskCancel(false);
+              resetWorkout();
+              say("Workout canceled. Nothing was logged.");
+            }}
+          />
+        )}
+        {picked.length === 0 && !editLog && !inPanel && (
+          <div className={s.saveRow}>
+            <button type="button" onClick={() => setAskCancel(true)}>
+              Cancel workout
+            </button>
+          </div>
+        )}
         {picked.length > 0 && (
           <div className={s.saveRow}>
             {/* Dec 31 (his call): "put log workout and save to my favorites on the right aligned." */}
@@ -892,19 +920,17 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                 type="button"
                 onClick={() => {
                   endEdit();
-                  setPicked([]);
-                  setWName("");
-                  setFavName(null);
-        setNameLocked(false);
-        setMode(null);
-        setFavBase(null);
-        setFavId(null);
+                  resetWorkout();
                 }}
               >
                 Cancel
               </button>
             ) : (
-              favChanged && (
+              <>
+              <button type="button" onClick={() => setAskCancel(true)}>
+                Cancel workout
+              </button>
+              {favChanged && (
                 <>
                   <button type="button" onClick={favId ? () => setAskFav(true) : saveFav}>
                     Save to My favorites
@@ -923,7 +949,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                     onYes={updateFav}
                   />
                 </>
-              )
+              )}
+              </>
             )}
             <button type="button" className="primary-button" onClick={editLog ? saveWorkout : () => setAsk(true)}>
               {editLog ? "Update workout" : "Log workout"}
@@ -1031,8 +1058,9 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
               <td>
                 {/* Dec 31 (his call): "When I click on the check mark, the check mark should be gone and only edit and
                     delete button should be there." */}
-                {!r.done && <button type="button" className={s.tick} aria-pressed={!!r.done} aria-label={r.done ? `Set ${j + 1} done, tap to edit it again` : `Mark set ${j + 1} done`} disabled={!r.done && !(num(r.reps) > 0)} onClick={() => onToggle(j)}>
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                {/* Dec 31 (his words): "instead of check mark, say mark done to log a rep". Same action, shared secondary button. */}
+                {!r.done && <button type="button" className={s.markDone} aria-label={`Mark set ${j + 1} done`} disabled={!(num(r.reps) > 0)} onClick={() => onToggle(j)}>
+                  Mark done
                 </button>}
               </td>
               <td>
@@ -1162,12 +1190,22 @@ function ExercisePicker({ options, doneBefore, taken, onPick }: { options: typeo
   const boxRef = useRef<HTMLDivElement>(null);
   const listId = "exercise-picker-list";
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const match = (e: (typeof EXERCISES)[number]) => !taken.includes(e.id) && words.every((w) => e.name.toLowerCase().includes(w));
+  // Typing an area ("upper chest") or a muscle finds its exercises too.
+  const match = (e: (typeof EXERCISES)[number]) => {
+    if (taken.includes(e.id)) return false;
+    const hay = `${e.name} ${areaOf(e.id)} ${e.group}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  };
+  type Area = { label: string; items: typeof EXERCISES };
+  const byArea = (items: typeof EXERCISES): Area[] => {
+    const labels = [...AREA_ORDER, ""];
+    return labels.map((label) => ({ label, items: items.filter((e) => areaOf(e.id) === label) })).filter((a) => a.items.length);
+  };
   const sections = [
-    ...(doneBefore.some(match) && !words.length ? [{ day: "Done before", groups: [{ label: "", items: doneBefore.filter(match) }] }] : []),
-    ...DAY_OF.map((d) => ({ day: d.day, groups: d.groups.map((g) => ({ label: g.label, items: options.filter((e) => g.test(e) && match(e)) })).filter((g) => g.items.length) })).filter((d) => d.groups.length),
+    ...(doneBefore.some(match) && !words.length ? [{ day: "Done before", groups: [{ label: "", areas: [{ label: "", items: doneBefore.filter(match) }] }] }] : []),
+    ...DAY_OF.map((d) => ({ day: d.day, groups: d.groups.map((g) => ({ label: g.label, areas: byArea(options.filter((e) => g.test(e) && match(e))) })).filter((g) => g.areas.length) })).filter((d) => d.groups.length),
   ];
-  const flat = sections.flatMap((d) => d.groups.flatMap((g) => g.items));
+  const flat = sections.flatMap((d) => d.groups.flatMap((g) => g.areas.flatMap((a) => a.items)));
   useEffect(() => setHi(0), [q]);
   useEffect(() => {
     if (!open) return;
@@ -1229,7 +1267,10 @@ function ExercisePicker({ options, doneBefore, taken, onPick }: { options: typeo
               {d.groups.map((g) => (
                 <div key={g.label || d.day} role="group" aria-label={g.label || d.day}>
                   {g.label && <div className={s.pickerMuscle} aria-hidden="true">{g.label}</div>}
-                  {g.items.map((e) => {
+                  {g.areas.map((a) => (
+                  <div key={a.label || "all"} role="group" aria-label={a.label || g.label || d.day}>
+                  {a.label && <div className={s.pickerArea} aria-hidden="true">{a.label}</div>}
+                  {a.items.map((e) => {
                     n += 1;
                     const at = n;
                     return (
@@ -1248,6 +1289,8 @@ function ExercisePicker({ options, doneBefore, taken, onPick }: { options: typeo
                       </div>
                     );
                   })}
+                  </div>
+                  ))}
                 </div>
               ))}
             </div>
