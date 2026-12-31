@@ -532,7 +532,9 @@ const toItems = (picked: Picked[]) =>
 // should preserve everything." / "when I hit log workout, then it should save in the database. But if I refresh the page,
 // the state should be maintained." The unfinished workout is kept on this device only (demo and real apart) until he logs
 // it or clears every exercise.
-type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean };
+type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean; mode?: StartMode; favBase?: string | null };
+/** Dec 31 (his call): "when I start to log a workout, I should get an option start log a new workout or choose from favorite." */
+type StartMode = "new" | "fav" | null;
 const draftKey = () => `accountability:strength-draft:${isDemo() ? "demo" : "real"}`;
 export function readStrengthDraft(): StrengthDraft | null {
   try {
@@ -554,9 +556,18 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // it, it will be frozen, and then only clicking on edit icon is the way to change it again." Enter or clicking away after
   // changing it counts as done.
   const [nameLocked, setNameLocked] = useState(draft?.nameLocked ?? false);
-  const nameRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<Picked[]>(draft?.picked ?? []);
-  const [choice, setChoice] = useState("");
+  const [mode, setMode] = useState<StartMode>(draft ? (draft.mode ?? "new") : null);
+  const showForm = !!inPanel || !!editLog || mode === "new" || picked.length > 0;
+  const showStart = !showForm && mode === null;
+  const showFavs = !showForm && mode === "fav";
+  // Dec 31 (his call): "If I make any changes in my selected favorite workout, it should give me option to save to
+  // favorite. But if it's the same workout as it is, then that option should not be shown." The workout as the favorite
+  // filled it in is kept; ticking a set off isn't a change.
+  const shapeOf = (list: Picked[]) => JSON.stringify(list.map((p) => [p.id, p.sets.map((r) => [r.weight, r.reps])]));
+  const [favBase, setFavBase] = useState<string | null>(draft?.favBase ?? null);
+  const favChanged = favBase === null || shapeOf(picked) !== favBase;
+  const nameRef = useRef<HTMLInputElement>(null);
   // Dec 31 (his call): whole workouts saved as favorites, to load again through the week.
   const [favs, setFavs] = useState<FavoriteWorkout[]>([]);
   const [favMsg, setFavMsg] = useState("");
@@ -573,12 +584,12 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   useEffect(() => {
     if (inPanel || editLog) return;
     try {
-      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked } satisfies StrengthDraft));
+      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked, mode, favBase } satisfies StrengthDraft));
       else localStorage.removeItem(draftKey());
     } catch {
       /* private mode: nothing kept */
     }
-  }, [inPanel, editLog, day, picked, custom, favName, nameLocked]);
+  }, [inPanel, editLog, day, picked, custom, favName, nameLocked, mode, favBase]);
   const part = (h: number) => (h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night");
   // Dec 31 (his calls): "just name the workout Thursday morning workout or whatnot" / "If it's a leg day, fill the name
   // like Thursday morning leg day." The day type comes from his Set goals calendar for that date; with more than one
@@ -650,7 +661,6 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     if (!id || picked.some((p) => p.id === id)) return;
     // Dec 31 (his call): "The new exercise should get loaded the first. The done one should just move down."
     setPicked((p) => [{ id, sets: lastSets(id) ?? [{ reps: "", weight: "" }], added: Date.now() }, ...p]);
-    setChoice("");
   };
   const saveFav = async () => {
     const name = workoutName;
@@ -674,12 +684,12 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   };
   // Loading a favorite fills in its exercises, each from last time's sets when there are some, else the saved ones.
   const loadFav = (f: FavoriteWorkout) => {
-    setPicked(
-      f.items.map((x) => {
+    const filled: Picked[] = f.items.map((x) => {
         const saved = setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "", ...(r.effort ? { effort: r.effort } : {}) }));
         return { id: x.exerciseId, sets: lastSets(x.exerciseId) ?? (saved.length ? saved : [{ reps: "", weight: "" }]) };
-      }),
-    );
+    });
+    setPicked(filled);
+    setFavBase(shapeOf(filled));
     setFavName(f.name);
     setFavMsg(`Loaded "${f.name}".`);
   };
@@ -718,6 +728,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         setWName("");
         setFavName(null);
         setNameLocked(false);
+        setMode(null);
+        setFavBase(null);
         say(`${workoutName} changed.`);
         refreshLogs();
       } catch (e) {
@@ -757,6 +769,31 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       )}
       <section className={inPanel ? s.panelForm : s.card}>
         {!inPanel && <h2>Log a workout</h2>}
+        {showStart && (
+          <div className={s.startRow}>
+            <button type="button" onClick={() => setMode("new")}>
+              Log a new workout
+            </button>
+            <button type="button" onClick={() => setMode("fav")}>
+              Choose from favorites
+            </button>
+          </div>
+        )}
+        {showFavs && (
+          <div className={s.favs} role="group" aria-label="My favorites">
+            <span className={s.favsLabel}>My favorites</span>
+            {favs.length === 0 && <p className={s.ask}>No favorites yet. Save a workout to My favorites and it shows here.</p>}
+            {favs.map((f) => (
+              <span key={f.id} className={s.fav}>
+                <button type="button" onClick={() => { loadFav(f); setMode("new"); }} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
+                  {f.name}
+                </button>
+                <IconAction kind="remove" label={`Remove ${f.name} from My favorites`} className={s.iconSm} onClick={() => dropFav(f)} />
+              </span>
+            ))}
+          </div>
+        )}
+        {showForm && (<>
         <label className={`${s.field} ${s.wide}`}>
           <span>Workout name</span>
           {nameLocked && !nameErr ? (
@@ -768,6 +805,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                 className={s.iconSm}
                 onClick={() => {
                   setNameLocked(false);
+        setMode(null);
+        setFavBase(null);
                   window.setTimeout(() => nameRef.current?.focus(), 0);
                 }}
               />
@@ -806,52 +845,13 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             </span>
           )}
         </label>
-        {/* Dec 31 (his call): "do not show leg day, push day, pull day. Any exercise tab. Only show my favorite or choose
-            from the drop down." My favorites, then the exercise drop-down. */}
-        {!inPanel && (
-          <div className={s.favs} role="group" aria-label="My favorites">
-            <span className={s.favsLabel}>My favorites</span>
-            {favs.length === 0 && <p className={s.ask}>No favorites yet. Save a workout to My favorites and it shows here.</p>}
-            {favs.map((f) => (
-              <span key={f.id} className={s.fav}>
-                <button type="button" onClick={() => loadFav(f)} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
-                  {f.name}
-                </button>
-                <IconAction kind="remove" label={`Remove ${f.name} from My favorites`} className={s.iconSm} onClick={() => dropFav(f)} />
-              </span>
-            ))}
-          </div>
-        )}
         {favMsg && (
           <p className={s.note} role="status">
             {favMsg}
           </p>
         )}
         <div className={s.pickRow}>
-          <label className={`${s.field} ${s.wide}`}>
-            <span>Add an exercise</span>
-            <span className={s.input}>
-              <select value={choice} onChange={(e) => add(e.target.value)}>
-                <option value="">Pick an exercise…</option>
-                {doneBefore.length > 0 && (
-                  <optgroup label="Done before">
-                    {doneBefore.map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {e.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                <optgroup label={doneBefore.length ? "All exercises" : "Exercises"}>
-                  {options.filter((e) => !doneBefore.includes(e)).map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </span>
-          </label>
+          <ExercisePicker options={options} doneBefore={doneBefore} taken={picked.map((p) => p.id)} onPick={add} />
         </div>
         {picked.map((p, i) => (
           <ExerciseBlock
@@ -877,14 +877,18 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                   setWName("");
                   setFavName(null);
         setNameLocked(false);
+        setMode(null);
+        setFavBase(null);
                 }}
               >
                 Cancel
               </button>
             ) : (
-              <button type="button" onClick={saveFav}>
-                Save to My favorites
-              </button>
+              favChanged && (
+                <button type="button" onClick={saveFav}>
+                  Save to My favorites
+                </button>
+              )
             )}
             <button type="button" className="primary-button" onClick={editLog ? saveWorkout : () => setAsk(true)}>
               {editLog ? "Update workout" : "Log workout"}
@@ -910,6 +914,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             )}
           </div>
         )}
+        </>)}
       </section>
     </div>
   );
@@ -1074,5 +1079,141 @@ function ConfirmPop({ open, text, yes, no, onYes, onNo }: { open: boolean; text:
         </div>
       )}
     </dialog>
+  );
+}
+
+/** Dec 31 (his call): "let me search the name of the exercise in a input box, and it should be an input box as well as the
+ * drop box where I can just scroll and select. And exercises should be... categorized with leg day, push day, pull day
+ * with muscles category." One box: type to filter (plain matching), or open it and scroll. Grouped by day, then muscle,
+ * from each exercise's own muscle group; moves that are none of the three (core, cardio) sit under Other. */
+const DAY_OF: { day: string; groups: { label: string; test: (e: (typeof EXERCISES)[number]) => boolean }[] }[] = [
+  { day: "Leg day", groups: [{ label: "Legs", test: (e) => e.group === "Legs" }] },
+  {
+    day: "Push day",
+    groups: [
+      { label: "Chest", test: (e) => e.group === "Chest" },
+      { label: "Shoulders", test: (e) => e.group === "Shoulders" },
+      { label: "Arms", test: (e) => e.group === "Arms" && splitOfLocal(e) === "push" },
+    ],
+  },
+  {
+    day: "Pull day",
+    groups: [
+      { label: "Back", test: (e) => e.group === "Back" },
+      { label: "Arms", test: (e) => e.group === "Arms" && splitOfLocal(e) === "pull" },
+    ],
+  },
+  {
+    day: "Other",
+    groups: [
+      { label: "Core", test: (e) => e.group === "Core" },
+      { label: "Cardio and classes", test: (e) => e.group === "Cardio" },
+    ],
+  },
+];
+function splitOfLocal(e: (typeof EXERCISES)[number]) {
+  return /curl|chin|row/i.test(e.id + e.name) ? "pull" : "push";
+}
+
+function ExercisePicker({ options, doneBefore, taken, onPick }: { options: typeof EXERCISES; doneBefore: typeof EXERCISES; taken: string[]; onPick: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const listId = "exercise-picker-list";
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = (e: (typeof EXERCISES)[number]) => !taken.includes(e.id) && words.every((w) => e.name.toLowerCase().includes(w));
+  const sections = [
+    ...(doneBefore.some(match) && !words.length ? [{ day: "Done before", groups: [{ label: "", items: doneBefore.filter(match) }] }] : []),
+    ...DAY_OF.map((d) => ({ day: d.day, groups: d.groups.map((g) => ({ label: g.label, items: options.filter((e) => g.test(e) && match(e)) })).filter((g) => g.items.length) })).filter((d) => d.groups.length),
+  ];
+  const flat = sections.flatMap((d) => d.groups.flatMap((g) => g.items));
+  useEffect(() => setHi(0), [q]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => !boxRef.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const pick = (id: string) => {
+    onPick(id);
+    setQ("");
+    setOpen(false);
+  };
+  let n = -1;
+  return (
+    <div className={`${s.field} ${s.wide} ${s.picker}`} ref={boxRef}>
+      <label htmlFor="exercise-picker">Add an exercise</label>
+      <span className={s.input}>
+        <input
+          id="exercise-picker"
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={open && flat[hi] ? `ex-opt-${flat[hi].id}` : undefined}
+          placeholder="Type to search, or open the list"
+          autoComplete="off"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              setHi((h) => Math.min(flat.length - 1, h + 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setHi((h) => Math.max(0, h - 1));
+            } else if (e.key === "Enter" && open && flat[hi]) {
+              e.preventDefault();
+              pick(flat[hi].id);
+            } else if (e.key === "Escape") setOpen(false);
+          }}
+        />
+        <button type="button" className={s.pickerToggle} aria-label={open ? "Close the exercise list" : "Open the exercise list"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      </span>
+      {open && (
+        <div id={listId} role="listbox" aria-label="Exercises" className={s.pickerList}>
+          {flat.length === 0 && <p className={s.pickerEmpty}>No exercise matches that.</p>}
+          {sections.map((d) => (
+            <div key={d.day} role="group" aria-label={d.day}>
+              <div className={s.pickerDay} aria-hidden="true">{d.day}</div>
+              {d.groups.map((g) => (
+                <div key={g.label || d.day} role="group" aria-label={g.label || d.day}>
+                  {g.label && <div className={s.pickerMuscle} aria-hidden="true">{g.label}</div>}
+                  {g.items.map((e) => {
+                    n += 1;
+                    const at = n;
+                    return (
+                      <div
+                        key={e.id}
+                        id={`ex-opt-${e.id}`}
+                        role="option"
+                        aria-selected={at === hi}
+                        className={s.pickerOpt}
+                        data-hi={at === hi || undefined}
+                        onPointerDown={(ev) => ev.preventDefault()}
+                        onClick={() => pick(e.id)}
+                        onMouseEnter={() => setHi(at)}
+                      >
+                        {e.name}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
