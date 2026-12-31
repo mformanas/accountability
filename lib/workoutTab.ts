@@ -31,7 +31,6 @@ const OLD_TABS: Record<string, string> = {
 };
 const normalize = (v: unknown) => (typeof v === "string" ? OLD_TABS[v.trim()] ?? v.trim() : v);
 const isTab = (v: unknown): v is string => typeof v === "string" && WORKOUT_TABS.some((t) => t.id === v);
-export const tabName = (id: string) => WORKOUT_TABS.find((t) => t.id === id)?.name ?? id;
 
 /** A tab named in the address (?tab=stats). Old names (?tab=strength, cardio, quick) open Exercises. */
 export function tabFromUrl(): string | null {

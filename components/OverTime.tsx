@@ -274,7 +274,6 @@ function CompareChart({
   const [hover, setHover] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   // Dec 30 (his call): hover shows the numbers, a tap opens the details; on every detail page.
-  const tappable = true;
   const step = n > 1 ? (w - pad.l - pad.r) / (n - 1) : w - pad.l - pad.r;
   const dayWord = unit === "week" ? (i: number) => labels[i] : (i: number) => `Day ${labels[i]}`;
   const detailFor = (i: number): ChartDetail => {
@@ -341,7 +340,7 @@ function CompareChart({
               {[data.now, data.prev, data.avg].map((sr, k) => (sr[hover] != null ? <circle key={k} cx={x(hover)} cy={y(sr[hover]!)} r={k === 0 ? 7 : 5} className={`ot-dot ot-dot-on ot-dot-${["now", "prev", "avg"][k]}`} /> : null))}
             </g>
           )}
-          {tappable && data.labels.map((l, i) => (
+          {data.labels.map((_, i) => (
             <rect
               key={`hit${i}`}
               x={Math.max(0, x(i) - step / 2)}
@@ -391,7 +390,7 @@ function CompareChart({
           );
         })()}
       </div>
-      {tappable && <DetailPanel detail={open != null ? detailFor(open) : null} onClose={() => setOpen(null)} />}
+      <DetailPanel detail={open != null ? detailFor(open) : null} onClose={() => setOpen(null)} />
     </section>
   );
 }

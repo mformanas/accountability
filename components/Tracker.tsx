@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type DayPulse, initial, personHue } from "./Calendar";
+import { initial, personHue } from "@/lib/people";
 import { DayChecklist } from "./DayChecklist";
 import { ActivityDashboard } from "./ActivityDashboard";
 import { Onboarding } from "./Onboarding";
@@ -28,12 +28,8 @@ export function Tracker({ logOnly = false }: { logOnly?: boolean } = {}) {
   const [values, setValues] = useState<Map<string, number>>(new Map());
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  // The last tick or untick, so that day's calendar square can react to it.
-  const [pulse, setPulse] = useState<DayPulse | null>(null);
   const [following, setFollowing] = useState<User[] | null>(null);
   const user = useCurrentUser();
-  // The home page is the dashboard (totals, quick log, friends) above today's checklist. No calendar.
-  const goalsView = true;
   // Daily minimums for number items: such an item counts as done once its number reaches the minimum.
   const [mins, setMins] = useState<Minimums>({});
   useEffect(() => {
@@ -108,10 +104,6 @@ export function Tracker({ logOnly = false }: { logOnly?: boolean } = {}) {
     writeCached(`checkins:${from}:${to}`, rows);
   }, [done, values, freshRange]);
 
-
-  // Only items that count toward the day decide the "x of y" and the star.
-  const activeIds = useMemo(() => new Set(categories?.filter((c) => c.counts).map((c) => c.id)), [categories]);
-
   const byId = useMemo(() => new Map(categories?.map((c) => [c.id, c])), [categories]);
   const isDone = useCallback(
     (date: string, id: string) => {
@@ -124,29 +116,6 @@ export function Tracker({ logOnly = false }: { logOnly?: boolean } = {}) {
     },
     [done, weightDays, byId, values, mins],
   );
-
-  const doneCount = useCallback(
-    (date: string) => {
-      let n = 0;
-      activeIds.forEach((id) => isDone(date, id) && n++);
-      return n;
-    },
-    [isDone, activeIds],
-  );
-
-  /** Lets that day's calendar square react to a tick, an untick or a logged weight. */
-  function pulseDay(date: string, categoryId: string, value: boolean) {
-    const counts = activeIds.has(categoryId);
-    const before = doneCount(date);
-    const after = counts ? before + (value ? 1 : -1) : before;
-    setPulse((p) => ({
-      date,
-      up: value,
-      counts,
-      completed: counts && value && total > 0 && after >= total,
-      n: (p?.n ?? 0) + 1,
-    }));
-  }
 
   function markPending(k: string, on: boolean) {
     setPending((p) => {
@@ -171,7 +140,6 @@ export function Tracker({ logOnly = false }: { logOnly?: boolean } = {}) {
     setError(null);
     touched.current.add(k);
     setDoneKey(k, value);
-    pulseDay(date, categoryId, value);
     markPending(k, true);
     try {
       await api.setCheckIn(date, categoryId, value);
@@ -186,23 +154,15 @@ export function Tracker({ logOnly = false }: { logOnly?: boolean } = {}) {
   }
 
   const today = todayISO();
-  const total = activeIds.size;
-  const doneToday = doneCount(today);
 
   return (
-    <div className={`tracker${goalsView ? " goals-view" : ""}`}>
+    <div className="tracker goals-view">
       {!logOnly && <h1 className="visually-hidden">Your dashboard</h1>}
       <div className="hello" hidden={logOnly}>
         <p className="hello-line">
           {greeting()}
           {user ? `, ${user.name}` : ""}! <span aria-hidden="true">🌼</span>
         </p>
-        {total > 0 && !goalsView && (
-          <p className="hello-sub">
-            Today: {doneToday} of {total} done
-            <span aria-hidden="true"> {doneToday >= total ? "🎉" : doneToday > 0 ? "🔥" : "🌱"}</span>
-          </p>
-        )}
         {following !== null && (
           <Link href="/people/" className="people-link">
             {following.length === 0 ? (
@@ -244,7 +204,7 @@ export function Tracker({ logOnly = false }: { logOnly?: boolean } = {}) {
             logOnly={logOnly}
           />
         ))}
-      <div className="day-panel-wrap" hidden={goalsView && categories?.length === 0}>
+      <div className="day-panel-wrap" hidden={categories?.length === 0}>
         {categories === null ? (
           <p className="day-panel" role="status">
             Loading your checklist…
@@ -257,10 +217,7 @@ export function Tracker({ logOnly = false }: { logOnly?: boolean } = {}) {
             valueOf={(id) => values.get(key(selected, id))}
             onToggle={(id, v) => toggle(selected, id, v)}
             isPending={(id) => pending.has(key(selected, id))}
-            onWeightLogged={() => {
-              pulseDay(selected, WEIGHT_ROW_ID, true);
-              setChanges((n) => n + 1);
-            }}
+            onWeightLogged={() => setChanges((n) => n + 1)}
           />
         )}
       </div>

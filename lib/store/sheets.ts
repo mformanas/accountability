@@ -16,7 +16,6 @@ import { HEALTH_WORKOUT_COLUMNS, planHealthImport } from "../healthImport";
 import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../healthLink";
 import { cleanMinutes } from "../duration";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
-import { onRefresh, trackRead } from "../dataRefresh";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
 
 /**
@@ -109,7 +108,7 @@ async function callScript(body: Record<string, unknown>) {
   return data;
 }
 
-let call: Caller = callScript;
+const call: Caller = callScript;
 
 /*
  * Reads of a tab are shared and kept. The script handles one call at a time (it locks the Sheet for each),
@@ -139,7 +138,7 @@ function readRows(tab: Tab): Promise<unknown[][]> {
   const hit = tabReads.get(tab);
   if (hit) return hit.rows;
   const entry = {
-    rows: trackRead(call({ action: "read", tab }).then(({ rows }) => (rows as unknown[][]) ?? [])),
+    rows: call({ action: "read", tab }).then(({ rows }) => (rows as unknown[][]) ?? []),
   };
   tabReads.set(tab, entry);
   // A failed read isn't kept, so the next one tries again.
@@ -147,19 +146,6 @@ function readRows(tab: Tab): Promise<unknown[][]> {
     if (tabReads.get(tab) === entry) tabReads.delete(tab);
   });
   return entry.rows;
-}
-
-/**
- * One raw call to the Sheet's script (read, append, upsert), for code that works on rows.
- * Its reads are always fresh, so it never adds a workout twice.
- */
-export const scriptCall = (body: Record<string, unknown>) => send(body);
-
-/** Test hook: swap in a fake script. */
-export function __setScriptForTests(fake: Caller | null) {
-  call = fake ?? callScript;
-  tabReads.clear();
-  healthChecks.clear();
 }
 
 type Row = { rowNumber: number; cells: string[] };
@@ -239,11 +225,6 @@ function importHealthWorkouts(userId: string): Promise<void> {
   healthChecks.set(userId, run);
   return run;
 }
-
-onRefresh(() => {
-  tabReads.clear();
-  healthChecks.clear();
-});
 
 /**
  * Saves the import's upserts: one upsertMany call per tab (a year of workouts takes a few seconds). A script

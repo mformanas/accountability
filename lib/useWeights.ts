@@ -4,7 +4,6 @@
 // weight page agree at once after a save, a removal or an Undo.
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { api } from "./api";
-import { onRefresh } from "./dataRefresh";
 import { readCached, writeCached } from "./localCache";
 import { addDays, todayISO } from "./dates";
 import { getCurrentUser } from "./session";
@@ -21,10 +20,6 @@ const earlyEdits = new Map<string, WeightEntry | null>();
 const CACHE_NAME = "weights";
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
-// Refresh: the next page to show weigh-ins asks the Sheet again (the list on screen stays until it answers).
-onRefresh(() => {
-  fresh = false;
-});
 
 function set(next: Partial<State>) {
   state = { ...state, ...next };

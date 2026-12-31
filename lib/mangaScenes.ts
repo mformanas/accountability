@@ -659,7 +659,7 @@ export class HabitSceneRunner {
   }
 
   private drawStrikes(I: number) {
-    const { ctx, w, h, p } = this;
+    const { w, h, p } = this;
     if (!this.o.still && this.t > this.nextAuto) {
       this.nextAuto = this.t + (1.7 - 1.1 * I);
       this.bursts.push(this.strike(rand(w * 0.45, w * 0.92), rand(h * 0.15, h * 0.6), rand(0.7, 1.1)));

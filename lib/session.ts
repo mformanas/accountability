@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cleanDisplayName, nameProblem, nameToId } from "./auth";
-import { DEMO_USER, isDemo, leaveDemo } from "./demo";
+import { DEMO_USER, isDemo } from "./demo";
 import { withBase } from "./paths";
 import { getStore } from "./store";
 
@@ -57,24 +57,6 @@ export async function enterName(raw: string): Promise<CurrentUser> {
 
 /** Start of every key that holds a copy of someone's data on this device (see lib/localCache.ts). */
 export const CACHE_PREFIX = "accountability:cache:";
-
-/** Switch person: forget who's using this browser, and the copies of their data kept here. */
-export function forgetUser() {
-  // In the demo, "Switch person" just ends the demo: the real person and their copies stay.
-  if (isDemo()) {
-    leaveDemo();
-    return;
-  }
-  try {
-    localStorage.removeItem(WHO_KEY);
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(CACHE_PREFIX)) localStorage.removeItem(k);
-    }
-  } catch {
-    // Nothing stored.
-  }
-}
 
 /** The signed-in person, for data calls. Sends anyone without a name to the name page. */
 export function requireUser(): CurrentUser {

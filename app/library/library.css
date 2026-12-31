@@ -11,10 +11,6 @@
 .vl-p { max-width: 720px; line-height: 1.5; margin: 0 0 16px; }
 .vl-small { font-size: 0.85rem; color: #5a5a5a; line-height: 1.45; }
 .vl ul { list-style: none; margin: 0; padding: 0; }
-
-.vl-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.vl-swatches li { display: grid; gap: 4px; background: #fffdf7; padding: 12px; clip-path: polygon(0 6px, 100% 0, 100% 100%, 0 100%); }
-.vl-swatch { display: block; padding: 24px 12px 12px; font-family: Bangers, Impact, sans-serif; font-size: 1.4rem; letter-spacing: 0.05em; text-transform: uppercase; clip-path: polygon(0 8px, 100% 0, 100% 100%, 0 100%); }
 .vl-why { font-size: 0.85rem; color: #5a5a5a; }
 
 .vl-states { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -95,13 +91,6 @@
 @keyframes vl-hit { 0%, 50% { transform: scale(1); background: #7a5fd0; } 58% { transform: scale(1.5); background: #ffc400; } 67.8%, 100% { transform: scale(1); background: #7a5fd0; } }
 @keyframes vl-count { 0%, 20% { width: 4px; } 47.3%, 100% { width: 130px; } }
 @keyframes vl-loop { to { transform: rotate(360deg); } }
-
-.vl-runs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
-.vl-runs li { display: grid; gap: 6px; background: #fffdf7; padding: 12px; }
-.vl-run-frame { clip-path: polygon(0 8px, 100% 0, 100% calc(100% - 8px), 0 100%); }
-.vl-run-frame svg { display: block; width: 100%; height: auto; }
-.vl-runs strong { font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 1.2rem; letter-spacing: 0.05em; text-transform: uppercase; }
-.vl-runs span { font-size: 0.9rem; line-height: 1.4; }
 .vl-src { display: grid; gap: 8px; max-width: 860px; font-size: 0.9rem; line-height: 1.45; }
 .vl-src a { color: #141414; font-weight: 800; }
 .vl-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; margin-bottom: 16px; }

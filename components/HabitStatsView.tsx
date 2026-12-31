@@ -44,7 +44,6 @@ import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
 import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, withoutSports, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
-import { PeriodPicker } from "@/components/PeriodPicker";
 import { getPick, PERIOD_KEY, pickScope, setPick, useKept } from "@/lib/sessionPick";
 
 // ---------------------------------------------------------------------------------------------------------
@@ -153,8 +152,8 @@ export function HabitStatsView() {
   const [attempt, setAttempt] = useState(0);
   // Dec 29: the Day view can step back through days; the day sits in the address as &date=.
   const dateParam = params.get("date");
-  const [day, setDay] = useState<string | null>(() => (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null));
-  // Comic preview: a page opened with no period in its address starts on Week; protein reads as Nutrients.
+  const [day] = useState<string | null>(() => (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null));
+  // Comic look: a page opened with no period in its address starts on Week; protein reads as Nutrients.
   const [comic, setComic] = useState(false);
   useEffect(() => {
     const c = currentTheme() === "manga";
@@ -200,23 +199,6 @@ export function HabitStatsView() {
   }, [title]);
 
   const shownDay = day && day < today ? day : today;
-  const stepDay = (n: number) => {
-    const next = addDays(shownDay, n);
-    const d = next >= today ? null : next;
-    setDay(d);
-    const u = new URL(window.location.href);
-    if (d) u.searchParams.set("date", d);
-    else u.searchParams.delete("date");
-    window.history.replaceState(window.history.state, "", u.toString());
-  };
-  // Keep the range in the address, so Back and a refresh land on the same view.
-  const pick = (r: StatsRange) => {
-    setRange(r);
-    setPick(PERIOD_KEY, r);
-    const u = new URL(window.location.href);
-    u.searchParams.set("range", r);
-    window.history.replaceState(window.history.state, "", u.toString());
-  };
 
   // Comic theme: the page takes this period's intensity for this habit, the same step its Home strip shows.
   const heatKey = !category ? "" : view === "run" || view === "ride" || view === "swim" || view === "workouts" ? `${category.id}-${view}` : category.id;

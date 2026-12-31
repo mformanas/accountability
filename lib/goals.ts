@@ -6,7 +6,6 @@
 // older "minimums", which stay as they are.
 import { getStore } from "./store";
 import { requireUser } from "./session";
-import { fromISO } from "./dates";
 import { distanceTotals } from "./workoutStats";
 import { getExercise, type WorkoutItem, type WorkoutLog } from "./workouts";
 import { isStepsCategory, type Category, type CheckIn } from "./store/types";
@@ -128,29 +127,7 @@ export function dailyMoves(logs: WorkoutLog[]) {
 // ---------------------------------------------------------------------------------------------------------
 // Progress for a period.
 
-export type GoalRange = "day" | "week" | "month" | "year" | "all";
-export type GoalLine = { key: GoalKey; label: string; done: number; target: number; unit: string; met: boolean };
 export type HabitGoalKind = "steps" | "workouts" | "run" | "ride" | "swim" | "protein";
-
-function periodDays(range: GoalRange, today: string) {
-  const d = fromISO(today);
-  if (range === "day") return 1;
-  if (range === "week") return 7;
-  if (range === "month") return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  if (range === "year") return new Date(d.getFullYear(), 1, 29).getMonth() === 1 ? 366 : 365;
-  return 0;
-}
-
-/** A goal's target for the whole period: daily goals times the days, weekly goals scaled from 7 days (none for a day). */
-export function targetFor(key: GoalKey, goals: Goals, range: GoalRange, today: string): number | null {
-  const g = goals[key];
-  const f = GOAL_FIELDS.find((x) => x.key === key)!;
-  if (!g || range === "all") return null;
-  const days = periodDays(range, today);
-  if (f.per === "day") return g * days;
-  if (range === "day") return null;
-  return range === "week" ? g : Math.round((g * days) / 7);
-}
 
 export type GoalData = {
   categories: Category[];
@@ -158,15 +135,6 @@ export type GoalData = {
   logs: WorkoutLog[];
   /** Apple Health daily rows (date, metric, value), for nutrients. */
   healthDaily?: Record<string, string>[];
-};
-
-const KEYS: Record<HabitGoalKind, GoalKey[]> = {
-  steps: ["steps"],
-  workouts: ["legsWeek", "pushWeek", "pullWeek", "pushups", "pullups", "squats", "hangMin"],
-  run: ["runWeek"],
-  ride: ["rideWeek"],
-  swim: ["swimWeek"],
-  protein: ["kcal", "protein", "carbs", "fat"],
 };
 
 /** What was done for one habit over [from, today], by goal key. */
@@ -204,23 +172,3 @@ export function goalDone(kind: HabitGoalKind, from: string, today: string, data:
   return done;
 }
 
-/** The goal lines for one habit over [from, today]. Goals not set, or with no meaning for the period, are left out. */
-export function goalLines(kind: HabitGoalKind, goals: Goals, range: GoalRange, from: string, today: string, data: GoalData): GoalLine[] {
-  const done = goalDone(kind, from, today, data);
-  const out: GoalLine[] = [];
-  for (const key of KEYS[kind]) {
-    const target = targetFor(key, goals, range, today);
-    if (!target) continue;
-    const f = GOAL_FIELDS.find((x) => x.key === key)!;
-    const d = done[key] ?? 0;
-    out.push({ key, label: f.label, done: d, target, unit: f.unit, met: d >= target });
-  }
-  return out;
-}
-
-/** "3,200 of 7,000 steps", with tenths for distances and dead hang. */
-export function describeGoal(l: GoalLine) {
-  const fine = l.unit === "mi" || l.unit === "min";
-  const n = (v: number) => (fine ? (Math.round(v * 10) / 10).toLocaleString("en-US") : Math.round(v).toLocaleString("en-US"));
-  return `${n(l.done)} of ${n(l.target)} ${l.unit}`;
-}

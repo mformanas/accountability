@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { initial, personHue } from "@/components/Calendar";
+import { initial, personHue } from "@/lib/people";
 import { api } from "@/lib/api";
 import type { User } from "@/lib/store/types";
 import { InkLoader } from "@/components/InkLoader";

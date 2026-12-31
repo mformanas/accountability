@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { withBase } from "@/lib/paths";
-import { enterName, forgetUser } from "@/lib/session";
+import { enterName } from "@/lib/session";
 
 const RECENT_KEY = "accountability:recent-names";
 
@@ -108,17 +108,3 @@ export function NameForm() {
   );
 }
 
-export function SignOutButton() {
-  return (
-    <button
-      type="button"
-      className="text-button"
-      onClick={() => {
-        forgetUser();
-        window.location.assign(withBase("/signin/"));
-      }}
-    >
-      Switch person
-    </button>
-  );
-}

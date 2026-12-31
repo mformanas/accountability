@@ -153,7 +153,6 @@ function SaveToast({ saving, savedAt, error, onRetry }: { saving: boolean; saved
 export function SetGoalsCalendar() {
   const [store, setStore] = useState<SavedPlan | null>(null);
   const [goals, setGoals] = useState<Goals | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [month, setMonth] = useState<Month>(() => lastMonth ?? monthOf(isoToday()));
   useEffect(() => {
     lastMonth = month;
@@ -259,7 +258,6 @@ export function SetGoalsCalendar() {
         // Someone who has never saved goals starts with an empty page, not the app's built-in defaults.
         const mine = g.saved ? g.goals : {};
         setGoals(mine);
-        setDrafts(Object.fromEntries(DAILY.filter((f) => mine[f.key]).map((f) => [f.key, String(mine[f.key])])));
         setStore({ ...p, split: p.split ?? (g.saved ? splitFromGoals(mine) : { legs: [], push: [], pull: [], cardio: [] }) });
       },
       () => {
@@ -340,7 +338,6 @@ export function SetGoalsCalendar() {
     setSplitDraft({ ...base, [key]: cur.includes(wd) ? cur.filter((d) => d !== wd) : [...cur, wd].sort() });
   };
   const setDaily = (key: GoalKey, raw: string, max: number) => {
-    setDrafts((d) => ({ ...d, [key]: raw }));
     const n = Math.round(Number(raw));
     if (raw.trim() === "") setGoals((g) => { const { [key]: _, ...rest } = g ?? {}; return rest; });
     else if (n > 0 && n <= max) setGoals((g) => ({ ...g, [key]: n }));
@@ -485,7 +482,6 @@ export function SetGoalsCalendar() {
     if (sug) {
       const vals = { kcal: sug.kcal, protein: sug.protein, carbs: sug.carbs, fat: sug.fat };
       setGoals((g) => ({ ...g, ...vals }));
-      setDrafts((d) => ({ ...d, ...Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, String(v)])) }));
     }
   };
   const editIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>;
@@ -585,7 +581,6 @@ export function SetGoalsCalendar() {
 
   const thisWeek = weekTotals(plan, mondayOf(today));
   const custom = store.custom ?? [];
-  const setCustom = (id: string, p: Partial<CustomGoal>) => patch({ custom: custom.map((c) => (c.id === id ? { ...c, ...p } : c)) });
   const dailyLine = [
     ...DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`),
     ...custom.filter((c) => c.name.trim() && c.target).map((c) => `${c.name.trim()} ${fmt(c.target!)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}`),
@@ -1397,7 +1392,6 @@ export function SetGoalsCalendar() {
     </div>
   );
 }
-
 
 function weekLine(t: { run: number; ride: number; swim: number }) {
   const bits = [t.run ? `${fmt(t.run)} mi run` : "", t.ride ? `${fmt(t.ride)} mi bike` : "", t.swim ? `${fmt(t.swim)} m swim` : ""].filter(Boolean);

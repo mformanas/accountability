@@ -23,7 +23,7 @@ export function AppTabs() {
     // left (his standing rule, Dec 28 and again Dec 29: "That should be the standard for all of this web app").
     <nav className="app-tabs" aria-label="Main">
       <div className="app-tabs-row">
-        {/* Shown only in the manga theme preview, where it takes the place of the tabs as the page's title. */}
+        {/* The comic look shows his name here in place of the tabs, as the page's title. */}
         {user && <p className="app-tabs-name">{user.name}!</p>}
         <ul>
           {TABS.map((t) => (

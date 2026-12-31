@@ -4,8 +4,6 @@ import { memoryStore } from "./memory";
 import { sheetsStore } from "./sheets";
 import type { Store } from "./types";
 
-export * from "./types";
-
 /**
  * In demo mode (?demo=1, see lib/demo.ts): made-up sample data kept in this tab only, never the Sheet.
  * Otherwise uses the Google Sheet (through its Apps Script web app) when NEXT_PUBLIC_APPS_SCRIPT_URL is set at

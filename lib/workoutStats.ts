@@ -541,13 +541,6 @@ export function cardioRecords(sport: Sport, list: CardioActivity[]) {
   return { longest: longest && longest.distance > 0 ? longest : null, fastest, bestWeek: bestWeek && bestWeek.distance > 0 ? bestWeek : null };
 }
 
-/** Workout minutes per calendar day, for the consistency calendar (a ticked day with no log counts with 0 minutes). */
-export function minutesByDay(logs: WorkoutLog[]) {
-  const out = new Map<string, number>();
-  for (const l of logs) out.set(l.date, (out.get(l.date) ?? 0) + (workoutMinutes(l) ?? 0));
-  return out;
-}
-
 // ---------------------------------------------------------------------------------------------------------
 // Run categories in Cardio progress.
 
@@ -563,7 +556,6 @@ export const RUN_BANDS = [
   { id: "half", label: "Half marathon", short: "Half", noun: "half-marathon run", plural: "half-marathon runs", range: "9 to 20 mi", min: 9, max: 20 },
   { id: "full", label: "Marathon", short: "Marathon", noun: "marathon run", plural: "marathon runs", range: "20 mi and up", min: 20, max: Infinity },
 ] as const;
-export type RunBand = (typeof RUN_BANDS)[number];
 
 /** The category a run of this many miles falls in. */
 export const runBand = (miles: number) => RUN_BANDS.find((b) => miles >= b.min && miles < b.max) ?? RUN_BANDS[0];

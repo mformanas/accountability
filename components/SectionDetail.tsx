@@ -325,7 +325,6 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
   const total = pts.reduce((a, p) => a + p.done, 0);
   const goalDays = pts.filter((p) => p.target);
   const hit = goalDays.filter((p) => (row.limit ? p.done > 0 && p.done <= p.target! : p.done >= p.target!)).length;
-  const planned = goalDays.reduce((a, p) => a + (p.target ?? 0), 0);
   const best = pts.reduce((b, p) => (p.done > b.done ? p : b), pts[0]);
   const days = row.unit === "days";
   const u = row.unit;

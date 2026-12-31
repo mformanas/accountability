@@ -11,7 +11,7 @@ import { mergedForStats } from "@/lib/healthLink";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { currentTheme } from "@/lib/theme";
-import { describeGoal, goalLines, loadGoals, type GoalLine, type Goals, type HabitGoalKind } from "@/lib/goals";
+import { type HabitGoalKind } from "@/lib/goals";
 import { api } from "@/lib/api";
 import { workoutApi } from "@/lib/workoutApi";
 import {
@@ -62,9 +62,8 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
   const [mine, setMine] = useState(0);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [friends, setFriends] = useState<{ people: User[]; finished: Finisher[] } | null>(null);
-  // Comic preview: Week is the default period, and each strip shows its goals (set on the Set goals page).
+  // Comic look: Week is the default period.
   const [comic, setComic] = useState(false);
-  const [goals, setGoals] = useState<Goals | null>(null);
   const [healthDaily, setHealthDaily] = useState<Record<string, string>[]>([]);
   useEffect(() => {
     loadHidden().then(setHidden, () => {});
@@ -73,7 +72,6 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
     if (c) {
       const kept = getPick(PERIOD_KEY);
       setRange(RANGES.some((r) => r.id === kept) ? (kept as Range) : "week");
-      loadGoals().then((g) => setGoals(g.goals), () => setGoals({}));
     }
   }, []);
   useEffect(() => {
@@ -129,27 +127,7 @@ export function ActivityDashboard({ today, categories, onItemsChanged, userName,
     const k = habitKind(t.emoji);
     return k === "steps" || k === "workouts" || k === "run" || k === "ride" || k === "swim" || k === "protein" ? k : null;
   };
-  const goalsFor = (t: { key: string; emoji: string }): GoalLine[] => {
-    const k = goalKind(t);
-    if (!comic || !goals || !k || !checkIns || !logs) return [];
-    return goalLines(k, goals, range, rangeStart(range, today), today, { categories, checkIns, logs, healthDaily });
-  };
-  const goalStrip = (t: { key: string; emoji: string }) => {
-    const lines = goalsFor(t);
-    if (!lines.length) return null;
-    return (
-      <span className="total-goal">
-        {lines.map((l) => (
-          <span key={l.key} className={l.met ? "goal-chip met" : "goal-chip"}>
-            {l.met && <span aria-hidden="true">✓ </span>}
-            {lines.length > 1 ? `${l.label} ` : ""}
-            {describeGoal(l)}
-          </span>
-        ))}
-      </span>
-    );
-  };
-  // Comic preview: protein becomes Nutrients, with calories as its number (from Apple Health).
+  // Comic look: protein becomes Nutrients, with calories as its number (from Apple Health).
   const shown = (t: { key: string; emoji: string; value: string; label: string }) => {
     if (!comic || goalKind(t) !== "protein") return t;
     const from = rangeStart(range, today);
@@ -565,7 +543,7 @@ function NumbersMenu({
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Comic preview (Dec 28, his call): the habits stay fixed, so the menu is just "Set goals" (the daily minimums).
+  // Comic look (Dec 28, his call): the habits stay fixed, so the menu is just "Set goals" (the daily minimums).
   const [goalsOnly, setGoalsOnly] = useState(false);
   useEffect(() => setGoalsOnly(currentTheme() === "manga"), []);
 

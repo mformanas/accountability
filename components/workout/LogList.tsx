@@ -6,7 +6,7 @@ import { emitLogChange } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
 import { cardioExtras, describeItem, getExercise, type WorkoutItem, WorkoutLog } from "@/lib/workouts";
 import { healthLabel, isHealthLog } from "@/lib/healthLink";
-import type { HealthChoice } from "@/lib/store";
+import type { HealthChoice } from "@/lib/store/types";
 import { formatMinutes, parseMinutes } from "@/lib/duration";
 import { IconAction } from "./IconAction";
 import { TIME_ERROR, TotalTime } from "./TotalTime";

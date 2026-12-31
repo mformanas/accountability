@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
-import { cardioExtras, describeItem, getExercise, withoutSports, type WorkoutLog } from "@/lib/workouts";
+import { getExercise, withoutSports, type WorkoutLog } from "@/lib/workouts";
 import {
   averagePace,
   cardioActivities,
@@ -20,7 +20,6 @@ import {
   METRIC_LABEL,
   type Metric,
   metricValue,
-  minutesByDay,
   minutesPerWeek,
   perPeriod,
   rollingAverage,
@@ -28,7 +27,6 @@ import {
   runBand,
   type CardioActivity,
   HR_ZONES,
-  type Period,
   muscleGroupStats,
   type GroupStat,
   SPORT_NAME,
@@ -46,10 +44,9 @@ import {
 import type { Sport } from "@/lib/workouts";
 import { LogList } from "./LogList";
 import { mergedForStats } from "@/lib/healthLink";
-import { ConsistencyCalendar, TrendChart } from "./TrendChart";
+import { TrendChart } from "./TrendChart";
 import { DetailPanel } from "./DetailPanel";
 import { InkLoader } from "@/components/InkLoader";
-
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const shortDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -355,27 +352,6 @@ function workoutItems(logs: WorkoutLog[], start: string, end: string) {
     });
 }
 
-/** One day: each workout's exercises with what was done. */
-function dayDetail(logs: WorkoutLog[], date: string, ticked: boolean) {
-  const dayLogs = logs.filter((l) => l.date === date);
-  const minutes = dayLogs.reduce((n, l) => n + (workoutMinutes(l) ?? 0), 0);
-  return {
-    title: fromISO(date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" }),
-    rows: [
-      { label: "Workouts", value: String(dayLogs.length) },
-      ...(minutes ? [{ label: "Time", value: hoursAndMinutes(minutes) }] : []),
-    ],
-    listTitle: dayLogs.length ? "What you did" : undefined,
-    items: dayLogs.flatMap((l) =>
-      l.items.map((i) => ({
-        title: dayLogs.length > 1 ? `${exerciseName(i.exerciseId)} (${l.name})` : exerciseName(i.exerciseId),
-        meta: [describeItem(i), ...cardioExtras(i)].filter(Boolean).join(", "),
-      })),
-    ),
-    empty: ticked ? "Workout was ticked, with no workout logged." : "No workout this day.",
-  };
-}
-
 type ChartProps = { logs: WorkoutLog[]; today: string; first: string };
 
 function WeeklyChart({ days, today, first, logs }: ChartProps & { days: Set<string> }) {
@@ -461,47 +437,6 @@ function WeeklyTimeChart({ logs, today, first }: ChartProps) {
       averageLabel="4-week average"
       columnLabel="Week"
       valueLabel="Time"
-    />
-  );
-}
-
-const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
-
-function Consistency({ logs, days, today, first }: ChartProps & { days: Set<string> }) {
-  const minutes = useMemo(() => minutesByDay(logs), [logs]);
-  const { range, control } = useRange(today, first);
-  const weeks = Array.from({ length: range.weeks }, (_, i) => addDays(range.start, i * 7));
-  const start = weeks[0];
-  let total = 0;
-  let worked = 0;
-  const byDow = [0, 0, 0, 0, 0, 0, 0];
-  for (let d = start; d <= today; d = addDays(d, 1)) {
-    total++;
-    if (days.has(d)) {
-      worked++;
-      byDow[fromISO(d).getDay()]++;
-    }
-  }
-  const top = byDow.indexOf(Math.max(...byDow));
-  const quiet = byDow.indexOf(Math.min(...byDow));
-  const summary =
-    worked === 0
-      ? `No workout days ${range.within}.`
-      : `You worked out on ${worked} of ${total} days ${range.within} (${Math.round((worked / total) * 100)}%). ` +
-        `Most often on ${WEEKDAYS[top]}; least on ${WEEKDAYS[quiet]}. Darker squares are longer workouts.`;
-  const level = (d: string) => {
-    if (!days.has(d)) return 0;
-    const m = minutes.get(d) ?? 0;
-    return m >= 70 ? 4 : m >= 45 ? 3 : m >= 25 ? 2 : 1;
-  };
-  return (
-    <ConsistencyCalendar
-      weeks={weeks}
-      level={level}
-      today={today}
-      summary={summary}
-      controls={control}
-      detail={(d) => dayDetail(logs, d, days.has(d))}
     />
   );
 }
@@ -1177,7 +1112,6 @@ const METRIC_SHORT: Record<Metric, string> = {
   power: "Power",
   calories: "Calories",
 };
-
 
 function ExerciseProgress({ logs, today, first }: ChartProps) {
   const { range, control: rangeControl } = useRange(today, first, "all");

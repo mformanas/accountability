@@ -10,9 +10,10 @@
 }
 /* ==========================================================================
    Manga theme ("Shonen"): the look of an adventure manga and its anime, as an original design.
-   Off by default. Turned on with ?theme=manga (kept in this browser), off with ?theme=classic.
-   Everything here is scoped to :root[data-theme="manga"], so the current look is untouched.
-   Spec: docs/design-system-manga.md. No characters, logos, symbols or lettering from any series.
+   The app's base look: lib/theme.ts sets data-theme="manga" on <html> before the first paint, and his real-data
+   site shows it as is. The demo's two design systems, Poster and Woodblock (app/demo-styles.css), sit on top of it.
+   Everything here is scoped to :root[data-theme="manga"]. Spec: docs/design-system-manga.md; the two demo systems:
+   docs/DESIGN-SYSTEMS.md. No characters, logos, symbols or lettering from any series.
    Patterns are used only where they mean something: speed lines for the page title, screentone
    for shading charts and tiles, a burst for a goal met, speech bubbles for chart tooltips.
    Every text color keeps at least 4.5:1 contrast on its background, in light and dark mode.
@@ -142,7 +143,7 @@
 :root[data-theme="manga"] .stats dd { font-size: 1.9rem; }
 :root[data-theme="manga"] .stats dd.stat-sub { font-family: var(--font-body); font-size: 0.85rem; font-weight: 700; letter-spacing: 0; color: var(--muted); }
 :root[data-theme="manga"] .record-list strong { font-size: 1.5rem; }
-:root[data-theme="manga"] :is(.totals .total-label, .stats dt, .detail-rows dt, .record-list li > span:first-child, .calendar th, .hd-weekday, .stat-table thead th) {
+:root[data-theme="manga"] :is(.totals .total-label, .stats dt, .detail-rows dt, .record-list li > span:first-child, .hd-weekday, .stat-table thead th) {
   font-weight: 800;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -201,7 +202,7 @@
 @media (max-width: 480px) { :root[data-theme="manga"] .app-tab-icon { display: none; } }
 
 /* ---------- Panels ---------- */
-:root[data-theme="manga"] :is(.card, .day-panel, .calendar, .activity-card, .onboarding) {
+:root[data-theme="manga"] :is(.card, .day-panel, .activity-card, .onboarding) {
   position: relative;
   background: var(--m-paper);
   border: 3px solid var(--m-ink);
@@ -292,8 +293,7 @@
   border-bottom: 2.5px solid var(--m-ink);
   transform: skewX(30deg) rotate(45deg);
 }
-:root[data-theme="manga"] :is(.hello-sub, .badge, .log-open-badge) { border-radius: var(--radius-sm); border: 2px solid var(--m-ink); font-weight: 800; }
-:root[data-theme="manga"] .hello-sub { background: var(--m-yellow); color: #141414; }
+:root[data-theme="manga"] :is(.badge, .log-open-badge) { border-radius: var(--radius-sm); border: 2px solid var(--m-ink); font-weight: 800; }
 :root[data-theme="manga"] .badge { background: var(--m-yellow); color: #141414; }
 
 /* ---------- Controls ---------- */
@@ -421,7 +421,7 @@
 }
 :root[data-theme="manga"] :is(.trend-bar, .bar).is-zero { border: 0; }
 :root[data-theme="manga"] .trend-col.is-current .trend-bar { opacity: 1; background-image: repeating-linear-gradient(135deg, var(--m-blue) 0 1.6px, transparent 1.6px 5px); }
-:root[data-theme="manga"] :is(.trend-track, .bar-track) { border-bottom: 2px solid var(--m-ink); border-radius: 0; }
+:root[data-theme="manga"] .trend-track { border-bottom: 2px solid var(--m-ink); border-radius: 0; }
 :root[data-theme="manga"] :is(.trend-value, .bar-value) { font-family: var(--font-display); font-weight: 400; font-size: 0.95rem; letter-spacing: 0.04em; }
 :root[data-theme="manga"] .row-bars td { font-family: var(--font-display); letter-spacing: 0.04em; }
 :root[data-theme="manga"] .mini-bars span { background: var(--m-ink); border-radius: 0; }
@@ -434,19 +434,12 @@
 :root[data-theme="manga"] .zone-bars li:nth-child(n+5) { --zone: var(--m-red); }
 :root[data-theme="manga"] .zone-row { border-radius: var(--radius-sm); }
 :root[data-theme="manga"] .zone-row:hover { background: var(--m-yellow-soft); }
-/* Year grid: denser screentone for more activity. */
-:root[data-theme="manga"] .cal-cell { border-radius: 0; }
-:root[data-theme="manga"] .cal-cell.l1 { background: radial-gradient(var(--m-blue) 0.7px, transparent 1px) 0 0 / 3px 3px, var(--m-paper); }
-:root[data-theme="manga"] .cal-cell.l2 { background: radial-gradient(var(--m-blue) 1px, transparent 1.3px) 0 0 / 3px 3px, var(--m-paper); }
-:root[data-theme="manga"] .cal-cell.l3 { background: radial-gradient(var(--m-blue) 1.3px, transparent 1.6px) 0 0 / 3px 3px, var(--m-blue-tint); }
-:root[data-theme="manga"] .cal-cell.l4 { background: var(--m-blue); }
 /* Apple Health date grid and day markers. */
-:root[data-theme="manga"] :is(.day, .hd-day) { border-radius: var(--radius-sm); }
+:root[data-theme="manga"] .hd-day { border-radius: var(--radius-sm); }
 :root[data-theme="manga"] .hd-day.has { background: var(--m-blue-tint); color: var(--m-ink); }
 :root[data-theme="manga"] .hd-day.picked { background: var(--m-ink); border-color: var(--m-ink); color: var(--m-paper); }
 :root[data-theme="manga"] .hd-dot { background: var(--m-blue); }
 :root[data-theme="manga"] .hd-dot.workout { background: var(--m-red); }
-:root[data-theme="manga"] .today-sticker { background: var(--m-red); color: #ffffff; border-radius: var(--radius-sm); font-family: var(--font-display); font-weight: 400; letter-spacing: 0.05em; }
 
 /* ---------- Preview strip ---------- */
 
@@ -474,7 +467,7 @@
   :root[data-theme="manga"] main > * { animation: m-page 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.05) both; }
 
   /* Panels drop in one after another, with a little overshoot. */
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding) { animation: m-panel 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding) { animation: m-panel 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
   :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(2) { animation-delay: 0.06s; }
   :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(3) { animation-delay: 0.12s; }
   :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(4) { animation-delay: 0.18s; }
@@ -663,7 +656,6 @@
 :root[data-theme="manga"] .app-tab:hover:not([aria-current="page"]) { background: var(--m-yellow-soft); }
 
 /* Refresh: a small ink button with a gold shadow; the arrow spins faster while it works. */
-:root[data-theme="manga"] .data-refresh-age { font-weight: 700; }
 :root[data-theme="manga"] .data-refresh-button {
   background: var(--m-paper);
   color: var(--m-ink);
@@ -674,18 +666,17 @@
 }
 :root[data-theme="manga"] .data-refresh-button:hover:not(:disabled) { background: var(--m-yellow-soft); border-color: var(--m-ink); }
 :root[data-theme="manga"] .data-refresh-button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--m-ink); }
-:root[data-theme="manga"] .data-refresh-spin { animation-duration: 0.45s; }
 
 /* ---------- Panels: a section color for the caption and a second, colored shadow ---------- */
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding) {
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding) {
   --sec: var(--m-red);
   --sec-on: var(--on-red);
   background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 9%, var(--m-paper)) 0, var(--m-paper) 140px);
   box-shadow: 4px 4px 0 var(--m-ink), 9px 9px 0 var(--sec);
 }
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+2) { --sec: var(--m-blue); --sec-on: var(--on-blue); }
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+3) { --sec: var(--m-purple); --sec-on: var(--on-purple); }
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(4n+4) { --sec: var(--m-orange); --sec-on: #141414; }
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding):nth-child(4n+2) { --sec: var(--m-blue); --sec-on: var(--on-blue); }
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding):nth-child(4n+3) { --sec: var(--m-purple); --sec-on: var(--on-purple); }
+:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding):nth-child(4n+4) { --sec: var(--m-orange); --sec-on: #141414; }
 :root[data-theme="manga"] :is(.card, .activity-card, .day-panel) h2:not(.visually-hidden) {
   background: var(--sec);
   color: var(--sec-on);
@@ -715,7 +706,6 @@
 :root[data-theme="manga"] .primary-button { background: var(--grad-hot); color: var(--on-grad); }
 :root[data-theme="manga"] .primary-button:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--m-ink), 0 0 0 3px var(--m-gold); }
 :root[data-theme="manga"] :is(.range-switch button[aria-pressed="true"], .type-switch button.on, .type-switch button[aria-pressed="true"]) { background: var(--grad-cool); color: var(--on-grad); }
-:root[data-theme="manga"] .habit-range button[aria-pressed="true"] { background: var(--hc); color: var(--hc-on); }
 :root[data-theme="manga"] .quick-chip { box-shadow: 2px 2px 0 var(--m-ink), 4px 4px 0 var(--m-cyan); }
 :root[data-theme="manga"] .quick-chip.done { box-shadow: 2px 2px 0 var(--m-ink), 4px 4px 0 var(--m-green); }
 :root[data-theme="manga"] .quote { box-shadow: 4px 4px 0 var(--m-gold); }
@@ -737,10 +727,6 @@
 :root[data-theme="manga"] :is(.trend-bar, .bar) { background: linear-gradient(0deg, var(--hc) 0%, var(--hc) 45%, var(--m-gold) 100%); }
 :root[data-theme="manga"] .trend-col.is-current .trend-bar { background: linear-gradient(0deg, var(--m-red) 0%, var(--m-orange) 50%, var(--m-gold) 100%); }
 :root[data-theme="manga"] .row-bar { background: linear-gradient(90deg, var(--hc) 0%, var(--hc) 55%, var(--m-gold) 100%); }
-:root[data-theme="manga"] .cal-cell.l1 { background: color-mix(in srgb, var(--hc) 22%, var(--m-paper)); }
-:root[data-theme="manga"] .cal-cell.l2 { background: color-mix(in srgb, var(--hc) 45%, var(--m-paper)); }
-:root[data-theme="manga"] .cal-cell.l3 { background: color-mix(in srgb, var(--hc) 70%, var(--m-paper)); }
-:root[data-theme="manga"] .cal-cell.l4 { background: var(--hc); }
 :root[data-theme="manga"] .hd-dot.workout { background: var(--m-magenta); }
 
 /* ---------- Action: impacts, shakes, slashes and charts that charge up and blast ---------- */
@@ -805,7 +791,7 @@
   :root[data-theme="manga"] .m-sfx { -webkit-text-stroke: 0.5px #141414; color: #141414; text-shadow: 2px 2px 0 #ffffff; }
 
   /* Panels fly in from the side with a hit, and their colored shadow lands after them. */
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .calendar, .onboarding) { animation-name: m-panel-hit; animation-duration: 0.5s; }
+  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding) { animation-name: m-panel-hit; animation-duration: 0.5s; }
 
   /* A met goal glows with an energy aura. */
   :root[data-theme="manga"] .totals li.met {
@@ -983,11 +969,6 @@
   white-space: nowrap;
   color: transparent;
 }
-:root[data-theme="manga"] .habit-hero-hint { color: #d6d6e0; font-size: 0.82rem; font-weight: 700; text-shadow: 0 1px 3px #000; }
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme="manga"] .habit-hero-hint { display: none; }
-}
 @media (forced-colors: active) {
   :root[data-theme="manga"] .habit-scene { display: none; }
   :root[data-theme="manga"] :is(.totals li:has(> .habit-scene) strong, .habit-hero-num) { color: CanvasText; }
@@ -1026,7 +1007,6 @@
 :root[data-theme="manga"] .data-refresh { opacity: 0.6; transition: opacity 0.15s ease; }
 :root[data-theme="manga"] .data-refresh:hover,
 :root[data-theme="manga"] .data-refresh:focus-within { opacity: 1; }
-:root[data-theme="manga"] .data-refresh-age { display: none; }
 :root[data-theme="manga"] .data-refresh-button { box-shadow: none; font-size: 0.8rem; padding: 4px 10px; min-height: 32px; }
 
 /* Only the habits on Home. The Your habits panel loses its box from the first paint, while it loads too. */
@@ -1484,14 +1464,13 @@
   box-shadow: inset 4px 0 0 var(--hc);
   text-shadow: none;
 }
-:root[data-theme="manga"][data-theme] .habit-hero-strip .habit-hero-hint { color: #f1f1f4; text-shadow: 0 1px 3px #000; }
 @media (max-width: 759px) {
   :root[data-theme="manga"][data-theme] .habit-hero.habit-hero-strip { clip-path: polygon(0 0, 100% 18px, 100% 100%, 0 calc(100% - 18px)); height: 250px; }
   :root[data-theme="manga"][data-theme] .habit-hero-strip > .habit-art { width: 78%; }
 }
 
 /* The title in the name's lettering. */
-:root[data-theme="manga"][data-theme] :is(.title-row:has(+ .habit-range), .title-row.detail-title) h1 {
+:root[data-theme="manga"][data-theme] .title-row.detail-title h1 {
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(2rem, 5.6vw, 3.4rem);
@@ -1505,16 +1484,8 @@
   transform-origin: left center;
   background: none;
 }
-:root[data-theme="manga"][data-theme] :is(.title-row:has(+ .habit-range), .title-row.detail-title) h1::after { content: none; }
-:root[data-theme="manga"][data-theme] :is(.title-row:has(+ .habit-range), .title-row.detail-title) .cat-emoji { -webkit-text-stroke: 0; text-shadow: none; }
-
-/* The range switch as on Home. */
-:root[data-theme="manga"][data-theme] .habit-range { background: none; border: 0; box-shadow: none; padding: 0; gap: 4px; }
-:root[data-theme="manga"][data-theme] .habit-range button { background: none; color: var(--m-ink); font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: 0.05em; padding: 2px 10px; box-shadow: none; }
-:root[data-theme="manga"][data-theme] .habit-range button[aria-pressed="true"] {
-  background: linear-gradient(100deg, transparent 6%, var(--m-gold) 6% 94%, transparent 94%);
-  color: #141414;
-}
+:root[data-theme="manga"][data-theme] .title-row.detail-title h1::after { content: none; }
+:root[data-theme="manga"][data-theme] .title-row.detail-title .cat-emoji { -webkit-text-stroke: 0; text-shadow: none; }
 
 /* Tiles: small dark strips with a jersey plate and a lettered number in the habit's color. */
 :root[data-theme="manga"][data-theme] .habit-tiles { counter-reset: tile; gap: 6px; }
@@ -1588,7 +1559,7 @@
 @keyframes art-flutter { from { transform: skewY(-4deg) scaleY(0.9); } to { transform: skewY(5deg) scaleY(1.15); } }
 
 /* ==========================================================================
-   Comic preview: the visual library's color rules, applied (Dec 28, his yes).
+   Comic look: the visual library's color rules, applied (Dec 28, his yes).
    Color means intensity only: five heat steps from calm blue to max red, always measured against his own usual.
    data-heat (1 to 5, 0 for nothing) is set by the components from lib/heat.ts.
    ========================================================================== */
@@ -1625,18 +1596,12 @@
 :root[data-theme="manga"][data-theme] .zone-bars li:nth-child(4) { --zone: var(--h4); }
 :root[data-theme="manga"][data-theme] .zone-bars li:nth-child(n+5) { --zone: var(--h5); }
 :root[data-theme="manga"][data-theme] .zone-row:hover { background: color-mix(in srgb, var(--strip-gray) 12%, transparent); }
-/* Calendar squares: more time, warmer. */
-:root[data-theme="manga"][data-theme] .cal-cell.l1 { background: var(--h1); }
-:root[data-theme="manga"][data-theme] .cal-cell.l2 { background: var(--h2); }
-:root[data-theme="manga"][data-theme] .cal-cell.l3 { background: var(--h4); }
-:root[data-theme="manga"][data-theme] .cal-cell.l4 { background: var(--h5); }
 /* Gold means only a personal best, so the picked Day, Week, Month, Year is a black plate with white letters. */
 :root[data-theme="manga"][data-theme] .range-switch button[aria-pressed="true"],
 :root[data-theme="manga"][data-theme] .activity-card:has(#totals-heading) .range-switch button[aria-pressed="true"],
-:root[data-theme="manga"][data-theme] .habit-range button[aria-pressed="true"],
 :root[data-theme="manga"][data-theme] :is(.type-switch button.on, .type-switch button[aria-pressed="true"]) { background: var(--m-ink); color: var(--m-page); }
 /* Panels no longer cycle red, blue, purple, orange by position: ink shadows and black title plates. */
-:root[data-theme="manga"][data-theme] :is(.card, .activity-card, .day-panel, .calendar, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: var(--m-page); }
+:root[data-theme="manga"][data-theme] :is(.card, .activity-card, .day-panel, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: var(--m-page); }
 :root[data-theme="manga"][data-theme] h1 { background-image: linear-gradient(90deg, var(--m-ink), var(--m-ink)); }
 :root[data-theme="manga"][data-theme] .tc-legend-key { background: var(--h3); border: 1px solid var(--m-ink); }
 :root[data-theme="manga"][data-theme] .tc-legend-key.is-dot { background: var(--h3); }
@@ -1681,19 +1646,15 @@
 
 /* Detail pages: the back button and the habit's name take the place of his name in the header, the emoji
    goes, and Week / Month / Year sit at the top right as on Home. */
-:root[data-theme="manga"][data-theme] body:has(:is(.habit-range, .detail-title)) .app-tabs-name { visibility: hidden; }
-:root[data-theme="manga"][data-theme] main:has(:is(.habit-range, .detail-title)) > div { position: relative; --edge: calc((min(900px, 100vw - 32px) - min(1100px, 100vw)) / 2); }
-:root[data-theme="manga"][data-theme] :is(.title-row:has(+ .habit-range), .title-row.detail-title) {
+:root[data-theme="manga"][data-theme] body:has(.detail-title) .app-tabs-name { visibility: hidden; }
+:root[data-theme="manga"][data-theme] main:has(.detail-title) > div { position: relative; --edge: calc((min(900px, 100vw - 32px) - min(1100px, 100vw)) / 2); }
+:root[data-theme="manga"][data-theme] .title-row.detail-title {
   position: absolute; top: -90px; left: var(--edge, 0px); z-index: 6; margin: 0; align-items: center; gap: 14px;
 }
-:root[data-theme="manga"][data-theme] :is(.title-row:has(+ .habit-range), .title-row.detail-title) .cat-emoji { display: none; }
-:root[data-theme="manga"][data-theme] :is(.title-row:has(+ .habit-range), .title-row.detail-title) h1 { font-size: clamp(1.7rem, 4.4vw, 2.7rem); margin: 0; padding: 0; }
-:root[data-theme="manga"][data-theme] .habit-range {
-  position: absolute; top: -78px; right: calc(var(--edge, 0px) + 120px); z-index: 6; margin: 0; flex-wrap: nowrap; white-space: nowrap;
-}
+:root[data-theme="manga"][data-theme] .title-row.detail-title .cat-emoji { display: none; }
+:root[data-theme="manga"][data-theme] .title-row.detail-title h1 { font-size: clamp(1.7rem, 4.4vw, 2.7rem); margin: 0; padding: 0; }
 @media (max-width: 759px) {
-  :root[data-theme="manga"][data-theme] .habit-range { position: static; margin: 4px 0 8px auto; justify-content: flex-end; }
-  :root[data-theme="manga"][data-theme] :is(.title-row:has(+ .habit-range), .title-row.detail-title) h1 { font-size: clamp(1.4rem, 6.4vw, 2rem); }
+  :root[data-theme="manga"][data-theme] .title-row.detail-title h1 { font-size: clamp(1.4rem, 6.4vw, 2rem); }
 }
 
 /* Dec 28 (call): plates name the habit only; no #01, #02 order numbers on Home strips or page tiles. */
@@ -1733,47 +1694,13 @@
 @keyframes bp-bar { 0%, 15% { transform: translate(0, 0); } 85%, 100% { transform: translate(-4px, 50px); } }
 @keyframes bp-chest { from { transform: translate(0, 0); } to { transform: translate(0, -2px); } }
 
-/* Dec 28 (call): Home's ⋯ menu is a "Set goals" button in the comic preview; habits stay fixed. */
+/* Dec 28 (call): Home's ⋯ menu is a "Set goals" button in the comic look; habits stay fixed. */
 :root[data-theme="manga"][data-theme] .dots.dots-goals {
   width: auto; padding: 4px 12px; font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; white-space: nowrap;
 }
 
-/* Dec 28 (call): goals on Home strips. A small line under the number: "3,200 of 49,000 steps", one chip per goal,
-   a check and the habit's color once a goal is met. Weekly goals don't show on Day. */
-:root[data-theme="manga"][data-theme] .totals li:has(> .habit-scene) .total-goal {
-  grid-column: 2; grid-row: 2; justify-self: start; position: relative; z-index: 2;
-  display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0; max-width: min(100%, 560px);
-  font-weight: 800; font-size: clamp(0.66rem, 8cqh, 0.8rem); letter-spacing: 0.05em; text-transform: uppercase;
-  color: #e9e9ef; text-shadow: 0 1px 2px #000, 0 0 6px #000;
-}
-:root[data-theme="manga"][data-theme] .totals li:has(> .habit-scene):nth-child(even) .total-goal { justify-self: end; justify-content: flex-end; }
-:root[data-theme="manga"][data-theme] .totals li:has(> .habit-scene) .goal-chip { white-space: nowrap; }
-:root[data-theme="manga"][data-theme] .totals li:has(> .habit-scene) .goal-chip.met { color: var(--hc); filter: brightness(1.3); }
-
 /* Set goals page */
 :root[data-theme="manga"][data-theme] .dots.dots-goals { display: inline-flex; align-items: center; text-decoration: none; color: var(--m-ink); }
-.goals-form { display: grid; gap: 18px; }
-.goals-group { border: 2px solid currentColor; border-radius: var(--radius-sm, 8px); padding: 12px 16px 14px; margin: 0; display: grid; gap: 8px; }
-.goals-group legend { font-weight: 800; padding: 0 6px; }
-.goals-group .hint { margin: 0 0 4px; }
-.goals-row { display: grid; grid-template-columns: minmax(7rem, 10rem) 8rem auto; align-items: center; gap: 10px; }
-.goals-row input { width: 100%; }
-.goals-unit { opacity: 0.75; font-size: 0.9em; }
-:root[data-theme="manga"][data-theme] .goals-group { border-color: var(--m-ink); background: var(--m-paper); box-shadow: var(--shadow-sm); }
-:root[data-theme="manga"][data-theme] .goals-group legend { font-family: var(--font-display), Impact, sans-serif; font-weight: 400; font-size: 1.3rem; letter-spacing: 0.04em; background: var(--m-ink); color: var(--m-page); padding: 2px 10px; transform: skewX(-8deg); }
-
-/* Habit page goals panel (comic preview). */
-.goal-panel { margin: 18px 0 8px; }
-.goal-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.goal-panel li { display: grid; grid-template-columns: minmax(6.5rem, 9rem) minmax(80px, 1fr) auto; align-items: center; gap: 12px; }
-.goal-bar { height: 12px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }
-.goal-bar > span { display: block; height: 100%; background: currentColor; }
-.goal-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-:root[data-theme="manga"][data-theme] .goal-panel-title { font-family: var(--font-display), Impact, sans-serif; font-weight: 400; letter-spacing: 0.04em; }
-:root[data-theme="manga"][data-theme] .goal-panel li { font-weight: 700; }
-:root[data-theme="manga"][data-theme] .goal-bar { background: #2a2a32; transform: skewX(-12deg); border: 2px solid var(--m-ink); height: 14px; }
-:root[data-theme="manga"][data-theme] .goal-bar > span { background: var(--hc); }
-:root[data-theme="manga"][data-theme] .goal-panel li.met .goal-name { color: var(--m-ink); box-shadow: inset 0 -4px 0 var(--hc); }
 
 /* Dec 29 (call): the waiting sign. Three quick comic panels on a halftone ground, looping: the ninja running in
    place, a rider biking flat out, a sea monster swimming, with speed lines streaming past. */
@@ -2127,15 +2054,8 @@
 @media (max-width: 759px) {
   :root[data-theme="manga"] .period-row { display: none !important; }
   :root[data-theme="manga"] .period-menu { display: block; }
-  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch-menu { position: absolute; z-index: 6; top: var(--hdr-y, -48px); right: 146px; translate: 0 -50%; }
-  :root[data-theme="manga"] main:has(.detail-title, .habit-range) > div { position: relative; }
-  :root[data-theme="manga"] .habit-range-menu { position: absolute; z-index: 6; top: -88px; right: calc(var(--edge, 0px) + 16px); }
+  :root[data-theme="manga"] main:has(.detail-title) > div { position: relative; }
 }
-/* The Day view's day stepper. */
-.day-step { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 0 10px; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; }
-.day-step-btn { width: 36px; height: 36px; border: 2px solid var(--m-ink, currentColor); background: var(--m-paper, #fff); color: var(--m-ink, currentColor); box-shadow: 2px 2px 0 var(--m-ink, currentColor); font-size: 1.4rem; line-height: 1; cursor: pointer; }
-.day-step-btn:disabled { opacity: 0.35; cursor: default; }
-.day-step-label { font-size: 1.25rem; min-width: 7.5em; text-align: center; }
 
 /* Dec 29 (call): All / Outdoor / Indoor on Running and Biking, and the week and month charts side by side. */
 .place-switch { display: flex; gap: 4px; margin: 0 0 12px; }
@@ -2258,7 +2178,6 @@
 :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 284px; }
 @media (max-width: 759px) {
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: 232px; }
-  :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch-menu { right: 232px; }
 }
 
 /* Every page but Home opens with its back arrow and title at the top left: no name banner above it (his standing rule). */
@@ -2405,4 +2324,4 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 .progress-block .cmp-metric { justify-content: flex-end; margin: 0 0 8px auto; width: fit-content; }
 .progress-block dl.stats.habit-tiles[data-count="6"] { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 @media (max-width: 640px) { .progress-block dl.stats.habit-tiles[data-count="6"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-.progress-block > .tc-chart + .tc-chart, .progress-block > section + section { margin-top: 16px; }
+.progress-block > section + section { margin-top: 16px; }

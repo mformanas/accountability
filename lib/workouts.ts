@@ -230,7 +230,6 @@ export const elevationUnit = (unit?: DistanceUnit) => (unit === "km" || unit ===
 /** Optional cardio numbers. Which ones an exercise offers depends on what it is (cardioFields). */
 export type CardioKey = "hrAvg" | "hrMax" | "powerAvg" | "powerMax" | "powerNorm" | "cadence" | "calories" | "strokeRate" | "swolf";
 export type CardioField = { key: CardioKey; label: string; unit: string; max: number; decimals: boolean };
-export const CARDIO_KEYS: CardioKey[] = ["hrAvg", "hrMax", "powerAvg", "powerMax", "powerNorm", "cadence", "calories", "strokeRate", "swolf"];
 const F = (key: CardioKey, label: string, unit: string, max: number, decimals = false): CardioField => ({ key, label, unit, max, decimals });
 
 /**
@@ -262,21 +261,6 @@ export function cardioFields(exerciseId: string): CardioField[] {
               : [];
   return [...hr, ...extra, cal];
 }
-
-/** Drops cardio data from an item (favorites keep plans, not one day's heart rate). */
-export function withoutCardioData(item: WorkoutItem): WorkoutItem {
-  const out = { ...item };
-  for (const k of CARDIO_KEYS) delete out[k];
-  for (const k of HEALTH_KEYS) delete out[k];
-  delete out.hrZones;
-  return out;
-}
-
-/** One day's numbers from Apple Health (see WorkoutItem). */
-const HEALTH_KEYS = [
-  "caloriesTotal", "laps", "strokes", "poolLength", "strideLength", "groundContact", "verticalOscillation",
-  "splits", "indoor", "source", "healthType",
-] as const;
 
 /** "12:05" from seconds. */
 const mmss = (seconds: number) => {
