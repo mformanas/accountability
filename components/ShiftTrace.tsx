@@ -24,7 +24,9 @@ export function ShiftTrace() {
     };
     const po = new PerformanceObserver((list) => {
       for (const e of list.getEntries() as (PerformanceEntry & { value: number; sources?: { node: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] })[]) {
-        const src = (e.sources ?? []).slice(0, 3).map((s) => `${desc(s.node)} y${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)} h${Math.round(s.previousRect.height)}→${Math.round(s.currentRect.height)}`).join(" | ");
+        const srcs = (e.sources ?? []).filter((s) => !(s.node instanceof Element && s.node.closest(".shift-trace")));
+        if (!srcs.length) continue;
+        const src = srcs.slice(0, 3).map((s) => `${desc(s.node)} y${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)} h${Math.round(s.previousRect.height)}→${Math.round(s.currentRect.height)}`).join(" | ");
         add(`SHIFT ${e.value.toFixed(3)} ${src}`);
       }
     });
@@ -59,7 +61,7 @@ export function ShiftTrace() {
   }, []);
   if (!on) return null;
   return (
-    <pre className="shift-trace" style={{ position: "fixed", left: 0, bottom: 0, zIndex: 99999, maxHeight: "60vh", width: "100%", overflow: "auto", margin: 0, padding: 6, font: "10px/1.25 monospace", background: "rgba(255,255,255,0.93)", color: "#000", whiteSpace: "pre-wrap", pointerEvents: "auto" }}>
+    <pre className="shift-trace" style={{ position: "fixed", left: 0, bottom: 0, zIndex: 99999, height: "34vh", width: "100%", overflow: "auto", margin: 0, padding: 6, font: "10px/1.25 monospace", background: "rgba(255,255,255,0.93)", color: "#000", whiteSpace: "pre-wrap", pointerEvents: "none" }}>
       {lines.join("\n")}
     </pre>
   );
