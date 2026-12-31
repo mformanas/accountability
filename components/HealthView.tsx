@@ -155,7 +155,7 @@ export function HealthView() {
   );
 }
 
-function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label }: { value: string; label: string }) {
   const [note, setNote] = useState("");
   async function copy() {
     try {

@@ -86,8 +86,6 @@
 .checkSub { font-size: 0.78rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ==== The two design systems, Poster and Woodblock (his Dec 31 reference pictures; style only, original shapes). ==== */
-.dash[data-theme] { counter-reset: sec; }
-.dash[data-theme] .card { counter-increment: sec; }
 .dash[data-theme] .bannerWrap::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: multiply; }
 .dash[data-theme] .bannerWrap :global(.habit-hero-text) { z-index: 4 !important; }
 .dash[data-theme] .bar, .dash[data-theme] .fill { transition: width 0.6s; }
@@ -96,7 +94,6 @@
 :global(:root[data-bannerdash]:has([data-theme="poster"])), :global(:root[data-bannerdash]:has([data-theme="poster"])) body { background: #f1c40f !important; /* literal: this paints <html>, which may not carry the Poster tokens yet */ }
 .dash[data-theme="poster"] { color: var(--poster-ink); }
 .dash[data-theme="poster"] .card { background: var(--poster-mustard-card); box-shadow: none; border: 2.5px solid var(--poster-ink); overflow: hidden; }
-.dash[data-theme="poster"] .card::after { content: "SEC-0" counter(sec) " / LOG"; position: absolute; left: 12px; bottom: 8px; font: 700 0.56rem/1 var(--font-display), monospace; letter-spacing: 0.16em; color: var(--poster-ink); opacity: 0.75; }
 .dash[data-theme="poster"] .card::before { content: ""; position: absolute; right: 12px; bottom: 7px; width: 64px; height: 14px; background: repeating-linear-gradient(90deg, var(--poster-ink) 0 2px, transparent 2px 4px, var(--poster-ink) 4px 5px, transparent 5px 8px, var(--poster-ink) 8px 11px, transparent 11px 12px); z-index: 3; }
 .dash[data-theme="poster"] .rows { padding: 6px 12px 32px; position: relative; z-index: 1; }
 .dash[data-theme="poster"] .bannerWrap :global(.habit-hero) :is(canvas, svg) { filter: grayscale(1) contrast(1.35) brightness(1.05); }
