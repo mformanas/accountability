@@ -173,3 +173,11 @@ Detail cards use a plain edge border (the hand-drawn double frame inside cards w
   menu widens to fit.
 - **Phone dashboard (640px and under):** name, the date picker as arrows plus its calendar icon (the date stays in its
   label), and the three dots share the top row; the day and its count sit on the row under it.
+
+## Shared parts added Dec 31 (both looks)
+
+- **Source tag** (`components/SourceTag.tsx`, `.src-tag`): on each entry in a detail page's bottom list, where it came from. `Manual` (typed in the app), `Apple Health` (synced), `Manual + Apple Health` (typed, then joined with a sync). Poster: ink outline, cream / pink / half-and-half fill. Woodblock: indigo outline, seal red for Apple Health, dashed for both. No tag when the data doesn't say.
+- **Entry edit icon** (`EditEntry`, `.entry-edit`): the shared pencil `IconAction`, 40px, in its own column at the right of a typed entry. It opens Log a goal on that entry's day and tab with the entry open for editing. Apple Health entries have none.
+- **Effort out of 10**: an optional number box per set in the workout form, after Reps, same input style. A done set reads "45 lb × 12  Effort 8/10".
+- **Quick note** (`NoteField` in QuickLogPage, `.noteField`): an optional text box labelled "Note (optional)", shared input style, at most 280 characters. In the pop-up that ends a strength workout, as the last field of the run, ride and swim form, and in the edit panel. Shown as plain italic text under the entry.
+- **Chart grid lines**: Poster ink at 35%, solid 1px. Woodblock indigo at 40%, 1.2px, short dashes. Always under the data; the data and goal or limit lines stay darker.

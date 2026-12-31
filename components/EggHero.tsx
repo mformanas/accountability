@@ -35,6 +35,7 @@ export function EggHero() {
   const [taps, setTaps] = useState(0); // re-keys the shake
   const [round, setRound] = useState(0); // re-keys the new egg's drop
   const [veg, setVeg] = useState<Veg[]>([]);
+  const [hover, setHover] = useState(false);
   const nextId = useRef(0);
   const throwVeggies = (x: number, y: number) => {
     const n = 5;
@@ -85,8 +86,40 @@ export function EggHero() {
       });
     };
     panel.addEventListener("click", tap);
-    return () => panel.removeEventListener("click", tap);
+    // Dec 31 (his call): "On the dashboard, when I hover on the egg, it should glow a little and spin faster." A mouse
+    // only (a touch has no hover, so nothing can stay lit after a tap), and only on the dashboard's egg.
+    const dash = !!ref.current?.closest("[data-score]");
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const box = ref.current?.getBoundingClientRect();
+      const on =
+        !!box &&
+        e.clientX >= box.left + box.width * 0.25 &&
+        e.clientX <= box.right - box.width * 0.25 &&
+        e.clientY >= box.top + box.height * 0.08 &&
+        e.clientY <= box.bottom - box.height * 0.04;
+      setHover(on);
+    };
+    const leave = () => setHover(false);
+    if (dash) {
+      panel.addEventListener("pointermove", move);
+      panel.addEventListener("pointerleave", leave);
+    }
+    return () => {
+      panel.removeEventListener("click", tap);
+      panel.removeEventListener("pointermove", move);
+      panel.removeEventListener("pointerleave", leave);
+    };
   }, []);
+  // Faster while hovered, changed on the running turn itself so the speckles never jump.
+  useEffect(() => {
+    ref.current?.querySelectorAll(".egg-spin").forEach((el) =>
+      el.getAnimations().forEach((a) => {
+        if (typeof a.updatePlaybackRate === "function") a.updatePlaybackRate(hover ? 3 : 1);
+        else a.playbackRate = hover ? 3 : 1;
+      }),
+    );
+  }, [hover, stage, round]);
 
   // Once it is open, a fresh egg drops in after a moment.
   useEffect(() => {
@@ -112,7 +145,7 @@ export function EggHero() {
         </span>
       ))}
     </div>
-    <svg ref={ref} className="egg-hero" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+    <svg ref={ref} className="egg-hero" data-hover={hover || undefined} viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id="egg-hero-glow" cx="0.5" cy="0.55" r="0.5">
           <stop offset="0" stopColor="var(--tc)" stopOpacity="0.55" />
@@ -139,7 +172,7 @@ export function EggHero() {
       <ellipse cx="200" cy="170" rx="190" ry="140" fill="url(#egg-hero-glow)" />
       <ellipse cx="200" cy="288" rx="96" ry="9" fill={INK} opacity="0.35" />
       {!open ? (
-        <g key={`egg-${round}`} className={round > 0 ? "egg-new" : undefined}>
+        <g key={`egg-${round}`} className={`egg-body${round > 0 ? " egg-new" : ""}`}>
           <g key={`shake-${taps}`} className={taps > 0 ? "egg-shake" : undefined}>
             <path d={SHELL} fill={SHELL_WHITE} />
             <g clipPath="url(#egg-hero-clip)">

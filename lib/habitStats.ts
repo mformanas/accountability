@@ -1,4 +1,5 @@
 // Numbers for one habit's own stats page (tap a card under Your habits on Home). Pure functions, no loading.
+import { logSource, type EntrySource } from "./entrySource";
 import { addDays, fromISO, toISO, todayISO } from "./dates";
 import { convert, paceOf, weekStart, workoutMinutes } from "./workoutStats";
 import { elevationUnit, getExercise, type Sport, UNITS, unitOf, type WorkoutItem, type WorkoutLog } from "./workouts";
@@ -157,6 +158,11 @@ export function change(now: number, before: number) {
 /** One run, ride or swim with everything the log (and Apple Health) recorded, in the sport's own units. */
 export type Outing = {
   key: string;
+  /** The workout log it came from, and where that log came from (Dec 31: the list tags it). */
+  logId: string;
+  src?: EntrySource;
+  /** The log's quick note (Dec 31). */
+  logNote?: string;
   date: string;
   logName: string;
   item: WorkoutItem;
@@ -191,6 +197,9 @@ export function outings(logs: WorkoutLog[], sport: Sport): Outing[] {
       const climb = i.elevation ? (elevationUnit(from) === "m" ? i.elevation * 3.28084 : i.elevation) : 0;
       out.push({
         key: `${l.id}-${k}`,
+        logId: l.id,
+        src: logSource(l),
+        ...(l.note ? { logNote: l.note } : {}),
         date: l.date,
         logName: l.name,
         item: i,

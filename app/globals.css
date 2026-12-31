@@ -1796,3 +1796,19 @@ p.ex-history.hint { margin: 0 0 8px; }
    picker at the right end; on a narrow screen the picker drops to its own line, still at the right. */
 .tab-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
 .tab-row > .picker-end, .picker-end { margin-left: auto; }
+
+/* Dec 31 (his calls): where a listed entry came from, and the edit icon on typed ones (detail page lists, demo).
+   "Manual" = typed in the app, "Apple Health" = synced, "Manual + Apple Health" = typed and then joined with a sync. */
+.src-tag { display: inline-block; justify-self: start; width: fit-content; margin-top: 4px; padding: 1px 7px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.5; white-space: nowrap; border: 1.5px solid currentColor; border-radius: 3px; }
+.src-tag[data-src="health"] { color: #b0123d; }
+.src-tag[data-src="both"] { color: #5a2fb5; }
+.habit-sessions li.has-src { display: grid; grid-template-columns: 1fr 40px; gap: 8px; align-items: center; }
+.entry-edit-slot { display: grid; place-items: center; width: 40px; }
+.icon-action.entry-edit { width: 40px; height: 40px; box-shadow: none; }
+.icon-action.entry-edit svg { width: 18px; height: 18px; }
+:root[data-demo][data-dtheme="poster"] .src-tag { color: var(--poster-ink, #141414); background: var(--poster-cream, #fff8e1); border-radius: 0; }
+:root[data-demo][data-dtheme="poster"] .src-tag[data-src="health"] { background: #ffd6df; }
+:root[data-demo][data-dtheme="poster"] .src-tag[data-src="both"] { background: linear-gradient(90deg, var(--poster-cream, #fff8e1) 50%, #ffd6df 50%); }
+:root[data-demo][data-dtheme="wood"] .src-tag { color: var(--wood-indigo, #22314d); background: transparent; border-radius: 4px 9px 5px 8px; }
+:root[data-demo][data-dtheme="wood"] .src-tag[data-src="health"] { color: var(--wood-seal, #b8432f); }
+:root[data-demo][data-dtheme="wood"] .src-tag[data-src="both"] { color: var(--wood-indigo, #22314d); border-style: dashed; }

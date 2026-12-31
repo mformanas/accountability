@@ -42,10 +42,11 @@ export function mergeSyncedSteps(list: CheckIn[], synced: Map<string, SyncedStep
     const s = synced.get(c.date);
     if (!s) return c;
     seen.add(c.date);
-    return { ...c, done: c.done || s.steps >= STEPS_GOAL, value: s.steps };
+    // A number typed in the app that Health Sync then synced is both; a bare tick on that day only adds the tick.
+    return { ...c, done: c.done || s.steps >= STEPS_GOAL, value: s.steps, src: (c.value ?? 0) > 0 ? ("both" as const) : ("health" as const) };
   });
   synced.forEach((s, date) => {
-    if (!seen.has(date)) out.push({ date, categoryId: itemId, done: s.steps >= STEPS_GOAL, value: s.steps, updatedAt: s.updatedAt });
+    if (!seen.has(date)) out.push({ date, categoryId: itemId, done: s.steps >= STEPS_GOAL, value: s.steps, updatedAt: s.updatedAt, src: "health" });
   });
   return out;
 }

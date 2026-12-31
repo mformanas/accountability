@@ -350,6 +350,44 @@ export function buildDemoData(today = todayISO()): MemoryData {
     const last = [...data.logs].reverse().find((l) => l.name === plan.name);
     if (last) data.favorites.push({ id: `demo-fav-${plan.name.split(" ")[0].toLowerCase()}`, userId: uid, name: plan.name, source: "custom", quickId: null, items: last.items, createdAt: made });
   }
+  // Dec 31 (his calls): sources, efforts and notes, so the detail page lists show "Manual", "Apple Health" and
+  // "Manual + Apple Health", sets show an effort out of 10, and some workouts carry a quick note. Set after the rest is
+  // made, so the sample numbers stay as they were.
+  const daysAgo = (d: string) => Math.round((fromISO(today).getTime() - fromISO(d).getTime()) / 86_400_000);
+  for (const c of data.checkIns) {
+    if (c.categoryId !== catId(STEPS_CATEGORY) || !c.value) continue;
+    const k = daysAgo(c.date) % 5;
+    // Most days come from Apple Health; every fifth was typed only, and another typed then synced.
+    if (k === 1) continue;
+    c.src = k === 3 ? "both" : "health";
+  }
+  let cardio = 0;
+  let lifts = 0;
+  const STRENGTH_NAMES = new Set(Object.values(STRENGTH).map((p) => p.name));
+  for (const l of data.logs) {
+    if (l.date === today) continue;
+    const sport = l.items.some((i) => ["run", "run-indoor", "cycle", "cycle-indoor", "swim-pool", "swim-open-water"].includes(i.exerciseId));
+    if (sport) {
+      cardio++;
+      if (cardio % 4 === 0) l.id = `health-demo-${l.id}`;
+      else if (cardio % 4 === 2) l.healthLinks = [`demo-watch-${l.id}`];
+    } else if (STRENGTH_NAMES.has(l.name)) {
+      lifts++;
+      if (lifts % 3 === 1) l.healthLinks = [`demo-watch-${l.id}`];
+    }
+  }
+  const recent = (pick: (l: WorkoutLog) => boolean) => [...data.logs].reverse().find((l) => l.date !== today && pick(l));
+  const lastRun = recent((l) => !l.id.startsWith("health-") && l.items.some((i) => i.exerciseId === "run"));
+  if (lastRun) lastRun.note = "Easy pace along the water. Left calf a bit tight near the end.";
+  const lastLegs = recent((l) => l.name === STRENGTH.legs.name);
+  if (lastLegs) lastLegs.note = "Felt strong on squats. Cut the last lunge set short.";
+  const todayPush = data.logs.find((l) => l.date === today && l.name === "Push day");
+  if (todayPush) {
+    todayPush.note = "Good energy this morning. Shoulder press felt heavy on the last set.";
+    const efforts = [6, 7, 8, 9];
+    todayPush.items = todayPush.items.map((i, k) => (k > 1 ? i : withSets(i, (i.setList ?? []).map((st, n) => ({ ...st, effort: efforts[Math.min(n + k, 3)] })))));
+  }
+
   // Goals and a race plan, so Goals, the calendar and Goal progress have something to show.
   const settings: Record<string, unknown> = {
     goals: { steps: 8000, legsWeek: 2, pushWeek: 1, pullWeek: 1, pushups: 50, pullups: 20, squats: 50, hangMin: 3, kcal: 2300, protein: 140, carbs: 250, fat: 70 },

@@ -2,10 +2,13 @@
 import { cleanMinutes } from "./duration";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
-import { cleanName, getQuickWorkout, LOOSE_NAME, parseItems } from "./workouts";
+import { cleanName, getQuickWorkout, LOOSE_NAME, parseItems, NOTE_MAX } from "./workouts";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "./workouts";
 
 const MAX_FAVORITES = 100;
+
+/** A workout note as typed: trimmed, at most NOTE_MAX characters, nothing for an empty one. */
+const cleanNote = (v?: string) => (typeof v === "string" ? v.trim().slice(0, NOTE_MAX) : "") || undefined;
 
 export const workoutApi = {
   favorites: (): Promise<FavoriteWorkout[]> => getStore().listFavorites(requireUser().id),
@@ -70,6 +73,8 @@ export const workoutApi = {
     /** Total time in minutes, if typed or timed. */
     minutes?: number | null;
     categoryId: string;
+    /** Dec 31 (his call): a quick note about the workout. */
+    note?: string;
   }): Promise<WorkoutLog> {
     const user = requireUser();
     if (!isDate(body.date)) throw new Error("date must be YYYY-MM-DD.");
@@ -80,7 +85,8 @@ export const workoutApi = {
     if (!items) throw new Error("Add at least one exercise from the list.");
     const store = getStore();
     const minutes = cleanMinutes(body.minutes);
-    const log = await store.addWorkoutLog(user.id, { date: body.date, name, mode, items, ...(minutes ? { minutes } : {}) });
+    const note = cleanNote(body.note);
+    const log = await store.addWorkoutLog(user.id, { date: body.date, name, mode, items, ...(minutes ? { minutes } : {}), ...(note ? { note } : {}) });
     if (body.categoryId) await store.setCheckIn(user.id, body.date, body.categoryId, true);
     return log;
   },
@@ -186,6 +192,8 @@ export const workoutApi = {
       open: boolean;
       /** A time marks the workout as reopened since then; null clears the mark; left out keeps it while it stays open. */
       reopenedAt?: string | null;
+      /** The workout's quick note: a string sets it ("" clears it); left out keeps it. */
+      note?: string;
     },
   ): Promise<WorkoutLog> {
     const user = requireUser();
@@ -201,6 +209,11 @@ export const workoutApi = {
     delete saved.open;
     if (minutes) saved.minutes = minutes;
     if (next.open) saved.open = true;
+    if (next.note !== undefined) {
+      const note = cleanNote(next.note);
+      if (note) saved.note = note;
+      else delete saved.note;
+    }
     if (!next.open || next.reopenedAt === null) delete saved.reopenedAt;
     else if (next.reopenedAt) saved.reopenedAt = next.reopenedAt;
     const ok = await getStore().updateWorkoutLog(user.id, log.id, saved);

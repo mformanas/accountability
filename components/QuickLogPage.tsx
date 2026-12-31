@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { flushSync } from "react-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
@@ -13,7 +13,7 @@ import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
 import { AREA_ORDER, areaOf } from "@/lib/exerciseAreas";
-import { EXERCISES, getExercise, isWorkoutCategory, setsOf, type FavoriteWorkout, type WorkoutLog } from "@/lib/workouts";
+import { EXERCISES, getExercise, isWorkoutCategory, setsOf, setVolume, NOTE_MAX, type FavoriteWorkout, type WorkoutLog } from "@/lib/workouts";
 import { RequireUser } from "@/components/RequireUser";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { DayHistory } from "@/components/DayHistory";
@@ -38,7 +38,7 @@ const TABS: [Tab, string][] = [
 
 const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
 const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
-const volumeOf = (sets: { reps?: number; weight?: number }[]) => sets.reduce((a, x) => a + (x.reps ?? 0) * (x.weight ?? 0), 0);
+const volumeOf = (sets: { reps?: number | string; weight?: number | string }[]) => sets.reduce((a, x) => a + setVolume({ reps: Number(x.reps) || 0, weight: Number(x.weight) || 0 }), 0);
 const shortDay = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 export function QuickLogPage() {
@@ -87,11 +87,20 @@ function QuickLog() {
   }, [today]);
   const [tab, setTab] = useState<Tab>("daily");
   // An unfinished strength workout (kept through a refresh) opens on its tab and day.
+  // Dec 31 (his call): the edit icon on a detail page list opens this page on that entry's day and tab, with the entry
+  // open for editing (&edit= names it as the day's list does). It comes after the unfinished workout's own tab.
+  const [editKey, setEditKey] = useState<string | null>(null);
   useEffect(() => {
     const d = readStrengthDraft();
-    if (!d) return;
-    setTab("strength");
-    setDay(d.day);
+    if (d) {
+      setTab("strength");
+      setDay(d.day);
+    }
+    const q = new URLSearchParams(window.location.search);
+    const t = q.get("tab");
+    if (t && TABS.some(([k]) => k === t)) setTab(t as Tab);
+    const e = q.get("edit");
+    if (e) setEditKey(e);
   }, []);
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
@@ -172,6 +181,8 @@ function QuickLog() {
           setEditLog(log);
           setNote("");
         }}
+        editKey={editKey}
+        onEditKeyUsed={() => setEditKey(null)}
       />
       <SidePanel open={!!editLog} title={editLog ? `Edit ${editLog.name}` : ""} onClose={closeWorkoutEdit}>
         {editLog && (
@@ -218,6 +229,22 @@ function Field({ label, value, onChange, unit, step = "any", wide }: { label: st
         <input type="number" inputMode="decimal" min="0" step={step} value={value} onChange={(e) => onChange(e.target.value)} />
         {unit && <em>{unit}</em>}
       </span>
+    </label>
+  );
+}
+
+/**
+ * Dec 31 (his calls): "At the end of the workout, there should be a way to leave a quick note about my workout." /
+ * "valid for cardio workouts like biking, swimming, and running, as well as the strength workout. But not the daily
+ * moves or anything else." Optional; shown later as plain text.
+ */
+function NoteField({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
+  return (
+    <label className={`${s.field} ${s.noteField}`} htmlFor={id}>
+      <span>
+        Note <em className={s.optional}>optional</em>
+      </span>
+      <textarea id={id} rows={2} maxLength={NOTE_MAX} placeholder="How did it feel?" value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
@@ -462,6 +489,7 @@ function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
   const [climb, setClimb] = useState("");
   const [hr, setHr] = useState("");
   const [cal, setCal] = useState("");
+  const [note, setNote] = useState("");
   const sp = SPORT[sport];
   const ok = (num(dist) > 0 || num(mins) > 0) && !!workoutCat;
   const save = async () => {
@@ -477,7 +505,7 @@ function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
       ...(pos(cal) ? { calories: Math.round(pos(cal)!) } : {}),
     };
     try {
-      await workoutApi.log({ date: day, name: sp.name, mode: "manual", items: [item], minutes: pos(mins) ?? null, categoryId: workoutCat!.id });
+      await workoutApi.log({ date: day, name: sp.name, mode: "manual", items: [item], minutes: pos(mins) ?? null, categoryId: workoutCat!.id, note });
       const parts = [pos(dist) && `${fmt(pos(dist)!)} ${sp.unit}`, pos(mins) && `${fmt(pos(mins)!)} min`, indoor ? "indoor" : "outdoor", sport !== "swim" && pos(climb) && `${Math.round(pos(climb)!)} ft climb`, pos(hr) && `${Math.round(pos(hr)!)} bpm`].filter(Boolean);
       done(addLog({ date: day, kind: "cardio", label: sp.label, detail: parts.join(" · ") }));
       setDist("");
@@ -485,6 +513,7 @@ function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
       setClimb("");
       setHr("");
       setCal("");
+      setNote("");
       refreshLogs();
     } catch (e) {
       fail(e);
@@ -518,6 +547,7 @@ function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
         <Field label="Avg heart rate" value={hr} onChange={setHr} unit="bpm" step="1" />
         <Field label="Calories" value={cal} onChange={setCal} unit="kcal" step="1" />
       </div>
+      <NoteField id="cardio-note" value={note} onChange={setNote} />
       <button type="button" className="primary-button" disabled={!ok} onClick={save}>
         Log {sp.label.toLowerCase()}
       </button>
@@ -536,17 +566,22 @@ const MOVES: { id: string; label: string; unit: "reps" | "min" }[] = [
 type SetRow = { reps: string; weight: string; effort?: number; done?: boolean; auto?: boolean };
 /** added: when he added it by hand (newest shows first on screen; saved in the order he added them). */
 type Picked = { id: string; sets: SetRow[]; added?: number };
+/** An effort as typed: a whole number 1 to 10, or none. */
+const effortOf = (v: string) => {
+  const n = Math.round(Number(v));
+  return v.trim() && n >= 1 && n <= 10 ? n : undefined;
+};
 /** onlyDone (his Dec 31 call, "they should left out"): logging a new workout keeps only the sets marked done. */
-const toItems = (picked: Picked[], onlyDone = false) =>
+const toItems = (picked: Picked[], onlyDone = false, keepEffort = true) =>
   [...picked.filter((p) => p.added == null), ...picked.filter((p) => p.added != null).sort((a, b) => a.added! - b.added!)]
-    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => !r.auto && num(r.reps) > 0 && (!onlyDone || r.done)).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
+    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => !r.auto && num(r.reps) > 0 && (!onlyDone || r.done)).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort && keepEffort ? { effort: r.effort } : {}) })) }))
     .filter((x) => x.setList.length);
 
 // Dec 31 (his call): "If I accidentally refresh the page while I'm in the middle of logging my strength workout, it
 // should preserve everything." / "when I hit log workout, then it should save in the database. But if I refresh the page,
 // the state should be maintained." The unfinished workout is kept on this device only (demo and real apart) until he logs
 // it or clears every exercise.
-type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean; mode?: StartMode; favBase?: string | null; favId?: string | null };
+type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean; mode?: StartMode; favBase?: string | null; favId?: string | null; note?: string };
 /** Dec 31 (his call): "when I start to log a workout, I should get an option start log a new workout or choose from favorite." */
 type StartMode = "new" | "fav" | null;
 const draftKey = () => `accountability:strength-draft:${isDemo() ? "demo" : "real"}`;
@@ -571,6 +606,9 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // changing it counts as done.
   const [nameLocked, setNameLocked] = useState(draft?.nameLocked ?? false);
   const [picked, setPicked] = useState<Picked[]>(draft?.picked ?? []);
+  // Dec 31 (his call): the workout's quick note, typed in the pop-up that ends it (or in the edit panel). Kept with the
+  // unfinished workout through a refresh and a "Go back".
+  const [note, setNote] = useState(draft?.note ?? "");
   const [mode, setMode] = useState<StartMode>(draft ? (draft.mode ?? "new") : null);
   const showForm = !!inPanel || !!editLog || mode === "new" || picked.length > 0;
   const showStart = !showForm && mode === null;
@@ -601,12 +639,12 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   useEffect(() => {
     if (inPanel || editLog) return;
     try {
-      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked, mode, favBase, favId } satisfies StrengthDraft));
+      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked, mode, favBase, favId, note } satisfies StrengthDraft));
       else localStorage.removeItem(draftKey());
     } catch {
       /* private mode: nothing kept */
     }
-  }, [inPanel, editLog, day, picked, custom, favName, nameLocked, mode, favBase, favId]);
+  }, [inPanel, editLog, day, picked, custom, favName, nameLocked, mode, favBase, favId, note]);
   const part = (h: number) => (h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night");
   // Dec 31 (his calls): "just name the workout Thursday morning workout or whatnot" / "If it's a leg day, fill the name
   // like Thursday morning leg day." The day type comes from his Set goals calendar for that date; with more than one
@@ -642,6 +680,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     if (!editLog) return;
     setPicked(editLog.items.map((x) => ({ id: x.exerciseId, sets: setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "", ...(r.effort ? { effort: r.effort } : {}) })) })));
     setWName(editLog.name);
+    setNote(editLog.note ?? "");
     setFavMsg("");
   }, [editLog]);
   const loadFavs = () => workoutApi.favorites().then((f) => setFavs(f.filter((x) => x.source === "custom" && x.items.length)), () => {});
@@ -681,7 +720,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   };
   const saveFav = async () => {
     const name = workoutName;
-    const items = toItems(picked);
+    // Favorites keep no effort: that belongs to the day (Dec 31).
+    const items = toItems(picked, false, false);
     if (!items.length) return setFavMsg("Add reps to at least one set first.");
     // Dec 31 (his call): "if the name of the workout is same, show that as error and ask me to change the name."
     const key = (n: string) => n.trim().replace(/\s+/g, " ").toLowerCase();
@@ -701,7 +741,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   };
   const updateFav = async () => {
     setAskFav(false);
-    const items = toItems(picked);
+    const items = toItems(picked, false, false);
     if (!favId || !items.length) return setFavMsg("Add reps to at least one set first.");
     try {
       await workoutApi.updateFavorite(favId, items);
@@ -715,7 +755,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // Loading a favorite fills in its exercises, each from last time's sets when there are some, else the saved ones.
   const loadFav = (f: FavoriteWorkout) => {
     const filled: Picked[] = f.items.map((x) => {
-        const saved = setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "", ...(r.effort ? { effort: r.effort } : {}) }));
+        const saved = setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "" }));
         return { id: x.exerciseId, sets: lastSets(x.exerciseId) ?? (saved.length ? saved : [{ reps: "", weight: "" }]) };
     });
     setPicked(filled);
@@ -734,7 +774,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     }
   };
   const edit = (i: number, j: number, k: keyof SetRow, v: string) =>
-    setPicked((p) => p.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.map((r, b) => (b !== j ? r : { ...r, [k]: v, auto: false })) })));
+    setPicked((p) => p.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.map((r, b) => (b !== j ? r : { ...r, [k]: k === "effort" ? effortOf(v) : v, auto: false })) })));
   // Dec 31 (his calls): "There should be a way to say that this set is done." / "that set should show as a row". A tick
   // folds the set into a row; after the last set, the next one is offered with the same numbers to start from.
   const toggleSet = (i: number, j: number) =>
@@ -760,6 +800,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     setMode(null);
     setFavBase(null);
     setFavId(null);
+    setNote("");
     try {
       localStorage.removeItem(draftKey());
     } catch {
@@ -773,7 +814,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     if (!items.length || !workoutCat) return;
     if (editLog) {
       try {
-        await workoutApi.saveWorkout(editLog, { name: workoutName, items, minutes: editLog.minutes ?? null, open: false });
+        await workoutApi.saveWorkout(editLog, { name: workoutName, items, minutes: editLog.minutes ?? null, open: false, note });
         endEdit();
         resetWorkout();
         say(`${workoutName} changed.`);
@@ -786,7 +827,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     try {
       const doneItems = toItems(picked, true);
       if (!doneItems.length) return;
-      await workoutApi.log({ date: day, name: workoutName, mode: "manual", items: doneItems, categoryId: workoutCat.id });
+      await workoutApi.log({ date: day, name: workoutName, mode: "manual", items: doneItems, categoryId: workoutCat.id, note });
       const sets = doneItems.reduce((a, x) => a + x.setList.length, 0);
       done(addLog({ date: day, kind: "workout", label: workoutName, detail: `${doneItems.length} ${doneItems.length === 1 ? "exercise" : "exercises"}, ${sets} sets, ${Math.round(doneItems.reduce((a, x) => a + volumeOf(x.setList), 0)).toLocaleString()} lb volume` }));
       resetWorkout();
@@ -944,6 +985,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             </button>
           </div>
         )}
+        {picked.length > 0 && editLog && <NoteField id="edit-workout-note" value={note} onChange={setNote} />}
         {picked.length > 0 && (
           <div className={s.saveRow}>
             {/* Dec 31 (his call): "put log workout and save to my favorites on the right aligned." */}
@@ -1001,6 +1043,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                 }
                 yes={!ticked ? "" : unticked ? "Ignore and save" : "Log workout"}
                 no={!ticked || unticked ? "Go back" : "Keep going"}
+                extra={ticked ? <NoteField id="end-workout-note" value={note} onChange={setNote} /> : undefined}
                 onNo={() => setAsk(false)}
                 onYes={async () => {
                   if (saving.current) return;
@@ -1069,6 +1112,10 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
             <th scope="col">Set</th>
             <th scope="col">Weight (lb)</th>
             <th scope="col">Reps</th>
+            {/* Dec 31 (his call): "For the each rep, I should be able to enter the effort level out of 10." Optional. */}
+            <th scope="col" className={s.effortHead}>
+              Effort <span className={s.effortOf}>/10</span>
+            </th>
             <th scope="col">
               <span className="visually-hidden">Done</span>
             </th>
@@ -1082,8 +1129,9 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
             <tr key={j} className={r.done ? s.setDone : undefined}>
               <th scope="row">{j + 1}</th>
               {r.done ? (
-                <td colSpan={2} className={s.setLine}>
+                <td colSpan={3} className={s.setLine}>
                   {num(r.weight) > 0 ? `${r.weight} lb × ${r.reps || 0}` : `${r.reps || 0} reps`}
+                  {r.effort ? <span className={s.effortTag}>Effort {r.effort}/10</span> : null}
                 </td>
               ) : (
                 <>
@@ -1092,6 +1140,9 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
                   </td>
                   <td>
                     <input type="number" inputMode="numeric" min="0" step="1" aria-label={`Set ${j + 1} reps`} value={r.reps} onChange={(e) => onEdit(j, "reps", e.target.value)} />
+                  </td>
+                  <td>
+                    <input type="number" inputMode="numeric" min="1" max="10" step="1" placeholder="–" aria-label={`Set ${j + 1} effort, out of 10`} value={r.effort ?? ""} onChange={(e) => onEdit(j, "effort", e.target.value)} />
                   </td>
                 </>
               )}
@@ -1155,7 +1206,7 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
 }
 
 /** A small yes/no pop-up (his Dec 31 call), in the same dialog style as the side panel; a click outside or Escape is no. */
-function ConfirmPop({ open, text, yes, no, onYes, onNo, alt, onAlt }: { open: boolean; text: string; yes: string; no: string; onYes: () => void; onNo: () => void; alt?: string; onAlt?: () => void }) {
+function ConfirmPop({ open, text, yes, no, onYes, onNo, alt, onAlt, extra }: { open: boolean; text: string; yes: string; no: string; onYes: () => void; onNo: () => void; alt?: string; onAlt?: () => void; extra?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -1177,6 +1228,7 @@ function ConfirmPop({ open, text, yes, no, onYes, onNo, alt, onAlt }: { open: bo
       {open && (
         <div className="detail-panel-body">
           <p className={s.confirmText}>{text}</p>
+          {extra}
           <div className="confirm-pop-row">
             <button type="button" onClick={onNo} autoFocus>
               {no}

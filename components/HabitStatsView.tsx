@@ -42,8 +42,10 @@ import { amountOf, loadMinimums, minimumFor, type Amount, type Minimums } from "
 import { categoryName, isStepsCategory, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
-import { cardioExtras, describeItem, getExercise, type Sport, watchExtras, withoutSports, type WorkoutLog } from "@/lib/workouts";
+import { cardioExtras, describeItem, getExercise, setsOf, type Sport, watchExtras, withoutSports, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
+import { EditEntry, SourceTag } from "@/components/SourceTag";
+import { editHref, logSource, type EntrySource } from "@/lib/entrySource";
 import { getPick, PERIOD_KEY, pickScope, setPick, useKept } from "@/lib/sessionPick";
 
 // ---------------------------------------------------------------------------------------------------------
@@ -406,7 +408,8 @@ function SessionList<T>({
   items: T[];
   title: string;
   empty: string;
-  row: (t: T) => { title: string; meta: string };
+  /** src: where the entry came from (demo, Dec 31). edit: where its edit icon goes; typed entries only. */
+  row: (t: T) => { title: string; meta: string; src?: EntrySource; edit?: string };
   detail: (t: T) => ChartDetail;
 }) {
   const [shown, setShown] = useState(10);
@@ -420,11 +423,13 @@ function SessionList<T>({
           {items.slice(0, shown).map((t, i) => {
             const r = row(t);
             return (
-              <li key={i}>
+              <li key={i} className={r.src ? "has-src" : undefined}>
                 <button type="button" onClick={() => setOpen(t)}>
                   <span className="habit-session-title">{r.title}</span>
                   <span className="habit-session-meta">{r.meta}</span>
+                  <SourceTag src={r.src} />
                 </button>
+                {r.src && <span className="entry-edit-slot">{r.edit && <EditEntry href={r.edit} label={`Edit ${r.title}`} />}</span>}
               </li>
             );
           })}
@@ -548,6 +553,8 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
     const extras = watchExtras(i).filter((x) => !/^(Heart rate zones|Mile splits)/.test(x));
     if (extras.length) rows.push({ label: "Also recorded", value: extras.join(", ") });
     if (i.note) rows.push({ label: "Note", value: i.note });
+    // Dec 31 (his call): the run, ride or swim's own quick note.
+    if (o.logNote && isDemo()) rows.push({ label: "Your note", value: o.logNote });
     const splits = i.splits ?? [];
     const fastest = splits.length ? Math.min(...splits) : 0;
     return {
@@ -863,10 +870,15 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
           items={[...inW].reverse()}
           title={`${cap(names.plural)} ${w.within}, newest first`}
           empty={`No ${names.plural} ${w.within}.`}
-          row={(o) => ({
-            title: `${o.distance ? distText(sport, o.distance) : names.title}, ${dayDate(o.date)}`,
-            meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : "", o.climb >= 1 ? `${whole(o.climb)} ft climb` : ""].filter(Boolean).join(" · "),
-          })}
+          row={(o) => {
+            const src = isDemo() ? o.src : undefined;
+            return {
+              title: `${o.distance ? distText(sport, o.distance) : names.title}, ${dayDate(o.date)}`,
+              meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : "", o.climb >= 1 ? `${whole(o.climb)} ft climb` : ""].filter(Boolean).join(" · "),
+              src,
+              edit: src && src !== "health" ? editHref(o.date, "cardio", `w-${o.logId}`) : undefined,
+            };
+          }}
           detail={detailFor}
         />
       </Card>
@@ -1029,9 +1041,20 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
         ...(m ? [{ label: "Time", value: hoursMinutes(m) }] : []),
         ...(cal ? [{ label: "Active calories", value: `${whole(cal)} kcal` }] : []),
         ...(hr ? [{ label: "Avg heart rate", value: `${hr} bpm` }] : []),
+        // Dec 31 (his call): the workout's quick note.
+        ...(l.note && isDemo() ? [{ label: "Your note", value: l.note }] : []),
       ],
       listTitle: "What you did",
-      items: l.items.map((i) => ({ title: describeItem(i), meta: cardioExtras(i).join(" · ") || undefined })),
+      // Dec 31 (his call): on the demo each set reads on its own with its effort out of 10, like "45 lb × 12, effort 8/10".
+      items: l.items.map((i) => {
+        const list = setsOf(i);
+        if (isDemo() && list.length && !getExercise(i.exerciseId)?.sport)
+          return {
+            title: getExercise(i.exerciseId)?.name ?? i.exerciseId,
+            meta: list.map((x) => `${x.weight ? `${x.weight} lb × ` : ""}${x.reps ? `${x.reps}` : x.seconds ? `${x.seconds} s` : ""}${x.effort ? `, effort ${x.effort}/10` : ""}`).join(" · "),
+          };
+        return { title: describeItem(i), meta: cardioExtras(i).join(" · ") || undefined };
+      }),
     };
   };
 
@@ -1116,10 +1139,15 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
           items={[...inW].reverse()}
           title={`Workouts ${w.within}, newest first`}
           empty={`No workouts ${w.within}.`}
-          row={(l) => ({
-            title: `${l.name}, ${dayDate(l.date)}`,
-            meta: [workoutKind(l), workoutMinutes(l) ? hoursMinutes(workoutMinutes(l)!) : "", workoutCalories(l) ? `${whole(workoutCalories(l))} kcal` : ""].filter(Boolean).join(" · "),
-          })}
+          row={(l) => {
+            const src = isDemo() ? logSource(l) : undefined;
+            return {
+              title: `${l.name}, ${dayDate(l.date)}`,
+              meta: [workoutKind(l), workoutMinutes(l) ? hoursMinutes(workoutMinutes(l)!) : "", workoutCalories(l) ? `${whole(workoutCalories(l))} kcal` : ""].filter(Boolean).join(" · "),
+              src,
+              edit: src && src !== "health" ? editHref(l.date, "strength", `w-${l.id}`) : undefined,
+            };
+          }}
           detail={detailFor}
         />
         <p className="hint">
@@ -1208,6 +1236,16 @@ export function AmountStats({
   }, [checkIns, category.id, nutrients, health]);
   const dates = [...values.keys()].sort();
   useMarkDates(dates.filter((d) => (values.get(d) ?? 0) > 0));
+  // Dec 31 (his call): where each day's number came from, for the list at the bottom (demo only for now).
+  const healthProtein = useMemo(() => (nutrients ? healthByDay(health, "protein") : new Map<string, number>()), [nutrients, health]);
+  const sourceOf = (d: string): EntrySource => {
+    const typed = checkIns.find((r) => r.categoryId === category.id && r.date === d && (r.value ?? 0) > 0);
+    if (nutrients) {
+      const fromHealth = (healthProtein.get(d) ?? 0) > 0;
+      return typed && fromHealth ? "both" : fromHealth ? "health" : "manual";
+    }
+    return typed?.src ?? "manual";
+  };
   const name = a.kind === "steps" ? "steps" : categoryName(category.name).toLowerCase();
   if (nutrients && !health) return <InkLoader label="Loading your nutrients" />;
   const kcalDays = nutrients ? healthByDay(health, "dietary_energy") : new Map<string, number>();
@@ -1354,7 +1392,15 @@ export function AmountStats({
           items={[...values].filter(([d]) => d >= w.start && d <= w.end).sort((x, y) => y[0].localeCompare(x[0]))}
           title={`${cap(words.noun)} each day ${w.within}, newest first`}
           empty={`Nothing logged ${w.within}.`}
-          row={([d, v]) => ({ title: `${words.show(v)}, ${dayDate(d)}`, meta: v >= min ? "✅ Reached your minimum" : `${words.show(min - v)} under your minimum` })}
+          row={([d, v]) => {
+            const src = isDemo() ? sourceOf(d) : undefined;
+            return {
+              title: `${words.show(v)}, ${dayDate(d)}`,
+              meta: v >= min ? "✅ Reached your minimum" : `${words.show(min - v)} under your minimum`,
+              src,
+              edit: src && src !== "health" ? editHref(d, nutrients ? "meal" : "daily", `c-${category.id}`) : undefined,
+            };
+          }}
           detail={([d, v]) => ({
             title: longDate(d),
             rows: [

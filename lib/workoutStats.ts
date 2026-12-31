@@ -7,6 +7,7 @@ import {
   elevationUnit,
   getExercise,
   setsOf,
+  setVolume,
   workingSets,
   Sport,
   UNITS,
@@ -99,7 +100,7 @@ export function muscleGroupStats(logs: WorkoutLog[]): GroupStat[] {
     g.minutes += minutes;
     g.days.add(date);
     g.sets += sets;
-    for (const set of setsOf(i)) if (set.weight && set.reps) g.volume += set.reps * set.weight;
+    for (const set of setsOf(i)) g.volume += setVolume(set);
     if (date > g.last) g.last = date;
     const e = g.ex.get(i.exerciseId) ?? { minutes: 0, days: new Set<string>(), sets: 0 };
     e.minutes += minutes;
@@ -310,7 +311,7 @@ export function exerciseHistory(logs: WorkoutLog[], exerciseId: string) {
       const list = setsOf(i);
       for (const set of list) {
         if (set.weight) s.topWeight = Math.max(s.topWeight, set.weight);
-        if (set.weight && set.reps) s.volume += set.reps * set.weight;
+        s.volume += setVolume(set);
         if (set.reps) s.reps += set.reps;
         if (set.seconds) s.seconds += set.seconds;
         if (set.effort) s.topEffort = Math.max(s.topEffort, set.effort);

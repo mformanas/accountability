@@ -1,5 +1,7 @@
 "use client";
 
+import { EditEntry, SourceTag } from "@/components/SourceTag";
+import { editHref } from "@/lib/entrySource";
 import Link from "next/link";
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
@@ -247,7 +249,7 @@ function Section({ id, day }: { id: string; day: string }) {
     }
     if (id === "daily" && pick === "homemeal") {
       const c = cats.find((x) => isHomeMeal(x.name));
-      if (c) out.push({ key: "homemeal", label: HOME_MEAL, body: <HomeMealHistory checkIns={data.checkIns!.filter((r) => r.categoryId === c.id && r.done)} day={day} /> });
+      if (c) out.push({ key: "homemeal", label: HOME_MEAL, body: <HomeMealHistory catId={c.id} checkIns={data.checkIns!.filter((r) => r.categoryId === c.id && r.done)} day={day} /> });
     }
     if (id === "nutrition") {
       const c = cats.find((x) => /protein/i.test(x.name));
@@ -605,7 +607,7 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
  * Dec 31 (his call): Home meal over time, view only: how many days each meal was at home this year, then the last two
  * weeks day by day. No goal or done wording; older days ticked with no meal named say so.
  */
-function HomeMealHistory({ checkIns, day }: { checkIns: { date: string; value?: number }[]; day: string }) {
+function HomeMealHistory({ catId, checkIns, day }: { catId: string; checkIns: { date: string; value?: number }[]; day: string }) {
   const year = day.slice(0, 4);
   const thisYear = checkIns.filter((r) => r.date.startsWith(year) && r.date <= day);
   const count = (m: string) => thisYear.filter((r) => mealsIn(r.value).includes(m as (typeof MEALS)[number])).length;
@@ -652,6 +654,13 @@ function HomeMealHistory({ checkIns, day }: { checkIns: { date: string; value?: 
                 ))}
                 {r && !had.length && <em>Meal not noted</em>}
               </span>
+              {/* Dec 31 (his call): where it came from (home meals are always typed), with its edit icon (demo). */}
+              {r && isDemo() && (
+                <span className={css.mealSrc}>
+                  <SourceTag src="manual" />
+                  <EditEntry href={editHref(d, "daily", had.length ? `c-${catId}-${had[0]}` : `c-${catId}`)} label={`Edit home meal on ${d}`} />
+                </span>
+              )}
             </li>
           );
         })}

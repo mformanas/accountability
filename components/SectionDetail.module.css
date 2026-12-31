@@ -58,3 +58,6 @@
 .mealMark[data-had] { opacity: 1; background: #141414; color: #fff8e1; border-color: #141414; }
 :global(:root[data-demo][data-dtheme="wood"]) .mealDays li { background: transparent; border-color: var(--wood-indigo); color: var(--wood-indigo); }
 :global(:root[data-demo][data-dtheme="wood"]) .mealMark[data-had] { background: var(--wood-indigo); color: var(--wood-paper); border-color: var(--wood-indigo); }
+/* Dec 31: a logged home meal day ends with its source tag and edit icon. */
+.mealDays li .mealMarks { margin-left: auto; }
+.mealSrc { display: inline-flex; align-items: center; gap: 8px; }

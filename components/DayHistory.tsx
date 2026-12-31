@@ -29,6 +29,8 @@ type Item = {
   detail: string;
   /** Dec 31 (his call): a gym workout reads as each exercise with its sets on their own lines, "clean view", no table. */
   exercises?: { name: string; sets: string[][]; note?: string }[];
+  /** Dec 31 (his call): the workout's quick note (strength, run, ride, swim). */
+  note?: string;
   fields?: FieldSpec[];
   save?: (v: Record<string, string>) => Promise<unknown> | void;
   open?: () => void;
@@ -50,6 +52,8 @@ export function DayHistory({
   rev,
   say,
   onEditWorkout,
+  editKey,
+  onEditKeyUsed,
 }: {
   day: string;
   today: string;
@@ -60,6 +64,9 @@ export function DayHistory({
   rev: number;
   say: (msg: string) => void;
   onEditWorkout: (log: WorkoutLog) => void;
+  /** An entry to open for editing once the day has loaded (from a detail page's edit icon). */
+  editKey?: string | null;
+  onEditKeyUsed?: () => void;
 }) {
   const [checks, setChecks] = useState<CheckIn[]>([]);
   const [weight, setWeight] = useState<WeightEntry | undefined>();
@@ -71,6 +78,7 @@ export function DayHistory({
   const [warn, setWarn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
+  const [loadedFor, setLoadedFor] = useState("");
   useEffect(() => {
     let live = true;
     setEditing(null);
@@ -82,6 +90,7 @@ export function DayHistory({
     ]).then(([c, w, l, h]) => {
       if (!live) return;
       setChecks(c);
+      setLoadedFor(day);
       setWeight(w.find((x) => x.date === day));
       setLogs(l.filter((x) => x.date === day && x.items.length > 0));
       const t: Record<string, number> = {};
@@ -205,6 +214,7 @@ export function DayHistory({
       label: loose ? "Daily moves" : log.name,
       detail: log.items.map((i) => (log.items.length > 1 || loose ? `${nameOf(i.exerciseId)} ${describeItem(i)}` : sport ? describeItem(i) : `${nameOf(i.exerciseId)} ${describeItem(i)}`)).join(" · "),
       remove: () => workoutApi.removeLog(log, workoutCat?.id ?? ""),
+      ...(log.note && !loose && isDemo() ? { note: log.note } : {}),
     };
     if (!sport && isDemo()) {
       // Weight before reps (his call); a bodyweight or timed set shows only what it has.
@@ -213,6 +223,8 @@ export function DayHistory({
           `Set ${n + 1}`,
           x.weight ? `${fmt(x.weight)} lb` : "",
           x.reps ? `${x.reps} reps` : x.seconds ? `${x.seconds >= 60 ? `${fmt(x.seconds / 60)} min` : `${x.seconds} s`}` : "",
+          // Dec 31 (his call): the effort out of 10, when one was entered.
+          x.effort ? `Effort ${x.effort}/10` : "",
         ]);
         return { name: nameOf(i.exerciseId), sets, note: sets.length ? undefined : describeItem(i) || undefined };
       });
@@ -221,6 +233,7 @@ export function DayHistory({
       base.fields = [
         { k: "d", label: "Distance", unit: sport.unit, value: sport.distance ? String(sport.distance) : "" },
         { k: "m", label: "Time", unit: "min", value: sport.minutes ? String(sport.minutes) : log.minutes ? String(log.minutes) : "" },
+        ...(isDemo() ? [{ k: "note", label: "Note", value: log.note ?? "", text: true }] : []),
       ];
       base.save = (v) => {
         const d = num(v.d);
@@ -228,7 +241,7 @@ export function DayHistory({
         const next = { ...sport, ...(d > 0 ? { distance: d } : {}), ...(m > 0 ? { minutes: m } : {}) };
         if (!(d > 0)) delete next.distance;
         if (!(m > 0)) delete next.minutes;
-        return workoutApi.saveWorkout(log, { name: log.name, items: log.items.map((i) => (i === sport ? next : i)), minutes: m > 0 ? m : null, open: false });
+        return workoutApi.saveWorkout(log, { name: log.name, items: log.items.map((i) => (i === sport ? next : i)), minutes: m > 0 ? m : null, open: false, ...(isDemo() ? { note: v.note ?? "" } : {}) });
       };
     } else if (loose) {
       base.fields = log.items.map((i, n) => {
@@ -345,6 +358,17 @@ export function DayHistory({
         : []
   ).filter(Boolean);
 
+  // A detail page's edit icon: open that entry once its day has loaded (a workout in the side panel, else its fields).
+  useEffect(() => {
+    if (!editKey || loadedFor !== day) return;
+    const it = items.find((x) => x.key === editKey);
+    if (it?.open) it.open();
+    else if (it?.fields) startEdit(it);
+    onEditKeyUsed?.();
+    // items is rebuilt each render; the key is used once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editKey, loadedFor, day]);
+
   return (
     <section className={s.history} aria-labelledby="ql-day">
       <h2 id="ql-day">Logged {day === today ? "today" : `on ${dayName}`}</h2>
@@ -378,6 +402,7 @@ export function DayHistory({
               ) : (
                 <span>{it.detail}</span>
               )}
+              {it.note && <p className={s.histNoteLine}>{it.note}</p>}
               <span className={s.histActs}>
                 {/* Dec 31 (his call): "for anything, edit and remove, always put icons." */}
                 {it.open ? (

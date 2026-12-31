@@ -49,7 +49,11 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .row-bar-wrap { background: transparent !important; border: 0 !important; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .row-bar { border: 0 !important; background-image: none !important; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cmask id='m'%3E%3Crect width='200' height='20' fill='white'/%3E%3Cg stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='0.9' d='M30 7.5H120M60 11H180M10 13.5H70M110 9.5H160M140 14H196M150 6H190'/%3E%3C/g%3E%3C/mask%3E%3Cpath mask='url(%23m)' fill='black' d='M1.5 6.5C30 3 110 3.6 190 4.2C197 4.6 199.5 7 199 10.5C198.5 14 196 15.5 190 16C120 17.4 50 17.2 4 15.6C1 14.5 0 9.5 1.5 6.5Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cmask id='m'%3E%3Crect width='200' height='20' fill='white'/%3E%3Cg stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='0.9' d='M30 7.5H120M60 11H180M10 13.5H70M110 9.5H160M140 14H196M150 6H190'/%3E%3C/g%3E%3C/mask%3E%3Cpath mask='url(%23m)' fill='black' d='M1.5 6.5C30 3 110 3.6 190 4.2C197 4.6 199.5 7 199 10.5C198.5 14 196 15.5 190 16C120 17.4 50 17.2 4 15.6C1 14.5 0 9.5 1.5 6.5Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.tc-chart-col, .tc-chart-dot) { stroke: var(--wood-indigo) !important; stroke-width: 1.2px !important; filter: url(#inkRough); }
-:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .ot-grid line { stroke: rgba(34, 49, 77, 0.2) !important; stroke-dasharray: 3 4; }
+/* Dec 31 (his call): "In the woodblock theme, the detail page, the horizontal graph lines are not much visible." Every
+   chart's grid in indigo ink at 40%, a short-dash carved line, drawn under the bars and lines; the data and the goal or
+   limit line stay darker. */
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .ot-grid { opacity: 1 !important; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.ot-grid line, line.chart-grid, line.tc-chart-grid, .chart-grid line, .tc-chart-grid line) { stroke: rgba(34, 49, 77, 0.4) !important; stroke-width: 1.2px; stroke-dasharray: 4 3; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .trend-track { background: rgba(34, 49, 77, 0.1) !important; border-radius: 6px !important; }
 
 /* Fixes after the first look: KPI labels keep their black tag, numbers solid ink on cream; art tinted by a wash. */
@@ -334,3 +338,10 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-hero svg.egg-hero { filter: url(#inkRough) !important; }
 :root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero .veg-layer { z-index: 4; }
 :root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero .veg svg { filter: none !important; mix-blend-mode: normal !important; }
+
+/* Dec 31 (his call): "when I hover on the egg, it should glow a little and spin faster." A soft glow round the shell
+   (EggHero sets data-hover for a mouse on the dashboard egg; it turns three times as fast meanwhile). */
+:root[data-demo] .egg-hero .egg-body { transition: filter 0.25s ease; }
+:root[data-demo] .egg-hero[data-hover] .egg-body { filter: drop-shadow(0 0 6px rgba(255, 248, 214, 0.75)) drop-shadow(0 0 14px rgba(255, 236, 170, 0.35)); }
+:root[data-demo][data-dtheme="wood"] .egg-hero[data-hover] .egg-body { filter: drop-shadow(0 0 6px rgba(255, 244, 222, 0.7)) drop-shadow(0 0 13px rgba(240, 214, 160, 0.3)); }
+@media (prefers-reduced-motion: reduce) { :root[data-demo] .egg-hero .egg-body { transition: none; } }

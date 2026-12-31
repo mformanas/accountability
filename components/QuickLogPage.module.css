@@ -185,5 +185,20 @@
 .histEx { display: grid; gap: 3px; }
 .histExName { font-weight: 800; font-size: 0.9rem; }
 .histNote { font-size: 0.88rem; opacity: 0.85; }
-.histSet { display: grid; grid-template-columns: 4.2em 5.4em auto; gap: 10px; font-size: 0.9rem; font-variant-numeric: tabular-nums; padding-left: 2px; }
+.histSet { display: grid; grid-template-columns: 4.2em 5.4em 5.2em auto; gap: 10px; font-size: 0.9rem; font-variant-numeric: tabular-nums; padding-left: 2px; }
 .histSet > span:first-child { opacity: 0.7; }
+
+/* Dec 31 (his calls): effort out of 10 on each set, and a quick note on a workout or a run, ride or swim (demo). */
+.sets th.effortHead { width: 4.6em; }
+.effortOf { opacity: 0.6; font-weight: 600; }
+.sets td input[aria-label$="effort, out of 10"] { text-align: center; }
+.effortTag { margin-left: 10px; font-weight: 600; font-size: 0.85rem; opacity: 0.8; white-space: nowrap; }
+.noteField { display: grid; gap: 6px; }
+.noteField textarea { width: 100%; min-height: 3.2em; resize: vertical; font: inherit; padding: 8px 10px; box-sizing: border-box; }
+.optional { font-style: normal; font-weight: 600; opacity: 0.6; text-transform: none; letter-spacing: 0; margin-left: 4px; }
+.histNoteLine { grid-column: 2 / -1; margin: 4px 0 0; font-size: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; font-style: italic; }
+@media (max-width: 560px) {
+  .list li.histItem > .histNoteLine { grid-column: 1 / -1; }
+  .sets th.effortHead { width: 3.2em; }
+  .sets th.effortHead .effortOf { display: none; }
+}

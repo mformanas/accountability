@@ -1,6 +1,7 @@
 // Workout library (loaded from /data) and shared workout types.
 import exercisesData from "@/data/exercises.json";
 import quickData from "@/data/quick-workouts.json";
+import { isDemo } from "./demo";
 
 export type Measure = "reps" | "time" | "cardio";
 
@@ -146,6 +147,8 @@ export type WorkoutLog = {
   reopenedAt?: string;
   /** Exercises logged on their own, outside any workout: one such log per day holds them all. */
   loose?: boolean;
+  /** Dec 31 (his call): a quick note left at the end of a strength workout or a run, ride or swim. Demo only for now. */
+  note?: string;
   /** Apple Health workouts (their Health ids) linked to this log by hand. Always win over the automatic match. */
   healthLinks?: string[];
   /** Apple Health workouts unlinked from this log by hand: never matched with it again. */
@@ -402,6 +405,16 @@ export function withSets(item: WorkoutItem, list: SetEntry[]): WorkoutItem {
     weight: top?.weight,
   };
 }
+
+/**
+ * One set's volume, reps × lb. Dec 31 (his call): "For the workouts that do not have weight in it, put like in the
+ * volume, just multiply by 1 instead of 0." On the demo a set with reps and no weight counts as reps × 1. A set held
+ * for time with no reps (a dead hang, a plank) still adds nothing. The stored weight is never changed.
+ */
+export const setVolume = (s: { reps?: number; weight?: number }) => (s.reps ?? 0) * ((s.weight ?? 0) > 0 ? s.weight! : isDemo() ? 1 : 0);
+
+/** Dec 31 (his call): the most a quick workout note holds. */
+export const NOTE_MAX = 280;
 
 /** Sets that aren't drops: what "sets" means when counting (a set and its drops count as one). */
 export const workingSets = (list: SetEntry[]) => list.filter((s) => !s.drop);

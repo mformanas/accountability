@@ -9,7 +9,7 @@ import { addDays, fromISO } from "@/lib/dates";
 import { splitOf, splitsOf, type Split } from "@/lib/goals";
 import { bucketsFor, type StatsRange, windowFor, emptyTile } from "@/lib/habitStats";
 import { pickScope, useKept } from "@/lib/sessionPick";
-import { getExercise, setsOf, topSet, type WorkoutLog } from "@/lib/workouts";
+import { getExercise, setsOf, setVolume, topSet, type WorkoutLog } from "@/lib/workouts";
 import { isDemo } from "@/lib/demo";
 
 /**
@@ -70,7 +70,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
   const sets = sessions.reduce((a, s) => a + s.sets.length, 0);
   const repTotal = sessions.reduce((a, s) => a + s.sets.reduce((b, x) => b + reps(x), 0), 0);
   const weighted = sessions.some((s) => s.sets.some((x) => x.weight));
-  const volumeOf = (s: (typeof sessions)[number]) => s.sets.reduce((a, x) => a + (x.weight ?? 0) * reps(x), 0);
+  const volumeOf = (s: (typeof sessions)[number]) => s.sets.reduce((a, x) => a + setVolume({ reps: reps(x), weight: x.weight }), 0);
   const best = pick !== "all" ? sessions.map((s) => ({ date: s.date, set: topSet(s.sets) })).filter((b) => b.set).reduce<{ date: string; set: NonNullable<ReturnType<typeof topSet>> } | null>((m, b) => (!m || topSet([m.set, b.set!]) === b.set ? { date: b.date, set: b.set! } : m), null) : null;
   const short = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const tiles = [
@@ -87,7 +87,8 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
   const detailOf = (s: (typeof sessions)[number]) => ({
     title: fromISO(s.date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
     ownRows: true,
-    rows: s.items.map((i) => ({ label: name(i.exerciseId), value: setsOf(i).map((x) => (x.weight ? `${x.weight}×${x.reps ?? x.seconds ?? ""}` : `${x.reps ?? (x.seconds ? `${x.seconds}s` : "")}`)).join(", ") })),
+    // Dec 31 (his call): each set's effort out of 10 shows with it, on the demo.
+    rows: s.items.map((i) => ({ label: name(i.exerciseId), value: setsOf(i).map((x) => `${x.weight ? `${x.weight}×${x.reps ?? x.seconds ?? ""}` : `${x.reps ?? (x.seconds ? `${x.seconds}s` : "")}`}${x.effort && isDemo() ? ` (effort ${x.effort}/10)` : ""}`).join(", ") })),
   });
   const title = pick === "all" ? measure : `${name(pick)}: ${measure.toLowerCase()}`;
   return (
@@ -140,7 +141,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
 type Session = { date: string; sets: { weight?: number; reps?: number; seconds?: number }[] };
 
 const PROGRESS = [
-  { id: "volume", label: "Volume", unit: "lb", of: (s: Session) => s.sets.reduce((a, x) => a + (x.weight ?? 0) * (x.reps ?? 0), 0) },
+  { id: "volume", label: "Volume", unit: "lb", of: (s: Session) => s.sets.reduce((a, x) => a + setVolume(x), 0) },
   { id: "weight", label: "Weight", unit: "lb", of: (s: Session) => Math.max(0, ...s.sets.map((x) => x.weight ?? 0)) },
   { id: "reps", label: "Reps", unit: "reps", of: (s: Session) => s.sets.reduce((a, x) => a + (x.reps ?? 0), 0) },
 ] as const;

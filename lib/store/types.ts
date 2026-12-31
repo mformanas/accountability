@@ -30,6 +30,11 @@ export type CheckIn = {
   /** A number entered for the day, such as the step count. Present only for number items. */
   value?: number;
   updatedAt: string;
+  /**
+   * Dec 31 (his call): where the day's number came from. Absent: typed in the app. "health": Apple Health (Health
+   * Sync). "both": typed in the app, then Apple Health synced the same day (the synced number is the one shown).
+   */
+  src?: "health" | "both";
 };
 
 /** Someone who finished their day on this date. */
@@ -118,7 +123,7 @@ export interface Store {
   updateWorkoutLog(
     userId: string,
     id: string,
-    log: Pick<WorkoutLog, "name" | "items" | "minutes" | "open" | "startedAt" | "reopenedAt" | "loose">,
+    log: Pick<WorkoutLog, "name" | "items" | "minutes" | "open" | "startedAt" | "reopenedAt" | "loose" | "note">,
   ): Promise<boolean>;
   /** Sets (or, with null, clears) a log's total time in minutes. False if it isn't theirs or is gone. */
   setWorkoutLogMinutes(userId: string, id: string, minutes: number | null): Promise<boolean>;
