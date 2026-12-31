@@ -179,3 +179,9 @@
 
 /* Open pickers (compare, period to show, any date pop-up) are never clipped or covered by the next card. */
 :root[data-demo] :is(.card, .stat-card, section):has([aria-expanded="true"]) { overflow: visible !important; clip-path: none !important; position: relative; z-index: 60 !important; }
+
+/* Dec 31 (his call, Woodblock rule): "the line should never cut any other graph. If it is cutting, just remove it."
+   The hand-drawn double frame inside detail cards ran through charts and headings, so it is gone. A plain edge
+   border stays, which can never cross what is inside the card. */
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card)::after { display: none !important; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card) { border: 2px solid var(--wood-indigo, #22314d) !important; border-radius: var(--wood-radius-lg, 4px 12px 5px 10px) !important; }

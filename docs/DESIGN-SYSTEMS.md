@@ -108,3 +108,8 @@ Every demo page is built from these; style them once and both looks follow.
   the icon switch), `OverTime` (this period against the last and the average), `DetailPanel` (chart-point side
   panel), `HabitStatsView` (habit pages: KPI tiles, best tiles, session list).
 - `SetGoalsCalendar` (Set goals, opened as its own page on the demo) and `GoalsMenu` (three-dot menu with Style).
+
+## Woodblock rule: lines never cross a chart
+
+His rule (Dec 31): no decorative, frame or ink line may cross a chart or text. If one does, remove it.
+Detail cards use a plain edge border (the hand-drawn double frame inside cards was removed for this reason).
