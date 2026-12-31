@@ -333,3 +333,5 @@
    only its rough ink edge, above the banner's dark wash, so the off-white shell and the yellow yolk show. */
 .dash[data-theme] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { mix-blend-mode: normal !important; z-index: 3; }
 .dash[data-theme="wood"] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { filter: url(#inkRough) !important; }
+/* The banner's score stays above the egg, now that the egg sits above the colour wash. */
+.dash[data-look="banner"] .bannerScore { z-index: 6; }
