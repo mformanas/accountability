@@ -321,7 +321,7 @@ function Daily({ ids }: { ids: Ids }) {
     "M268,140 C284,146 300,164 318,190 C356,138 414,98 498,72 C510,68 516,80 506,86 C442,124 384,178 330,236 C322,244 312,244 306,236 C292,210 278,184 262,162 C254,150 258,136 268,140 Z";
   return (
     <>
-      <g className="art-pulse">{focusLines(430, 190, 46, 90, 560, 4)}</g>
+      <g className="art-pulse art-rays">{focusLines(430, 190, 46, 90, 560, 4)}</g>
       <ellipse cx="430" cy="196" rx="190" ry="150" fill={`url(#${ids.glow})`} />
       <path d="M346,206 A84,84 0 0 1 514,206 Z" fill="var(--tc)" stroke={INK} strokeWidth="5" className="art-acc" />
       <path d="M372,206 A58,58 0 0 1 430,148" fill="none" stroke={PAPER} strokeWidth="5" strokeLinecap="round" opacity="0.8" />

@@ -290,3 +290,10 @@
 /* The egg keeps its own white shell on the green Nutrition banner: it sits above the colour layer, untinted. */
 .dash[data-theme="poster"] .card[data-title="Nutrition"] .bannerWrap :global(.habit-hero-strip > .habit-art) { z-index: 3; }
 .dash[data-theme="poster"] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { filter: none !important; }
+
+/* Dec 31 (his call): "Remove the rays coming out of daily goal dashboard banner." / "The rays should come out only when
+   I'm hovering." Hidden until the pointer is over the banner; phones have no hover, so a tap never leaves them on. */
+.card[data-title="Daily goals"] .bannerWrap :global(.art-rays) { visibility: hidden; }
+@media (hover: hover) {
+  .card[data-title="Daily goals"] .bannerWrap:hover :global(.art-rays) { visibility: visible; }
+}
