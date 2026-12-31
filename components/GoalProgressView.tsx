@@ -1401,9 +1401,14 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
       </button>
       {menu && (
         <div className={manga.menu} role="menu">
-          <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen(true); }}>
-            Set goals
-          </button>
+          {/* Dec 31 (his call): on the demo, Set goals opens as its own page. */}
+          {isDemo() ? (
+            <Link role="menuitem" href="/goals/?demo=1">Set goals</Link>
+          ) : (
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); setOpen(true); }}>
+              Set goals
+            </button>
+          )}
           {/* Dec 31 (his call): "Remove edit layout, reset layout, your habits, and people. From the three dots." Demo first. */}
           {onEdit && !isDemo() && (
             <button type="button" role="menuitem" onClick={() => { setMenu(false); onEdit(); }}>
