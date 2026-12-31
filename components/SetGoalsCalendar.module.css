@@ -353,22 +353,35 @@
 
 /* Dec 31 (his call): the calendar in the Poster and Woodblock looks. */
 :global(:root[data-demo][data-dtheme="poster"]) .page { font-family: var(--ds-font-body); }
-:global(:root[data-demo][data-dtheme="poster"]) :is(.panel, .cal, .goalCard, .raceCard, .drawer, .editBox, .macroBox) { background: var(--poster-mustard-card) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; border-radius: 0 !important; color: var(--poster-ink); }
+:global(:root[data-demo][data-dtheme="poster"]) :is(.panel, .cal, .raceCard, .drawer, .editBox) { background: var(--poster-mustard-card) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; border-radius: 0 !important; color: var(--poster-ink); }
 :global(:root[data-demo][data-dtheme="poster"]) :is(.calHead, .weekHead, .dow) { font-family: var(--ds-font-display); letter-spacing: 0.06em; }
 :global(:root[data-demo][data-dtheme="poster"]) .cell { background: var(--poster-cream) !important; border-color: rgba(0, 0, 0, 0.45) !important; border-radius: 0 !important; }
 :global(:root[data-demo][data-dtheme="poster"]) :is(.tab, .chip) { background: var(--poster-cream) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: none !important; color: var(--poster-ink) !important; border-radius: 0 !important; }
 :global(:root[data-demo][data-dtheme="poster"]) :is(.tab, .chip):is([aria-pressed="true"], [aria-selected="true"]) { background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
 :global(:root[data-demo][data-dtheme="poster"]) :is(.title, .headline) { font-family: var(--ds-font-display); }
 :global(:root[data-demo][data-dtheme="wood"]) .page { font-family: var(--ds-font-body); color: var(--wood-indigo); }
-:global(:root[data-demo][data-dtheme="wood"]) :is(.panel, .cal, .goalCard, .raceCard, .drawer, .editBox, .macroBox) { position: relative; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), var(--wood-paper-panel) !important; border: 0 !important; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.14) !important; border-radius: 0 !important; color: var(--wood-indigo); }
+:global(:root[data-demo][data-dtheme="wood"]) :is(.panel, .cal, .raceCard, .drawer, .editBox) { position: relative; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), var(--wood-paper-panel) !important; border: 0 !important; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.14) !important; border-radius: 0 !important; color: var(--wood-indigo); }
 /* Dec 31 (his call): "remove these lines, keep it simple". No hand-drawn frame over the Set goals cards or calendar. */
-:global(:root[data-demo][data-dtheme="wood"]) :is(.panel, .cal, .goalCard, .raceCard, .editBox, .macroBox)::after { content: none !important; display: none !important; }
+:global(:root[data-demo][data-dtheme="wood"]) :is(.panel, .cal, .raceCard, .editBox)::after { content: none !important; display: none !important; }
 :global(:root[data-demo][data-dtheme="wood"]) :is(.calHead, .weekHead, .dow, .title, .headline) { font-family: var(--ds-font-display); color: var(--wood-indigo); }
 :global(:root[data-demo][data-dtheme="wood"]) .cell { background: transparent !important; border: 1px solid rgba(34, 49, 77, 0.35) !important; border-radius: 3px 8px 4px 7px !important; }
 :global(:root[data-demo][data-dtheme="wood"]) :is(.tab, .chip) { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; box-shadow: none !important; color: var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; }
 :global(:root[data-demo][data-dtheme="wood"]) :is(.tab, .chip):is([aria-pressed="true"], [aria-selected="true"]) { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
 /* Dec 31 (his call): the Poster calendar was too yellow to read; cream panels, white days, black text. */
-:global(:root[data-demo][data-dtheme="poster"]) :is(.panel, .cal, .goalCard, .raceCard, .drawer, .editBox, .macroBox) { background: var(--poster-cream) !important; }
+:global(:root[data-demo][data-dtheme="poster"]) :is(.panel, .cal, .raceCard, .drawer, .editBox) { background: var(--poster-cream) !important; }
 :global(:root[data-demo][data-dtheme="poster"]) .cell { background: var(--poster-paper) !important; color: var(--poster-ink); }
 /* Dec 31 (his call): the shared pencil and trash, sized for the goal rows; a pending delete fills red. */
 .iconAct { width: 40px !important; height: 40px !important; box-shadow: none !important; }
+
+/* Dec 31 (his calls): "the weight goal box, there are too many boxes going on without padding and margin" / "Seems the
+   set goals page is not following the design system." On the demo the weight goal is no longer a box inside the panel
+   with another box inside it: its two saved lines (weight, and daily calories and macros) are the same goal rows as
+   Every day and Workout days, with the note and the label as plain text between them and the panel's own spacing. */
+:global(:root[data-demo]) .goalCard { border: 0; padding: 0; background: none; gap: 12px; box-shadow: none; }
+:global(:root[data-demo]) .goalCard .raceRow { border: 2px solid var(--ink); border-left-width: 6px; border-radius: 6px; padding: 6px 8px 6px 10px; background: var(--m-page, transparent); }
+:global(:root[data-demo]) .goalCard .macroBox,
+:global(:root[data-demo]) .macroBox { border: 0; border-radius: 0; padding: 0; margin: 0; background: none; box-shadow: none; gap: 8px; }
+:global(:root[data-demo]) .goalCard .macroBox .headline { margin: 4px 0 0; }
+/* Section titles use the one slanted title (app/demo-styles.css), inside the panel and meeting its left border, like
+   Log a goal and the detail pages; no more pill sitting on the frame. */
+:global(:root[data-demo][data-dtheme]) .panel > .title { margin: 0 0 0 -16px !important; transform: none !important; letter-spacing: 0.04em; }
