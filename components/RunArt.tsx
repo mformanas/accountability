@@ -65,7 +65,7 @@ export function Ninja({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
             <path key={i} d={`M${250 - i * 6},${y - w} L${250 - i * 6 - len},${y} L${250 - i * 6},${y + w} Z`} fill={INK} opacity="0.7" />
           ))}
         </g>
-        <g className="art-bob ninja-bob">
+        <g className="art-bob ninja-bob art-figure">
           {/* far arm, behind the body */}
           <path d="M392,144 C360,140 320,143 276,148 C314,152 350,157 386,160 Z" fill={INK} opacity="0.85" />
           {/* legs in a sprint stride, swapping each step, with a faint smear of the other pose */}

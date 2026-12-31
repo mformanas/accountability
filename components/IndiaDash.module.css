@@ -335,3 +335,17 @@
 .dash[data-theme="wood"] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { filter: url(#inkRough) !important; }
 /* The banner's score stays above the egg, now that the egg sits above the colour wash. */
 .dash[data-look="banner"] .bannerScore { z-index: 6; }
+
+/* Dec 31 (his calls): "bring the ninja and the sun color back. Or just make it like more whitish. White line." / the
+   Strength lifter "the outline, make it like whatever the circular outline is. Make it white." / "Same with the daily
+   goal. Check. Tick mark." The three banners' art sits above the colour wash in its own colours (Poster), and each
+   figure gets one white edge (#whiteEdge in DemoBanner). The lifter's plate ring turns white to match, and the tick's
+   coloured shadow gives way to the white edge. Woodblock keeps its ink treatment, with a paper-coloured edge. */
+.dash[data-theme="poster"] .card:is([data-title="Daily goals"], [data-title="Cardio"], [data-title="Strength"]) .bannerWrap :global(.habit-hero-strip > .habit-art) { z-index: 3; }
+.dash[data-theme="poster"] .card:is([data-title="Daily goals"], [data-title="Cardio"], [data-title="Strength"]) .bannerWrap :global(.habit-art svg) { filter: none !important; mix-blend-mode: normal !important; }
+.dash[data-theme] .bannerWrap :global(.art-figure) { filter: url(#whiteEdge); }
+.dash[data-theme="wood"] .bannerWrap :global(.art-figure) { filter: url(#paperEdge); }
+.dash[data-theme] .bannerWrap :global(.art-tick-shadow) { display: none; }
+.dash[data-theme] .bannerWrap :global(.ninja-bob > g[opacity="0.2"]) { display: none; }
+.dash[data-theme="poster"] .bannerWrap :global(.art-ring) { stroke: #ffffff; }
+.dash[data-theme="wood"] .bannerWrap :global(.art-ring) { stroke: #f4ead2; }

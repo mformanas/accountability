@@ -205,6 +205,8 @@ function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
       <g transform={place}>
         <ellipse cx="0" cy="120" rx="170" ry="110" fill={`url(#${ids.glow})`} opacity="0.6" />
         <ellipse cx="-10" cy="206" rx="120" ry="6" fill={INK} opacity="0.45" />
+        {/* The lifter and the bench: one figure, so the dashboard banner can give it one clean edge. */}
+        <g className="art-figure">
         {/* the bench, in two halves so taps can break it (Dec 29): strain, a crack, then it snaps and resets */}
         <g className="bp-benchL">
           <path d="M-96,150 L-8,150 L-12,156 L-6,162 L-96,162 Z" fill={INK} />
@@ -241,11 +243,12 @@ function Workouts({ ids, hero = false }: { ids: Ids; hero?: boolean }) {
           {limbW(32, 130, 16, 146, 15, 12)}
           {limbW(16, 146, 24, 112, 12, 10)}
         </g>
+        </g>
         {/* the bar end-on: a plate with the habit's color ring */}
         <g className="bp-bar">
           <circle cx="28" cy="60" r="30" fill={INK} stroke={PAPER} strokeWidth="2.4" />
           <circle cx="28" cy="60" r="23" fill={`url(#${ids.tone})`} opacity="0.5" />
-          <circle cx="28" cy="60" r="14" fill="none" stroke="var(--tc)" strokeWidth="5" className="art-acc" />
+          <circle cx="28" cy="60" r="14" fill="none" stroke="var(--tc)" strokeWidth="5" className="art-acc art-ring" />
           <circle cx="28" cy="60" r="5" fill={PAPER} />
           <path d="M-12,48 l-12,-4 M-14,62 l-14,0 M-12,76 l-12,4" stroke={PAPER} strokeWidth="2" strokeLinecap="round" opacity="0.55" />
         </g>
@@ -327,8 +330,8 @@ function Daily({ ids }: { ids: Ids }) {
       <path d="M372,206 A58,58 0 0 1 430,148" fill="none" stroke={PAPER} strokeWidth="5" strokeLinecap="round" opacity="0.8" />
       <path d="M0,214 C140,200 300,196 640,206 L640,320 L0,320 Z" fill={INK} />
       <path d="M0,232 C160,220 320,218 640,226 L640,320 L0,320 Z" fill={`url(#${ids.tone})`} opacity="0.5" />
-      <g className="art-bob">
-        <path d={tick} transform="translate(8 8)" fill="var(--tc)" opacity="0.55" />
+      <g className="art-bob art-figure">
+        <path className="art-tick-shadow" d={tick} transform="translate(8 8)" fill="var(--tc)" opacity="0.55" />
         <path d={tick} fill={INK} />
         <path d="M276,150 C290,160 304,178 318,200 M330,196 C370,148 420,112 488,86" fill="none" stroke={PAPER} strokeWidth="3" strokeLinecap="round" opacity="0.75" />
       </g>

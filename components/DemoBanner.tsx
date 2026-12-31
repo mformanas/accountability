@@ -27,6 +27,26 @@ export function DemoBanner() {
         <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" />
       </filter>
+      {/* Dec 31 (his calls): one line style for the figures in the dashboard banners (the Cardio ninja, the Strength
+          lifter, the Daily goals tick): a clean white edge round the whole figure, or the paper colour in Woodblock. */}
+      <filter id="whiteEdge" x="-10%" y="-10%" width="120%" height="120%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d" />
+        <feFlood floodColor="#ffffff" />
+        <feComposite in2="d" operator="in" />
+        <feMerge>
+          <feMergeNode />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="paperEdge" x="-10%" y="-10%" width="120%" height="120%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d" />
+        <feFlood floodColor="#f4ead2" />
+        <feComposite in2="d" operator="in" />
+        <feMerge>
+          <feMergeNode />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
       {/* Woodblock: dry-brush streaks for vertical chart bars, so they match the brush-stroke horizontal bars. */}
       <mask id="brushV" maskContentUnits="objectBoundingBox">
         <path fill="white" d="M0.12 0.02C0.4 0 0.7 0.01 0.9 0.03C0.97 0.3 0.99 0.7 0.95 0.99C0.6 1 0.35 1 0.06 0.98C0.01 0.7 0.03 0.3 0.12 0.02Z" />
