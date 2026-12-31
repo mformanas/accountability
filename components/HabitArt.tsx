@@ -336,7 +336,7 @@ function Daily({ ids }: { ids: Ids }) {
     "M268,140 C284,146 300,164 318,190 C356,138 414,98 498,72 C510,68 516,80 506,86 C442,124 384,178 330,236 C322,244 312,244 306,236 C292,210 278,184 262,162 C254,150 258,136 268,140 Z";
   // Drawn round (440, 162) and then scaled down onto (BX, BY), where the banner crop shows it whole, clear of the title.
   const [cx, cy] = [440, 162];
-  const [BX, BY, K] = [398, 142, 0.72];
+  const [BX, BY, K] = [336, 152, 0.7];
   const wedges = Array.from({ length: 20 }, (_, i) => {
     const a0 = i * 18 - 9;
     const a1 = a0 + 18;
