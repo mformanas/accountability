@@ -189,3 +189,5 @@
 /* Dec 31: his macro colours (protein green, carbs purple, fat yellow) hold on the detail pages too, so the
    protein page's bars and accents are green on the demo, in both looks. */
 :root[data-theme="manga"][data-theme][data-demo] { --id-protein: #2e9e4f; }
+/* The legend's bar key takes the bars' own colour, so it never shows purple beside green bars. */
+:root[data-theme="manga"][data-demo] .tc-legend-key.is-column { background: var(--hc, var(--accent)) !important; }
