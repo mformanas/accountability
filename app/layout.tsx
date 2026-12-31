@@ -4,7 +4,6 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { MangaDefs } from "@/components/MangaDefs";
 import { MangaMotion } from "@/components/MangaMotion";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
-import { ShiftTrace } from "@/components/ShiftTrace";
 import "./globals.css";
 import "./theme-manga.css";
 import "./design-tokens.css";
@@ -42,7 +41,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" tabIndex={-1}>
           {children}
         </main>
-        <ShiftTrace />
         
       </body>
     </html>
