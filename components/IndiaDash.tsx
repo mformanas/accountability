@@ -574,8 +574,9 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
             ))}
           </Card>
         )}
+          {/* Dec 31 (his call): "in the cardio banner, it should be only the running ninja, not all three combined together." */}
         {cardio.length > 0 && (
-          <Card art={banner ? { kind: "run", kinds: ["run", "ride", "swim"] } : undefined} paint={paint} hue2={HUE.weight} v={2} title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
+          <Card art={banner ? { kind: "run" } : undefined} paint={paint} hue2={HUE.weight} v={2} title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
             {cardio.map(({ d, w }) => (
               <GoalRow key={d.id} d={d} week={w} color={inkOf(d, HUE.cardio)} open={open} look={look} />
             ))}
