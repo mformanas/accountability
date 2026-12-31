@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { fromISO } from "@/lib/dates";
 import { type ChartDetail, DetailPanel } from "./DetailPanel";
 import { isDemo } from "@/lib/demo";
+import { demoStyle } from "@/lib/demoStyle";
 
 export type ChartPoint = {
   key: string;
@@ -86,7 +87,7 @@ export function TrendChart({
   kind: givenKind,
   format,
   axisFormat,
-  average,
+  average: givenAverage,
   averageLabel,
   seriesLabel,
   invert,
@@ -130,7 +131,18 @@ export function TrendChart({
   const headingId = useId();
   const viewKey = `${valueLabel}|${columnLabel}|${givenKind === "dots" ? "d" : "t"}`;
   const [demo, setDemo] = useState(false);
-  useEffect(() => setDemo(isDemo()), []);
+  const [wood, setWood] = useState(false);
+  useEffect(() => {
+    const d = isDemo();
+    setDemo(d);
+    const sync = () => setWood(d && demoStyle() === "wood");
+    sync();
+    window.addEventListener("demo-style", sync);
+    return () => window.removeEventListener("demo-style", sync);
+  }, []);
+  // Dec 31 (his words): "In the woodblock theme, the line should never cut any other graph. If it is cutting,
+  // just remove it." An average or goal line runs through the bars or the data line, so Woodblock leaves it out.
+  const average = wood ? undefined : givenAverage;
   const [picked, setPicked] = useState<ChartKind | undefined>(() => VIEW_PICKS.get(viewKey));
   const options = viewOptions(givenKind);
   const kind: ChartKind = demo && picked && options.includes(picked) ? picked : demo && givenKind === "area" ? "line" : givenKind;
