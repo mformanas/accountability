@@ -2,6 +2,8 @@
  * Dec 31 (his call, demo only): the home page as a KPI dashboard with Indian colors and structure. A marigold toran
  * hangs across the top; the day's score is a rangoli, one petal per goal, filled when the goal is met; each section
  * sits under a jharokha arch with a block-print band; numbers are set in an Indian display serif.
+ * Dec 31 (his next call): the same dashboard in the comic look (look="comic"): ink frames, halftone dots, his habit
+ * colours, comic lettering, a starburst for the day's score and DONE! badges. Not a book: no spread, no page turns.
  */
 import type { CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
@@ -10,9 +12,14 @@ import s from "./IndiaDash.module.css";
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 type W = { now?: number; start: number; target: number };
 type Open = (el: HTMLElement, d: Row) => void;
+type Look = "india" | "comic";
 
 /** Section colours: saffron, peacock teal, rani pink, turmeric, with indigo ink throughout. */
-const HUE = { daily: "#e2711d", cardio: "#0f7c7c", strength: "#c2185b", food: "#d99a00", weight: "#2b3a8c" };
+const HUE_INDIA = { daily: "#e2711d", cardio: "#0f7c7c", strength: "#c2185b", food: "#d99a00", weight: "#2b3a8c" };
+/** Comic look: his habit hues (steps orange, swimming blue, workouts pink, protein green, weight teal). */
+const HUE_COMIC = { daily: "#ff8a1f", cardio: "#12b5d8", strength: "#d6409f", food: "#2e9e4f", weight: "#0e7490" };
+/** Comic look: each goal's own ink, as on the comic pages. */
+const GOAL_INK: Record<string, string> = { steps: "#ff8a1f", run: "#ff5a36", ride: "#1fb89a", swim: "#12b5d8", kcal: "#ff8a1f", protein: "#2e9e4f", carbs: "#7c5cff", fat: "#e6b400" };
 /** His macro colours stay: protein green, carbs purple, fat yellow, calories orange. */
 const MACRO: Record<string, string> = { kcal: "#e2711d", protein: "#2e8b57", carbs: "#6a4fc9", fat: "#d4a106" };
 
@@ -41,6 +48,36 @@ function Rangoli({ total, done }: { total: number; done: number }) {
   );
 }
 
+function Burst({ total, done }: { total: number; done: number }) {
+  const n = Math.max(total, 1);
+  const pts: string[] = [];
+  const spikes = n * 2;
+  for (let i = 0; i < spikes; i++) {
+    const a = (Math.PI * 2 * i) / spikes - Math.PI / 2;
+    const r = i % 2 === 0 ? 56 : 40;
+    pts.push(`${60 + r * Math.cos(a)},${60 + r * Math.sin(a)}`);
+  }
+  const wedges = Array.from({ length: n }, (_, i) => {
+    const a0 = (Math.PI * 2 * (2 * i - 1)) / spikes - Math.PI / 2;
+    const a1 = (Math.PI * 2 * (2 * i + 1)) / spikes - Math.PI / 2;
+    const am = (Math.PI * 2 * (2 * i)) / spikes - Math.PI / 2;
+    return (
+      <polygon
+        key={i}
+        points={`60,60 ${60 + 40 * Math.cos(a0)},${60 + 40 * Math.sin(a0)} ${60 + 56 * Math.cos(am)},${60 + 56 * Math.sin(am)} ${60 + 40 * Math.cos(a1)},${60 + 40 * Math.sin(a1)}`}
+        fill={i < done ? "#ffd400" : "#fffdf7"}
+      />
+    );
+  });
+  return (
+    <svg className={s.rangoli} viewBox="0 0 120 120" aria-hidden="true">
+      {wedges}
+      <polygon points={pts.join(" ")} fill="none" stroke="#141414" strokeWidth="3" strokeLinejoin="round" />
+      <circle cx="60" cy="60" r="22" fill="#fffdf7" stroke="#141414" strokeWidth="3" />
+    </svg>
+  );
+}
+
 function Bar({ d, color }: { d: Row; color: string }) {
   const t = d.target ?? 0;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
@@ -51,18 +88,18 @@ function Bar({ d, color }: { d: Row; color: string }) {
   );
 }
 
-function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; week?: Row }) {
+function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: Open; week?: Row; look: Look }) {
   const t = d.target;
   const u = unitOf(d);
   const yesno = t === 1 && d.unit === "days";
   const wk = week?.target ? Math.round((week.done / week.target) * 100) : null;
   const note = !t ? "Rest day" : yesno ? (met(d) ? "Done" : "Not yet") : over(d) ? `${num(d.done - t, d.fine)} over` : met(d) ? "Goal met" : `${num(t - d.done, d.fine)} ${d.limit ? "left" : "to go"}`;
   return (
-    <button type="button" className={s.row} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
+    <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {wk !== null && <span className={s.week}>Week {wk}%</span>}
-        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">✿</span> : null}
+        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : "✿"}</span> : null}
       </span>
       {t && !yesno ? (
         <span className={s.value}>
@@ -91,7 +128,10 @@ function Card({ title, hue, score, children, wide }: { title: string; hue: strin
   );
 }
 
-export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void }) {
+export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "india" }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; look?: Look }) {
+  const comic = look === "comic";
+  const HUE = comic ? HUE_COMIC : HUE_INDIA;
+  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : fallback);
   const day = pairs.map((p) => p.d);
   const set = day.filter((r) => r.target && !r.limit);
   const done = set.filter(met).length;
@@ -108,15 +148,15 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
     return t.length ? `${ok}/${t.length}` : "Rest";
   };
   const cardioAvg = cardio.filter(({ w }) => w?.target).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));
-  const cheer = !set.length ? "" : done === set.length ? "Every goal met. Shabash!" : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
+  const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   return (
-    <div className={s.dash}>
-      <div className={s.toran} aria-hidden="true" />
+    <div className={s.dash} data-look={look}>
+      {!comic && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>
         <div className={s.scoreBox}>
-          <Rangoli total={set.length} done={done} />
+          {comic ? <Burst total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
           <div className={s.scoreText}>
             <span className={s.big}>
               {done}
@@ -144,21 +184,21 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
         {daily.length > 0 && (
           <Card title="Daily goals" hue={HUE.daily} score={scoreOf(daily)}>
             {daily.map(({ d }) => (
-              <GoalRow key={d.id} d={d} color={(d.id === "steps" && "#e2711d") || HUE.daily} open={open} />
+              <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
             ))}
           </Card>
         )}
         {food.length > 0 && (
           <Card title="Nutrition" hue={HUE.food} score={scoreOf(food)}>
             {food.map(({ d }) => (
-              <GoalRow key={d.id} d={d} color={MACRO[d.id] ?? HUE.food} open={open} />
+              <GoalRow key={d.id} d={d} color={inkOf(d, MACRO[d.id] ?? HUE.food)} open={open} look={look} />
             ))}
           </Card>
         )}
         {cardio.length > 0 && (
           <Card title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
             {cardio.map(({ d, w }) => (
-              <GoalRow key={d.id} d={d} week={w} color={HUE.cardio} open={open} />
+              <GoalRow key={d.id} d={d} week={w} color={inkOf(d, HUE.cardio)} open={open} look={look} />
             ))}
           </Card>
         )}
@@ -168,7 +208,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
               dayPlan.map(({ d }) => (
                 <button key={d.id} type="button" className={s.dayRow} data-met={d.done >= 1 || undefined} onClick={(e) => open(e.currentTarget, d)}>
                   <span className={s.label}>{dayName(d.id)}</span>
-                  <i>{d.done >= 1 ? "Done ✿" : "Planned today"}</i>
+                  <i>{d.done >= 1 ? (comic ? "Done!" : "Done ✿") : "Planned today"}</i>
                 </button>
               ))
             ) : (
@@ -178,7 +218,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
               </button>
             )}
             {reps.map(({ d }) => (
-              <GoalRow key={d.id} d={d} color={HUE.strength} open={open} />
+              <GoalRow key={d.id} d={d} color={HUE.strength} open={open} look={look} />
             ))}
           </Card>
         )}

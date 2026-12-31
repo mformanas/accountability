@@ -46,6 +46,8 @@ const DIARY_WATERCOLOR = true;
 /** Dec 31 (his call): the demo home as an Indian-inspired KPI dashboard in place of the book. False = the diary book
  *  above (watercolor journal, black-and-white journal or comic, by the switches above). */
 const INDIA_DASH = true;
+/** Dec 31 (his next call): the dashboard in the comic look rather than the Indian one. False = the Indian dashboard. */
+const COMIC_DASH = true;
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -875,8 +877,9 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     // Dec 31 (his call): back to the comic look. The journal look is kept: set JOURNAL to true (and see the
     // journal-style branch for the sketches and notes) to bring it back.
     if (INDIA_DASH && isDemo()) {
-      root.setAttribute("data-india", "");
-      return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-india"); };
+      const attr = COMIC_DASH ? "data-comicdash" : "data-india";
+      root.setAttribute(attr, "");
+      return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute(attr); };
     }
     if (JOURNAL && isDemo()) root.setAttribute("data-journal", "");
     if (DIARY && isDemo()) root.setAttribute("data-diary", "");
@@ -1151,6 +1154,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
           open={(el, d) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))}
           openWeight={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))}
           openRest={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))}
+          look={COMIC_DASH ? "comic" : "india"}
         />
       ) : (
       <div className={manga.bookWrap}>
