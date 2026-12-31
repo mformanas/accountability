@@ -1045,7 +1045,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         )}
         </>)}
       </section>
-      {/* Dec 31 (his call): "Put log a workout as a first section and then daily moves." */
+      {/* Dec 31 (his call): "Put log a workout as a first section and then daily moves." */}
       {!inPanel && (
       <section className={s.card}>
         <h2>Daily moves</h2>

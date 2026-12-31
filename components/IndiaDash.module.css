@@ -310,10 +310,12 @@
 }
 
 /* Home meal on the dashboard (his Dec 31 call): view only, the meals at home filled in. */
-.meals { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0 2px; }
+.row.meals { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0 2px; }
 .mealsLabel { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
-.mealsList { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.meal { padding: 4px 10px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; opacity: 0.45; }
+.mealsList { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
+/* Empty: just the outline, name at full strength so it reads; filled: solid ink. */
+.meal { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; background: transparent; white-space: nowrap; }
+.mealCount { font-weight: 800; }
 .meal[data-had] { opacity: 1; background: #141414; color: #fff8e1; border-color: #141414; }
 .mealNote { font-size: 0.75rem; font-weight: 600; opacity: 0.75; }
 .dash[data-theme="wood"] .meal { border-radius: 3px; color: #1f3a5f; }

@@ -5,7 +5,7 @@
  * data-look="banner" carries the shared layer under both, data-font="hud" the Game HUD lettering they share.
  */
 import { demoStyle } from "@/lib/demoStyle";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
 import { isDemo } from "@/lib/demo";
@@ -104,20 +104,27 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
 
 /** Dec 31 (his call): "for home meal, don't mark it as done or not. It is just if I have taken home meal for breakfast,
  *  lunch, or dinner or not... So it's view only." Three marks, filled for a meal at home; nothing to tap. */
-function HomeMeals({ label, mask, unnamed }: { label: string; mask: number; unnamed: boolean }) {
+function HomeMeals({ d, open }: { d: Row; open: Open }) {
+  const mask = d.meals?.mask ?? 0;
+  const unnamed = !!d.meals?.unnamed;
+  const counts = d.meals?.counts;
   const had = mealsIn(mask);
+  const said = counts ? MEALS.map((m, i) => `${m} ${counts[i]}`).join(", ") : unnamed ? "a meal at home, which one not noted" : had.length ? had.join(", ") : "none logged";
+  // Dec 31 (his calls): "It should show three meals, and whatever you take, it will get filled." View only: no Done,
+  // no score. A tap opens the Home meal page, like every other row.
   return (
-    <div className={s.meals} role="group" aria-label={`${label}: ${unnamed ? "a meal at home, which one not noted" : had.length ? had.join(", ") : "none logged"}`}>
-      <span className={s.mealsLabel}>{label}</span>
+    <button type="button" className={`${s.row} ${s.meals}`} onClick={(e) => open(e.currentTarget, d)} aria-label={`${d.label}: ${said}`}>
+      <span className={s.mealsLabel}>{d.label}</span>
       <span className={s.mealsList} aria-hidden="true">
-        {MEALS.map((m) => (
-          <span key={m} className={s.meal} data-had={had.includes(m) || undefined}>
+        {MEALS.map((m, i) => (
+          <span key={m} className={s.meal} data-had={(counts ? counts[i] > 0 : had.includes(m)) || undefined}>
             {m}
+            {counts && <b className={s.mealCount}>{counts[i]}</b>}
           </span>
         ))}
         {unnamed && <span className={s.mealNote}>Meal not noted</span>}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -216,11 +223,107 @@ function Rings({ rows }: { rows: Row[] }) {
   );
 }
 
+/**
+ * Dec 31 (his calls): "when on multiple click Ninja runs away, it should run through all the banners and then come
+ * back." / "So it should only appear in the banners. Not on the yellow section." / "it always goes right and then
+ * leftmost and then come back to cardio." The usual taps still set it off (HabitScene's data-tap 3). He runs out of
+ * Cardio to the right, crosses each other banner left to right in page order (wrapping to the first), then runs back
+ * into Cardio from the left. Each pass is clipped to its own banner, so nothing shows between them.
+ */
+function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const hero = el.querySelector<HTMLElement>('.habit-hero[data-kind="run"]');
+    const dash = hero?.querySelector<SVGGElement>(".ninja-dash");
+    const svg = dash?.ownerSVGElement;
+    if (!hero || !dash || !svg) return;
+    let busy = false;
+    let dead = false;
+    const anims: Animation[] = [];
+    const layers: HTMLElement[] = [];
+    const timers: number[] = [];
+    const wait = (ms: number) => new Promise<void>((ok) => timers.push(window.setTimeout(ok, ms)));
+    const pass = async (target: HTMLElement) => {
+      const sr = svg.getBoundingClientRect();
+      const nr = dash.getBoundingClientRect();
+      const hr = hero.getBoundingClientRect();
+      const tr = target.getBoundingClientRect();
+      const box = document.createElement("div");
+      box.className = "ninja-tour";
+      box.setAttribute("aria-hidden", "true");
+      box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;";
+      const copy = svg.cloneNode(true) as SVGSVGElement;
+      copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+      const cs = getComputedStyle(svg);
+      const run = svg.querySelector<SVGGElement>(".ninja-run");
+      const runCopy = copy.querySelector<SVGGElement>(".ninja-run");
+      if (run && runCopy) runCopy.style.transform = getComputedStyle(run).transform;
+      const dashCopy = copy.querySelector<SVGGElement>(".ninja-dash");
+      if (dashCopy) dashCopy.style.visibility = "visible";
+      copy.style.cssText = `position:absolute;left:0;top:${sr.top - hr.top}px;width:${sr.width}px;height:${sr.height}px;visibility:hidden;filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode};max-width:none;`;
+      const wrap = document.createElement("div");
+      wrap.className = "habit-art";
+      wrap.style.cssText = "position:absolute;inset:0;";
+      wrap.appendChild(copy);
+      box.appendChild(wrap);
+      target.appendChild(box);
+      layers.push(box);
+      const offL = nr.left - sr.left;
+      const a = copy.animate(
+        [{ transform: `translateX(${-(offL + nr.width + 10)}px)` }, { transform: `translateX(${tr.width - offL + 10}px)` }],
+        { duration: 950, easing: "linear", fill: "forwards" },
+      );
+      anims.push(a);
+      await a.finished.catch(() => {});
+      box.remove();
+    };
+    const tour = async () => {
+      busy = true;
+      const out = dash.animate(
+        [{ transform: "none" }, { transform: "translate(1100px, 0) skewX(-22deg)" }],
+        { duration: 650, easing: "cubic-bezier(0.5, 0, 0.8, 0.6)", fill: "forwards" },
+      );
+      anims.push(out);
+      await out.finished.catch(() => {});
+      const heros = [...el.querySelectorAll<HTMLElement>(".habit-hero")];
+      const i = heros.indexOf(hero);
+      const order = [...heros.slice(i + 1), ...heros.slice(0, i)];
+      for (const h of order) {
+        if (dead) return;
+        await pass(h);
+        await wait(60);
+      }
+      if (dead) return;
+      out.cancel();
+      const back = dash.animate(
+        [{ transform: "translate(-1100px, 0) skewX(-22deg)" }, { transform: "translate(14px, 0) skewX(-6deg)", offset: 0.85 }, { transform: "none" }],
+        { duration: 900, easing: "cubic-bezier(0.2, 0.6, 0.3, 1)" },
+      );
+      anims.push(back);
+      await back.finished.catch(() => {});
+      busy = false;
+    };
+    const mo = new MutationObserver(() => {
+      if (!busy && hero.getAttribute("data-tap") === "3") void tour();
+    });
+    mo.observe(hero, { attributes: true, attributeFilter: ["data-tap"] });
+    return () => {
+      dead = true;
+      mo.disconnect();
+      timers.forEach((x) => window.clearTimeout(x));
+      anims.forEach((x) => x.cancel());
+      layers.forEach((x) => x.remove());
+    };
+  }, [root]);
+}
+
 export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void }) {
   const inkOf = (d: Row, fallback: string) => (d.id === "water" || /water/i.test(d.label) ? WATER : GOAL_INK[d.id]) ?? fallback;
   // Demo only: ?hide=cardio,strength hides sections, for checking the layout with fewer columns.
   const hide = typeof window !== "undefined" && isDemo() ? (new URLSearchParams(window.location.search).get("hide") ?? "").split(",") : [];
-  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || (d.group === "cardio" && w?.target)));
+  // Home meal has no target (view only, his Dec 31 call) but still shows in Daily goals.
+  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "homemeal" || (d.group === "cardio" && w?.target)));
   const g = (gs: string[]) => (gs.some((x) => hide.includes(x === "workouts" ? "strength" : x === "calories" || x === "macros" ? "nutrition" : x)) ? [] : g0(gs));
   const daily = g(["daily"]);
   const cardio = g(["cardio"]);
@@ -250,8 +353,10 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
     window.addEventListener("demo-style", on);
     return () => window.removeEventListener("demo-style", on);
   }, []);
+  const dashRef = useRef<HTMLDivElement>(null);
+  useNinjaTour(dashRef);
   return (
-    <div className={s.dash} data-look="banner" data-font="hud" data-theme={theme} data-score={SCORE_SIDE}>
+    <div ref={dashRef} className={s.dash} data-look="banner" data-font="hud" data-theme={theme} data-score={SCORE_SIDE}>
       <div className={s.grid}>
         {(daily.length > 0 || weight) && (
           <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily">
@@ -266,7 +371,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
               ))}
             </div>
             {daily.filter(({ d }) => d.kind === "homemeal").map(({ d }) => (
-              <HomeMeals key={d.id} label={d.label} mask={d.meals?.mask ?? 0} unnamed={!!d.meals?.unnamed} />
+              <HomeMeals key={d.id} d={d} open={open} />
             ))}
           </Card>
         )}

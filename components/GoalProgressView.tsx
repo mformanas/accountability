@@ -17,7 +17,7 @@ import { PeriodCal } from "./PeriodCal";
 import { zoomBackIfReturning, zoomInto } from "@/lib/zoomPanel";
 import { getCurrentUser, rememberedName } from "@/lib/session";
 import { getStore } from "@/lib/store";
-import { isHomeMeal, mealsIn, rangeStart } from "@/lib/activity";
+import { isHomeMeal, MEALS, mealsIn, rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
@@ -39,7 +39,7 @@ import { IndiaDash } from "./IndiaDash";
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 /** limit: a ceiling, not a target (calories, carbs, fat: his Dec 29 call). Going over is a warning, never a win. */
-export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean; note?: string; meals?: { mask: number; unnamed: boolean } };
+export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean; note?: string; meals?: { mask: number; unnamed: boolean; counts?: number[] } };
 type Loaded = { day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
@@ -66,8 +66,11 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
     // Dec 31 (his call): "for home meal, don't mark it as done or not... So it's view only." A record of which meals
     // were at home on the day, with no target, so it counts in no score.
     if (isHomeMeal(name)) {
-      const r = rows.find((x) => x.done);
-      return { id: `custom-${c.id}`, kind: "homemeal", group: "daily", label: name, unit: "", done: 0, target: null, meals: { mask: r?.value ?? 0, unnamed: !!r && !mealsIn(r.value).length } };
+      const had = rows.filter((x) => x.done);
+      const r = had[had.length - 1];
+      // Over a week, month or year: how many breakfasts, lunches and dinners were at home (Dec 31 call).
+      const counts = days > 1 ? MEALS.map((m) => had.filter((x) => mealsIn(x.value).includes(m)).length) : undefined;
+      return { id: `custom-${c.id}`, kind: "homemeal", group: "daily", label: name, unit: "", done: 0, target: null, meals: { mask: days > 1 ? had.reduce((n, x) => n | (x.value ?? 0), 0) : r?.value ?? 0, unnamed: days <= 1 && !!r && !mealsIn(r.value).length, counts } };
     }
   } else if (/water/i.test(name)) {
     const ml = (data.healthDaily ?? []).filter((r) => r.metric === "water" && inRange(r.date)).reduce((n, r) => n + (Number(r.value) || 0), 0);
@@ -451,7 +454,7 @@ type Chapter = { title: string; panels: Panel[] };
 const SECTION_OF: Record<Group, string> = { daily: "daily", cardio: "cardio", workouts: "strength", calories: "nutrition", macros: "nutrition" };
 /** Keeps the demo link on the demo, and his own link on his real data. */
 const dq = () => (isDemo() ? "&demo=1" : "");
-const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.id)}`}&day=${date}${dq()}`;
+const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.kind === "homemeal" ? "homemeal" : d.id)}`}&day=${date}${dq()}`;
 /** A tap flies into the panel and opens its page (his Dec 30 call: no reaction any more). */
 
 /**
