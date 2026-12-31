@@ -326,6 +326,7 @@ const THEMES = [
   ["poster", "Poster"],
   ["torn", "Torn panel"],
   ["wood", "Woodblock"],
+  ["print", "Indigo print"],
   ["banner", "Banner"],
 ] as const;
 const CHARTS_NEW = [
@@ -374,7 +375,7 @@ function StylePicker({ theme, chart, setTheme, setChart }: { theme: string; char
 
 function Card({ title, hue, score, children, wide, paint, hue2, v, art }: { title: string; hue: string; score: string; children: React.ReactNode; wide?: boolean; paint?: boolean; hue2?: string; v?: number; art?: { kind: string; kinds?: string[] } }) {
   return (
-    <section className={s.card} style={{ "--hue": hue } as CSSProperties} data-wide={wide || undefined}>
+    <section className={s.card} style={{ "--hue": hue } as CSSProperties} data-wide={wide || undefined} data-title={title}>
       {art && (
         <div className={`habit-stats ${s.bannerWrap}`} data-kind={art.kind}>
           <HabitHero kind={art.kind} kinds={art.kinds} noNumber />
