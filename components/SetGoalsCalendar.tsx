@@ -42,6 +42,7 @@ import { InkLoader } from "@/components/InkLoader";
 import { api } from "@/lib/api";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import styles from "./SetGoalsCalendar.module.css";
+import { IconAction } from "@/components/workout/IconAction";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -484,8 +485,6 @@ export function SetGoalsCalendar() {
       setGoals((g) => ({ ...g, ...vals }));
     }
   };
-  const editIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>;
-  const trashIcon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>;
   /** A saved goal as one line, with an edit icon and, for his own goals, a delete icon that asks for a second tap. */
   const goalLine = (key: string, name: string, content: React.ReactNode, onEdit: () => void, onDelete?: () => void) => {
     const removing = confirmRemove === key;
@@ -493,26 +492,22 @@ export function SetGoalsCalendar() {
       <div key={key} className={styles.raceRow} data-priority="W">
         <span className={styles.raceLine}>{content}</span>
         <span className={styles.raceIcons}>
-          <button type="button" className={styles.iconBtn} data-kind="edit" aria-label={`Edit ${name}`} title="Edit" onClick={onEdit}>
-            {editIcon}
-          </button>
+          {/* Dec 31 (his call): "for anything, edit and remove, always put icons." The shared pencil and trash; a
+              delete asks for a second tap, shown by the trash turning solid, with no words. */}
+          <IconAction kind="edit" label={`Edit ${name}`} className={styles.iconAct} onClick={onEdit} />
           {onDelete && (
-            <button
-              type="button"
-              className={styles.iconBtn}
-              data-kind="remove"
+            <IconAction
+              kind="remove"
+              label={removing ? `Tap again to delete ${name}` : `Delete ${name}`}
+              className={styles.iconAct}
               data-danger={removing || undefined}
-              aria-label={removing ? `Tap again to delete ${name}` : `Delete ${name}`}
-              title={removing ? "Tap again to delete" : "Delete"}
               onClick={() => {
                 if (!removing) return setConfirmRemove(key);
                 setConfirmRemove(null);
                 onDelete();
               }}
               onBlur={() => setConfirmRemove(null)}
-            >
-              {removing ? <span className={styles.iconText}>Delete?</span> : trashIcon}
-            </button>
+            />
           )}
         </span>
       </div>
@@ -681,9 +676,7 @@ export function SetGoalsCalendar() {
                         <span> · {when}</span>
                       </span>
                       <span className={styles.raceIcons}>
-                        <button type="button" className={styles.iconBtn} data-kind="edit" aria-label={`Edit ${raceTitle(r)}`} title="Edit" onClick={() => startRaceEdit(r)}>
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
-                        </button>
+                        <IconAction kind="edit" label={`Edit ${raceTitle(r)}`} className={styles.iconAct} onClick={() => startRaceEdit(r)} />
                         <button
                           type="button"
                           className={styles.iconBtn}
@@ -699,26 +692,18 @@ export function SetGoalsCalendar() {
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="15.5" cy="15" r="1.6" /></svg>
                         </button>
-                        <button
-                          type="button"
-                          className={styles.iconBtn}
-                          data-kind="remove"
+                        <IconAction
+                          kind="remove"
+                          label={removing ? `Tap again to remove ${raceTitle(r)}` : `Remove ${raceTitle(r)}`}
+                          className={styles.iconAct}
                           data-danger={removing || undefined}
-                          aria-label={removing ? `Tap again to remove ${raceTitle(r)}` : `Remove ${raceTitle(r)}`}
-                          title={removing ? "Tap again to remove" : "Remove"}
                           onClick={() => {
                             if (!removing) return setConfirmRemove(r.id);
                             setConfirmRemove(null);
                             setStore((st) => (st ? { ...st, races: st.races.filter((x) => x.id !== r.id) } : st));
                           }}
                           onBlur={() => setConfirmRemove(null)}
-                        >
-                          {removing ? (
-                            <span className={styles.iconText}>Remove?</span>
-                          ) : (
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
-                          )}
-                        </button>
+                        />
                       </span>
                     </li>
                   );
