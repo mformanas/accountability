@@ -120,7 +120,8 @@ export function DayHistory({
       });
     } else if (c.value) {
       items.push({
-        tab: "daily",
+        // Protein, calories, carbs and fat goals sit with the meals.
+        tab: /protein|calorie|carb|fat/i.test(name) ? "meal" : "daily",
         key: `c-${c.categoryId}`,
         time: timeFor("goal", name),
         label: name,

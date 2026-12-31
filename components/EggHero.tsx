@@ -120,11 +120,11 @@ export function EggHero() {
         </clipPath>
         <pattern id="egg-hero-speck" width="184" height="90" patternUnits="userSpaceOnUse" x="108" y="0">
           {SPECKS.map(([x, y, r], i) => (
-            <ellipse key={i} cx={x} cy={y} rx={r} ry={r * 0.8} fill={INK} opacity="0.55" />
+            <ellipse key={i} cx={x} cy={y} rx={r * 1.7} ry={r * 1.35} fill={INK} opacity="0.85" />
           ))}
         </pattern>
         <radialGradient id="egg-hero-round" cx="0.42" cy="0.45" r="0.62">
-          <stop offset="0.55" stopColor={PAPER} stopOpacity="0" />
+          <stop offset="0.7" stopColor={PAPER} stopOpacity="0" />
           <stop offset="1" stopColor={PAPER} stopOpacity="0.95" />
         </radialGradient>
         <pattern id="egg-hero-tone" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
