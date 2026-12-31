@@ -70,7 +70,8 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
   const yesno = t === 1 && d.unit === "days";
   const wk = week?.target ? Math.round((week.done / week.target) * 100) : null;
   const quiet = met(d) && !over(d); // his Dec 31 call: just "Done", no "Goal met"
-  const note = !t ? "Rest day" : yesno ? (met(d) ? "Done" : "Not yet") : over(d) ? `${num(d.done - t, d.fine)} over` : `${num(t - d.done, d.fine)} ${d.limit ? "left" : "to go"}`;
+  // Dec 31: a session logged on an unplanned day shows what was done, not "Rest day".
+  const note = !t ? (d.done > 0 ? `${num(d.done, d.fine)} ${u} today` : "Rest day") : yesno ? (met(d) ? "Done" : "Not yet") : over(d) ? `${num(d.done - t, d.fine)} over` : `${num(t - d.done, d.fine)} ${d.limit ? "left" : "to go"}`;
   return (
     <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
       <span className={s.rowTop}>

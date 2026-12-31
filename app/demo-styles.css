@@ -185,3 +185,7 @@
    border stays, which can never cross what is inside the card. */
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card)::after { display: none !important; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card) { border: 2px solid var(--wood-indigo, #22314d) !important; border-radius: var(--wood-radius-lg, 4px 12px 5px 10px) !important; }
+
+/* Dec 31: his macro colours (protein green, carbs purple, fat yellow) hold on the detail pages too, so the
+   protein page's bars and accents are green on the demo, in both looks. */
+:root[data-theme="manga"][data-theme][data-demo] { --id-protein: #2e9e4f; }
