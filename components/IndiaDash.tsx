@@ -319,6 +319,15 @@ const CHARTS = [
 // now fixed; the earlier charts stay in the CSS but leave the picker, which offers a fresh set.
 let pickedFont = "hud";
 let pickedChart = "fill";
+// His Dec 31 references (a flat yellow fashion poster, a torn red-and-navy split panel, an indigo woodblock print):
+// three dashboard looks inspired by their style only, with original shapes. "Banner" is the look before them.
+let pickedTheme = "poster";
+const THEMES = [
+  ["poster", "Poster"],
+  ["torn", "Torn panel"],
+  ["wood", "Woodblock"],
+  ["banner", "Banner"],
+] as const;
 const CHARTS_NEW = [
   ["fill", "Energy fill"],
   ["meter", "Big number"],
@@ -326,7 +335,7 @@ const CHARTS_NEW = [
   ["power", "Power level"],
 ] as const;
 
-function StylePicker({ font, chart, setFont, setChart }: { font: string; chart: string; setFont: (v: string) => void; setChart: (v: string) => void }) {
+function StylePicker({ theme, chart, setTheme, setChart }: { theme: string; chart: string; setTheme: (v: string) => void; setChart: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -343,12 +352,18 @@ function StylePicker({ font, chart, setFont, setChart }: { font: string; chart: 
     <div className={s.picker} ref={box}>
       {open && (
         <div className={s.pickPanel} role="group" aria-label="Dashboard style">
-          <p>Charts</p>
+          <p>Look</p>
           <div>
+            {THEMES.map(([k, name]) => (
+              <button key={k} type="button" aria-pressed={theme === k} onClick={() => setTheme(k)}>{name}</button>
+            ))}
+          </div>
+          {theme === "banner" && <p>Charts</p>}
+          {theme === "banner" && <div>
             {CHARTS_NEW.map(([k, name]) => (
               <button key={k} type="button" aria-pressed={chart === k} onClick={() => setChart(k)}>{name}</button>
             ))}
-          </div>
+          </div>}
         </div>
       )}
       <button type="button" className={s.pickBtn} aria-expanded={open} onClick={() => setOpen(!open)}>Style</button>
@@ -421,13 +436,14 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : anime || banner ? "Mission complete!" : wc ? "Every goal met. Lovely day." : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
-  const [font, setFontState] = useState(pickedFont);
+  const [font] = useState(pickedFont);
+  const [theme, setThemeState] = useState(pickedTheme);
+  const setTheme = (v: string) => { pickedTheme = v; setThemeState(v); };
   const [chart, setChartState] = useState(pickedChart);
-  const setFont = (v: string) => { pickedFont = v; setFontState(v); };
   const setChart = (v: string) => { pickedChart = v; setChartState(v); };
   return (
-    <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined} data-font={banner ? font : undefined} data-chart={banner ? chart : undefined}>
-      {banner && <StylePicker font={font} chart={chart} setFont={setFont} setChart={setChart} />}
+    <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined} data-font={banner ? font : undefined} data-chart={banner && theme === "banner" ? chart : undefined} data-theme={banner && theme !== "banner" ? theme : undefined}>
+      {banner && <StylePicker theme={theme} chart={chart} setTheme={setTheme} setChart={setChart} />}
       {paint && <PaintDefs />}
       {!comic && !wc && !anime && !banner && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>
