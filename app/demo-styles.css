@@ -119,7 +119,8 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-session-meta { color: #4a5670; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) #habit-list .text-button { background: var(--wood-indigo) !important; color: var(--wood-paper-light) !important; border: 0 !important; border-radius: var(--wood-radius-sm) !important; padding: 6px 14px; }
 /* Dec 31 (his call): the chart-type switch sits small under each chart's title. */
-.tc-view-switch { display: inline-flex; gap: 4px; margin: 6px 0 2px; }
+/* Dec 31 (his call): the bar, dot and line icons were "a little too close to the title". 12px above, 8px below. */
+.tc-view-switch { display: inline-flex; gap: 4px; margin: 12px 0 8px; }
 .tc-view-switch button { font-size: 0.78rem; padding: 3px 10px; min-height: 30px; }
 /* Dec 31 (his call): horizontal bars get the same halftone dots as the columns, in both looks. */
 :root[data-demo]:not([data-bannerdash]) .row-bar { background-image: radial-gradient(rgba(0, 0, 0, 0.32) 1.3px, transparent 1.6px) !important; background-size: 6px 6px !important; }

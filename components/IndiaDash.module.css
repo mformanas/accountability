@@ -276,6 +276,15 @@
 /* Woodblock: muted line under the rings, no frame lines, colour slightly muted like its bars. */
 :global(:root[data-dtheme="wood"]) .rings { border-bottom: 1px solid rgba(30, 40, 60, 0.35); }
 .dash[data-theme="wood"] .ringFill { filter: saturate(0.75); }
+/* Dec 31 (his call): "The move exercise and stand text is not legible. For wood block... apply similar formatting while
+   keeping the wood block style." / "on the poster theme, it has the boxes outline and written in black." Same sizes and
+   outlined swatch boxes as Poster, black text, with Woodblock's softer corner on the box. */
+.dash[data-theme="wood"] .ringArt { width: 56px; height: 56px; }
+.dash[data-theme="wood"] .ringList { gap: 3px; }
+.dash[data-theme="wood"] .ringList dt { color: #141414; font-size: 0.74rem; min-width: 6.2em; display: inline-flex; align-items: center; gap: 5px; }
+.dash[data-theme="wood"] .ringList dt::before { content: ""; width: 9px; height: 9px; background: var(--ri); border: 1.5px solid #141414; border-radius: 2px; flex: none; }
+.dash[data-theme="wood"] .ringList dd { font-size: 0.8rem; color: #141414; }
+.dash[data-theme="wood"] .ringList strong { font-size: 0.95rem; color: #141414; }
 @media (prefers-reduced-motion: reduce) { .ringFill { transition: none; } }
 
 /* Dec 31 (his call): "In the poster theme, the ring outline should be black." A thin ink line on both edges. */
