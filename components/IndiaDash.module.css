@@ -317,3 +317,7 @@
 .mealNote { font-size: 0.75rem; font-weight: 600; opacity: 0.75; }
 .dash[data-theme="wood"] .meal { border-radius: 3px; color: #1f3a5f; }
 .dash[data-theme="wood"] .meal[data-had] { background: #1f3a5f; color: #f4ead2; border-color: #1f3a5f; }
+/* Dec 31 (his call): "When I click on nutrition banner in the dashboard, the vegetables should be colorful." The thrown
+   veggies keep their own colours: above the colour wash and out of the banner's grey filter, in both looks. */
+.dash[data-theme] .bannerWrap :global(.veg-layer) { z-index: 4; }
+.dash[data-theme] .bannerWrap :global(.habit-hero) :global(.veg) svg { filter: none !important; }

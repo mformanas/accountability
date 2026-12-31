@@ -532,7 +532,7 @@ const toItems = (picked: Picked[]) =>
 // should preserve everything." / "when I hit log workout, then it should save in the database. But if I refresh the page,
 // the state should be maintained." The unfinished workout is kept on this device only (demo and real apart) until he logs
 // it or clears every exercise.
-type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean; mode?: StartMode; favBase?: string | null };
+type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean; mode?: StartMode; favBase?: string | null; favId?: string | null };
 /** Dec 31 (his call): "when I start to log a workout, I should get an option start log a new workout or choose from favorite." */
 type StartMode = "new" | "fav" | null;
 const draftKey = () => `accountability:strength-draft:${isDemo() ? "demo" : "real"}`;
@@ -566,6 +566,9 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // filled it in is kept; ticking a set off isn't a change.
   const shapeOf = (list: Picked[]) => JSON.stringify(list.map((p) => [p.id, p.sets.map((r) => [r.weight, r.reps])]));
   const [favBase, setFavBase] = useState<string | null>(draft?.favBase ?? null);
+  const [favId, setFavId] = useState<string | null>(draft?.favId ?? null);
+  // Dec 31 (his call): saving a changed favorite "should give both options": update it, or save a new one.
+  const [askFav, setAskFav] = useState(false);
   const favChanged = favBase === null || shapeOf(picked) !== favBase;
   const nameRef = useRef<HTMLInputElement>(null);
   // Dec 31 (his call): whole workouts saved as favorites, to load again through the week.
@@ -584,12 +587,12 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   useEffect(() => {
     if (inPanel || editLog) return;
     try {
-      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked, mode, favBase } satisfies StrengthDraft));
+      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked, mode, favBase, favId } satisfies StrengthDraft));
       else localStorage.removeItem(draftKey());
     } catch {
       /* private mode: nothing kept */
     }
-  }, [inPanel, editLog, day, picked, custom, favName, nameLocked, mode, favBase]);
+  }, [inPanel, editLog, day, picked, custom, favName, nameLocked, mode, favBase, favId]);
   const part = (h: number) => (h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night");
   // Dec 31 (his calls): "just name the workout Thursday morning workout or whatnot" / "If it's a leg day, fill the name
   // like Thursday morning leg day." The day type comes from his Set goals calendar for that date; with more than one
@@ -682,6 +685,19 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       setFavMsg((e as Error).message);
     }
   };
+  const updateFav = async () => {
+    setAskFav(false);
+    const items = toItems(picked);
+    if (!favId || !items.length) return setFavMsg("Add reps to at least one set first.");
+    try {
+      await workoutApi.updateFavorite(favId, items);
+      await loadFavs();
+      setFavBase(shapeOf(picked));
+      setFavMsg(`Updated "${favName ?? workoutName}" in My favorites.`);
+    } catch (e) {
+      setFavMsg((e as Error).message);
+    }
+  };
   // Loading a favorite fills in its exercises, each from last time's sets when there are some, else the saved ones.
   const loadFav = (f: FavoriteWorkout) => {
     const filled: Picked[] = f.items.map((x) => {
@@ -690,6 +706,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     });
     setPicked(filled);
     setFavBase(shapeOf(filled));
+    setFavId(f.id);
     setFavName(f.name);
     setFavMsg(`Loaded "${f.name}".`);
   };
@@ -730,6 +747,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         setNameLocked(false);
         setMode(null);
         setFavBase(null);
+        setFavId(null);
         say(`${workoutName} changed.`);
         refreshLogs();
       } catch (e) {
@@ -807,6 +825,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                   setNameLocked(false);
         setMode(null);
         setFavBase(null);
+        setFavId(null);
                   window.setTimeout(() => nameRef.current?.focus(), 0);
                 }}
               />
@@ -879,15 +898,31 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         setNameLocked(false);
         setMode(null);
         setFavBase(null);
+        setFavId(null);
                 }}
               >
                 Cancel
               </button>
             ) : (
               favChanged && (
-                <button type="button" onClick={saveFav}>
-                  Save to My favorites
-                </button>
+                <>
+                  <button type="button" onClick={favId ? () => setAskFav(true) : saveFav}>
+                    Save to My favorites
+                  </button>
+                  <ConfirmPop
+                    open={askFav}
+                    text={`Update "${favName ?? "this favorite"}" with these changes, or save them as a new favorite?`}
+                    no="Cancel"
+                    alt="Save as new"
+                    yes="Update favorite"
+                    onNo={() => setAskFav(false)}
+                    onAlt={() => {
+                      setAskFav(false);
+                      saveFav();
+                    }}
+                    onYes={updateFav}
+                  />
+                </>
               )
             )}
             <button type="button" className="primary-button" onClick={editLog ? saveWorkout : () => setAsk(true)}>
@@ -1046,7 +1081,7 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
 }
 
 /** A small yes/no pop-up (his Dec 31 call), in the same dialog style as the side panel; a click outside or Escape is no. */
-function ConfirmPop({ open, text, yes, no, onYes, onNo }: { open: boolean; text: string; yes: string; no: string; onYes: () => void; onNo: () => void }) {
+function ConfirmPop({ open, text, yes, no, onYes, onNo, alt, onAlt }: { open: boolean; text: string; yes: string; no: string; onYes: () => void; onNo: () => void; alt?: string; onAlt?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -1072,6 +1107,11 @@ function ConfirmPop({ open, text, yes, no, onYes, onNo }: { open: boolean; text:
             <button type="button" onClick={onNo} autoFocus>
               {no}
             </button>
+            {alt && onAlt && (
+              <button type="button" onClick={onAlt}>
+                {alt}
+              </button>
+            )}
             <button type="button" className="primary-button" onClick={onYes}>
               {yes}
             </button>
