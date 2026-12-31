@@ -806,3 +806,66 @@
   :global(:root[data-diary][data-bw]) .diary { font-size: 1.25rem; }
   :global(:root[data-diary][data-bw]) .diary b { font-size: 1.45rem; }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Journal look (his Dec 31 reference picture, demo only, on top of the black-and-white diary): grid paper, the month
+   in boxed typed letters with the day in a stamp, typed label stamps for goal names, bold stamped cheers, paper tape,
+   one big hand-lettered line and a slanted side note. No boxes around the entries.
+   --------------------------------------------------------------------------------------------------------------- */
+.jHead, .jFoot { display: none; }
+.diary em { font-style: normal; }
+:global(:root[data-diary][data-bw][data-jlook]) .page {
+  background-color: #fff !important;
+  background-image: linear-gradient(rgba(20, 20, 20, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(20, 20, 20, 0.07) 1px, transparent 1px) !important;
+  background-size: 18px 18px !important;
+}
+:global(:root[data-diary][data-bw][data-jlook]) .page[data-pg="0"]::before {
+  content: "" !important; position: absolute; top: -4px; left: 42%; width: 130px; height: 26px; margin: 0; transform: none; rotate: -4deg; z-index: 4; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 28' preserveAspectRatio='none'%3E%3Cpath d='M3 2 L117 0 L119 5 L116 9 L120 14 L116 19 L119 24 L117 28 L2 27 L0 22 L4 17 L0 12 L4 7 L0 3 Z' fill='%23141414' fill-opacity='.14'/%3E%3Cg stroke='%23141414' stroke-opacity='.08' stroke-width='1'%3E%3Cpath d='M10 0 L10 28 M26 0 L26 28 M42 0 L42 28 M58 0 L58 28 M74 0 L74 28 M90 0 L90 28 M106 0 L106 28'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+:global(:root[data-diary][data-bw][data-jlook]) .page[data-pg="1"]::before {
+  content: ""; position: absolute; top: 18px; right: -14px; width: 120px; height: 26px; rotate: 38deg; z-index: 4; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 28' preserveAspectRatio='none'%3E%3Cpath d='M3 2 L117 0 L119 5 L116 9 L120 14 L116 19 L119 24 L117 28 L2 27 L0 22 L4 17 L0 12 L4 7 L0 3 Z' fill='%23141414' fill-opacity='.14'/%3E%3Cg stroke='%23141414' stroke-opacity='.08' stroke-width='1'%3E%3Cpath d='M10 0 L10 28 M26 0 L26 28 M42 0 L42 28 M58 0 L58 28 M74 0 L74 28 M90 0 L90 28 M106 0 L106 28'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+:global(:root[data-diary][data-bw][data-jlook]) .page[data-pg="1"]::after { content: none !important; }
+:global(:root[data-diary][data-bw][data-jlook]) .chapter::after { content: none !important; }
+:global(:root[data-diary][data-bw][data-jlook]) .jHead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 2px 0 -2px; }
+:global(:root[data-diary][data-bw][data-jlook]) .jMonth { display: inline-flex; }
+:global(:root[data-diary][data-bw][data-jlook]) .jMonth > span { display: inline-block; min-width: 1.05em; padding: 1px 3px 0; border: 1.5px solid #141414; margin-right: -1.5px; background: #fff; text-align: center; font: 1.55rem/1.1 "Special Elite", "Courier New", Courier, monospace; color: #141414; }
+:global(:root[data-diary][data-bw][data-jlook]) .jDay { padding: 2px 8px; background: #6b6b6b; color: #fff; font: 1rem/1.2 "Special Elite", "Courier New", Courier, monospace; letter-spacing: 0.08em; }
+:global(:root[data-diary][data-bw][data-jlook]) .jDear { font: 700 1.9rem/1 "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive; color: #141414; rotate: -2deg; }
+:global(:root[data-diary][data-bw][data-jlook]) .title {
+  text-decoration: none !important; padding: 2px 10px 1px !important; rotate: -1.5deg;
+  background: rgba(20, 20, 20, 0.1) !important; border-top: 1.5px solid #141414; border-bottom: 1.5px solid #141414;
+  font: 1.05rem/1.2 "Special Elite", "Courier New", Courier, monospace !important; letter-spacing: 0.22em !important; text-transform: uppercase !important;
+}
+:global(:root[data-diary][data-bw][data-jlook]) .chapter:nth-child(even) .title { rotate: 1.2deg; }
+:global(:root[data-diary][data-bw][data-jlook]) .panel, :global(:root[data-diary][data-bw][data-jlook]) .slant, :global(:root[data-diary][data-bw][data-jlook]) .slant[data-rest], :global(:root[data-diary][data-bw][data-jlook]) .slant[data-done] {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; height: 44px !important;
+}
+:global(:root[data-diary][data-bw][data-jlook]) .caption {
+  flex: 0 0 auto !important; align-self: center !important; height: auto; min-width: 5.6em; justify-content: center; border-right: 0 !important;
+  padding: 3px 8px 2px !important; background: #6b6b6b !important; color: #fff !important; rotate: -1deg;
+  font: 0.9rem/1.15 "Special Elite", "Courier New", Courier, monospace !important; letter-spacing: 0.06em !important; text-transform: uppercase !important;
+}
+:global(:root[data-diary][data-bw][data-jlook]) .cell:nth-child(even) .caption { rotate: 0.8deg; }
+:global(:root[data-diary][data-bw][data-jlook]) .diary { font-size: 1.55rem; }
+:global(:root[data-diary][data-bw][data-jlook]) .diary em { font: 1.15rem/1 "Alfa Slab One", Rockwell, Georgia, serif; letter-spacing: 0.01em; color: #141414; margin-left: 2px; }
+:global(:root[data-diary][data-bw][data-jlook]) .slantWord { font: 700 1.7rem/1 "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive !important; }
+:global(:root[data-diary][data-bw][data-jlook]) .slant[data-done] .slantDone { font: 1.1rem/1 "Alfa Slab One", Rockwell, Georgia, serif; }
+:global(:root[data-diary][data-bw][data-jlook]) .stamp { border: 0 !important; border-radius: 0; padding: 1px 8px !important; background: rgba(20, 20, 20, 0.14) !important; rotate: -4deg; font: 1.05rem/1.2 "Alfa Slab One", Rockwell, Georgia, serif !important; text-transform: uppercase !important; letter-spacing: 0.04em !important; }
+:global(:root[data-diary][data-bw][data-jlook]) .week { font: 0.95rem/1 "Special Elite", "Courier New", Courier, monospace !important; letter-spacing: 0.04em !important; }
+:global(:root[data-diary][data-bw][data-jlook]) .jFoot { display: flex; position: relative; flex: 1 1 auto; min-height: 0; align-items: flex-start; gap: 14px; padding: 10px 46px 0 8px; }
+:global(:root[data-diary][data-bw][data-jlook]) .jFoot::before { content: ""; position: absolute; right: 4px; top: 4px; width: 22px; height: 140px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 150'%3E%3Cg stroke='%23141414' stroke-width='1.4'%3E%3Ccircle cx='12' cy='12' r='9' fill='none'/%3E%3Cpath d='M12 33 a9 9 0 0 1 0 18 a5 9 0 0 0 0 -18 Z' fill='%23141414'/%3E%3Ccircle cx='12' cy='42' r='9' fill='none'/%3E%3Cpath d='M12 63 a9 9 0 0 1 0 18 Z' fill='%23141414'/%3E%3Ccircle cx='12' cy='72' r='9' fill='none'/%3E%3Ccircle cx='12' cy='102' r='9' fill='%23141414'/%3E%3Cpath d='M12 123 a9 9 0 0 0 0 18 Z' fill='%23141414'/%3E%3Ccircle cx='12' cy='132' r='9' fill='none'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+:global(:root[data-diary][data-bw][data-jlook]) .jFoot::after { content: ""; position: absolute; left: -8px; top: 4px; width: 90px; height: 22px; rotate: -32deg; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 28' preserveAspectRatio='none'%3E%3Cpath d='M3 2 L117 0 L119 5 L116 9 L120 14 L116 19 L119 24 L117 28 L2 27 L0 22 L4 17 L0 12 L4 7 L0 3 Z' fill='%23141414' fill-opacity='.14'/%3E%3Cg stroke='%23141414' stroke-opacity='.08' stroke-width='1'%3E%3Cpath d='M10 0 L10 28 M26 0 L26 28 M42 0 L42 28 M58 0 L58 28 M74 0 L74 28 M90 0 L90 28 M106 0 L106 28'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; pointer-events: none; }
+:global(:root[data-diary][data-bw][data-jlook]) .jQuote { margin: 0; flex: 1 1 auto; font: 700 2.3rem/1.05 "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive; color: #141414; }
+:global(:root[data-diary][data-bw][data-jlook]) .jNote { margin: 18px 0 0; flex: 0 0 9.5em; rotate: -8deg; font: 500 1.1rem/1.15 "Caveat", "Kalam", "Segoe Print", "Bradley Hand", cursive; color: #141414; border-left: 1.5px solid #141414; padding-left: 8px; }
+@media (max-width: 899px) {
+  :global(:root[data-diary][data-bw][data-jlook]) .jMonth > span { font-size: 1.2rem; }
+  :global(:root[data-diary][data-bw][data-jlook]) .jDear { font-size: 1.5rem; }
+  :global(:root[data-diary][data-bw][data-jlook]) .caption { min-width: 4.6em; font-size: 0.72rem !important; }
+  :global(:root[data-diary][data-bw][data-jlook]) .diary { font-size: 1.25rem; }
+  :global(:root[data-diary][data-bw][data-jlook]) .diary em { font-size: 0.95rem; }
+  :global(:root[data-diary][data-bw][data-jlook]) .jQuote { font-size: 1.7rem; }
+  :global(:root[data-diary][data-bw][data-jlook]) .jNote { flex-basis: 7.5em; font-size: 0.95rem; }
+}

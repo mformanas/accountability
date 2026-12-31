@@ -35,6 +35,9 @@ const JOURNAL = false;
 const DIARY = true;
 /** Dec 31 (his call): the diary in black and white, handwritten, with no colors or screentone dots. False = the colored diary. */
 const DIARY_BW = true;
+/** Dec 31 (his reference picture): the black-and-white diary dressed as a decorated journal: grid paper, typed stamps,
+ *  tape strips, a dated heading, a big hand-lettered line and a side note. False = the plain black-and-white diary. */
+const DIARY_JOURNAL = true;
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -866,7 +869,8 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     if (JOURNAL && isDemo()) root.setAttribute("data-journal", "");
     if (DIARY && isDemo()) root.setAttribute("data-diary", "");
     if (DIARY && DIARY_BW && isDemo()) root.setAttribute("data-bw", "");
-    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); root.removeAttribute("data-diary"); root.removeAttribute("data-bw"); };
+    if (DIARY && DIARY_BW && DIARY_JOURNAL && isDemo()) root.setAttribute("data-jlook", "");
+    return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); root.removeAttribute("data-diary"); root.removeAttribute("data-bw"); root.removeAttribute("data-jlook"); };
   }, []);
   useEffect(() => {
     const fit = () => {
@@ -1140,6 +1144,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       >
         {chapters.map((pg, pi) => (
           <article key={pi} className={manga.page} data-pg={pi} aria-label={`Page ${pi + 1}: ${pg.map((c) => c.title).join(" and ")}`}>
+            {pi === 0 && <JournalHead date={date} />}
             {pg
               .filter((c) => c.panels.length)
               .map((c) => (
@@ -1174,6 +1179,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
                   </div>
                 </section>
               ))}
+            {pi === chapters.length - 1 && <JournalFoot day={day} />}
           </article>
         ))}
       </div>
@@ -1372,13 +1378,58 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
 }
 
 /** The diary's sentence for a goal (demo diary look), built from its real numbers. */
+/** Journal look only: the month in boxed typed letters, the day in a stamp, and "Dear diary,". */
+function JournalHead({ date }: { date: string }) {
+  const d = fromISO(date);
+  const month = d.toLocaleDateString("en-US", { month: "long" }).toLowerCase();
+  const wd = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+  return (
+    <div className={manga.jHead} aria-hidden="true">
+      <span className={manga.jMonth}>
+        {[...month].map((c, i) => (
+          <span key={i}>{c}</span>
+        ))}
+      </span>
+      <span className={manga.jDay}>
+        {d.getDate()} {wd}
+      </span>
+      <span className={manga.jDear}>Dear diary,</span>
+    </div>
+  );
+}
+
+/** Journal look only: one big hand-lettered line for the day, and a slanted side note of what's still open, both from
+ *  the day's real numbers. */
+function JournalFoot({ day }: { day: Row[] }) {
+  const set = day.filter((r) => r.target && !r.limit);
+  const done = set.filter((r) => r.done >= r.target!).length;
+  if (!set.length) return null;
+  const open = set.filter((r) => r.done < r.target!).map((r) => r.label);
+  const over = day.filter((r) => r.limit && r.target && r.done > r.target).map((r) => r.label);
+  const cheer = done === set.length ? "Every goal done!" : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
+  const list = (a: string[]) => (a.length > 3 ? `${a.slice(0, 3).join(", ")} and ${a.length - 3} more` : a.join(", "));
+  return (
+    <div className={manga.jFoot} aria-hidden="true">
+      <p className={manga.jQuote}>
+        {done} of {set.length} goals done.
+        <br />
+        {cheer}
+      </p>
+      <p className={manga.jNote}>
+        {open.length ? <>Still to do: {list(open)}.</> : <>Nothing left to do. Rest up.</>}
+        {over.length > 0 && <> Went over on {list(over).toLowerCase()}.</>}
+      </p>
+    </div>
+  );
+}
+
 function diaryLine(d: Row, met: boolean, over: boolean, u?: string) {
   const t = d.target;
   if (!t) return <>Rest day.</>;
   const unit = u ? ` ${u}` : "";
   const n = <b>{num(d.done, d.fine)}</b>;
-  if (t === 1 && d.unit === "days") return met ? <>Done today!</> : <>Not yet.</>;
-  if (met) return <>{n}{unit}. Beat the {num(t, d.fine)} goal!</>;
+  if (t === 1 && d.unit === "days") return met ? <em>Done today!</em> : <>Not yet.</>;
+  if (met) return <>{n}{unit}. <em>Beat the {num(t, d.fine)} goal!</em></>;
   if (over) return <>{n}{unit}. {num(d.done - t, d.fine)} over the limit.</>;
   if (d.limit) return <>{n} of {num(t, d.fine)}{unit}. {num(t - d.done, d.fine)} left.</>;
   return <>{n} of {num(t, d.fine)}{unit}. {num(t - d.done, d.fine)} to go.</>;
