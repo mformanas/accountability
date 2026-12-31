@@ -362,3 +362,7 @@
 .dash[data-look="banner"][data-score="left"] .bannerWrap :global(.habit-hero[data-kind="run"] > .habit-art .ninja-run) { transform: translate(309px, 214px) scale(0.5) translate(-281px, -194px); }
 /* On a phone the egg already sits at the banner's right edge, over the cloud's corner; it stays put there. */
 @media (max-width: 759px) { .dash[data-look="banner"][data-score="left"] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { translate: none; } }
+/* Dec 31 (his call): "In the woodblock theme, also put a very fine white outline for cardio strength and daily goal.
+   Banners." The figures sit above the banner's wash, so their white hairline reads as white (the ink filter stays). */
+.dash[data-theme="wood"] .card:is([data-title="Daily goals"], [data-title="Cardio"], [data-title="Strength"]) .bannerWrap :global(.habit-hero-strip > .habit-art) { z-index: 3; }
+.dash[data-theme="wood"] .card:is([data-title="Daily goals"], [data-title="Cardio"], [data-title="Strength"]) .bannerWrap :global(.habit-art svg) { mix-blend-mode: normal !important; }
