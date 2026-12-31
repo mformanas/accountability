@@ -25,6 +25,7 @@ export function PeriodCal({
   align = "right",
   nowLabel,
   marked,
+  selected,
 }: {
   mode: CalMode;
   /** Any day inside the period shown now. */
@@ -42,6 +43,8 @@ export function PeriodCal({
   nowLabel?: string;
   /** Dec 30 (his call): the days that have data; periods with data get a dot, empty ones are faded. */
   marked?: Set<string> | null;
+  /** Dec 31 (his call): days already picked (compare), shown as selected when the picker opens. */
+  selected?: Set<string> | null;
 }) {
   const [open, setOpen] = useState(false);
   const v = fromISO(value);
@@ -122,7 +125,7 @@ export function PeriodCal({
                       type="button"
                       className={css.day}
                       data-out={out || undefined}
-                      data-on={(mode === "day" && d === value) || undefined}
+                      data-on={(mode === "day" && (selected ? selected.has(d) : d === value)) || undefined}
                       data-today={d === max || undefined}
                       data-has={has(mode === "day" ? "day" : "day", d)}
                       disabled={off}

@@ -12,6 +12,7 @@ import { BackToCalendar } from "@/components/BackToCalendar";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { PeriodCal } from "@/components/PeriodCal";
+import { isDemo } from "@/lib/demo";
 import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -941,7 +942,7 @@ function CompareSessions({ sport, list, names, speed, detail }: { sport: "run" |
     <section className="card stat-card compare-card" aria-labelledby={`cmp-${sport}`}>
       <div className="cmp-head">
         <h2 id={`cmp-${sport}`}>Compare {names.plural}</h2>
-        <PeriodCal mode="day" value={last || today} max={todayISO()} onPick={pick} label={`Add a ${names.noun}`} name={`Add a ${names.noun} to compare`} marked={marked} />
+        <PeriodCal mode="day" value={last || today} max={todayISO()} onPick={pick} label={`Add a ${names.noun}`} name={`Add a ${names.noun} to compare`} marked={marked} selected={isDemo() ? new Set(chosen.map((o) => o.date)) : undefined} />
       </div>
       {day && onDay.length > 1 && (
         <div className="cmp-which" role="group" aria-label={`${names.plural} on ${short(day)}`}>
