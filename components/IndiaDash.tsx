@@ -15,6 +15,7 @@
  * its detail page banner, the same live animated scene (ninja runner, bike, swim ripples, bench, egg), the KPI tiles
  * are small banner strips with the habit art, and the rows sit on clean light panels.
  */
+import { createPortal } from "react-dom";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
@@ -308,14 +309,18 @@ let pickedChart = "hp";
 
 function StylePicker({ font, chart, setFont, setChart }: { font: string; chart: string; setFont: (v: string) => void; setChart: (v: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setReady(true), []);
   useEffect(() => {
     if (!open) return;
     const off = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("pointerdown", off);
     return () => document.removeEventListener("pointerdown", off);
   }, [open]);
-  return (
+  if (!ready) return null;
+  // Portaled to the body: the dashboard sits inside a transformed wrapper, which would pin a fixed box to it.
+  return createPortal(
     <div className={s.picker} ref={box}>
       {open && (
         <div className={s.pickPanel} role="group" aria-label="Dashboard style">
@@ -334,7 +339,8 @@ function StylePicker({ font, chart, setFont, setChart }: { font: string; chart: 
         </div>
       )}
       <button type="button" className={s.pickBtn} aria-expanded={open} onClick={() => setOpen(!open)}>Style</button>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
