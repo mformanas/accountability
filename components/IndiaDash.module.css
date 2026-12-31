@@ -112,3 +112,4 @@ button.kpi { cursor: pointer; }
 .dash[data-look="comic"] .bar { height: 12px; border: 2px solid #141414; border-radius: 0; background: #fffdf7; }
 .dash[data-look="comic"] .fill { border-radius: 0; border-right: 2px solid #141414; background-image: radial-gradient(rgba(20, 20, 20, 0.28) 1.1px, transparent 1.5px) 0 0 / 6px 6px !important; }
 .dash[data-look="comic"] .row[data-met] .fill { border-right: 0; }
+.dash[data-look="comic"] .kpiSub { border-radius: 10px; line-height: 1.2; }
