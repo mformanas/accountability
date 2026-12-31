@@ -349,3 +349,6 @@
 .dash[data-theme] .bannerWrap :global(.ninja-bob > g[opacity="0.2"]) { display: none; }
 .dash[data-theme="poster"] .bannerWrap :global(.art-ring) { stroke: #ffffff; }
 .dash[data-theme="wood"] .bannerWrap :global(.art-ring) { stroke: #f4ead2; }
+/* Each banner's art takes its own section colour for the sun, the plate glow and the scarf (it read the page-wide
+   habit colour before, which a dashboard of four sections leaves pale). */
+.dash[data-theme] .card .bannerWrap { --tc: var(--hue); }
