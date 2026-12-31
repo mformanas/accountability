@@ -655,18 +655,6 @@
 :root[data-theme="manga"] .app-tab[aria-current="page"] { background: var(--grad-hot); color: var(--on-grad); box-shadow: inset 0 -4px 0 var(--m-gold); }
 :root[data-theme="manga"] .app-tab:hover:not([aria-current="page"]) { background: var(--m-yellow-soft); }
 
-/* Refresh: a small ink button with a gold shadow; the arrow spins faster while it works. */
-:root[data-theme="manga"] .data-refresh-button {
-  background: var(--m-paper);
-  color: var(--m-ink);
-  border: 2px solid var(--m-ink);
-  border-radius: var(--radius-sm);
-  box-shadow: 2px 2px 0 var(--m-ink), 4px 4px 0 var(--m-gold);
-  font-weight: 800;
-}
-:root[data-theme="manga"] .data-refresh-button:hover:not(:disabled) { background: var(--m-yellow-soft); border-color: var(--m-ink); }
-:root[data-theme="manga"] .data-refresh-button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--m-ink); }
-
 /* ---------- Panels: a section color for the caption and a second, colored shadow ---------- */
 :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding) {
   --sec: var(--m-red);
@@ -758,7 +746,7 @@
     animation: m-slash-sweep 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
   }
 
-  /* Big moments shake the page: a goal met, the main button, a tick, a refresh. */
+  /* Big moments shake the page: a goal met, the main button, a tick. */
   :root[data-theme="manga"] main.m-quake { animation: m-quake 0.38s linear; }
 
   /* A tap is a hit: a slash through the spot and an impact ring, with the sound-effect word. */
@@ -825,7 +813,6 @@
 
   /* The title's slash swipes in under it. */
   :root[data-theme="manga"] h1 { animation: m-type 0.55s steps(14, end) 0.1s both, m-underline 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) 0.35s both; }
-  :root[data-theme="manga"] .data-refresh-button:not(:disabled):hover > span { display: inline-block; animation: m-wind 0.6s ease-in-out; }
 }
 
 @keyframes m-flash {
@@ -879,7 +866,6 @@
   100% { transform: scale(1); }
 }
 @keyframes m-underline { from { background-size: 0 7px; } }
-@keyframes m-wind { 50% { transform: rotate(-200deg); } }
 
 @media (forced-colors: active) {
   :root[data-theme="manga"] body { background: Canvas; }
@@ -1004,10 +990,6 @@
   color: var(--m-ink);
   text-shadow: 3px 3px 0 var(--m-gold);
 }
-:root[data-theme="manga"] .data-refresh { opacity: 0.6; transition: opacity 0.15s ease; }
-:root[data-theme="manga"] .data-refresh:hover,
-:root[data-theme="manga"] .data-refresh:focus-within { opacity: 1; }
-:root[data-theme="manga"] .data-refresh-button { box-shadow: none; font-size: 0.8rem; padding: 4px 10px; min-height: 32px; }
 
 /* Only the habits on Home. The Your habits panel loses its box from the first paint, while it loads too. */
 :root[data-theme="manga"] .tracker :is(.hello, .day-panel-wrap) { display: none; }
@@ -1366,8 +1348,6 @@
 @media (max-width: 759px) {
   :root[data-theme="manga"] .totals li:has(> .habit-scene) > .habit-art { width: 70%; }
   :root[data-theme="manga"] .app-tabs-name { font-size: clamp(1.6rem, 7.4vw, 2.2rem); }
-  :root[data-theme="manga"] .data-refresh-button { font-size: 0; padding: 4px 8px; min-width: 36px; }
-  :root[data-theme="manga"] .data-refresh-button > * { font-size: 1rem; }
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch { right: calc(var(--hdr-right, 60px) + 46px); gap: 0; }
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .range-switch button { font-size: 1rem; padding: 2px 5px; }
   :root[data-theme="manga"] .activity-card:has(#totals-heading) .activity-head button { width: 36px; height: 36px; min-height: 36px; }

@@ -7,16 +7,16 @@ import { currentTheme } from "@/lib/theme";
 /**
  * Anime-style motion for the manga theme: big numbers count up and land with a punch; taps on the main controls
  * are hits (a slash, an impact ring and a sound-effect word); each page opens with one impact flash; and big
- * moments (a goal met, the main button, a tick, a refresh) shake the page. Does nothing unless the manga theme
+ * moments (a goal met, the main button, a tick) shake the page. Does nothing unless the manga theme
  * is on and the person allows motion. The CSS side (panels, lettering, charts) lives in app/theme-manga.css.
  */
 
 const NUMBER_SELECTOR =
   ".totals strong, .stats dd:not(.stat-sub), .record-list strong, .health-big strong, .detail-rows dd, .trend-value, .bar-value";
 const TAP_SELECTOR =
-  ".primary-button, .quick-chip, .range-switch button, .type-switch button, .app-tab, .checklist input, .cheer, .text-button, .zone-row, .data-refresh-button, .habit-sessions button";
+  ".primary-button, .quick-chip, .range-switch button, .type-switch button, .app-tab, .checklist input, .cheer, .text-button, .zone-row, .habit-sessions button";
 /** Taps that count as a big moment and shake the page. */
-const QUAKE_SELECTOR = ".primary-button, .checklist input, .data-refresh-button";
+const QUAKE_SELECTOR = ".primary-button, .checklist input";
 const SFX = ["POW!", "BAM!", "WHAM!", "ZOOM!", "SMASH!", "BOOM!"];
 /** A single number, then optional words with no more digits: "215,950", "36.8", "144 bpm avg". */
 const SIMPLE_NUMBER = /^([\d,]*\d)(\.\d+)?(\D*)$/;
@@ -63,17 +63,6 @@ export function MangaMotion() {
     const fit = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        // The period switch and the ⋯ menu sit on the title row: say where that row is, from the habits panel.
-        const card = document.getElementById("totals-heading")?.closest(".activity-card");
-        const row = document.querySelector(".app-tabs-row");
-        const refresh = document.querySelector(".data-refresh-button") ?? document.querySelector(".data-refresh");
-        if (card && row && refresh) {
-          const cr = card.getBoundingClientRect();
-          const rr = row.getBoundingClientRect();
-          const fr = refresh.getBoundingClientRect();
-          root.style.setProperty("--hdr-y", `${Math.round(rr.top + rr.height / 2 - cr.top)}px`);
-          root.style.setProperty("--hdr-right", `${Math.round(cr.right - fr.left + 8)}px`);
-        }
         const list = document.querySelector(".totals");
         if (!list) return;
         const top = Math.round(list.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(list).translate.split(" ")[1] || "0") || 0));
