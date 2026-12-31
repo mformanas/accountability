@@ -18,7 +18,7 @@
 .row4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .pair { display: flex; gap: 8px; flex-wrap: wrap; }
 .ask { margin: 0; }
-.moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .move { display: grid; gap: 8px; }
 .pickRow { display: grid; max-width: 420px; }
 .exercise { display: grid; gap: 10px; padding: 12px 0 14px; border-top: 1.5px solid currentColor; }
@@ -29,10 +29,12 @@
 .last > div { display: grid; gap: 2px; }
 .last dt { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
 .last dd { margin: 0; font-weight: 700; }
-.sets { width: auto !important; border-collapse: separate; border-spacing: 6px 4px; margin-left: -6px; }
+.sets { width: min(100%, 380px) !important; table-layout: fixed; border-collapse: separate; border-spacing: 6px 4px; margin-left: -6px; }
+.sets th:first-child { width: 2.6em; }
+.sets th:last-child { width: 2.8em; }
 .sets th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; }
 .sets tbody th { text-align: center; }
-.sets input { width: 92px; padding: 6px 8px; font-size: 1rem; font-weight: 600; }
+.sets input { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; font-size: 1rem; font-weight: 600; }
 .chart { max-width: 640px; }
 .history { display: grid; gap: 8px; padding: 14px 16px; }
 .history h2 { margin: 0; font-size: 1rem; text-transform: uppercase; }
@@ -45,3 +47,5 @@
   .list li span { grid-column: 2; }
 }
 .exercise > button { justify-self: start; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+.wrap > *, .stack > *, .card, .exercise, .grid > *, .moves > * { min-width: 0; }
+.chart { min-width: 0; overflow: hidden; }
