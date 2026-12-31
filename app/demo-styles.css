@@ -267,3 +267,8 @@
 :root[data-demo][data-dtheme="poster"] .icon-action.is-remove:focus-visible { background: #e0412b; color: #fff8e1; }
 :root[data-demo][data-dtheme="wood"] .icon-action.is-edit:focus-visible { background: var(--wood-indigo-deep, #1f3a5f); color: var(--wood-paper, #f4ead2); }
 :root[data-demo][data-dtheme="wood"] .icon-action.is-remove:focus-visible { background: #b5452e; color: var(--wood-paper, #f4ead2); border-color: #b5452e; }
+
+/* The main button of a pair (Log workout, Delete, Update) is filled; the other stays an outline (his Dec 31 call:
+   "make log workout as primary button"). */
+:root[data-demo][data-dtheme="poster"] :is(.goals-page, .detail-panel) .primary-button:not(:disabled) { background: #141414 !important; color: #fff8e1 !important; border-color: #141414 !important; }
+:root[data-demo][data-dtheme="wood"] :is(.goals-page, .detail-panel) .primary-button:not(:disabled) { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; border-color: var(--wood-indigo) !important; }

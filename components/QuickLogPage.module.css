@@ -129,10 +129,10 @@
 /* A set marked done (his Dec 31 call): one plain row with a filled tick; tap the tick to open it again. */
 .tick { width: 40px; height: 40px; display: inline-grid; place-items: center; border: 2px solid currentColor; background: transparent; color: inherit; cursor: pointer; padding: 0; }
 .tick:disabled { opacity: 0.35; cursor: default; }
-.tick[aria-pressed="true"] { background: #141414; color: #fff8e1; border-color: #141414; }
+.tick[aria-pressed="true"] { background: #141414 !important; color: #fff8e1 !important; border-color: #141414 !important; }
 .setDone { background: rgba(20, 20, 20, 0.07); }
 .setLine { font-weight: 700; padding: 10px 8px !important; }
-:global(:root[data-dtheme="wood"]) .tick[aria-pressed="true"] { background: var(--wood-indigo, #22314d); color: var(--wood-paper, #f4ead2); border-color: var(--wood-indigo, #22314d); }
+:global(:root[data-dtheme="wood"]) .tick[aria-pressed="true"] { background: var(--wood-indigo, #22314d) !important; color: var(--wood-paper, #f4ead2) !important; border-color: var(--wood-indigo, #22314d) !important; }
 :global(:root[data-dtheme="wood"]) .setDone { background: rgba(34, 49, 77, 0.08); }
 
 /* Dec 31 (his calls): Log today's section titles end where their words end, "like the detail page... with some slanted
