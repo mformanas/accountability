@@ -278,6 +278,9 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       );
       anims.push(a);
       if (hold) {
+        box.style.outline = "3px solid red";
+        copy.style.visibility = "visible";
+        copy.style.outline = "3px solid lime";
         a.pause();
         a.currentTime = 475;
         return;
@@ -308,7 +311,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
         await pass(h);
         await wait(60);
       }
-      if (dead) return;
+      if (dead || hold) return;
       out.cancel();
       const back = dash.animate(
         [{ transform: "translate(-1100px, 0) skewX(-22deg)" }, { transform: "translate(14px, 0) skewX(-6deg)", offset: 0.85 }, { transform: "none" }],
