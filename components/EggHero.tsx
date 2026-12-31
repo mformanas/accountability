@@ -120,6 +120,7 @@ export function EggHero() {
       <ellipse cx="200" cy="170" rx="190" ry="140" fill="url(#egg-hero-glow)" />
       <ellipse cx="200" cy="288" rx="96" ry="9" fill={INK} opacity="0.35" />
       {!open ? (
+        <g className="egg-turn">
         <g key={`egg-${round}`} className={round > 0 ? "egg-new" : undefined}>
           <g key={`shake-${taps}`} className={taps > 0 ? "egg-shake" : undefined}>
             <path d={SHELL} fill={PAPER} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
@@ -133,6 +134,7 @@ export function EggHero() {
                 <path key={i} className="egg-chip" d="M0,-5 L6,-1 L2,6 L-5,3 Z" fill={PAPER} stroke={INK} strokeWidth="1.8" transform={`translate(${250 + ((i * 37) % 70)},${60 + ((i * 23) % 70)}) rotate(${i * 40})`} />
               ))}
           </g>
+        </g>
         </g>
       ) : (
         <g key={`open-${round}`}>

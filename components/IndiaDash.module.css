@@ -628,3 +628,9 @@ button.kpi { cursor: pointer; }
 /* Dec 31 (his call): "Reduce the size of the running ninja a little bit. So that it's visible." Cardio banner, both looks. */
 /* Dec 31 (his calls): the whole sun shows behind the ninja, and he sits a little lower so his head clears the title and score. The scene shrinks inside the art, so the ink filter never cuts the sun. */
 .dash[data-look="banner"] .bannerWrap :global(.habit-hero[data-kind="run"] > .habit-art .ninja-run) { transform: translate(282px, 214px) scale(0.5) translate(-281px, -194px); }
+
+/* Dec 31 (his call): "make the egg rotate slowly. So that there is some motion going on." Dashboard Nutrition banner only, one turn every 14 s. */
+@keyframes eggTurn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .dash[data-look="banner"] .bannerWrap :global(.egg-hero .egg-turn) { animation: eggTurn 14s linear infinite; transform-box: fill-box; transform-origin: 50% 55%; }
+}
