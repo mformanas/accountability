@@ -423,7 +423,8 @@ const MOVES: { id: string; label: string; unit: "reps" | "min" }[] = [
 ];
 type Kind = Split | "other";
 const KIND_NAME: Record<Kind, string> = { legs: "Leg day", push: "Push day", pull: "Pull day", other: "Workout" };
-type SetRow = { reps: string; weight: string };
+/** One set as typed. effort keeps an RPE that came from a saved set, so editing or reusing it doesn't drop it. */
+type SetRow = { reps: string; weight: string; effort?: number };
 type Picked = { id: string; sets: SetRow[] };
 /** Which day type a saved workout is: the split all its exercises share, or any exercise when they're mixed. */
 const kindOf = (ids: string[]): Kind => {
@@ -433,7 +434,7 @@ const kindOf = (ids: string[]): Kind => {
 };
 const toItems = (picked: Picked[]) =>
   picked
-    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}) })) }))
+    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
     .filter((x) => x.setList.length);
 
 function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit }: Ctx) {
@@ -450,7 +451,7 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
   useEffect(() => {
     if (!editLog) return;
     setKind(kindOf(editLog.items.map((x) => x.exerciseId)));
-    setPicked(editLog.items.map((x) => ({ id: x.exerciseId, sets: setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "" })) })));
+    setPicked(editLog.items.map((x) => ({ id: x.exerciseId, sets: setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "", ...(r.effort ? { effort: r.effort } : {}) })) })));
     setNaming(false);
     setFavMsg("");
   }, [editLog]);
@@ -509,7 +510,7 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
     setKind(kindOf(f.items.map((x) => x.exerciseId)));
     setPicked(
       f.items.map((x) => {
-        const saved = setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "" }));
+        const saved = setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "", ...(r.effort ? { effort: r.effort } : {}) }));
         return { id: x.exerciseId, sets: lastSets(x.exerciseId) ?? (saved.length ? saved : [{ reps: "", weight: "" }]) };
       }),
     );
