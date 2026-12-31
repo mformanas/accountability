@@ -393,3 +393,6 @@
    pages keep the tick. */
 .card[data-title="Daily goals"] .bannerWrap :global(.art-tick-set) { display: none; }
 .card[data-title="Daily goals"] .bannerWrap :global(.art-dart-set) { display: inline; }
+
+/* Dec 31: thrown darts on the Daily goals banner are drawn like the resting dart, which shows unfiltered. */
+.dash[data-theme] .bannerWrap :global(.dart-layer) svg { filter: none !important; mix-blend-mode: normal !important; }

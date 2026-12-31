@@ -233,7 +233,7 @@ function Rings({ rows }: { rows: Row[] }) {
 
 /**
  * Dec 31 (his call): "When I click multiple times on the goal banner, multiple darts should hit the board." Each click
- * on the Daily goals banner throws one dart: it flies in from the left, tip to the right, and sticks at once in a
+ * on the Daily goals banner throws one dart: it flies in level from the right, tip to the left, and sticks at once in a
  * different spot on the board's face, at a slightly different angle, drawn like the resting dart with the same white
  * edge. Up to eight stay (the oldest goes as a new one lands); three seconds after the last click they fade, and the
  * resting dart in the bull stays. Reduced motion: the dart appears in place without flying. No words, no shake.
@@ -290,7 +290,9 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       const a = Math.random() * Math.PI * 2;
       const r = Math.sqrt(Math.random()) * 0.62;
       const x = Math.min(hr.width - 20, cx + Math.cos(a) * r * (br.width / 2));
-      const y = Math.min(hr.height - 14, Math.max(14, cy + Math.sin(a) * r * (br.height / 2)));
+      let dy = Math.sin(a) * r * (br.height / 2);
+      if (cy + dy < hr.height * 0.22) dy = Math.abs(dy); // the board's top is cut by the banner, so keep to its visible face
+      const y = Math.min(hr.height - 14, Math.max(hr.height * 0.22, cy + dy));
       const w = br.height * 0.5;
       const h = (w * 64) / 180;
       // Level, from the right, tip pointing left into the face (his call: the board faces right).
