@@ -28,6 +28,9 @@ import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 import manga from "./MangaPages.module.css";
 
+/** The journal look for the demo home page (Dec 30 trial). Off since his Dec 31 call; the styles stay in MangaPages.module.css. */
+const JOURNAL = false;
+
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 /** limit: a ceiling, not a target (calories, carbs, fat: his Dec 29 call). Going over is a warning, never a win. */
@@ -853,7 +856,9 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     const root = document.documentElement;
     root.setAttribute("data-manga-progress", "");
     // Dec 30 (his call, demo first): try the home page as a journal; same pages, page turns and zooms.
-    if (isDemo()) root.setAttribute("data-journal", "");
+    // Dec 31 (his call): back to the comic look. The journal look is kept: set JOURNAL to true (and see the
+    // journal-style branch for the sketches and notes) to bring it back.
+    if (JOURNAL && isDemo()) root.setAttribute("data-journal", "");
     return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-manga-fit"); root.removeAttribute("data-journal"); };
   }, []);
   useEffect(() => {
@@ -1134,7 +1139,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
                 <section key={c.title} className={manga.chapter} style={{ flexGrow: growFor(c) }}>
                   {/* Dec 30 (his call): each panel, not the section name, opens its own detail page. */}
                   <h2 className={manga.title}>{c.title}</h2>
-                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day && c.panels.length > 1 && !isDemo()) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
+                  <div className={manga.grid} data-slant={(c.title === "Strength" && !layout.Strength?.flat?.day && c.panels.length > 1 && !(JOURNAL && isDemo())) || undefined} style={extraRows(c) ? { gridAutoRows: "minmax(0, 1fr)", gridAutoFlow: "row dense" } : { gridTemplateRows: rowsFor(c) }}>
                     {c.panels.map((p, i) => (
                       <div key={p.key} className={manga.cell} data-cell={p.key} data-chapter={c.title} data-dragging={dragKey === p.key || undefined} data-wide={flatOf(c, p.key, i) || undefined} style={{ gridColumn: `span ${p.span}`, gridRow: tallOf(c, p.key) > 1 ? `span ${tallOf(c, p.key)}` : undefined, animationDelay: editing ? undefined : `${0.05 * i}s` }}>
                         {p.node}
