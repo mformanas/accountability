@@ -10,6 +10,7 @@ import type { WeightEntry } from "@/lib/weight";
 import { workoutApi } from "@/lib/workoutApi";
 import { describeItem, getExercise, LOOSE_NAME, setsOf, type WorkoutItem, type WorkoutLog } from "@/lib/workouts";
 import { IconAction } from "./workout/IconAction";
+import { SidePanel } from "./workout/DetailPanel";
 import s from "./QuickLogPage.module.css";
 
 /**
@@ -63,6 +64,8 @@ export function DayHistory({
   const [totals, setTotals] = useState<Record<string, number>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [vals, setVals] = useState<Record<string, string>>({});
+  const [start, setStart] = useState<Record<string, string>>({});
+  const [warn, setWarn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -261,13 +264,25 @@ export function DayHistory({
       setBusy(false);
     }
   };
-  const startEdit = (it: Item) => {
-    setEditing(it.key);
-    setVals(Object.fromEntries((it.fields ?? []).map((f) => [f.k, f.value])));
-  };
-  const dayName = day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   // Dec 31 (his call): the list follows the tab he is on: "if I'm in daily goals, it should only show daily goals".
   const shown = items.filter((it) => it.tab === tab);
+  const startEdit = (it: Item) => {
+    const v = Object.fromEntries((it.fields ?? []).map((f) => [f.k, f.value]));
+    setEditing(it.key);
+    setVals(v);
+    setStart(v);
+    setWarn(false);
+  };
+  // Dec 31 (his call): editing happens in the right panel. A tap outside closes it, but never drops typed changes:
+  // with changes it stays open and asks to update or discard.
+  const dirty = Object.keys(vals).some((k) => (vals[k] ?? "") !== (start[k] ?? ""));
+  const closeEdit = () => {
+    if (dirty && !warn) return setWarn(true);
+    setEditing(null);
+    setWarn(false);
+  };
+  const edited = shown.find((it) => it.key === editing && it.fields);
+  const dayName = day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   const sum = (
     tab === "daily"
       ? [totals.steps && `${Math.round(totals.steps).toLocaleString()} steps`, totals.water && `${fmt(totals.water / 1000)} L water`]
@@ -293,47 +308,63 @@ export function DayHistory({
                 {/* Dec 31 (his call): "for anything, edit and remove, always put icons." */}
                 {it.open ? (
                   <IconAction kind="edit" label={`Edit ${it.label}`} className={s.iconSm} onClick={it.open} />
-                ) : it.fields && editing !== it.key ? (
+                ) : it.fields ? (
                   <IconAction kind="edit" label={`Edit ${it.label}`} className={s.iconSm} onClick={() => startEdit(it)} />
                 ) : null}
-                {it.remove && editing !== it.key && (
+                {it.remove && (
                   <IconAction kind="remove" label={`Remove ${it.label}`} className={s.iconSm} disabled={busy} onClick={() => run(it.label, it.remove!, "removed")} />
                 )}
               </span>
-              {editing === it.key && it.fields && (
-                <div className={s.histEdit}>
-                  <div className={s.row4}>
-                    {it.fields.map((f) => (
-                      <label key={f.k} className={s.field}>
-                        <span>{f.label}</span>
-                        <span className={s.input}>
-                          <input
-                            type={f.text ? "text" : "number"}
-                            inputMode={f.text ? undefined : "decimal"}
-                            min={f.text ? undefined : "0"}
-                            step="any"
-                            value={vals[f.k] ?? ""}
-                            onChange={(e) => setVals((p) => ({ ...p, [f.k]: e.target.value }))}
-                          />
-                          {f.unit && <em>{f.unit}</em>}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  <div className={s.pair}>
-                    <button type="button" className="primary-button" disabled={busy} onClick={() => run(it.label, () => it.save!(vals), "changed")}>
-                      Update
-                    </button>
-                    <button type="button" onClick={() => setEditing(null)}>
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
             </li>
           ))}
         </ul>
       )}
+      <SidePanel open={!!edited} title={edited ? `Edit ${edited.label}` : ""} onClose={closeEdit}>
+        {edited?.fields && (
+          <div className={s.histEdit}>
+            <div className={s.row4}>
+              {edited.fields.map((f) => (
+                <label key={f.k} className={s.field}>
+                  <span>{f.label}</span>
+                  <span className={s.input}>
+                    <input
+                      type={f.text ? "text" : "number"}
+                      inputMode={f.text ? undefined : "decimal"}
+                      min={f.text ? undefined : "0"}
+                      step="any"
+                      value={vals[f.k] ?? ""}
+                      onChange={(e) => {
+                        setWarn(false);
+                        setVals((p) => ({ ...p, [f.k]: e.target.value }));
+                      }}
+                    />
+                    {f.unit && <em>{f.unit}</em>}
+                  </span>
+                </label>
+              ))}
+            </div>
+            {warn && (
+              <p className={s.note} role="status">
+                You changed this. Update to keep it, or discard the change.
+              </p>
+            )}
+            <div className={s.pair}>
+              <button type="button" className="primary-button" disabled={busy} onClick={() => run(edited.label, () => edited.save!(vals), "changed")}>
+                Update
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(null);
+                  setWarn(false);
+                }}
+              >
+                {warn ? "Discard" : "Cancel"}
+              </button>
+            </div>
+          </div>
+        )}
+      </SidePanel>
     </section>
   );
 }

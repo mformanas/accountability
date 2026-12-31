@@ -17,6 +17,7 @@ import { RequireUser } from "@/components/RequireUser";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { DayHistory } from "@/components/DayHistory";
 import { IconAction } from "@/components/workout/IconAction";
+import { SidePanel } from "@/components/workout/DetailPanel";
 import { DayPicker } from "@/components/GoalProgressView";
 import s from "./QuickLogPage.module.css";
 
@@ -96,7 +97,17 @@ function QuickLog() {
   const done = (e: LogEntry, msg?: string) => say(msg ?? `${e.label} logged${when} at ${timeOf(e.at)}.`);
   const fail = (err: unknown) => setNote(`Couldn't log that. ${(err as Error).message ?? ""}`);
   const refreshLogs = () => workoutApi.logs(100).then(setLogs, () => {});
-  const ctx = { day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit: () => setEditLog(null) };
+  // Dec 31 (his call): "When I'm editing any workout or anything, that editing should happen on the right panel."
+  // The forms on the page only log; an edit opens the shared side panel. A tap outside never drops typed changes.
+  const [wDirty, setWDirty] = useState(false);
+  const [wWarn, setWWarn] = useState(false);
+  const endEdit = () => {
+    setEditLog(null);
+    setWDirty(false);
+    setWWarn(false);
+  };
+  const closeWorkoutEdit = () => (wDirty && !wWarn ? setWWarn(true) : endEdit());
+  const ctx = { day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit };
   const pick = (d: string) => {
     setDay(d > today ? today : d);
     setEditLog(null);
@@ -136,11 +147,26 @@ function QuickLog() {
         }}
         onEditWorkout={(log) => {
           setEditLog(log);
-          setTab("strength");
           setNote("");
-          window.scrollTo({ top: 0 });
         }}
       />
+      <SidePanel open={!!editLog} title={editLog ? `Edit ${editLog.name}` : ""} onClose={closeWorkoutEdit}>
+        {editLog && (
+          <>
+            {wWarn && (
+              <div className={s.pair}>
+                <p className={s.note} role="status">
+                  You changed this workout. Update to keep it, or discard the change.
+                </p>
+                <button type="button" onClick={endEdit}>
+                  Discard
+                </button>
+              </div>
+            )}
+            <StrengthForm {...ctx} editLog={editLog} inPanel onDirty={setWDirty} />
+          </>
+        )}
+      </SidePanel>
     </div>
   );
 }
@@ -388,20 +414,23 @@ function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
   return (
     <section className={s.card}>
       <h2>Log a {sp.label.toLowerCase()}</h2>
-      <div role="tablist" aria-label="Sport" className={s.seg}>
-        {(Object.keys(SPORT) as Sport[]).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={sport === k} onClick={() => setSport(k)}>
-            {SPORT[k].label}
+      {/* Dec 31 (his call): Indoor / Outdoor on the same row as Run, Bike, Swim, kept to the right. */}
+      <div className={s.segRow}>
+        <div role="tablist" aria-label="Sport" className={s.seg}>
+          {(Object.keys(SPORT) as Sport[]).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={sport === k} onClick={() => setSport(k)}>
+              {SPORT[k].label}
+            </button>
+          ))}
+        </div>
+        <div role="tablist" aria-label="Indoor or outdoor" className={s.seg}>
+          <button type="button" role="tab" aria-selected={!indoor} onClick={() => setIndoor(false)}>
+            Outdoor
           </button>
-        ))}
-      </div>
-      <div role="tablist" aria-label="Indoor or outdoor" className={s.seg}>
-        <button type="button" role="tab" aria-selected={!indoor} onClick={() => setIndoor(false)}>
-          Outdoor
-        </button>
-        <button type="button" role="tab" aria-selected={indoor} onClick={() => setIndoor(true)}>
-          Indoor
-        </button>
+          <button type="button" role="tab" aria-selected={indoor} onClick={() => setIndoor(true)}>
+            Indoor
+          </button>
+        </div>
       </div>
       <div className={s.row4}>
         <Field label="Distance" value={dist} onChange={setDist} unit={sp.unit} />
@@ -439,7 +468,7 @@ const toItems = (picked: Picked[]) =>
     .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
     .filter((x) => x.setList.length);
 
-function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit }: Ctx) {
+function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
   const [moves, setMoves] = useState<Record<string, string>>({});
   const [kind, setKind] = useState<Kind>("legs");
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -458,6 +487,14 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
   const KIND_WORD: Record<Kind, string> = { legs: "leg day", push: "push day", pull: "pull day", other: "workout" };
   const defaultName = `${fromISO(day).toLocaleDateString("en-US", { weekday: "long" })} ${part(new Date().getHours())} ${KIND_WORD[kind]}`;
   const workoutName = (custom ?? "").trim() || defaultName;
+  // In the edit panel: has anything changed since it opened? Then a tap outside asks before closing.
+  const editKey = JSON.stringify([workoutName, picked]);
+  const [baseKey, setBaseKey] = useState<string | null>(null);
+  useEffect(() => setBaseKey(null), [editLog]);
+  useEffect(() => {
+    if (editLog && baseKey === null && picked.length) setBaseKey(editKey);
+  }, [editLog, baseKey, editKey, picked.length]);
+  useEffect(() => onDirty?.(baseKey !== null && editKey !== baseKey), [onDirty, baseKey, editKey]);
   // Editing a saved workout from the day's list: its exercises and sets come in to change, then save over it.
   useEffect(() => {
     if (!editLog) return;
@@ -568,6 +605,7 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
 
   return (
     <div className={s.stack}>
+      {!inPanel && (
       <section className={s.card}>
         <h2>Daily moves</h2>
         <div className={s.moves}>
@@ -581,8 +619,9 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
           ))}
         </div>
       </section>
-      <section className={s.card}>
-        <h2>{editLog ? `Edit ${editLog.name.toLowerCase()} from ${shortDay(editLog.date)}` : "Log a workout"}</h2>
+      )}
+      <section className={inPanel ? undefined : s.card}>
+        {!inPanel && <h2>Log a workout</h2>}
         <label className={`${s.field} ${s.wide}`}>
           <span>Workout name</span>
           <span className={s.input}>
@@ -596,7 +635,7 @@ function StrengthForm({ day, logs, workoutCat, done, fail, refreshLogs, say, edi
             </button>
           ))}
         </div>
-        {favs.length > 0 && (
+        {!inPanel && favs.length > 0 && (
           <div className={s.favs} role="group" aria-label="My favorites">
             <span className={s.favLabel}>My favorites</span>
             {favs.map((f) => (

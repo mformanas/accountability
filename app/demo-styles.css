@@ -196,7 +196,7 @@
    other animation." On the demo every entrance, tap and impact animation is off: no tilt, stretch, slam, bounce,
    flash or shake. Kept: the numbers' roll (a JS count-up and the dashboard reels), charts growing in plainly,
    the looping banner art, and the slow egg turn he asked for. */
-:root[data-demo] :is(main, main *):not(.egg-turn):not([class*="strip"]):not(.habit-art *):not(.egg-hero *):not(.veg):not(.ink-loader *):not(:is(.tc-chart-col, .tc-chart-line, .tc-chart-area, .tc-chart-point, .tc-chart-dot, .trend-bar, .bar, .row-bar, .zone-fill)),
+:root[data-demo] :is(main, main *):not([class*="strip"]):not(.habit-art *):not(.egg-hero *):not(.veg):not(.ink-loader *):not(:is(.tc-chart-col, .tc-chart-line, .tc-chart-area, .tc-chart-point, .tc-chart-dot, .trend-bar, .bar, .row-bar, .zone-fill)),
 :root[data-demo] :is(main, main *):not(.habit-art *)::before,
 :root[data-demo] :is(main, main *):not(.habit-art *)::after,
 :root[data-demo] :is(.m-flash, .m-slash, .m-ring, .m-sfx, .m-punch),

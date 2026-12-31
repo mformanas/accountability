@@ -76,3 +76,5 @@
 /* Dec 31 (his call): edit and remove are always icons; a 40px tap target here so rows stay compact. */
 .iconSm { width: 40px !important; height: 40px !important; box-shadow: none !important; }
 .iconSm svg { width: 18px; height: 18px; }
+.segRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+.segRow > .seg { margin: 4px 0 10px; }

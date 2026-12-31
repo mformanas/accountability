@@ -113,6 +113,20 @@ export function EggHero() {
           <stop offset="0" stopColor="var(--tc)" stopOpacity="0.55" />
           <stop offset="1" stopColor="var(--tc)" stopOpacity="0" />
         </radialGradient>
+        {/* Dec 31 (his call): "I want egg to rotate on its vertical axis." The outline holds still and its speckles
+            travel across it, wrapping round, like a globe turning on a stand. */}
+        <clipPath id="egg-hero-clip">
+          <path d={SHELL} />
+        </clipPath>
+        <pattern id="egg-hero-speck" width="184" height="90" patternUnits="userSpaceOnUse" x="108" y="0">
+          {SPECKS.map(([x, y, r], i) => (
+            <ellipse key={i} cx={x} cy={y} rx={r} ry={r * 0.8} fill={INK} opacity="0.55" />
+          ))}
+        </pattern>
+        <radialGradient id="egg-hero-round" cx="0.42" cy="0.45" r="0.62">
+          <stop offset="0.55" stopColor={PAPER} stopOpacity="0" />
+          <stop offset="1" stopColor={PAPER} stopOpacity="0.95" />
+        </radialGradient>
         <pattern id="egg-hero-tone" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
           <circle cx="3.5" cy="3.5" r="1.9" fill={INK} />
         </pattern>
@@ -120,10 +134,17 @@ export function EggHero() {
       <ellipse cx="200" cy="170" rx="190" ry="140" fill="url(#egg-hero-glow)" />
       <ellipse cx="200" cy="288" rx="96" ry="9" fill={INK} opacity="0.35" />
       {!open ? (
-        <g className="egg-turn">
         <g key={`egg-${round}`} className={round > 0 ? "egg-new" : undefined}>
           <g key={`shake-${taps}`} className={taps > 0 ? "egg-shake" : undefined}>
-            <path d={SHELL} fill={PAPER} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+            <path d={SHELL} fill={PAPER} />
+            <g clipPath="url(#egg-hero-clip)">
+              <g className="egg-spin">
+                <rect x="108" y="30" width="368" height="250" fill="url(#egg-hero-speck)" />
+              </g>
+              {/* The edges fade the speckles, so they seem to turn away round the curve. */}
+              <path d={SHELL} fill="url(#egg-hero-round)" />
+            </g>
+            <path d={SHELL} fill="none" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
             <path d={SHADE} fill="url(#egg-hero-tone)" />
             <path d="M146,84 C156,66 170,54 186,48" fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
             {CRACKS.slice(0, stage).flat().map((d) => (
@@ -134,7 +155,6 @@ export function EggHero() {
                 <path key={i} className="egg-chip" d="M0,-5 L6,-1 L2,6 L-5,3 Z" fill={PAPER} stroke={INK} strokeWidth="1.8" transform={`translate(${250 + ((i * 37) % 70)},${60 + ((i * 23) % 70)}) rotate(${i * 40})`} />
               ))}
           </g>
-        </g>
         </g>
       ) : (
         <g key={`open-${round}`}>
@@ -155,6 +175,11 @@ export function EggHero() {
     </>
   );
 }
+
+/** Speckles on the shell, one band 184 wide that repeats so the turn wraps without a seam. [x, y, r] */
+const SPECKS: [number, number, number][] = [
+  [14, 12, 3.2], [52, 40, 2.4], [96, 18, 3.6], [140, 52, 2.6], [170, 26, 2], [30, 70, 2.8], [80, 82, 2.2], [122, 74, 3], [160, 86, 2.4], [64, 6, 1.8],
+];
 
 type VegKind = "tomato" | "carrot" | "broccoli" | "pea";
 const VEG_KINDS: VegKind[] = ["tomato", "carrot", "broccoli", "pea"];

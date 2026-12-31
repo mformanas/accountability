@@ -87,6 +87,10 @@ calendars).
   (`app/demo-styles.css`); they don't move on hover or press. Anything new uses the same pair.
 - Move, Exercise and Stand rings: one continuous band of colour; in Poster the unfilled part is pale white.
 - A Log today entry that is listed is done: no done / not done wording. The list follows the tab picked.
+- Editing anything already logged or saved happens in the side panel ("that editing should happen on the right
+  panel", Dec 31): the one `SidePanel` in `components/workout/DetailPanel.tsx` (the same panel the chart details use),
+  from the right on wide screens, a sheet from the bottom on phones. A tap outside closes it, except when something
+  was typed: then it stays open and offers Update or Discard.
 
 ## Where the styles live
 
