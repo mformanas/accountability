@@ -812,7 +812,7 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
   const hist = exerciseHistory(logs, picked.id, 8);
   const last = hist.sessions[0];
   const lastSets = last ? setsOf(last.item) : [];
-  const now = picked.sets.map((r) => ({ reps: num(r.reps) || 0, weight: num(r.weight) || 0 }));
+  const now = picked.sets.filter((r) => !r.auto).map((r) => ({ reps: num(r.reps) || 0, weight: num(r.weight) || 0 }));
   const sessions = [...hist.sessions].reverse();
   // Dec 31 (his call): the chart stays closed until he taps to open it.
   const [chartOpen, setChartOpen] = useState(false);
@@ -953,12 +953,12 @@ function ConfirmPop({ open, text, yes, no, onYes, onNo }: { open: boolean; text:
       {open && (
         <div className="detail-panel-body">
           <p className={s.confirmText}>{text}</p>
-          <div className={s.pair}>
-            <button type="button" className="primary-button" onClick={onYes}>
-              {yes}
-            </button>
+          <div className="confirm-pop-row">
             <button type="button" onClick={onNo} autoFocus>
               {no}
+            </button>
+            <button type="button" className="primary-button" onClick={onYes}>
+              {yes}
             </button>
           </div>
         </div>
