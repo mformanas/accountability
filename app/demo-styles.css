@@ -112,3 +112,13 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .stats dd { transform: none !important; rotate: none !important; font-style: normal !important; font-size: clamp(1.3rem, 2.4vw, 2.1rem) !important; padding-left: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .stats dd + dd { font-size: 0.85rem !important; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .stats dt { transform: none !important; font-style: normal !important; }
+/* Dec 31 (his screenshot): the dots were being wiped by the look's own bar colour, and the longest bar's value ran off the edge.
+   The dots now sit inside each look's own bar rule, and the bars share the width left after room for the value. */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .row-bars .row-bar,
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .row-bars .row-bar {
+  background-color: var(--sport, var(--hc, #f39c12)) !important;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.32) 1.3px, transparent 1.6px) !important;
+  background-size: 6px 6px !important;
+}
+:root[data-demo]:not([data-bannerdash]) .row-bars .row-bar-wrap { box-sizing: border-box; width: 100%; padding-right: min(12.5em, 45%) !important; position: relative; }
+:root[data-demo]:not([data-bannerdash]) .row-bars .row-value { white-space: nowrap; font-size: 0.85rem; }
