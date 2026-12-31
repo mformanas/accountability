@@ -328,11 +328,12 @@
 .dash[data-theme="wood"] .meal { border-radius: var(--wood-radius-sm); background: var(--wood-paper); color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); }
 .dash[data-theme="wood"] .meal[data-had] { background: repeating-linear-gradient(-45deg, rgba(34, 49, 77, 0.22) 0 1px, transparent 1px 5px), var(--wood-stamp); color: var(--wood-paper); border-color: var(--wood-stamp); }
 /* Dec 31 (his call): "for the daily goals, each individual items should not look like they are different. When I
-   hover, all of them should highlight so that it's obvious that they will go into one detail page." The Daily goals
-   items share one highlight: the pointer anywhere on them lights the whole block in the look's own hover tint, and no
+   hover, all of them should highlight so that it's obvious that they will go into one detail page." / "Actually, only
+   do it for nutrition and daily goals." Their items share one highlight: the pointer anywhere on them lights the whole block in the look's own hover tint, and no
    single item lights, lifts or tints by itself. Pointer devices only, so a tap on a phone leaves nothing lit. */
 .rows[data-group] :is(.row, .check:not([data-met])):hover { background-color: transparent; }
 .rows[data-group] .check:hover { transform: none; }
+.rows[data-group], .rows[data-group] * { cursor: pointer; }
 @media (hover: hover) {
   .rows[data-group]:hover { background: color-mix(in srgb, var(--hue) 9%, transparent); }
   .dash[data-theme="poster"] .rows[data-group]:hover { background: rgba(255, 255, 255, 0.35); }

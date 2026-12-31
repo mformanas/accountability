@@ -150,7 +150,7 @@ function CheckTile({ label, done, sub, color, onOpen }: { label: string; done: b
  *  To put it back, set this to "right". */
 const SCORE_SIDE: "left" | "right" = "left";
 
-function Card({ title, hue, score, children, art, group }: { title: string; hue: string; score: string; children: React.ReactNode; art: string; group?: boolean }) {
+function Card({ title, hue, score, children, art, onBlock }: { title: string; hue: string; score: string; children: React.ReactNode; art: string; onBlock?: (el: HTMLElement) => void }) {
   return (
     <section className={s.card} style={{ "--hue": hue } as CSSProperties} data-title={title}>
       <div className={`habit-stats ${s.bannerWrap}`} data-kind={art}>
@@ -163,7 +163,15 @@ function Card({ title, hue, score, children, art, group }: { title: string; hue:
         </dl>
         <span className={s.bannerScore}><Slot v={score} /></span>
       </div>
-      <div className={s.rows} data-group={group || undefined}>{children}</div>
+      {/* Dec 31 (his calls): Daily goals and Nutrition highlight as one block and the whole block opens the section's
+          page: an item opens its own tab as before; the space between items opens the section's first tab. */}
+      <div
+        className={s.rows}
+        data-group={onBlock ? "" : undefined}
+        onClick={onBlock ? (e) => { if (!(e.target as HTMLElement).closest("button, a")) onBlock(e.currentTarget); } : undefined}
+      >
+        {children}
+      </div>
     </section>
   );
 }
@@ -330,7 +338,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
   }, [root]);
 }
 
-export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void }) {
+export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSection }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; openSection: (el: HTMLElement, section: "daily" | "nutrition") => void }) {
   const inkOf = (d: Row, fallback: string) => (d.id === "water" || /water/i.test(d.label) ? WATER : GOAL_INK[d.id]) ?? fallback;
   // Demo only: ?hide=cardio,strength hides sections, for checking the layout with fewer columns.
   const hide = typeof window !== "undefined" && isDemo() ? (new URLSearchParams(window.location.search).get("hide") ?? "").split(",") : [];
@@ -371,7 +379,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
     <div ref={dashRef} className={s.dash} data-look="banner" data-font="hud" data-theme={theme} data-score={SCORE_SIDE}>
       <div className={s.grid}>
         {(daily.length > 0 || weight) && (
-          <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily" group>
+          <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily" onBlock={(el) => openSection(el, "daily")}>
             {daily.some(({ d }) => d.kind === "ring") && <Rings rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} />}
             {daily.filter(({ d }) => !isYesNo(d) && d.kind !== "ring" && d.kind !== "homemeal").map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} />
@@ -388,7 +396,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
           </Card>
         )}
         {food.length > 0 && (
-          <Card title="Nutrition" hue={HUE.food} score={scoreOf(food)} art="protein">
+          <Card title="Nutrition" hue={HUE.food} score={scoreOf(food)} art="protein" onBlock={(el) => openSection(el, "nutrition")}>
             {food.map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, HUE.food)} open={open} />
             ))}

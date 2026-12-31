@@ -849,6 +849,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
           open={(el, d) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))}
           openWeight={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))}
           openRest={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))}
+          openSection={(el, sec) => zoomInto(el, sec, () => router.push(`/progress/section/?s=${sec}&day=${date}${dq()}`))}
         />
         </div>
       ) : (
