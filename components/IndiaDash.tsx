@@ -234,10 +234,10 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = root.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const hero = el.querySelector<HTMLElement>('.habit-hero[data-kind="run"]');
-    const dash = hero?.querySelector<SVGGElement>(".ninja-dash");
-    const svg = dash?.ownerSVGElement;
-    if (!hero || !dash || !svg) return;
+    // The banner art mounts a beat after the dashboard, so the parts are looked up when a run starts.
+    let hero: HTMLElement;
+    let dash: SVGGElement;
+    let svg: SVGSVGElement;
     let busy = false;
     let dead = false;
     const anims: Animation[] = [];
@@ -279,6 +279,13 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       box.remove();
     };
     const tour = async () => {
+      const h = el.querySelector<HTMLElement>('.habit-hero[data-kind="run"]');
+      const d = h?.querySelector<SVGGElement>(".ninja-dash");
+      const v = d?.ownerSVGElement;
+      if (!h || !d || !v) return;
+      hero = h;
+      dash = d;
+      svg = v;
       busy = true;
       const out = dash.animate(
         [{ transform: "none" }, { transform: "translate(1100px, 0) skewX(-22deg)" }],
@@ -304,10 +311,11 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       await back.finished.catch(() => {});
       busy = false;
     };
-    const mo = new MutationObserver(() => {
-      if (!busy && hero.getAttribute("data-tap") === "3") void tour();
+    const mo = new MutationObserver((list) => {
+      if (busy) return;
+      if (list.some((m) => m.target instanceof HTMLElement && m.target.matches('.habit-hero[data-kind="run"]') && m.target.getAttribute("data-tap") === "3")) void tour();
     });
-    mo.observe(hero, { attributes: true, attributeFilter: ["data-tap"] });
+    mo.observe(el, { attributes: true, attributeFilter: ["data-tap"], subtree: true });
     // Demo only, like ?hide=: ?tour=1 plays the run once, two seconds after load, for checking it on screen.
     if (isDemo() && new URLSearchParams(window.location.search).get("tour") === "1") timers.push(window.setTimeout(() => void tour(), 2000));
     return () => {
