@@ -264,6 +264,7 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
     if (!el) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let idle = 0;
+    let thrown = 0;
     let layer: HTMLDivElement | null = null;
     const onClick = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest('[data-title="Daily goals"] [data-kind="daily"]')) return;
@@ -287,13 +288,15 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       // A spot on the board's face, inside the double ring and inside the banner.
       const cx = br.left + br.width / 2 - hr.left;
       const cy = br.top + br.height / 2 - hr.top;
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.sqrt(Math.random()) * 0.62;
+      // Spread over the face, never in the bull: each throw turns a golden angle from the last, at one of two rings.
+      const a = (thrown * 2.39996 + 0.6) % (Math.PI * 2);
+      const r = thrown % 2 ? 0.62 : 0.4;
+      thrown++;
       const x = Math.min(hr.width - 20, cx + Math.cos(a) * r * (br.width / 2));
       let dy = Math.sin(a) * r * (br.height / 2);
       if (cy + dy < hr.height * 0.22) dy = Math.abs(dy); // the board's top is cut by the banner, so keep to its visible face
       const y = Math.min(hr.height - 14, Math.max(hr.height * 0.22, cy + dy));
-      const w = br.height * 0.5;
+      const w = br.height * 0.7;
       const h = (w * 64) / 180;
       // Level, from the right, tip pointing left into the face (his call: the board faces right).
       const rot = Math.random() * 6 - 3;

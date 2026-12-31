@@ -337,7 +337,7 @@ function Daily({ ids }: { ids: Ids }) {
   // Dec 31 (his call): anime ink like the ninja and lifter, the board angled (turned away, an ellipse), only part of
   // it showing, running off the right and top/bottom, and one dart flying in from the left with its tip pointing right.
   // The board is drawn flat round (0, 0) at radius 100 and squashed by BOARD into place.
-  const [BX, BY] = [330, 146];
+  const [BX, BY] = [345, 172];
   const BOARD = `translate(${BX} ${BY}) rotate(-14) scale(0.37 0.6)`;
   const DART = 0.52; // the dart's size against the board
   const wedges = Array.from({ length: 20 }, (_, i) => {
