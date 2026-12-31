@@ -321,7 +321,7 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
               const had = !!((meals?.mask ?? 0) & mealBit(m));
               const when = mealTimes[m] ?? (had && mealsIn(meals?.mask).length === 1 && meals?.at ? timeOf(meals.at) : undefined);
               return (
-                <button key={m} type="button" className={had ? `${s.meal} ${s.mealHad}` : s.meal} aria-pressed={had} aria-disabled={had || undefined} onClick={() => logMeal(m)}>
+                <button key={m} type="button" className={had ? `${s.meal} ${s.mealHad} meal-had` : s.meal} aria-pressed={had} aria-disabled={had || undefined} onClick={() => logMeal(m)}>
                   {had && (
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                       <path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />

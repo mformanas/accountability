@@ -4,7 +4,7 @@
 .tabs, .seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; width: fit-content; }
 .tabs button, .seg button { padding: 8px 14px; font-weight: 700; cursor: pointer; }
 .seg { margin: 4px 0 10px; }
-.note { min-height: 1.2em; margin: 0; font-weight: 700; }
+.note { min-height: 1.5em; line-height: 1.5; margin: 0; font-weight: 700; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-items: stretch; grid-auto-rows: 1fr; }
 /* Dec 31 (his call): "the cooking box should be a same size as other boxes." Every daily box is one size; its log
    buttons sit at the bottom. */
@@ -146,6 +146,6 @@
 :global(:root[data-demo][data-dtheme="wood"]) .wrap :is(.card, .history, .panelForm) > h2 { box-shadow: inset 5px 0 0 var(--title-hue) !important; padding-left: 14px !important; }
 /* Home meal: a logged meal fills with a tick and its time (his Dec 31 call: "some visual change feedback"). */
 .meal { display: inline-flex !important; align-items: center; gap: 6px; }
-.mealHad { background: #141414 !important; color: #fff8e1 !important; border-color: #141414 !important; cursor: default !important; }
+.mealHad { background: #141414 !important; color: #fff8e1 !important; border: 1.5px solid #141414 !important; border-radius: var(--gs-radius, 0) !important; font-weight: 700 !important; cursor: default !important; }
 .mealWhen { font-size: 0.72rem; font-weight: 600; opacity: 0.85; }
 :global(:root[data-dtheme="wood"]) .mealHad { background: var(--wood-indigo, #22314d) !important; color: var(--wood-paper, #f4ead2) !important; border-color: var(--wood-indigo, #22314d) !important; }
