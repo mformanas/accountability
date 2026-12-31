@@ -316,10 +316,14 @@
 /* Empty: just the outline, name at full strength so it reads; filled: solid ink. */
 .meal { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; background: transparent; white-space: nowrap; }
 .mealCount { font-weight: 800; }
-.meal[data-had] { opacity: 1; background: #141414; color: #fff8e1; border-color: #141414; }
 .mealNote { font-size: 0.75rem; font-weight: 600; opacity: 0.75; }
-.dash[data-theme="wood"] .meal { border-radius: 3px; color: #1f3a5f; }
-.dash[data-theme="wood"] .meal[data-had] { background: #1f3a5f; color: #f4ead2; border-color: #1f3a5f; }
+/* Dec 31 (his call): "it just black, make it some like colors according to the design system ... which one is done
+   and which one is empty." Same family as the strength days: an empty meal is the look's pale tile with an ink
+   outline and a readable name; a logged meal fills with the Home meal colour (--homemeal, cooking red-orange). */
+.dash[data-theme="poster"] .meal { background: var(--poster-cream); color: var(--poster-ink); border: 1.5px solid var(--poster-ink); }
+.dash[data-theme="poster"] .meal[data-had] { background: var(--homemeal); color: var(--poster-ink); box-shadow: inset 4px 0 0 var(--poster-ink); }
+.dash[data-theme="wood"] .meal { border-radius: 3px; background: var(--wood-paper); color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); }
+.dash[data-theme="wood"] .meal[data-had] { background: var(--homemeal); color: var(--wood-indigo-deep, #16233a); }
 /* Dec 31 (his call): "When I click on nutrition banner in the dashboard, the vegetables should be colorful." The thrown
    veggies keep their own colours: above the colour wash and out of the banner's grey filter, in both looks. */
 .dash[data-theme] .bannerWrap :global(.veg-layer) { z-index: 4; }

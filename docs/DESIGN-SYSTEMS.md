@@ -169,6 +169,9 @@ Detail cards use a plain edge border (the hand-drawn double frame inside cards w
 - **Week tag is a progress bar.** On the dashboard's Cardio rows the Week tag fills with the row's colour up to the
   week's percentage (full at 100 or more) over the look's pale bar colour, easing like the other bars.
 - **Done strength day (Poster)** fills with the Strength colour with ink text; pale cream only for a day not done.
+- **Home meal on the dashboard:** three boxes, Breakfast, Lunch, Dinner. Empty is the look's pale tile (Poster cream,
+  Woodblock paper) with an ink outline and ink name; a logged meal fills with `--homemeal` (#f26a3d, the cooking
+  red-orange of its detail banner) with ink text. Never a black fill. No Done stamp, no score.
 - **Three-dot menu (demo):** Log today, Set goals, a 2px divider, Connect Apple Health, Style. One line per item; the
   menu widens to fit.
 - **Phone dashboard (640px and under):** name, the date picker as arrows plus its calendar icon (the date stays in its

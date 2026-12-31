@@ -9,6 +9,8 @@
 :root[data-dtheme], [data-theme="poster"], [data-theme="wood"] {
   --ds-font-display: "Orbitron", sans-serif;
   --ds-font-body: "Exo 2", system-ui, sans-serif;
+  /* Home meal's colour (cooking red-orange, as on its detail banner): a logged meal fills with it. */
+  --homemeal: #f26a3d;
 }
 
 /* Poster: a flat fashion poster. Mustard, black and a pale cream, square corners, thin black outlines. */

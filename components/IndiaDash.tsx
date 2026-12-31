@@ -226,105 +226,104 @@ function Rings({ rows }: { rows: Row[] }) {
 /**
  * Dec 31 (his calls): "when on multiple click Ninja runs away, it should run through all the banners and then come
  * back." / "So it should only appear in the banners. Not on the yellow section." / "it always goes right and then
- * leftmost and then come back to cardio." The usual taps still set it off (HabitScene's data-tap 3). He runs out of
- * Cardio to the right, crosses each other banner left to right in page order (wrapping to the first), then runs back
- * into Cardio from the left. Each pass is clipped to its own banner, so nothing shows between them.
+ * leftmost and then come back to cardio." / "when Ninja is leaving the banner, it's a little slow. Make it faster.
+ * ... calculate where its head needs to enter. So that it looks like it's just jumping from one banner to another."
+ * The usual taps still set it off (HabitScene's data-tap 3). The banners are laid end to end on one track, Cardio first,
+ * then the others in page order (wrapping), then Cardio again. One clock moves him along that track at one steady
+ * speed; each banner holds a copy of him placed at the track position minus the banner's start, clipped to the banner.
+ * So as his head leaves the right edge of one banner it comes in at the left edge of the next, and nothing shows
+ * between banners. He slows only at the very end, landing on his own spot in Cardio.
  */
 function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = root.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // The banner art mounts a beat after the dashboard, so the parts are looked up when a run starts.
-    let hero: HTMLElement;
-    let dash: SVGGElement;
-    let svg: SVGSVGElement;
     let busy = false;
-    let dead = false;
-    const anims: Animation[] = [];
+    let raf = 0;
+    let dash: SVGGElement | null = null;
     const layers: HTMLElement[] = [];
     const timers: number[] = [];
-    const wait = (ms: number) => new Promise<void>((ok) => timers.push(window.setTimeout(ok, ms)));
-    type Geo = { offL: number; w: number; top: number; sw: number; sh: number };
-    const pass = async (target: HTMLElement, g: Geo) => {
-      const tr = target.getBoundingClientRect();
-      const box = document.createElement("div");
-      box.className = "ninja-tour";
-      box.setAttribute("aria-hidden", "true");
-      box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;";
-      const copy = svg.cloneNode(true) as SVGSVGElement;
-      copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    const SPEED = 950; // px a second along the track
+    const SETTLE = 0.88; // share of the run at full speed; the rest eases to a stop
+    const clear = () => {
+      cancelAnimationFrame(raf);
+      layers.splice(0).forEach((x) => x.remove());
+      if (dash) dash.style.opacity = "";
+      busy = false;
+    };
+    // Full speed from the first frame, then a smooth stop: position over time, both 0..1, speed never jumps.
+    const ease = (u: number) => {
+      const k = 2 / (1 + SETTLE);
+      return u < SETTLE ? k * u : k * SETTLE + k * (u - SETTLE) - (k * (u - SETTLE) ** 2) / (2 * (1 - SETTLE));
+    };
+    const tour = () => {
+      const hero = el.querySelector<HTMLElement>('.habit-hero[data-kind="run"]');
+      const d = hero?.querySelector<SVGGElement>(".ninja-dash");
+      const svg = d?.ownerSVGElement;
+      if (!hero || !d || !svg) return;
+      busy = true;
+      dash = d;
+      const sr = svg.getBoundingClientRect();
+      const hr = hero.getBoundingClientRect();
+      const left = sr.left - hr.left;
+      const top = sr.top - hr.top;
       const cs = getComputedStyle(svg);
       const run = svg.querySelector<SVGGElement>(".ninja-run");
-      const runCopy = copy.querySelector<SVGGElement>(".ninja-run");
-      if (run && runCopy) runCopy.style.transform = getComputedStyle(run).transform;
-      const dashCopy = copy.querySelector<SVGGElement>(".ninja-dash");
-      if (dashCopy) dashCopy.style.visibility = "visible";
-      copy.style.cssText = `position:absolute;left:0;top:${g.top}px;width:${g.sw}px;height:${g.sh}px;visibility:hidden;filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode};max-width:none;`;
-      // The copy is the banner's own .habit-art svg (its leg and bob animations hang off that class), which is
-      // display:none unless it sits straight in a banner strip, so it is shown here by hand.
-      copy.style.display = "block";
-      box.appendChild(copy);
-      target.appendChild(box);
-      layers.push(box);
-      const a = copy.animate(
-        [{ transform: `translateX(${-(g.offL + g.w + 10)}px)` }, { transform: `translateX(${tr.width - g.offL + 10}px)` }],
-        { duration: 950, easing: "linear", fill: "forwards" },
-      );
-      anims.push(a);
-      await a.finished.catch(() => {});
-      box.remove();
-    };
-    const tour = async () => {
-      const h = el.querySelector<HTMLElement>('.habit-hero[data-kind="run"]');
-      const d = h?.querySelector<SVGGElement>(".ninja-dash");
-      const v = d?.ownerSVGElement;
-      if (!h || !d || !v) return;
-      hero = h;
-      dash = d;
-      svg = v;
-      busy = true;
-      // Where he stands in his own banner, read before he runs off (the run moves him).
-      const sr = svg.getBoundingClientRect();
-      const nr = dash.getBoundingClientRect();
-      const hr = hero.getBoundingClientRect();
-      const geo: Geo = { offL: nr.left - sr.left, w: nr.width, top: sr.top - hr.top, sw: sr.width, sh: sr.height };
-      const out = dash.animate(
-        [{ transform: "none" }, { transform: "translate(1100px, 0) skewX(-22deg)" }],
-        { duration: 650, easing: "cubic-bezier(0.5, 0, 0.8, 0.6)", fill: "forwards" },
-      );
-      anims.push(out);
-      await out.finished.catch(() => {});
+      const runT = run ? getComputedStyle(run).transform : "";
       const heros = [...el.querySelectorAll<HTMLElement>(".habit-hero")];
       const i = heros.indexOf(hero);
-      const order = [...heros.slice(i + 1), ...heros.slice(0, i)];
-      for (const h of order) {
-        if (dead) return;
-        await pass(h, geo);
-        await wait(60);
-      }
-      if (dead) return;
-      out.cancel();
-      const back = dash.animate(
-        [{ transform: "translate(-1100px, 0) skewX(-22deg)" }, { transform: "translate(14px, 0) skewX(-6deg)", offset: 0.85 }, { transform: "none" }],
-        { duration: 900, easing: "cubic-bezier(0.2, 0.6, 0.3, 1)" },
-      );
-      anims.push(back);
-      await back.finished.catch(() => {});
-      busy = false;
+      const order = [hero, ...heros.slice(i + 1), ...heros.slice(0, i)];
+      // Each stop on the track: its banner and where that banner starts on the track. Cardio comes again at the end.
+      let at = 0;
+      const stops = order.map((h) => {
+        const s = { h, o: at };
+        at += h.getBoundingClientRect().width;
+        return s;
+      });
+      const total = at;
+      stops.push({ h: hero, o: total });
+      const copies = stops.map(({ h, o }) => {
+        const box = document.createElement("div");
+        box.className = "ninja-tour";
+        box.setAttribute("aria-hidden", "true");
+        box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;";
+        const copy = svg.cloneNode(true) as SVGSVGElement;
+        copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+        const runCopy = copy.querySelector<SVGGElement>(".ninja-run");
+        if (runCopy) runCopy.style.transform = runT;
+        const dashCopy = copy.querySelector<SVGGElement>(".ninja-dash");
+        if (dashCopy) dashCopy.style.visibility = "visible";
+        // The copy is the banner's own .habit-art svg (his leg and bob animations hang off that class), which is
+        // display:none unless it sits straight in a banner strip, so it is shown here by hand. Only he is visible.
+        copy.style.cssText = `display:block;position:absolute;left:${left}px;top:${top}px;width:${sr.width}px;height:${sr.height}px;visibility:hidden;filter:${cs.filter};mix-blend-mode:${cs.mixBlendMode};max-width:none;will-change:transform;`;
+        box.appendChild(copy);
+        h.appendChild(box);
+        layers.push(box);
+        return { copy, o };
+      });
+      d.style.opacity = "0";
+      const ms = ((2 / (1 + SETTLE)) * total * 1000) / SPEED;
+      const t0 = performance.now();
+      const frame = (now: number) => {
+        const u = Math.min(1, (now - t0) / ms);
+        const x = ease(u) * total; // how far he has run along the track
+        for (const c of copies) c.copy.style.transform = `translateX(${x - c.o}px)`;
+        if (u < 1) raf = requestAnimationFrame(frame);
+        else clear();
+      };
+      raf = requestAnimationFrame(frame);
     };
     const mo = new MutationObserver((list) => {
       if (busy) return;
-      if (list.some((m) => m.target instanceof HTMLElement && m.target.matches('.habit-hero[data-kind="run"]') && m.target.getAttribute("data-tap") === "3")) void tour();
+      if (list.some((m) => m.target instanceof HTMLElement && m.target.matches('.habit-hero[data-kind="run"]') && m.target.getAttribute("data-tap") === "3")) tour();
     });
     mo.observe(el, { attributes: true, attributeFilter: ["data-tap"], subtree: true });
     // Demo only, like ?hide=: ?tour=1 plays the run once, two seconds after load, for checking it on screen.
-    if (isDemo() && new URLSearchParams(window.location.search).get("tour") === "1") timers.push(window.setTimeout(() => void tour(), 2000));
+    if (isDemo() && new URLSearchParams(window.location.search).get("tour") === "1") timers.push(window.setTimeout(tour, 2000));
     return () => {
-      dead = true;
       mo.disconnect();
       timers.forEach((x) => window.clearTimeout(x));
-      anims.forEach((x) => x.cancel());
-      layers.forEach((x) => x.remove());
+      clear();
     };
   }, [root]);
 }
