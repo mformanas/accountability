@@ -77,7 +77,7 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
     <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
-        {wk !== null && <span className={s.week}>Week <Slot v={`${wk}%`} /></span>}
+        {wk !== null && <span className={s.week} style={{ "--wk": Math.min(100, Math.max(0, wk)) } as CSSProperties}>Week <Slot v={`${wk}%`} /></span>}
         {/* Over a limit (calories, carbs, fat) is an OVER tag, never red (his call). */}
         {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">Done</span> : null}
       </span>
@@ -165,6 +165,16 @@ function Rings({ rows }: { rows: Row[] }) {
   return (
     <div className={s.rings}>
       <svg viewBox="0 0 100 100" className={s.ringArt} role="img" aria-label={rows.map((d) => `${d.label} ${num(d.done)} of ${num(d.target ?? 0)} ${d.unit}`).join(", ")}>
+        {/* Woodblock only (his Dec 31 call: the rings should "match the style of other bar chart"): the same dry-brush
+            streaks the Woodblock bars have, as thin gaps that run along each ring. Poster doesn't use it. */}
+        <mask id="ringBrush" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+          <rect width="100" height="100" fill="white" />
+          <g fill="none" stroke="black" strokeWidth="1.3" strokeLinecap="round">
+            {R.flatMap((r) => [r - 2.3, r + 2.1]).map((rr, k) => (
+              <circle key={k} cx="50" cy="50" r={rr} strokeDasharray={k % 2 ? "18 9 7 14" : "11 16 24 8"} strokeDashoffset={k * 7} />
+            ))}
+          </g>
+        </mask>
         {rows.map((d, i) => {
           const r = R[i] ?? 12;
           const c = 2 * Math.PI * r;

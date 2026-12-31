@@ -310,6 +310,11 @@ export function buildDemoData(today = todayISO()): MemoryData {
         data.checkIns.push({ userId: uid, date, categoryId: catId(name), done, value: grams, updatedAt: at(date, 21, 0) });
         return;
       }
+      if (/home meal/i.test(name)) {
+        // Home meal carries which meals were at home (breakfast 1, lunch 2, dinner 4), so the year shows real marks.
+        if (done) data.checkIns.push({ userId: uid, date, categoryId: catId(name), done: true, value: 1 + Math.floor(r3() * 7), updatedAt: at(date, 21, 0) });
+        return;
+      }
       if (done) data.checkIns.push({ userId: uid, date, categoryId: catId(name), done: true, updatedAt: at(date, 21, 0) });
     };
     if (worked) tick("Workout", true);

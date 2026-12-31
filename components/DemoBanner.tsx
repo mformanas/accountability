@@ -48,7 +48,8 @@ export function DemoBanner() {
             window.location.assign(withBase(empty ? "/?demo=1" : "/?demo=empty"));
           }}
         >
-          {empty ? "Load sample data" : "Empty the demo"}
+          {/* Dec 31 (his call): emptied, the box offers a refill with the whole year of sample data. */}
+          {empty ? "Refill the demo" : "Empty the demo"}
         </button>
         <button
           type="button"

@@ -210,7 +210,10 @@
 .dash[data-theme="poster"] .week { background: var(--poster-cream); }
 .dash[data-theme="poster"] .bar { background: var(--poster-cream); }
 .dash[data-theme="poster"] .dayRow { background: var(--poster-cream); }
-.dash[data-theme="poster"] .dayRow[data-met] { background: var(--poster-cream); }
+/* Dec 31 (his call): "the strength day, when it's done, it's still like pale white color." A done day fills with the
+   section's own colour, like a full bar; pale cream stays only for a day not done yet. */
+.dash[data-theme="poster"] .dayRow[data-met] { background: var(--hue); color: var(--poster-ink); box-shadow: inset 6px 0 0 var(--poster-ink); }
+.dash[data-theme="poster"] .dayRow[data-met] :is(.label, i) { color: var(--poster-ink) !important; }
 .dash[data-theme="poster"] .check[data-met] { background: var(--poster-cream); }
 .dash[data-theme="poster"] .check .checkBox { background: var(--poster-cream); }
 .dash[data-theme="poster"] .check[data-met] .checkBox { background: var(--pa, var(--poster-mustard)); }
@@ -272,7 +275,11 @@
 .dash[data-theme="poster"] .ringList strong { font-size: 0.95rem; }
 /* Woodblock: muted line under the rings, no frame lines, colour slightly muted like its bars. */
 :global(:root[data-dtheme="wood"]) .rings { border-bottom: 1px solid rgba(30, 40, 60, 0.35); }
-.dash[data-theme="wood"] .ringFill { filter: saturate(0.75); }
+/* Dec 31 (his call): "The moving exercise in stand ring on the wood block style should also match the style of other
+   bar chart." Same treatment as the Woodblock bars: the empty part is the bars' thin ink line, the filled part keeps
+   one continuous colour with the bars' dry-brush streaks (mask #ringBrush), rough ink edge and muted colour. */
+.dash[data-theme="wood"] .ringTrack { stroke: #22314d !important; opacity: 0.45; stroke-width: 1.4; }
+.dash[data-theme="wood"] .ringFill { filter: url(#inkRough) saturate(0.75); mask: url(#ringBrush); stroke-linecap: butt; }
 /* Dec 31 (his call): "The move exercise and stand text is not legible. For wood block... apply similar formatting while
    keeping the wood block style." / "on the poster theme, it has the boxes outline and written in black." Same sizes and
    outlined swatch boxes as Poster, black text, with Woodblock's softer corner on the box. */
@@ -318,3 +325,10 @@
    veggies keep their own colours: above the colour wash and out of the banner's grey filter, in both looks. */
 .dash[data-theme] .bannerWrap :global(.veg-layer) { z-index: 4; }
 .dash[data-theme] .bannerWrap :global(.habit-hero) :global(.veg) svg { filter: none !important; }
+
+/* Dec 31 (his call): "where it says week percentage, that bar should be like filling up as the workout is getting in for
+   that week." The Week tag is a small progress bar: the row's colour up to the week's percentage (full at 100 or more),
+   the look's pale bar colour after it, and it eases like the other bars when the number changes. */
+@property --wk { syntax: "<number>"; inherits: false; initial-value: 0; }
+.dash[data-theme] .week { --wk-pale: var(--poster-cream); background: linear-gradient(90deg, var(--ink, var(--hue)) calc(var(--wk) * 1%), var(--wk-pale) 0) !important; transition: --wk 0.6s; min-width: 7.5em; text-align: center; }
+.dash[data-theme="wood"] .week { --wk-pale: #efe4cc; }
