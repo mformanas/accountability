@@ -390,3 +390,6 @@
 @media (max-width: 400px) { .inputs label:has(select) { grid-column: 1 / -1; } }
 /* The clash list is one of the page's rows (red left edge, like the race rows' coloured edge), not a separate box. */
 :global(:root[data-demo][data-dtheme]) :is(:global(dialog[aria-label="Goals"]), :global(.goals-page)) .clashBox[role="note"] { border: 2px solid var(--ink) !important; border-left: 6px solid #e0412b !important; border-radius: 6px !important; box-shadow: none !important; }
+
+/* Demo: main actions sit on the right with the primary button last (design system rule, Dec 31). */
+:global(:root[data-demo][data-dtheme]) .saveRow { flex-direction: row-reverse; justify-content: flex-start; margin-left: auto; }
