@@ -212,8 +212,8 @@ button.kpi { cursor: pointer; }
 }
 :global(:root[data-anime]) body::after { content: ""; position: fixed; inset: auto 0 0 0; height: 30vh; pointer-events: none; z-index: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 260' preserveAspectRatio='none'%3E%3Cpath d='M0 170 C120 120 220 150 330 110 C450 66 560 140 680 118 C800 96 900 40 1030 86 C1150 128 1260 96 1440 120 L1440 260 L0 260 Z' fill='%236a58b8' fill-opacity='.55'/%3E%3Cpath d='M0 210 C160 170 300 200 460 176 C620 152 760 196 920 180 C1080 164 1240 196 1440 172 L1440 260 L0 260 Z' fill='%23352a78' fill-opacity='.8'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat; }
 :global(:root[data-anime]) main { position: relative; z-index: 1; }
-:global(:root[data-anime]) main h1 ~ span { color: #fff !important; text-shadow: 0 0 10px rgba(127, 246, 255, 0.6); }
-:global(:root[data-anime]) main h1 ~ span small { color: #d9e4ff !important; opacity: 1; }
+:global(:root[data-anime]) main h1 + span { color: #fff !important; text-shadow: 0 0 10px rgba(127, 246, 255, 0.6); }
+:global(:root[data-anime]) main h1 + span small { color: #d9e4ff !important; opacity: 1; }
 .dash[data-look="anime"] { color: #f1f4ff; font-family: var(--font-body, system-ui), system-ui, sans-serif; padding-top: 8px; }
 .dash[data-look="anime"] .scoreBox, .dash[data-look="anime"] .kpi, .dash[data-look="anime"] .card {
   position: relative; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 0; background: rgba(12, 18, 56, 0.55);
