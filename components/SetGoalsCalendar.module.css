@@ -385,3 +385,8 @@
 /* Section titles use the one slanted title (app/demo-styles.css), inside the panel and meeting its left border, like
    Log a goal and the detail pages; no more pill sitting on the frame. */
 :global(:root[data-demo][data-dtheme]) .panel > .title { margin: 0 0 0 -16px !important; transform: none !important; letter-spacing: 0.04em; }
+/* Dec 31: a choice whose words are longer than one field (Activity) takes two columns, so nothing is cut off. */
+.inputs label:has(select) { grid-column: span 2; }
+@media (max-width: 400px) { .inputs label:has(select) { grid-column: 1 / -1; } }
+/* The clash list is one of the page's rows (red left edge, like the race rows' coloured edge), not a separate box. */
+:global(:root[data-demo][data-dtheme]) .clashBox { border: 2px solid var(--ink) !important; border-left: 6px solid #e0412b !important; border-radius: 6px !important; box-shadow: none !important; }
