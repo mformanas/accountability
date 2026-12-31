@@ -129,3 +129,6 @@
 /* Demo looks: no comic tap effects. A tap only changes the button's picked state (his ask, Dec 31). */
 :root[data-demo][data-dtheme] :is(.m-sfx, .m-slash, .m-ring, .m-flash, .m-trail) { display: none !important; }
 :root[data-demo][data-dtheme] main.m-quake { animation: none !important; }
+/* Dec 31: side panel and best tiles: no empty band above the label. */
+:root[data-demo][data-dtheme] :is(.detail-rows div, .record-list li) { padding: 10px 12px 12px !important; }
+:root[data-demo][data-dtheme] :is(.detail-rows dt, .record-list li > span:first-child) { margin-top: 0 !important; letter-spacing: 0.06em; }
