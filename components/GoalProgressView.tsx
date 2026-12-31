@@ -1038,7 +1038,8 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
           {!isDemo() && <Link role="menuitem" href={`/categories/${dq0}`}>Your habits</Link>}
           {/* Dec 31 (his call): "Remove the workout stats, from the three dots." */}
           {!isDemo() && <Link role="menuitem" href={`/stats/${dq0}`}>Workout stats</Link>}
-          <Link role="menuitem" href={`/health/${dq0}`}>Apple Health</Link>
+          {/* Dec 31 (his words): "Instead of saying Apple Health, say connect with Apple Health." Demo first. */}
+          <Link role="menuitem" href={`/health/${dq0}`}>{isDemo() ? "Connect with Apple Health" : "Apple Health"}</Link>
           {!isDemo() && <Link role="menuitem" href={`/people/${dq0}`}>People</Link>}
         </div>
       )}
