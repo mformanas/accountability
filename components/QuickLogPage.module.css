@@ -40,6 +40,7 @@
 .sets th:nth-last-child(2) { width: 7.4em; } /* fits the Mark done button (Dec 31) */
 .sets th:last-child { width: 88px; }
 .setActs { display: inline-flex; gap: 4px; }
+.setEdit { display: flex; justify-content: flex-end; }
 .sets th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; }
 .sets tbody th { text-align: center; }
 .sets input { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; font-size: 1rem; font-weight: 600; }

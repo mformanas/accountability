@@ -46,7 +46,14 @@ export function QuickLogPage() {
   useEffect(() => {
     setDemo(isDemo());
     // The tab says Log a goal on the demo (his Dec 31 words); the real page keeps its title.
-    if (isDemo()) document.title = "Log a goal · Accountability";
+    // Next sets the page's own title after this runs on a direct load, so keep putting it back.
+    if (!isDemo()) return;
+    const want = "Log a goal · Accountability";
+    const fix = () => { if (document.title !== want) document.title = want; };
+    fix();
+    const watch = new MutationObserver(fix);
+    watch.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => watch.disconnect();
   }, []);
   if (demo === null) return null;
   if (!demo)
@@ -1091,13 +1098,19 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
                 {/* Dec 31 (his call): "When I click on the check mark, the check mark should be gone and only edit and
                     delete button should be there." */}
                 {/* Dec 31 (his words): "instead of check mark, say mark done to log a rep". Same action, shared secondary button. */}
-                {!r.done && <button type="button" className={s.markDone} aria-label={`Mark set ${j + 1} done`} disabled={!(num(r.reps) > 0)} onClick={() => onToggle(j)}>
-                  Mark done
-                </button>}
+                {/* A done set's edit icon sits in this column, so every row's delete icon lines up in the last one. */}
+                {r.done ? (
+                  <span className={s.setEdit}>
+                    <IconAction kind="edit" label={`Edit set ${j + 1}`} className={s.iconSm} onClick={() => onToggle(j)} />
+                  </span>
+                ) : (
+                  <button type="button" className={s.markDone} aria-label={`Mark set ${j + 1} done`} disabled={!(num(r.reps) > 0)} onClick={() => onToggle(j)}>
+                    Mark done
+                  </button>
+                )}
               </td>
               <td>
                 <span className={s.setActs}>
-                  {r.done && <IconAction kind="edit" label={`Edit set ${j + 1}`} className={s.iconSm} onClick={() => onToggle(j)} />}
                   {(picked.sets.length > 1 || r.done) && (
                     <IconAction kind="remove" label={`Remove set ${j + 1}`} className={s.iconSm} onClick={() => onRemoveSet(j)} />
                   )}
