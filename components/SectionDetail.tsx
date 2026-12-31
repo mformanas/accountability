@@ -438,9 +438,10 @@ function WeightBlock({ day, titled }: { day: string; titled: boolean }) {
   return (
     <section className={css.goal} aria-label="Weight">
       {titled && <h2 className={css.chapter}>Weight</h2>}
-      <Block kind="weight" filter>
+      {/* Dec 31: tiles and chart are two blocks, each with its own period, like every other detail page. */}
+      <PerBlock kind="weight" blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }]}>
         {(r) => <WeightFor day={day} range={r} />}
-      </Block>
+      </PerBlock>
     </section>
   );
 }
@@ -471,6 +472,7 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
   const [goal, setGoal] = useState<WeightGoal | null>(null);
   const [w, setW] = useState(600);
   const [hover, setHover] = useState<number | null>(null);
+  const only = useContext(OnlyBlocks);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     loadRacePlan().then((rp) => setGoal(rp?.weight ?? null), () => {});
@@ -516,8 +518,10 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
     ...(target != null ? [reached ? { label: "Goal reached", value: short(reached.date), sub: `${num(target, true)} lb` } : { label: "To your goal", value: `${num(Math.abs(last.lb - target), true)} lb` }] : []),
     ...(range !== "day" ? [{ label: "Weigh-ins", value: String(pts.length) }] : []),
   ];
+  const showPart = (k: string) => !only || only.includes(k);
   return (
     <div style={{ "--ink": INK.weight } as React.CSSProperties}>
+      {showPart("tiles") && (
       <section aria-label="Weight">
         <dl className="stats habit-tiles">
           {tiles.map((t) => (
@@ -529,6 +533,8 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
           ))}
         </dl>
       </section>
+      )}
+      {showPart("chart") && (
       <section className="card stat-card stat-chart" aria-labelledby="weight-chart-title">
       <h2 id="weight-chart-title">Weight (lb)</h2>
       <p className="stat-summary">
@@ -590,6 +596,7 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
         })()}
       </div>
       </section>
+      )}
     </div>
   );
 }
