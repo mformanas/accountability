@@ -717,6 +717,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
         setPicked([]);
         setWName("");
         setFavName(null);
+        setNameLocked(false);
         say(`${workoutName} changed.`);
         refreshLogs();
       } catch (e) {
@@ -875,6 +876,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                   setPicked([]);
                   setWName("");
                   setFavName(null);
+        setNameLocked(false);
                 }}
               >
                 Cancel
