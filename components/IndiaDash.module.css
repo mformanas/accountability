@@ -605,3 +605,11 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="poster"] .check[data-met] .checkBox { background: var(--pa, #f1c40f); }
 /* Dec 31 (his call): poster scores smaller again, padded in from the edges, with a thicker black outline. */
 .dash[data-theme="poster"] .bannerScore { font-size: 2.6rem; top: 12px; right: 14px; letter-spacing: 0; -webkit-text-stroke: 4px #111; paint-order: stroke fill; }
+
+/* Dec 31 (his call): slot-machine digits that spin on every date change. */
+.slot { display: inline-flex; align-items: flex-end; white-space: nowrap; }
+.reel { display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom; padding: 0 1px; margin: 0 -1px; }
+.strip { display: flex; flex-direction: column; transform: translateY(calc((10 + var(--d)) * -1.2em)); animation: slotSpin calc(0.7s + var(--i) * 0.09s) cubic-bezier(0.15, 0.8, 0.25, 1.06) both; }
+.strip > span { display: block; height: 1.2em; line-height: 1.2em; text-align: center; }
+@keyframes slotSpin { from { transform: translateY(0); filter: blur(1.5px); } 80% { filter: blur(0); } to { transform: translateY(calc((10 + var(--d)) * -1.2em)); filter: none; } }
+@media (prefers-reduced-motion: reduce) { .strip { animation: none; } }

@@ -219,6 +219,30 @@ function WashRing({ total, done }: { total: number; done: number }) {
 
 const isYesNo = (d: Row) => d.target === 1 && d.unit === "days";
 
+/** Dec 31 (his call): "When I change the date on the dashboard... each digit should like change like a slot machine."
+ *  Each digit is a reel that spins down to its number; the dashboard remounts on a date change, so it spins again. */
+function Slot({ v }: { v: string | number }) {
+  const str = String(v);
+  return (
+    <span className={s.slot}>
+      <span className="visually-hidden">{str}</span>
+      {[...str].map((ch, i) =>
+        /\d/.test(ch) ? (
+          <span key={i} className={s.reel} aria-hidden="true">
+            <span className={s.strip} style={{ "--d": Number(ch), "--i": i } as CSSProperties}>
+              {"01234567890123456789".split("").map((n, k) => (
+                <span key={k}>{n}</span>
+              ))}
+            </span>
+          </span>
+        ) : (
+          <span key={i} aria-hidden="true">{ch}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
 function Bar({ d, color }: { d: Row; color: string }) {
   const t = d.target ?? 0;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
@@ -241,12 +265,12 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
     <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
-        {wk !== null && <span className={s.week}>Week {wk}%</span>}
+        {wk !== null && <span className={s.week}>Week <Slot v={`${wk}%`} /></span>}
         {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : look === "banner" ? "Done" : look === "anime" ? "Clear" : wcl ? "done!" : "✿"}</span> : null}
       </span>
       {t && !yesno ? (
         <span className={s.value}>
-          <b>{num(d.done, d.fine)}</b> / {num(t, d.fine)} {u} {!quiet && <i>· {note}</i>}
+          <b><Slot v={num(d.done, d.fine)} /></b> / <Slot v={num(t, d.fine)} /> {u} {!quiet && <i>· {note}</i>}
         </span>
       ) : quiet ? null : (
         <span className={s.value}>
@@ -402,7 +426,7 @@ function Card({ title, hue, score, children, wide, paint, hue2, v, art }: { titl
               <dd>{score}</dd>
             </div>
           </dl>
-          <span className={s.bannerScore}>{score}</span>
+          <span className={s.bannerScore}><Slot v={score} /></span>
         </div>
       )}
       {paint && <Wash hue={hue} hue2={hue2} v={v} strong={0.42} />}
@@ -483,8 +507,8 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
           {anime || banner ? <AnimeRing total={set.length} done={done} /> : comic ? <Burst total={set.length} done={done} /> : paint ? <BrushRing total={set.length} done={done} /> : wc ? <WashRing total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
           <div className={s.scoreText}>
             <span className={s.big}>
-              {done}
-              <small>/{set.length}</small>
+              <Slot v={done} />
+              <small>/<Slot v={set.length} /></small>
             </span>
             <span className={s.sub}>goals met</span>
             <span className={s.cheer}>{cheer}</span>
