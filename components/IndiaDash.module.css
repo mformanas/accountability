@@ -355,3 +355,6 @@
 /* Banner number at the top left (SCORE_SIDE in IndiaDash.tsx), its left edge in line with the title below. */
 .dash[data-look="banner"][data-score="left"] .bannerScore { right: auto; left: 16px; }
 .dash[data-theme="wood"][data-score="left"] .bannerScore { right: auto; left: 14px; }
+/* Dec 31 (his call, with the numbers on the left): "move the egg and the ninja+sun to a little right". Dashboard only. */
+.dash[data-look="banner"][data-score="left"] .card[data-title="Nutrition"] .bannerWrap :global(.egg-hero) { translate: 24px 0; }
+.dash[data-look="banner"][data-score="left"] .bannerWrap :global(.habit-hero[data-kind="run"] > .habit-art .ninja-run) { transform: translate(332px, 214px) scale(0.5) translate(-281px, -194px); }
