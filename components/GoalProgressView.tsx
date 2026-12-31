@@ -48,6 +48,8 @@ const DIARY_WATERCOLOR = true;
 const INDIA_DASH = true;
 /** Dec 31 (his next call): the dashboard in the comic look rather than the Indian one. False = the Indian dashboard. */
 const COMIC_DASH = true;
+/** Dec 31 (his later call): one more theme, the dashboard in watercolor. False = the comic dashboard (or Indian, above). */
+const WC_DASH = true;
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -877,7 +879,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     // Dec 31 (his call): back to the comic look. The journal look is kept: set JOURNAL to true (and see the
     // journal-style branch for the sketches and notes) to bring it back.
     if (INDIA_DASH && isDemo()) {
-      const attr = COMIC_DASH ? "data-comicdash" : "data-india";
+      const attr = WC_DASH ? "data-wcdash" : COMIC_DASH ? "data-comicdash" : "data-india";
       root.setAttribute(attr, "");
       return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute(attr); };
     }
@@ -1087,7 +1089,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
   };
   return (
     <div className={manga.wrap}>
-      {DIARY_WATERCOLOR && isDemo() && <WatercolorDefs />}
+      {(DIARY_WATERCOLOR || WC_DASH) && isDemo() && <WatercolorDefs />}
       {/* His name in place of the page title, with the day's count and the date picker on the same row (his Dec 29
           call). The back arrow stays at top left. */}
       <div className={manga.head}>
@@ -1154,7 +1156,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
           open={(el, d) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))}
           openWeight={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))}
           openRest={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))}
-          look={COMIC_DASH ? "comic" : "india"}
+          look={WC_DASH ? "watercolor" : COMIC_DASH ? "comic" : "india"}
         />
       ) : (
       <div className={manga.bookWrap}>

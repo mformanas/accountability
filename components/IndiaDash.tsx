@@ -4,20 +4,27 @@
  * sits under a jharokha arch with a block-print band; numbers are set in an Indian display serif.
  * Dec 31 (his next call): the same dashboard in the comic look (look="comic"): ink frames, halftone dots, his habit
  * colours, comic lettering, a starburst for the day's score and DONE! badges. Not a book: no spread, no page turns.
+ * Dec 31 (his later call): one more theme, look="watercolor": cream paper, soft painted washes, painted progress
+ * bars, washi tape and the watercolor stickers from the journal, with black handwritten notes.
  */
 import type { CSSProperties } from "react";
 import type { Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
+import { doodleFor } from "./JournalDoodle";
+import { WatercolorSticker } from "./WatercolorSticker";
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 type W = { now?: number; start: number; target: number };
 type Open = (el: HTMLElement, d: Row) => void;
-type Look = "india" | "comic";
+type Look = "india" | "comic" | "watercolor";
 
 /** Section colours: saffron, peacock teal, rani pink, turmeric, with indigo ink throughout. */
 const HUE_INDIA = { daily: "#e2711d", cardio: "#0f7c7c", strength: "#c2185b", food: "#d99a00", weight: "#2b3a8c" };
 /** Comic look: his habit hues (steps orange, swimming blue, workouts pink, protein green, weight teal). */
 const HUE_COMIC = { daily: "#ff8a1f", cardio: "#12b5d8", strength: "#d6409f", food: "#2e9e4f", weight: "#0e7490" };
+/** Watercolor look: soft painted hues. Macros keep his colours, softened: protein green, carbs purple, fat yellow. */
+const HUE_WC = { daily: "#e79a6a", cardio: "#7fa9c4", strength: "#d98c95", food: "#8fae78", weight: "#8f9fc4" };
+const GOAL_WC: Record<string, string> = { steps: "#eea073", run: "#df8a6c", ride: "#8fae78", swim: "#86b2cf", kcal: "#eea073", protein: "#86ad73", carbs: "#a995d6", fat: "#e3c25a" };
 /** Comic look: each goal's own ink, as on the comic pages. */
 const GOAL_INK: Record<string, string> = { steps: "#ff8a1f", run: "#ff5a36", ride: "#1fb89a", swim: "#12b5d8", kcal: "#ff8a1f", protein: "#2e9e4f", carbs: "#7c5cff", fat: "#e6b400" };
 /** His macro colours stay: protein green, carbs purple, fat yellow, calories orange. */
@@ -78,6 +85,21 @@ function Burst({ total, done }: { total: number; done: number }) {
   );
 }
 
+function WashRing({ total, done }: { total: number; done: number }) {
+  const pct = total ? done / total : 0;
+  const c = 2 * Math.PI * 44;
+  return (
+    <svg className={s.rangoli} viewBox="0 0 120 120" aria-hidden="true">
+      <g filter="url(#wcPaint)">
+        <circle cx="60" cy="60" r="54" fill="#f6ead2" />
+        <circle cx="60" cy="60" r="44" fill="none" stroke="#eeb4a8" strokeOpacity="0.45" strokeWidth="14" />
+        <circle cx="60" cy="60" r="44" fill="none" stroke="#e79a6a" strokeWidth="14" strokeDasharray={`${c * pct} ${c}`} transform="rotate(-90 60 60)" strokeLinecap="round" />
+      </g>
+      <circle cx="60" cy="60" r="34" fill="#fbf8f1" />
+    </svg>
+  );
+}
+
 function Bar({ d, color }: { d: Row; color: string }) {
   const t = d.target ?? 0;
   const pct = t ? Math.min(100, (d.done / t) * 100) : 0;
@@ -99,7 +121,7 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {wk !== null && <span className={s.week}>Week {wk}%</span>}
-        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : "✿"}</span> : null}
+        {over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">{look === "comic" ? "Done!" : look === "watercolor" ? "done!" : "✿"}</span> : null}
       </span>
       {t && !yesno ? (
         <span className={s.value}>
@@ -111,6 +133,7 @@ function GoalRow({ d, color, open, week, look }: { d: Row; color: string; open: 
         </span>
       )}
       {t && !yesno ? <Bar d={d} color={color} /> : null}
+      {look === "watercolor" && <WatercolorSticker kind={doodleFor(d.id, d.kind, d.label)} className={s.rowSticker} />}
     </button>
   );
 }
@@ -130,8 +153,9 @@ function Card({ title, hue, score, children, wide }: { title: string; hue: strin
 
 export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "india" }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; look?: Look }) {
   const comic = look === "comic";
-  const HUE = comic ? HUE_COMIC : HUE_INDIA;
-  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : fallback);
+  const wc = look === "watercolor";
+  const HUE = comic ? HUE_COMIC : wc ? HUE_WC : HUE_INDIA;
+  const inkOf = (d: Row, fallback: string) => (comic ? GOAL_INK[d.id] ?? fallback : wc ? GOAL_WC[d.id] ?? fallback : fallback);
   const day = pairs.map((p) => p.d);
   const set = day.filter((r) => r.target && !r.limit);
   const done = set.filter(met).length;
@@ -148,15 +172,15 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
     return t.length ? `${ok}/${t.length}` : "Rest";
   };
   const cardioAvg = cardio.filter(({ w }) => w?.target).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));
-  const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
+  const cheer = !set.length ? "" : done === set.length ? (comic ? "Every goal! YATTA!" : wc ? "Every goal met. Lovely day." : "Every goal met. Shabash!") : done * 2 >= set.length ? "More than halfway there." : "Every bit counts.";
   const gap = weight?.now !== undefined ? Math.round(Math.abs(weight.now - weight.target) * 10) / 10 : null;
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   return (
     <div className={s.dash} data-look={look}>
-      {!comic && <div className={s.toran} aria-hidden="true" />}
+      {!comic && !wc && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>
         <div className={s.scoreBox}>
-          {comic ? <Burst total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
+          {comic ? <Burst total={set.length} done={done} /> : wc ? <WashRing total={set.length} done={done} /> : <Rangoli total={set.length} done={done} />}
           <div className={s.scoreText}>
             <span className={s.big}>
               {done}
@@ -167,12 +191,13 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
           </div>
         </div>
         <div className={s.kpis}>
-          <Kpi hue={HUE.daily} label="Daily goals" value={scoreOf(daily)} />
-          <Kpi hue={HUE.cardio} label="Cardio this week" value={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"} />
-          <Kpi hue={HUE.strength} label="Strength" value={scoreOf(str)} />
-          <Kpi hue={HUE.food} label="Nutrition in range" value={scoreOf(food)} />
+          <Kpi hue={HUE.daily} label="Daily goals" value={scoreOf(daily)} art={wc ? "shoe" : undefined} />
+          <Kpi art={wc ? "bike" : undefined} hue={HUE.cardio} label="Cardio this week" value={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"} />
+          <Kpi hue={HUE.strength} label="Strength" value={scoreOf(str)} art={wc ? "dumbbell" : undefined} />
+          <Kpi hue={HUE.food} label="Nutrition in range" value={scoreOf(food)} art={wc ? "apple" : undefined} />
           {weight && (
             <button type="button" className={s.kpi} style={{ "--hue": HUE.weight } as CSSProperties} onClick={(e) => openWeight(e.currentTarget)}>
+              {wc && <WatercolorSticker kind="scale" className={s.kpiSticker} />}
               <span className={s.kpiLabel}>Weight</span>
               <span className={s.kpiValue}>{weight.now !== undefined ? num(weight.now, true) : "–"}</span>
               <span className={s.kpiSub}>{gap !== null ? `goal ${num(weight.target, true)} lb · ${num(gap, true)} to go` : "no weigh-in today"}</span>
@@ -208,7 +233,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
               dayPlan.map(({ d }) => (
                 <button key={d.id} type="button" className={s.dayRow} data-met={d.done >= 1 || undefined} onClick={(e) => open(e.currentTarget, d)}>
                   <span className={s.label}>{dayName(d.id)}</span>
-                  <i>{d.done >= 1 ? (comic ? "Done!" : "Done ✿") : "Planned today"}</i>
+                  <i>{d.done >= 1 ? (comic ? "Done!" : wc ? "done!" : "Done ✿") : "Planned today"}</i>
                 </button>
               ))
             ) : (
@@ -227,9 +252,10 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   );
 }
 
-function Kpi({ hue, label, value }: { hue: string; label: string; value: string }) {
+function Kpi({ hue, label, value, art }: { hue: string; label: string; value: string; art?: string }) {
   return (
     <div className={s.kpi} style={{ "--hue": hue } as CSSProperties}>
+      {art && <WatercolorSticker kind={art} className={s.kpiSticker} />}
       <span className={s.kpiLabel}>{label}</span>
       <span className={s.kpiValue}>{value}</span>
     </div>
