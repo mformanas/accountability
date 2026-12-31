@@ -324,7 +324,6 @@ let pickedChart = "fill";
 let pickedTheme = "poster";
 const THEMES = [
   ["poster", "Poster"],
-  ["torn", "Torn panel"],
   ["wood", "Woodblock"],
   ["print", "Indigo print"],
   ["banner", "Banner"],
@@ -444,6 +443,14 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const setChart = (v: string) => { pickedChart = v; setChartState(v); };
   return (
     <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined} data-font={banner ? font : undefined} data-chart={banner && theme === "banner" ? chart : undefined} data-theme={banner && theme !== "banner" ? theme : undefined}>
+      {banner && theme === "wood" && (
+        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+          <filter id="inkRough" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+      )}
       {banner && <StylePicker theme={theme} chart={chart} setTheme={setTheme} setChart={setChart} />}
       {paint && <PaintDefs />}
       {!comic && !wc && !anime && !banner && <div className={s.toran} aria-hidden="true" />}
