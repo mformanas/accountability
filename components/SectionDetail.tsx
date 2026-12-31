@@ -507,16 +507,34 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
   const diff = last.lb - first.lb;
   const h = hover != null ? pts[hover] : null;
   const labels = pts.length <= 1 ? [0] : [0, Math.floor((pts.length - 1) / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i);
+  // Dec 31 (his call): "the number seems not to be following design system." The numbers are the shared KPI tiles
+  // and the chart sits in the shared chart card with its slanted title, like every other detail page.
+  const tiles = [
+    { label: "Latest weigh-in", value: `${num(last.lb, true)} lb`, sub: short(last.date) },
+    ...(target != null ? [{ label: "Goal", value: `${num(target, true)} lb`, sub: goal?.date ? `by ${short(goal.date)}` : undefined }] : []),
+    ...(range !== "day" && pts.length > 1 ? [{ label: diff <= 0 ? "Down" : "Up", value: `${num(Math.abs(diff), true)} lb`, sub: `since ${short(first.date)}` }] : []),
+    ...(target != null ? [reached ? { label: "Goal reached", value: short(reached.date), sub: `${num(target, true)} lb` } : { label: "To your goal", value: `${num(Math.abs(last.lb - target), true)} lb` }] : []),
+    ...(range !== "day" ? [{ label: "Weigh-ins", value: String(pts.length) }] : []),
+  ];
   return (
-    <section className={css.panel} style={{ "--ink": INK.weight } as React.CSSProperties}>
-      <span className={css.caption}>Weight</span>
-      <div className={css.top}>
-        <span className={css.big}>{num(last.lb, true)}</span>
-        <span className={css.unit}>
-          lb on {short(last.date)}
-          {target != null ? ` · goal ${num(target, true)} lb` : ""}
-        </span>
-      </div>
+    <div style={{ "--ink": INK.weight } as React.CSSProperties}>
+      <section aria-label="Weight">
+        <dl className="stats habit-tiles">
+          {tiles.map((t) => (
+            <div key={t.label}>
+              <dt>{t.label}</dt>
+              <dd>{t.value}</dd>
+              {t.sub && <dd className="stat-sub">{t.sub}</dd>}
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="card stat-card stat-chart" aria-labelledby="weight-chart-title">
+      <h2 id="weight-chart-title">Weight (lb)</h2>
+      <p className="stat-summary">
+        {num(last.lb, true)} lb on {short(last.date)}
+        {target != null ? `, goal ${num(target, true)} lb` : ""}.
+      </p>
       <div ref={box} className="weight-plot" style={{ position: "relative" }} onMouseLeave={() => setHover(null)}>
         <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={`Weight from ${short(first.date)} to ${short(last.date)}`}>
           {ticks.map((v) => (
@@ -571,14 +589,8 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
           );
         })()}
       </div>
-      {range !== "day" && (
-        <ul className={css.facts}>
-          {pts.length > 1 && <li>{`${diff <= 0 ? "Down" : "Up"} ${num(Math.abs(diff), true)} lb since ${short(first.date)}`}</li>}
-          {target != null && <li>{reached ? `★ Reached your ${num(target, true)} lb goal on ${short(reached.date)}` : `${num(Math.abs(last.lb - target), true)} lb to your goal`}</li>}
-          <li>{`${pts.length} weigh-ins`}</li>
-        </ul>
-      )}
-    </section>
+      </section>
+    </div>
   );
 }
 
