@@ -29,6 +29,7 @@ import styles from "./GoalProgressView.module.css";
 import manga from "./MangaPages.module.css";
 import { doodleFor, JournalDoodle } from "./JournalDoodle";
 import { numberWord, WatercolorDefs, WatercolorSticker } from "./WatercolorSticker";
+import { IndiaDash } from "./IndiaDash";
 
 /** The journal look for the demo home page (Dec 30 trial). Off since his Dec 31 call; the styles stay in MangaPages.module.css. */
 const JOURNAL = false;
@@ -42,6 +43,9 @@ const DIARY_JOURNAL = true;
 /** Dec 31 (his watercolor journal pictures): cream dotted paper, outlined serif headings, soft watercolor stickers and
  *  pastel washi tape over the black-and-white journal. False = the black-and-white journal. */
 const DIARY_WATERCOLOR = true;
+/** Dec 31 (his call): the demo home as an Indian-inspired KPI dashboard in place of the book. False = the diary book
+ *  above (watercolor journal, black-and-white journal or comic, by the switches above). */
+const INDIA_DASH = true;
 
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
@@ -870,6 +874,10 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
     // Dec 30 (his call, demo first): try the home page as a journal; same pages, page turns and zooms.
     // Dec 31 (his call): back to the comic look. The journal look is kept: set JOURNAL to true (and see the
     // journal-style branch for the sketches and notes) to bring it back.
+    if (INDIA_DASH && isDemo()) {
+      root.setAttribute("data-india", "");
+      return () => { root.removeAttribute("data-manga-progress"); root.removeAttribute("data-india"); };
+    }
     if (JOURNAL && isDemo()) root.setAttribute("data-journal", "");
     if (DIARY && isDemo()) root.setAttribute("data-diary", "");
     if (DIARY && DIARY_BW && isDemo()) root.setAttribute("data-bw", "");
@@ -1136,6 +1144,15 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
           </button>
         </span>
       </div>
+      {INDIA_DASH && isDemo() ? (
+        <IndiaDash
+          pairs={pairs.filter(({ d }) => !d.id.startsWith("extra"))}
+          weight={weight}
+          open={(el, d) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))}
+          openWeight={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))}
+          openRest={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))}
+        />
+      ) : (
       <div className={manga.bookWrap}>
       {flip && <PageCurl key={flip.n} dir={flip.dir} count={flip.count} old={flip.old} fresh={flip.fresh} book={book} page={page} onDone={() => setFlip(null)} />}
       <div
@@ -1191,6 +1208,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
         ))}
       </div>
       </div>
+      )}
     </div>
   );
 }
