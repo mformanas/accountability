@@ -1431,7 +1431,8 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
           {/* Dec 30 (his call): what the old Home had, now that it's gone. */}
           <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
           {!isDemo() && <Link role="menuitem" href={`/categories/${dq0}`}>Your habits</Link>}
-          <Link role="menuitem" href={`/stats/${dq0}`}>Workout stats</Link>
+          {/* Dec 31 (his call): "Remove the workout stats, from the three dots." */}
+          {!isDemo() && <Link role="menuitem" href={`/stats/${dq0}`}>Workout stats</Link>}
           <Link role="menuitem" href={`/health/${dq0}`}>Apple Health</Link>
           {!isDemo() && <Link role="menuitem" href={`/people/${dq0}`}>People</Link>}
         </div>
