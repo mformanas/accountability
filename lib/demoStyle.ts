@@ -31,4 +31,6 @@ export function setDemoStyle(v: Look) {
   current = v;
   try { localStorage.setItem(KEY, v); } catch { /* private mode: keep it in memory */ }
   applyDemoStyle();
+  // Dec 31: the pick now lives in the three-dot menu, so tell the dashboard it changed.
+  try { window.dispatchEvent(new CustomEvent("demo-style", { detail: v })); } catch { /* no window */ }
 }

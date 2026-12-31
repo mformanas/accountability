@@ -486,7 +486,13 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const [font] = useState(pickedFont);
   const [theme, setThemeState] = useState<string>("poster");
   // The saved look is read after the first paint, so the static page and the browser agree.
-  useEffect(() => setThemeState(demoStyle()), []);
+  useEffect(() => {
+    setThemeState(demoStyle());
+    // Dec 31 (his call): "Put the style option in the three dots." The menu sets it; follow along here.
+    const on = (e: Event) => { const v = (e as CustomEvent<string>).detail; pickedTheme = v; setThemeState(v); };
+    window.addEventListener("demo-style", on);
+    return () => window.removeEventListener("demo-style", on);
+  }, []);
   const setTheme = (v: string) => { pickedTheme = v; setThemeState(v); setDemoStyle(v as "poster" | "wood"); };
   // His later call: "remove the other color options and chart options. Only keep the default." Poster stays
   // mustard with its default charts; the Style button only picks Poster or Woodblock.
@@ -498,7 +504,8 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
   const setChart = (v: string) => { pickedChart = v; setChartState(v); };
   return (
     <div className={s.dash} data-look={paint ? "watercolor" : look} data-paint={paint || undefined} data-font={banner ? font : undefined} data-chart={banner && theme === "banner" ? chart : banner && theme === "poster" && pchart !== "default" ? pchart : undefined} data-theme={banner && theme !== "banner" ? theme : undefined} data-pal={banner && theme === "poster" ? pal : undefined}>
-      {banner && <StylePicker theme={theme} pal={pal} chart={pchart} setTheme={setTheme} setPal={setPal} setChart={setPchart} />}
+      {/* Dec 31 (his call): the Style button moved into the three-dot menu. */}
+      {false && banner && <StylePicker theme={theme} pal={pal} chart={pchart} setTheme={setTheme} setPal={setPal} setChart={setPchart} />}
       {paint && <PaintDefs />}
       {!comic && !wc && !anime && !banner && <div className={s.toran} aria-hidden="true" />}
       <div className={s.hero}>

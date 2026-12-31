@@ -955,3 +955,10 @@
 :global(:root[data-diary][data-bw][data-jlook][data-wc]) .jDear { display: none !important; }
 :global(:root[data-diary][data-bw][data-jlook][data-wc]) .wcFly { right: -2px; bottom: auto; top: -14px; z-index: 4; }
 @media (max-width: 899px) { :global(:root[data-diary][data-bw][data-jlook][data-wc]) .wcFly { right: -2px; } }
+
+/* Dec 31: Style pick inside the three-dot menu (demo). */
+.menuLook { padding: 8px 12px 10px; border-bottom: 2px solid currentColor; margin-bottom: 4px; }
+.menuLook > span { display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
+.menuLook > div { display: flex; gap: 6px; }
+.menu .menuLook button { width: auto; flex: 1; padding: 6px 8px; text-align: center; border: 2px solid currentColor; }
+.menu .menuLook button[aria-checked="true"] { background: #141414; color: #fffdf7; }

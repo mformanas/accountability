@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { InkLoader } from "@/components/InkLoader";
 import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
 import { isDemo } from "@/lib/demo";
+import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { PeriodCal } from "./PeriodCal";
 import { zoomBackIfReturning, zoomInto } from "@/lib/zoomPanel";
 import { getCurrentUser, rememberedName } from "@/lib/session";
@@ -1366,6 +1367,8 @@ function shoutLines(d: Row): string[] {
 }
 
 function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdit?: () => void; onReset?: () => void }) {
+  const [look, setLook] = useState<"poster" | "wood">("poster");
+  useEffect(() => setLook(demoStyle()), []);
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(false);
   // The old Goals link lands here with ?goals=1 and opens them straight away.
@@ -1410,6 +1413,19 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
             <button type="button" role="menuitem" onClick={() => { setMenu(false); onReset(); }}>
               Reset layout
             </button>
+          )}
+          {/* Dec 31 (his call): "Put the style option in the three dots." Demo only, kept across refresh. */}
+          {isDemo() && (
+            <div className={manga.menuLook} role="group" aria-label="Style">
+              <span>Style</span>
+              <div>
+                {([["poster", "Poster"], ["wood", "Woodblock"]] as const).map(([k, name]) => (
+                  <button key={k} type="button" role="menuitemradio" aria-checked={look === k} onClick={() => { setDemoStyle(k); setLook(k); }}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {/* Dec 30 (his call): what the old Home had, now that it's gone. */}
           <Link role="menuitem" href={`/log/${dq0}`}>Log today</Link>
