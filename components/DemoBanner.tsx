@@ -28,10 +28,10 @@ export function DemoBanner() {
         <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" />
       </filter>
       {/* Dec 31 (his calls): one line style for the figures in the dashboard banners (the Cardio ninja, the Strength
-          lifter, the Daily goals tick): a clean white edge round the whole figure, or the paper colour in Woodblock. */}
+          lifter, the Daily goals tick): a thin, soft white edge round the whole figure (Dec 31: "too much of white, reduce it to minimum"), or the paper colour in Woodblock. */}
       <filter id="whiteEdge" x="-10%" y="-10%" width="120%" height="120%">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d" />
-        <feFlood floodColor="#ffffff" />
+        <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d" />
+        <feFlood floodColor="#ffffff" floodOpacity="0.7" />
         <feComposite in2="d" operator="in" />
         <feMerge>
           <feMergeNode />
@@ -39,8 +39,8 @@ export function DemoBanner() {
         </feMerge>
       </filter>
       <filter id="paperEdge" x="-10%" y="-10%" width="120%" height="120%">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d" />
-        <feFlood floodColor="#f4ead2" />
+        <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d" />
+        <feFlood floodColor="#f4ead2" floodOpacity="0.7" />
         <feComposite in2="d" operator="in" />
         <feMerge>
           <feMergeNode />
