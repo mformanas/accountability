@@ -180,4 +180,4 @@
 :root[data-demo] .goals-page .goals-page-title::before, :root[data-demo] .goals-page .goals-page-title::after { display: none !important; }
 
 /* Open pickers (compare, period to show, any date pop-up) are never clipped or covered by the next card. */
-:root[data-demo] :is(.card, .stat-card, section):has([aria-expanded="true"]) { overflow: visible !important; position: relative; z-index: 60 !important; }
+:root[data-demo] :is(.card, .stat-card, section):has([aria-expanded="true"]) { overflow: visible !important; clip-path: none !important; position: relative; z-index: 60 !important; }
