@@ -59,6 +59,7 @@
 .chart { min-width: 0; overflow: hidden; }
 /* Dec 31 (his call): favorite workouts, and the exercise chart opens on a tap. */
 .favs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.favsLabel { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 4px; }
 .favLabel { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
 .fav { display: inline-flex; align-items: center; gap: 2px; }
 .fav > button:first-child { padding: 6px 12px; font-weight: 700; cursor: pointer; }
@@ -94,9 +95,6 @@
 }
 
 /* The workout type tabs, My favorites included, stay on one row on phones (his Dec 31 call). */
-.kindTabs { flex-wrap: nowrap; overflow-x: auto; }
-.kindTabs > button { white-space: nowrap; }
-@media (max-width: 560px) { .kindTabs > button { padding: 6px 9px; font-size: 0.8rem; } }
 
 /* Dec 31 (his calls): the workout edit panel "looked too cramped" / "even if it's smaller, make sure the font size are
    accordingly so that there is a breathing room." Type and fields sized for a side panel, with clear space between

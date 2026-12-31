@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
-import { splitOf, type Split } from "@/lib/goals";
 import { exerciseHistory } from "@/lib/exerciseHistory";
 import { HOME_MEAL, isCookingName, mealBit, MEALS, mealsIn } from "@/lib/activity";
 import { loadRacePlan, type CustomGoal } from "@/lib/racePlan";
@@ -74,6 +73,13 @@ function QuickLog() {
     if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && q <= today) setDay(q);
   }, [today]);
   const [tab, setTab] = useState<Tab>("daily");
+  // An unfinished strength workout (kept through a refresh) opens on its tab and day.
+  useEffect(() => {
+    const d = readStrengthDraft();
+    if (!d) return;
+    setTab("strength");
+    setDay(d.day);
+  }, []);
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
   const [custom, setCustom] = useState<CustomGoal[]>([]);
@@ -512,34 +518,40 @@ const MOVES: { id: string; label: string; unit: "reps" | "min" }[] = [
   { id: "squat", label: "Squats", unit: "reps" },
   { id: "dead-hang", label: "Dead hang", unit: "min" },
 ];
-type Kind = Split | "other";
-const KIND_NAME: Record<Kind, string> = { legs: "Leg day", push: "Push day", pull: "Pull day", other: "Workout" };
 /** One set as typed. effort keeps an RPE that came from a saved set, so editing or reusing it doesn't drop it. */
-/** done: ticked off mid-workout (his Dec 31 call); auto: a next set offered after the last tick, saved only once touched. */
+/** done: ticked off mid-workout (his Dec 31 call). */
 type SetRow = { reps: string; weight: string; effort?: number; done?: boolean; auto?: boolean };
 /** added: when he added it by hand (newest shows first on screen; saved in the order he added them). */
 type Picked = { id: string; sets: SetRow[]; added?: number };
-/** Which day type a saved workout is: the split all its exercises share, or any exercise when they're mixed. */
-const kindOf = (ids: string[]): Kind => {
-  const splits = new Set(ids.map((id) => splitOf(id)));
-  const only = splits.size === 1 ? [...splits][0] : null;
-  return only === "legs" || only === "push" || only === "pull" ? only : "other";
-};
 const toItems = (picked: Picked[]) =>
   [...picked.filter((p) => p.added == null), ...picked.filter((p) => p.added != null).sort((a, b) => a.added! - b.added!)]
     .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => !r.auto && num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
     .filter((x) => x.setList.length);
 
+// Dec 31 (his call): "If I accidentally refresh the page while I'm in the middle of logging my strength workout, it
+// should preserve everything." / "when I hit log workout, then it should save in the database. But if I refresh the page,
+// the state should be maintained." The unfinished workout is kept on this device only (demo and real apart) until he logs
+// it or clears every exercise.
+type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null };
+const draftKey = () => `accountability:strength-draft:${isDemo() ? "demo" : "real"}`;
+export function readStrengthDraft(): StrengthDraft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(draftKey()) ?? "null") as StrengthDraft | null;
+    return d && Array.isArray(d.picked) && d.picked.length ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
+  const [draft] = useState(() => (inPanel ? null : readStrengthDraft()));
   const [moves, setMoves] = useState<Record<string, string>>({});
-  const [kind, setKind] = useState<Kind>("legs");
-  const [favTab, setFavTab] = useState(false);
   // Dec 31 (his call): "When I hit log workout, show a pop-up message that this will end the workout. And save it."
   const [ask, setAsk] = useState(false);
   const saving = useRef(false);
   const [nameErr, setNameErr] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
-  const [picked, setPicked] = useState<Picked[]>([]);
+  const [picked, setPicked] = useState<Picked[]>(draft?.picked ?? []);
   const [choice, setChoice] = useState("");
   // Dec 31 (his call): whole workouts saved as favorites, to load again through the week.
   const [favs, setFavs] = useState<FavoriteWorkout[]>([]);
@@ -549,14 +561,23 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // "If I am on leg day, it should say Tuesday morning leg day... If I'm in any exercise, then it should just say whatever
   // day, morning, evening, night, and workout." Morning before noon, afternoon to 5 PM, evening to 9 PM, night after.
   // null = not edited, so the default follows the day type; once he types, his name stays.
-  const [custom, setCustom] = useState<string | null>(null);
+  const [custom, setCustom] = useState<string | null>(draft?.custom ?? null);
   const setWName = (v: string) => setCustom(v ? v : null);
   // Dec 31 (his call): the name follows what is picked. A favorite's name is filled in by the app, so switching to a day
   // type puts that day's default back; only a name he typed himself stays.
-  const [favName, setFavName] = useState<string | null>(null);
+  const [favName, setFavName] = useState<string | null>(draft?.favName ?? null);
+  useEffect(() => {
+    if (inPanel || editLog) return;
+    try {
+      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName } satisfies StrengthDraft));
+      else localStorage.removeItem(draftKey());
+    } catch {
+      /* private mode: nothing kept */
+    }
+  }, [inPanel, editLog, day, picked, custom, favName]);
   const part = (h: number) => (h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night");
-  const KIND_WORD: Record<Kind, string> = { legs: "leg day", push: "push day", pull: "pull day", other: "workout" };
-  const defaultName = `${fromISO(day).toLocaleDateString("en-US", { weekday: "long" })} ${part(new Date().getHours())} ${KIND_WORD[kind]}`;
+  // Dec 31 (his call): "just name the workout Thursday morning workout or whatnot, and I can change the name."
+  const defaultName = `${fromISO(day).toLocaleDateString("en-US", { weekday: "long" })} ${part(new Date().getHours())} workout`;
   const workoutName = (custom ?? "").trim() || favName || defaultName;
   const shownName = custom ?? favName ?? defaultName;
   // In the edit panel: has anything changed since it opened? Then a tap outside asks before closing.
@@ -570,7 +591,6 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // Editing a saved workout from the day's list: its exercises and sets come in to change, then save over it.
   useEffect(() => {
     if (!editLog) return;
-    setKind(kindOf(editLog.items.map((x) => x.exerciseId)));
     setPicked(editLog.items.map((x) => ({ id: x.exerciseId, sets: setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "", ...(r.effort ? { effort: r.effort } : {}) })) })));
     setWName(editLog.name);
     setFavMsg("");
@@ -579,7 +599,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   useEffect(() => {
     loadFavs();
   }, []);
-  const options = useMemo(() => EXERCISES.filter((e) => e.measure !== "time" && !["run", "cycle", "swim-pool"].includes(e.id) && (kind === "other" || splitOf(e.id) === kind)), [kind]);
+  const options = useMemo(() => EXERCISES.filter((e) => e.measure !== "time" && !["run", "cycle", "swim-pool"].includes(e.id)), []);
   // Exercises he has logged before come first, so last time's numbers and the chart show straight away.
   const doneBefore = useMemo(() => {
     const seen = new Set(logs.flatMap((l) => l.items.map((i) => i.exerciseId)));
@@ -632,7 +652,6 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   };
   // Loading a favorite fills in its exercises, each from last time's sets when there are some, else the saved ones.
   const loadFav = (f: FavoriteWorkout) => {
-    setKind(kindOf(f.items.map((x) => x.exerciseId)));
     setPicked(
       f.items.map((x) => {
         const saved = setsOf(x).map((r) => ({ reps: r.reps ? String(r.reps) : "", weight: r.weight ? String(r.weight) : "", ...(r.effort ? { effort: r.effort } : {}) }));
@@ -659,8 +678,9 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     setPicked((p) =>
       p.map((x, a) => {
         if (a !== i) return x;
+        // Dec 31 (his call): "when I'm doing the check mark on the third set, the fourth set should not get loaded
+        // automatically." A new set comes only from Add set.
         const sets = x.sets.map((r, b) => (b !== j ? r : { ...r, done: !r.done, auto: false }));
-        if (sets[j].done && j === sets.length - 1) sets.push({ reps: sets[j].reps, weight: sets[j].weight, auto: true });
         return { ...x, sets };
       }),
     );
@@ -737,25 +757,15 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             </span>
           )}
         </label>
-        {/* Dec 31 (his call): "The my favorite should be a tab. Not like another row." */}
-        <div role="tablist" aria-label="Workout type" className={`${s.seg} ${s.kindTabs}`}>
-          {(Object.keys(KIND_NAME) as Kind[]).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={!favTab && kind === k} onClick={() => { setFavTab(false); setFavName(null); setKind(k); }}>
-              {k === "other" ? "Any exercise" : KIND_NAME[k]}
-            </button>
-          ))}
-          {!inPanel && (
-            <button type="button" role="tab" aria-selected={favTab} onClick={() => setFavTab(true)}>
-              My favorites
-            </button>
-          )}
-        </div>
-        {!inPanel && favTab && (
-          <div className={s.favs} role="tabpanel" aria-label="My favorites">
+        {/* Dec 31 (his call): "do not show leg day, push day, pull day. Any exercise tab. Only show my favorite or choose
+            from the drop down." My favorites, then the exercise drop-down. */}
+        {!inPanel && (
+          <div className={s.favs} role="group" aria-label="My favorites">
+            <span className={s.favsLabel}>My favorites</span>
             {favs.length === 0 && <p className={s.ask}>No favorites yet. Save a workout to My favorites and it shows here.</p>}
             {favs.map((f) => (
               <span key={f.id} className={s.fav}>
-                <button type="button" onClick={() => { loadFav(f); setFavTab(false); }} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
+                <button type="button" onClick={() => loadFav(f)} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
                   {f.name}
                 </button>
                 <IconAction kind="remove" label={`Remove ${f.name} from My favorites`} className={s.iconSm} onClick={() => dropFav(f)} />
@@ -929,9 +939,11 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
                 </>
               )}
               <td>
-                <button type="button" className={s.tick} aria-pressed={!!r.done} aria-label={r.done ? `Set ${j + 1} done, tap to edit it again` : `Mark set ${j + 1} done`} disabled={!r.done && !(num(r.reps) > 0)} onClick={() => onToggle(j)}>
+                {/* Dec 31 (his call): "When I click on the check mark, the check mark should be gone and only edit and
+                    delete button should be there." */}
+                {!r.done && <button type="button" className={s.tick} aria-pressed={!!r.done} aria-label={r.done ? `Set ${j + 1} done, tap to edit it again` : `Mark set ${j + 1} done`} disabled={!r.done && !(num(r.reps) > 0)} onClick={() => onToggle(j)}>
                   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </button>
+                </button>}
               </td>
               <td>
                 <span className={s.setActs}>
