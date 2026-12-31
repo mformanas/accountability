@@ -82,7 +82,7 @@ const SPORT: Record<Sport, { title: string; noun: string; plural: string; emoji:
 };
 const distText = (sport: Sport, v: number) => (sport === "swim" ? `${whole(v)} m` : `${one(v)} mi`);
 const distUnit = (sport: Sport) => (sport === "swim" ? "m" : "mi");
-const paceText = (sport: Sport, v: number) => (sport === "ride" ? `${one(v)} mph` : `${clock(v)} ${sport === "swim" ? "/100 m" : "/mi"}`);
+const paceText = (sport: Sport, v: number) => (sport === "ride" ? `${one(v)} mph` : `${clock(v)} ${sport === "swim" ? "/100\u00a0m" : "/mi"}`);
 
 /** What the page shows for an item's numbers: the unit in words, and how a total reads. */
 function amountWords(a: Amount) {
