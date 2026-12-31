@@ -447,6 +447,39 @@ function Card({ title, hue, score, children, wide, paint, hue2, v, art }: { titl
   );
 }
 
+/** Dec 31 (his call): Move, Exercise and Stand as rings, like an Apple Watch, with the numbers beside. */
+const RING_INK: Record<string, string> = { move: "#ef3e6d", exercise: "#5fbf1f", stand: "#16b3cf" };
+function Rings({ rows }: { rows: Row[] }) {
+  const R = [42, 31, 20];
+  return (
+    <div className={s.rings}>
+      <svg viewBox="0 0 100 100" className={s.ringArt} role="img" aria-label={rows.map((d) => `${d.label} ${num(d.done)} of ${num(d.target ?? 0)} ${d.unit}`).join(", ")}>
+        {rows.map((d, i) => {
+          const r = R[i] ?? 12;
+          const c = 2 * Math.PI * r;
+          const f = d.target ? Math.min(1, d.done / d.target) : 0;
+          return (
+            <g key={d.id} transform="rotate(-90 50 50)">
+              <circle cx="50" cy="50" r={r} className={s.ringTrack} style={{ stroke: RING_INK[d.id] }} />
+              <circle cx="50" cy="50" r={r} className={s.ringFill} style={{ stroke: RING_INK[d.id], strokeDasharray: `${c * f} ${c}` }} />
+            </g>
+          );
+        })}
+      </svg>
+      <dl className={s.ringList}>
+        {rows.map((d) => (
+          <div key={d.id}>
+            <dt style={{ color: RING_INK[d.id] }}>{d.label}</dt>
+            <dd>
+              <strong>{num(d.done)}</strong> / {num(d.target ?? 0)} {d.unit}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "india" }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; look?: Look }) {
   const comic = look === "comic";
   const anime = look === "anime";
@@ -552,7 +585,8 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, look = "i
           <Card title="Daily goals" hue={HUE.daily} score={banner && weight ? dailyWithWeight() : scoreOf(daily)} paint={paint} hue2={HUE.food} v={0} art={banner ? { kind: "daily" } : undefined}>
             {banner ? (
               <>
-                {daily.filter(({ d }) => !isYesNo(d)).map(({ d }) => (
+                {daily.some(({ d }) => d.kind === "ring") && <Rings rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} />}
+                {daily.filter(({ d }) => !isYesNo(d) && d.kind !== "ring").map(({ d }) => (
                   <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} look={look} />
                 ))}
                 <div className={s.checks}>

@@ -313,9 +313,19 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   const p = loaded.planned[span];
   const daily = (v: number | undefined) => (v ? v * days : null);
   const planned = (v: number) => (v > 0 ? v : null);
+  // Dec 31 (his call): Move, Exercise and Stand from Apple Health, shown as rings in Daily goals. Demo only for now.
+  const health = (metric: string) => (loaded.data.healthDaily ?? []).filter((r) => r.metric === metric && r.date >= from && r.date <= end).reduce((n, r) => n + (Number(r.value) || 0), 0);
+  const rings: Row[] = isDemo()
+    ? [
+        { id: "move", group: "daily", kind: "ring", label: "Move", unit: "kcal", done: health("active_energy"), target: 600 * days },
+        { id: "exercise", group: "daily", kind: "ring", label: "Exercise", unit: "min", done: health("exercise_minutes"), target: 30 * days },
+        { id: "stand", group: "daily", kind: "ring", label: "Stand", unit: "h", done: health("stand_hours"), target: 12 * days },
+      ]
+    : [];
   return [
     { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
     ...loaded.custom.map((c) => customRow(c, from, end, days, loaded.data)),
+    ...rings,
     { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
     { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
     { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), target: planned(p.swim) },
@@ -408,6 +418,7 @@ function DayPicker({ date, today, onPick, counts }: { date: string; today: strin
           label={fromISO(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
           name="Pick a day"
           nowLabel="Today"
+          progress={counts}
         />
         </span>
       ) : (

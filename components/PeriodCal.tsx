@@ -26,6 +26,7 @@ export function PeriodCal({
   nowLabel,
   marked,
   selected,
+  progress,
 }: {
   mode: CalMode;
   /** Any day inside the period shown now. */
@@ -45,11 +46,25 @@ export function PeriodCal({
   marked?: Set<string> | null;
   /** Dec 31 (his call): days already picked (compare), shown as selected when the picker opens. */
   selected?: Set<string> | null;
+  /** Dec 31 (his call): how much of each day's goals got done, drawn as a small bar under each day. */
+  progress?: (month: string) => Promise<Record<string, { done: number; set: number }>>;
 }) {
   const [open, setOpen] = useState(false);
   const v = fromISO(value);
   const [view, setView] = useState({ y: v.getFullYear(), m: v.getMonth() });
   const box = useRef<HTMLDivElement | null>(null);
+  const [prog, setProg] = useState<Record<string, { done: number; set: number }>>({});
+  useEffect(() => {
+    if (!open || !progress || mode !== "day") return;
+    let live = true;
+    const month = `${view.y}-${String(view.m + 1).padStart(2, "0")}`;
+    const prev = view.m === 0 ? `${view.y - 1}-12` : `${view.y}-${String(view.m).padStart(2, "0")}`;
+    const next = view.m === 11 ? `${view.y + 1}-01` : `${view.y}-${String(view.m + 2).padStart(2, "0")}`;
+    Promise.all([prev, month, next].map((m) => progress(m).catch(() => ({})))).then((parts) => live && setProg(Object.assign({}, ...parts)));
+    return () => {
+      live = false;
+    };
+  }, [open, progress, mode, view.y, view.m]);
   useEffect(() => {
     if (!open) return;
     const t = fromISO(value);
@@ -133,10 +148,14 @@ export function PeriodCal({
                       aria-label={
                         mode === "week"
                           ? `Week of ${fromISO(weekStart(d)).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`
-                          : fromISO(d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
+                          : fromISO(d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) +
+                            (prog[d]?.set ? `, ${prog[d].done} of ${prog[d].set} goals done` : "")
                       }
                     >
                       {fromISO(d).getDate()}
+                      {mode === "day" && prog[d]?.set ? (
+                        <span className={css.prog} data-full={prog[d].done >= prog[d].set || undefined} style={{ ["--p" as string]: Math.min(1, prog[d].done / prog[d].set) }} aria-hidden="true" />
+                      ) : null}
                     </button>
                   );
                 })}

@@ -448,6 +448,9 @@ async function demoHealthRows(from: string, to: string) {
       ["caffeine", Math.round(80 + r() * 160), "mg"],
       ["mindful_minutes", r() < 0.35 ? Math.round(5 + r() * 15) : 0, "min"],
     ];
+    // Dec 31 (his call): Apple Watch stand hours, for the Stand ring. Derived from stand minutes, no new random draws.
+    const standMin = Number(rows.find((x) => x[0] === "stand_minutes")?.[1] ?? 0);
+    rows.push(["stand_hours", Math.min(16, Math.round(standMin / 20)), "count"]);
     // Today: protein and water reached, calories under, carbs over their limit (to show the warning).
     if (isToday) {
       const fixed: Record<string, number> = { dietary_energy: 1980, protein: 146, carbs: 268, fat: 52, water: 3200 };

@@ -64,3 +64,10 @@
 :global(:root[data-demo][data-dtheme="wood"]) :is(.day, .cell)[data-on] { background: #22314d !important; color: #f3e9d2 !important; }
 /* Demo: the picked day stays solid even on a day with no data. */
 :global(:root[data-demo]) :is(.day, .cell)[data-on] { opacity: 1 !important; }
+
+/* Dec 31 (his call): each day shows how much of its goals got done, as a small bar under the date. */
+.day { position: relative; }
+.prog { position: absolute; left: 18%; right: 18%; bottom: 3px; height: 4px; background: rgba(20, 20, 20, 0.15); overflow: hidden; pointer-events: none; }
+.prog::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: #e2711d; }
+.prog[data-full]::after { background: #2e8b57; }
+.day[data-on] .prog { background: rgba(255, 253, 247, 0.3); }

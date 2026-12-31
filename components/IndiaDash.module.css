@@ -634,3 +634,21 @@ button.kpi { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .dash[data-look="banner"] .bannerWrap :global(.egg-hero .egg-turn) { animation: eggTurn 14s linear infinite; transform-box: fill-box; transform-origin: 50% 55%; }
 }
+
+/* Dec 31 (his call): Move, Exercise and Stand rings in Daily goals, like an Apple Watch, styled per look. */
+.rings { display: flex; align-items: center; gap: 16px; padding: 8px 0 12px; border-bottom: 2px solid var(--ink, #1a1a1a); }
+.ringArt { width: 96px; height: 96px; flex: none; }
+.ringTrack { fill: none; stroke-width: 9; opacity: 0.18; }
+.ringFill { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray 0.4s ease; }
+.ringList { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.ringList > div { display: flex; flex-direction: column; }
+.ringList dt { font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
+.ringList dd { margin: 0; font-size: 0.86rem; white-space: nowrap; }
+.ringList strong { font-size: 1.05rem; }
+/* Poster: thick black outline round each ring, like the poster bars. */
+:global(:root[data-dtheme="poster"]) .ringArt { filter: drop-shadow(1.5px 1.5px 0 #111); }
+:global(:root[data-dtheme="poster"]) .ringTrack { opacity: 0.25; }
+/* Woodblock: ink-printed rings, muted. */
+:global(:root[data-dtheme="wood"]) .ringFill { filter: url(#inkRough); }
+:global(:root[data-dtheme="wood"]) .rings { border-bottom: 1px solid rgba(30, 40, 60, 0.35); }
+@media (prefers-reduced-motion: reduce) { .ringFill { transition: none; } }
