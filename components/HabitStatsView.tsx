@@ -86,10 +86,10 @@ const paceText = (sport: Sport, v: number) => (sport === "ride" ? `${one(v)} mph
 
 /** What the page shows for an item's numbers: the unit in words, and how a total reads. */
 function amountWords(a: Amount) {
-  if (a.kind === "steps") return { noun: "steps", show: (v: number) => whole(v), axis: (v: number) => (v >= 1000 ? `${one(v / 1000)}k` : whole(v)), total: (v: number) => whole(v) };
-  if (a.kind === "protein") return { noun: "grams", show: (v: number) => `${whole(v)} g`, axis: whole, total: (v: number) => `${whole(v)} g` };
-  if (a.kind === "water") return { noun: "glasses", show: (v: number) => plural(v, "glass", "glasses"), axis: whole, total: (v: number) => plural(v, "glass", "glasses") };
-  return { noun: "minutes", show: (v: number) => `${whole(v)} min`, axis: whole, total: hoursMinutes };
+  if (a.kind === "steps") return { what: "steps", noun: "steps", show: (v: number) => whole(v), axis: (v: number) => (v >= 1000 ? `${one(v / 1000)}k` : whole(v)), total: (v: number) => whole(v) };
+  if (a.kind === "protein") return { what: "protein (g)", noun: "grams", show: (v: number) => `${whole(v)} g`, axis: whole, total: (v: number) => `${whole(v)} g` };
+  if (a.kind === "water") return { what: "water (glasses)", noun: "glasses", show: (v: number) => plural(v, "glass", "glasses"), axis: whole, total: (v: number) => plural(v, "glass", "glasses") };
+  return { what: "minutes", noun: "minutes", show: (v: number) => `${whole(v)} min`, axis: whole, total: hoursMinutes };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1284,7 +1284,7 @@ export function AmountStats({
         label={`${cap(name)} ${w.within}`}
         tiles={[
           { label: "Total", value: words.total(t.total) },
-          { label: "Daily average", value: words.show(t.average), sub: `over ${plural(t.logged, "day")} logged` },
+          { label: `Daily average ${words.what}`, value: words.show(t.average), sub: `over ${plural(t.logged, "day")} logged` },
           { label: "Days at your minimum", value: `${whole(t.atMin)} of ${whole(w.days)}`, sub: `Minimum ${words.show(min)} a day` },
           ...(t.best ? [{ label: "Best day", value: words.show(t.best.value), sub: dayDate(t.best.date) }] : []),
           { label: "Streak at minimum", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
@@ -1306,7 +1306,7 @@ export function AmountStats({
 
       {t.logged > 0 && (
         <TrendChart
-          title={daily ? cap(words.noun) : "Daily average"}
+          title={daily ? cap(words.noun) : `Daily average ${words.what}`}
           summary={`${words.total(t.total)} ${w.within}, ${words.show(t.average)} a day on average. You reached your minimum of ${words.show(min)} on ${plural(t.atMin, "day")}.`}
           kind="columns"
           points={points}
@@ -1332,7 +1332,7 @@ export function AmountStats({
 
       <Part k="best">
       {top.length > 0 && (
-        <Card title={`Best days ${w.within}`} id="habit-best">
+        <Card title={`Best days by ${words.what} ${w.within}`} id="habit-best">
           <ul className="record-list">
             {top.map(([d, v]) => (
               <li key={d}>
