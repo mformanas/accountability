@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
@@ -60,7 +60,14 @@ export function SectionDetail() {
     const asked = q.get("day");
     setWhere({ id: SECTIONS[q.get("s") ?? ""] ? (q.get("s") as string) : "daily", day: asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= t ? asked : t });
   }, []);
-  if (!where) return <InkLoader label="Adding up your goals" />;
+  if (!where)
+    return (
+      <div className={`${css.wrap} ${css.onBanner}`}>
+        <div className={css.loading}>
+          <InkLoader label="Adding up your goals" />
+        </div>
+      </div>
+    );
   return <Section id={where.id} day={where.day} />;
 }
 
@@ -159,6 +166,24 @@ function Section({ id, day }: { id: string; day: string }) {
   }, [shown, one]);
 
   const ready = !!(rows && data.categories && data.checkIns && data.logs && data.mins && data.health);
+  // Dec 31 (his call): "when I click, the loading animation should load, and then page should show. There should not be
+  // any glitch." The page is laid out out of sight until none of its blocks is still adding up, then shown whole.
+  const [page, setPage] = useState<HTMLDivElement | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  useLayoutEffect(() => {
+    if (!ready || !page || revealed) return;
+    const check = () => {
+      if (!page.querySelector(".ink-loader")) setRevealed(true);
+    };
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(page, { childList: true, subtree: true });
+    const t = window.setTimeout(() => setRevealed(true), 10000);
+    return () => {
+      mo.disconnect();
+      window.clearTimeout(t);
+    };
+  }, [ready, page, revealed]);
 
   // Each goal of the section, in order: its title, its color and its blocks.
   const goals = useMemo<{ key: string; label: string; body: ReactNode }[]>(() => {
@@ -260,12 +285,13 @@ function Section({ id, day }: { id: string; day: string }) {
       </div>
       {/* Dec 31 (his call): "when I click, the loading animation should load, and then page should show." The back arrow
           stays where it ends up, and the loader holds the banner's place so nothing moves when the page swaps in. */}
-      {!ready ? (
+      {!(ready && revealed) && (
         <div className={css.loading}>
           <InkLoader label="Adding up your goals" />
         </div>
-      ) : (
-        <div className="habit-stats" data-kind={bannerKind}>
+      )}
+      {ready && (
+        <div ref={setPage} className={`habit-stats ${revealed ? "" : css.laying}`} data-kind={bannerKind} aria-hidden={revealed ? undefined : true}>
           {/* One goal picked: its own banner, as on its habit page. */}
           <HabitHero key={`${id}-${pick}`} kind={bannerKind} kinds={bannerKinds} noNumber />
           {/* The banner reads its number from here; it is the same number in words for screen readers. */}

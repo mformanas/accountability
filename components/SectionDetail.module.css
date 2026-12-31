@@ -77,3 +77,5 @@
 :global(:root[data-demo][data-dtheme="wood"]) .facts li { background: transparent; border: 1.5px solid var(--wood-indigo); border-radius: var(--wood-radius); color: var(--wood-indigo); }
 
 :global(:root[data-demo][data-dtheme="wood"]) .onBanner :global(.habit-hero.habit-hero-strip) { clip-path: none !important; }
+/* Laid out out of sight under the loader until every block has its numbers, then shown whole (his Dec 31 call). */
+.laying { visibility: hidden; position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
