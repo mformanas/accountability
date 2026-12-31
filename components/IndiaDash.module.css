@@ -396,19 +396,20 @@ button.kpi { cursor: pointer; }
 .dash[data-theme] { counter-reset: sec; }
 .dash[data-theme] .card { counter-increment: sec; }
 .dash[data-theme] .bannerWrap::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: multiply; }
+.dash[data-theme] .bannerWrap :global(.habit-hero-text) { z-index: 4 !important; }
 .dash[data-theme] .bar, .dash[data-theme] .fill { transition: width 0.6s; }
 
 /* -- Poster: one mustard accent with black and white, oversized cut-off numbers, small technical codes, barcodes, tag stickers. -- */
 :global(:root[data-bannerdash]:has([data-theme="poster"])), :global(:root[data-bannerdash]:has([data-theme="poster"])) body { background: #f1c40f !important; }
 .dash[data-theme="poster"] { color: #111; }
 .dash[data-theme="poster"] .card { background: #f6cf2a; box-shadow: none; border: 2.5px solid #111; overflow: hidden; }
-.dash[data-theme="poster"] .card::after { content: "SEC-0" counter(sec) " / DAILY LOG / CAL.2026"; position: absolute; left: 12px; bottom: 8px; font: 700 0.56rem/1 var(--font-display), monospace; letter-spacing: 0.16em; color: #111; opacity: 0.75; }
+.dash[data-theme="poster"] .card::after { content: "SEC-0" counter(sec) " / LOG"; position: absolute; left: 12px; bottom: 8px; font: 700 0.56rem/1 var(--font-display), monospace; letter-spacing: 0.16em; color: #111; opacity: 0.75; }
 .dash[data-theme="poster"] .card::before { content: ""; position: absolute; right: 12px; bottom: 7px; width: 64px; height: 14px; background: repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 4px, #111 4px 5px, transparent 5px 8px, #111 8px 11px, transparent 11px 12px); z-index: 3; }
 .dash[data-theme="poster"] .rows { padding: 6px 12px 32px; position: relative; z-index: 1; }
-.dash[data-theme="poster"] .bannerWrap :global(.habit-hero) { filter: grayscale(1) contrast(1.35) brightness(1.05); }
+.dash[data-theme="poster"] .bannerWrap :global(.habit-hero) :is(canvas, svg) { filter: grayscale(1) contrast(1.35) brightness(1.05); }
 .dash[data-theme="poster"] .bannerWrap::after { background: #f1c40f; }
 .dash[data-theme="poster"] .bannerWrap :global(.habit-hero.habit-hero-strip) { clip-path: none !important; height: 140px !important; border-bottom: 2.5px solid #111; }
-.dash[data-theme="poster"] .bannerScore { z-index: 3; top: auto; bottom: -26px; right: -6px; font: 800 5.4rem/1 var(--font-display), sans-serif; color: #fff; text-shadow: none; letter-spacing: -0.04em; opacity: 0.95; }
+.dash[data-theme="poster"] .bannerScore { z-index: 3; top: -14px; right: -4px; font: 800 4.6rem/1 var(--font-display), sans-serif; color: #fff; text-shadow: none; letter-spacing: -0.04em; opacity: 0.95; }
 .dash[data-theme="poster"] .bannerWrap :global(.habit-hero-strip .habit-hero-label) { background: #111 !important; color: #fff !important; }
 .dash[data-theme="poster"] .row, .dash[data-theme="poster"] .dayRow { border-radius: 0; border-bottom: 1.5px solid rgba(0, 0, 0, 0.55); }
 .dash[data-theme="poster"] .row:hover { background: rgba(255, 255, 255, 0.35); }
@@ -431,7 +432,7 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="torn"] { color: #1b1f36; }
 .dash[data-theme="torn"] .card { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #f3ead8; border: 3px solid #14162a; box-shadow: 7px 7px 0 #8e1b1e; overflow: visible; }
 .dash[data-theme="torn"] .bannerWrap { overflow: hidden; }
-.dash[data-theme="torn"] .bannerWrap :global(.habit-hero) { filter: grayscale(1) contrast(1.4); }
+.dash[data-theme="torn"] .bannerWrap :global(.habit-hero) :is(canvas, svg) { filter: grayscale(1) contrast(1.4); }
 .dash[data-theme="torn"] .bannerWrap::after { background: linear-gradient(120deg, #a3161a 0 55%, #1c2350 55%); }
 .dash[data-theme="torn"] .bannerWrap :global(.habit-hero.habit-hero-strip) { clip-path: polygon(0 0, 100% 0, 100.0% 84.5%, 96.2% 81.0%, 92.3% 91.0%, 88.5% 79.4%, 84.6% 88.7%, 80.8% 85.3%, 76.9% 79.2%, 73.1% 88.1%, 69.2% 78.7%, 65.4% 86.7%, 61.5% 79.4%, 57.7% 79.8%, 53.8% 86.5%, 50.0% 94.5%, 46.2% 80.5%, 42.3% 82.5%, 38.5% 90.5%, 34.6% 97.0%, 30.8% 89.5%, 26.9% 85.9%, 23.1% 97.5%, 19.2% 78.9%, 15.4% 95.2%, 11.5% 83.8%, 7.7% 80.9%, 3.8% 80.4%, 0.0% 84.2%) !important; height: 150px !important; }
 .dash[data-theme="torn"] .bannerScore { color: #f3ead8; text-shadow: 3px 3px 0 #14162a; font-size: 2rem; }
@@ -456,7 +457,7 @@ button.kpi { cursor: pointer; }
 .dash[data-theme="wood"] { color: #1f2a44; }
 .dash[data-theme="wood"] .card { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #f2e8d2; border: 0; outline: 2px solid #1f3a5f; outline-offset: -7px; box-shadow: 0 0 0 2px #1f3a5f, 0 10px 22px rgba(31, 58, 95, 0.18); overflow: hidden; }
 .dash[data-theme="wood"] .card::before { content: ""; position: absolute; right: -24px; bottom: -14px; width: 190px; height: 114px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120'%3E%3Cg fill='none' stroke='%231f3a5f' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M10 100c0-22 18-40 40-40s40 18 40 40M30 100c0-11 9-20 20-20s20 9 20 20M50 100a1 1 0 0 1 0 0'/%3E%3Cpath d='M80 70c0-25 20-45 45-45s45 20 45 45M100 70c0-14 11-25 25-25s25 11 25 25M118 70c0-4 3-7 7-7s7 3 7 7'/%3E%3Cpath d='M150 105c0-15 12-27 27-27M163 105c0-8 6-14 14-14'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat; opacity: 0.16; pointer-events: none; }
-.dash[data-theme="wood"] .bannerWrap :global(.habit-hero) { filter: grayscale(1) contrast(1.25) brightness(1.1); }
+.dash[data-theme="wood"] .bannerWrap :global(.habit-hero) :is(canvas, svg) { filter: grayscale(1) contrast(1.25) brightness(1.1); }
 .dash[data-theme="wood"] .bannerWrap::after { background: linear-gradient(180deg, #3f6a96, #1f3a5f); }
 .dash[data-theme="wood"] .bannerWrap :global(.habit-hero.habit-hero-strip) { clip-path: none !important; height: 140px !important; -webkit-mask: radial-gradient(28px 18px at 12% 100%, transparent 98%, #000) , linear-gradient(#000, #000); mask: linear-gradient(#000, #000); }
 .dash[data-theme="wood"] .bannerWrap { border-bottom: 3px double #1f3a5f; }
