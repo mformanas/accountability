@@ -308,6 +308,8 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       if (!busy && hero.getAttribute("data-tap") === "3") void tour();
     });
     mo.observe(hero, { attributes: true, attributeFilter: ["data-tap"] });
+    // Demo only, like ?hide=: ?tour=1 plays the run once, two seconds after load, for checking it on screen.
+    if (isDemo() && new URLSearchParams(window.location.search).get("tour") === "1") timers.push(window.setTimeout(() => void tour(), 2000));
     return () => {
       dead = true;
       mo.disconnect();
