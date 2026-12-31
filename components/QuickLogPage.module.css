@@ -78,6 +78,7 @@
 /* Dec 31 (his call): the time it was logged sits right after the name, small. */
 .histTime { margin-left: 8px; font-size: 0.78rem; font-weight: 600; opacity: 0.7; white-space: nowrap; }
 .histActs { display: inline-flex; gap: 6px; justify-self: end; }
+.list li.histItem > .histActs { grid-row: 1; align-self: start; }
 .histActs button { padding: 4px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 .histActs button[aria-pressed="true"] { text-decoration: underline; }
 .histEdit { grid-column: 1 / -1; display: grid; gap: 8px; padding: 6px 0 4px; }
@@ -196,9 +197,9 @@
 .noteField { display: grid; gap: 6px; }
 .noteField textarea { width: 100%; min-height: 3.2em; resize: vertical; font: inherit; padding: 8px 10px; box-sizing: border-box; }
 .optional { font-style: normal; font-weight: 600; opacity: 0.6; text-transform: none; letter-spacing: 0; margin-left: 4px; }
-.histNoteLine { grid-column: 2 / -1; margin: 4px 0 0; font-size: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; font-style: italic; }
+.histNoteLine { grid-column: 2; grid-row: 2; margin: 4px 0 0; font-size: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; font-style: italic; }
 @media (max-width: 560px) {
-  .list li.histItem > .histNoteLine { grid-column: 1 / -1; }
+  .list li.histItem > .histNoteLine { grid-column: 1 / -1; grid-row: 3; }
   .sets th.effortHead { width: 3.2em; }
   .sets th.effortHead .effortOf { display: none; }
 }

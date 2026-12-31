@@ -469,10 +469,8 @@ export function DayHistory({
                 You changed this. Update to keep it, or discard the change.
               </p>
             )}
-            <div className={s.pair}>
-              <button type="button" className="primary-button" disabled={busy} onClick={() => run(edited.label, () => edited.save!(vals), "changed")}>
-                Update
-              </button>
+            {/* Design system: main actions right-aligned, primary last (same row as the workout edit panel). */}
+            <div className={s.saveRow}>
               <button
                 type="button"
                 onClick={() => {
@@ -481,6 +479,9 @@ export function DayHistory({
                 }}
               >
                 {warn ? "Discard" : "Cancel"}
+              </button>
+              <button type="button" className="primary-button" disabled={busy} onClick={() => run(edited.label, () => edited.save!(vals), "changed")}>
+                Update
               </button>
             </div>
           </div>
