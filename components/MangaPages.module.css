@@ -952,3 +952,4 @@
   :global(:root[data-diary][data-bw][data-jlook][data-wc]) .wcSprig { left: 6px; width: 56px; height: 72px; }
   :global(:root[data-diary][data-bw][data-jlook][data-wc]) .wcFly { right: 76px; width: 32px; height: 28px; }
 }
+:global(:root[data-diary][data-bw][data-jlook][data-wc]) .jDear { display: none !important; }
