@@ -469,7 +469,8 @@ const MOVES: { id: string; label: string; unit: "reps" | "min" }[] = [
 type Kind = Split | "other";
 const KIND_NAME: Record<Kind, string> = { legs: "Leg day", push: "Push day", pull: "Pull day", other: "Workout" };
 /** One set as typed. effort keeps an RPE that came from a saved set, so editing or reusing it doesn't drop it. */
-type SetRow = { reps: string; weight: string; effort?: number };
+/** done: ticked off mid-workout (his Dec 31 call); auto: a next set offered after the last tick, saved only once touched. */
+type SetRow = { reps: string; weight: string; effort?: number; done?: boolean; auto?: boolean };
 type Picked = { id: string; sets: SetRow[] };
 /** Which day type a saved workout is: the split all its exercises share, or any exercise when they're mixed. */
 const kindOf = (ids: string[]): Kind => {
@@ -479,7 +480,7 @@ const kindOf = (ids: string[]): Kind => {
 };
 const toItems = (picked: Picked[]) =>
   picked
-    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
+    .map((p) => ({ exerciseId: p.id, setList: p.sets.filter((r) => !r.auto && num(r.reps) > 0).map((r) => ({ reps: Math.round(num(r.reps)), ...(num(r.weight) > 0 ? { weight: num(r.weight) } : {}), ...(r.effort ? { effort: r.effort } : {}) })) }))
     .filter((x) => x.setList.length);
 
 function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
@@ -599,7 +600,19 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     }
   };
   const edit = (i: number, j: number, k: keyof SetRow, v: string) =>
-    setPicked((p) => p.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.map((r, b) => (b !== j ? r : { ...r, [k]: v })) })));
+    setPicked((p) => p.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.map((r, b) => (b !== j ? r : { ...r, [k]: v, auto: false })) })));
+  // Dec 31 (his calls): "There should be a way to say that this set is done." / "that set should show as a row". A tick
+  // folds the set into a row; after the last set, the next one is offered with the same numbers to start from.
+  const toggleSet = (i: number, j: number) =>
+    setPicked((p) =>
+      p.map((x, a) => {
+        if (a !== i) return x;
+        const sets = x.sets.map((r, b) => (b !== j ? r : { ...r, done: !r.done, auto: false }));
+        if (sets[j].done && j === sets.length - 1) sets.push({ reps: sets[j].reps, weight: sets[j].weight, auto: true });
+        return { ...x, sets };
+      }),
+    );
+  const unticked = picked.reduce((n, x) => n + x.sets.filter((r) => !r.auto && !r.done && num(r.reps) > 0).length, 0);
   const saveWorkout = async () => {
     const items = toItems(picked);
     if (!items.length || !workoutCat) return;
@@ -733,7 +746,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             picked={p}
             logs={logs}
             onEdit={(j, k, v) => edit(i, j, k, v)}
-            onAddSet={() => setPicked((all) => all.map((x, a) => (a !== i ? x : { ...x, sets: [...x.sets, { ...(x.sets[x.sets.length - 1] ?? { reps: "", weight: "" }) }] })))}
+            onToggle={(j) => toggleSet(i, j)}
+            onAddSet={() => setPicked((all) => all.map((x, a) => (a !== i ? x : { ...x, sets: [...x.sets, { reps: x.sets[x.sets.length - 1]?.reps ?? "", weight: x.sets[x.sets.length - 1]?.weight ?? "" }] })))}
             onRemoveSet={(j) => setPicked((all) => all.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.filter((_, b) => b !== j) })))}
             onRemove={() => setPicked((all) => all.filter((_, a) => a !== i))}
           />
@@ -763,7 +777,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             {!editLog && (
               <ConfirmPop
                 open={ask}
-                text={`This ends your workout and saves it for ${day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}.`}
+                text={`This ends your workout and saves it for ${day === today ? "today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}.${unticked ? ` ${unticked} ${unticked === 1 ? "set isn't" : "sets aren't"} marked done; ${unticked === 1 ? "it is" : "they are"} saved too.` : ""}`}
                 yes="Log workout"
                 no="Keep going"
                 onNo={() => setAsk(false)}
@@ -786,7 +800,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   );
 }
 
-function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }: { picked: Picked; logs: WorkoutLog[]; onEdit: (j: number, k: keyof SetRow, v: string) => void; onAddSet: () => void; onRemoveSet: (j: number) => void; onRemove: () => void }) {
+function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, onRemove }: { picked: Picked; logs: WorkoutLog[]; onEdit: (j: number, k: keyof SetRow, v: string) => void; onToggle: (j: number) => void; onAddSet: () => void; onRemoveSet: (j: number) => void; onRemove: () => void }) {
   const ex = getExercise(picked.id);
   const hist = exerciseHistory(logs, picked.id, 8);
   const last = hist.sessions[0];
@@ -834,19 +848,35 @@ function ExerciseBlock({ picked, logs, onEdit, onAddSet, onRemoveSet, onRemove }
             <th scope="col">Weight (lb)</th>
             <th scope="col">Reps</th>
             <th scope="col">
+              <span className="visually-hidden">Done</span>
+            </th>
+            <th scope="col">
               <span className="visually-hidden">Remove</span>
             </th>
           </tr>
         </thead>
         <tbody>
           {picked.sets.map((r, j) => (
-            <tr key={j}>
+            <tr key={j} className={r.done ? s.setDone : undefined}>
               <th scope="row">{j + 1}</th>
+              {r.done ? (
+                <td colSpan={2} className={s.setLine}>
+                  {num(r.weight) > 0 ? `${r.weight} lb × ${r.reps || 0}` : `${r.reps || 0} reps`}
+                </td>
+              ) : (
+                <>
+                  <td>
+                    <input type="number" inputMode="decimal" min="0" step="any" aria-label={`Set ${j + 1} weight`} value={r.weight} onChange={(e) => onEdit(j, "weight", e.target.value)} />
+                  </td>
+                  <td>
+                    <input type="number" inputMode="numeric" min="0" step="1" aria-label={`Set ${j + 1} reps`} value={r.reps} onChange={(e) => onEdit(j, "reps", e.target.value)} />
+                  </td>
+                </>
+              )}
               <td>
-                <input type="number" inputMode="decimal" min="0" step="any" aria-label={`Set ${j + 1} weight`} value={r.weight} onChange={(e) => onEdit(j, "weight", e.target.value)} />
-              </td>
-              <td>
-                <input type="number" inputMode="numeric" min="0" step="1" aria-label={`Set ${j + 1} reps`} value={r.reps} onChange={(e) => onEdit(j, "reps", e.target.value)} />
+                <button type="button" className={s.tick} aria-pressed={!!r.done} aria-label={r.done ? `Set ${j + 1} done, tap to edit it again` : `Mark set ${j + 1} done`} disabled={!r.done && !(num(r.reps) > 0)} onClick={() => onToggle(j)}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </button>
               </td>
               <td>
                 {picked.sets.length > 1 && (
