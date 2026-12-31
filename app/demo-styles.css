@@ -51,3 +51,7 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-hero :is(canvas, svg, .habit-art) { filter: url(#inkRough) grayscale(1) contrast(1.6) brightness(1.25) !important; mix-blend-mode: multiply; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .stats dt { color: #fff !important; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .stats dt { color: #efe3c8 !important; background: #22314d !important; border-radius: 3px 9px 4px 8px; }
+
+/* Dec 31 (his call): Poster detail banners get a black outline like the rest of Poster, and a softer, less yellow ground. */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip { background: linear-gradient(160deg, #fbf3dc 0%, #f3dfa0 100%) !important; border: 1.5px solid #111 !important; clip-path: none !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(1.1) brightness(1.15) !important; }
