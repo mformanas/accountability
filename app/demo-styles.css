@@ -118,9 +118,8 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-session-title { font-family: var(--ds-font-display); font-weight: 800; color: var(--wood-indigo); }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-session-meta { color: #4a5670; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) #habit-list .text-button { background: var(--wood-indigo) !important; color: var(--wood-paper-light) !important; border: 0 !important; border-radius: var(--wood-radius-sm) !important; padding: 6px 14px; }
-/* Dec 31 (his call): the chart-type switch sits small under each chart's title. */
-/* Dec 31 (his call): the bar, dot and line icons were "a little too close to the title". 12px above, 8px below. */
-.tc-view-switch { display: inline-flex; gap: 4px; margin: 12px 0 8px; }
+/* Dec 31 (his call): the bar, dot and line icons were "a little too close to the title": 14px beside it, 8px below. */
+.tc-view-switch { display: inline-flex; gap: 4px; margin: 0 0 8px 14px; vertical-align: middle; }
 .tc-view-switch button { font-size: 0.78rem; padding: 3px 10px; min-height: 30px; }
 /* Dec 31 (his call): horizontal bars get the same halftone dots as the columns, in both looks. */
 :root[data-demo]:not([data-bannerdash]) .row-bar { background-image: radial-gradient(rgba(0, 0, 0, 0.32) 1.3px, transparent 1.6px) !important; background-size: 6px 6px !important; }
@@ -279,7 +278,8 @@
    right end is slanted the same way. Used by the Log today card titles and the detail page banner titles. */
 :root[data-demo] { --slant: 0.62em; }
 :root[data-demo][data-dtheme] .goals-page [data-tab] :is(section, [role="region"]) > h2,
-:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero.habit-hero-strip .habit-hero-label {
+:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero.habit-hero-strip .habit-hero-label,
+:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-stats .stat-card h2 {
   background: linear-gradient(to bottom right, var(--title-hue, var(--hc, #ffa04a)) 50%, var(--title-ink, #141414) 50%) 0 0 / var(--slant) 100% no-repeat, var(--title-ink, #141414) !important;
   color: var(--title-text, #fff8e1) !important;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%) !important;
@@ -289,3 +289,5 @@
 :root[data-demo][data-dtheme="wood"] { --title-ink: var(--wood-indigo, #22314d); --title-text: var(--wood-paper, #f4ead2); }
 /* On a banner the triangle sits on the banner's own colour, so it takes a darker step of the hue to stand apart. */
 :root[data-demo]:not([data-bannerdash]) .habit-hero-strip .habit-hero-label { --title-hue: color-mix(in srgb, var(--hc, #ffa04a) 70%, #000); }
+/* Chart titles on the detail pages meet the card's left border (the card has 20px of padding and a 1.5px border). */
+:root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-stats .stat-card h2 { margin-left: -20px !important; --title-hue: var(--hc, #ffa04a); }

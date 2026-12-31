@@ -145,3 +145,15 @@ Detail cards use a plain edge border (the hand-drawn double frame inside cards w
 - Main actions sit right aligned, the primary (filled) button last: Save to My favorites, then Log workout; Cancel,
   then Delete; Keep going, then Log workout. Buttons side by side share one height and text size.
 - Pop-ups are small and centred, in the side panel's dialog look, sized to their content, with no animation.
+
+## Slanted titles (Dec 31, his calls)
+- One shape everywhere (Log today card titles, detail page chart titles, detail page banner titles): the outer left edge is straight and meets the box's left border; the section colour fills an upside-down triangle between that edge and the black's slanted left edge; the right end slants the same way. CSS: the `--slant` rules at the end of app/demo-styles.css.
+- On a banner the triangle takes a darker step of the hue (70% hue, 30% black) so it stands apart from the banner's own colour.
+- Woodblock uses the same shape with indigo in place of black and paper text.
+- Dashboard banner titles are separate and unchanged.
+
+## Chart type icons
+- The bar, dot and line icons sit 14px to the right of the chart title, 8px above the chart.
+
+## Shared parts never take page styles
+- A page wrapper (like `.goals-page`) must not restyle shared parts: the date picker, icon buttons, chosen Home meal buttons are excluded from the Set goals button rule.
