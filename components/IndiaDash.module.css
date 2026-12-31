@@ -181,7 +181,7 @@
 .dash[data-theme="wood"] .label { color: var(--wood-indigo); }
 .dash[data-theme="wood"] .value i { color: #8a5a3c; }
 .dash[data-theme="wood"] .flower { color: var(--wood-seal); border: 2px solid var(--wood-seal); border-radius: 3px 7px 4px 6px; }
-.dash[data-theme="wood"] .stamp { background: #a4462a; border-radius: 3px 7px 4px 6px; }
+.dash[data-theme="wood"] .stamp { background: var(--wood-stamp); border-radius: 3px 7px 4px 6px; }
 .dash[data-theme="wood"] .week { background: transparent; color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); border-radius: 3px 7px 4px 6px; }
 .dash[data-theme="wood"] .bar { height: 14px; margin-top: 6px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M1 7C40 5.2 80 8.4 120 6.4S175 5.8 199 7.2' fill='none' stroke='%2322314d' stroke-opacity='.45' stroke-width='1.4' vector-effect='non-scaling-stroke' stroke-linecap='round'/%3E%3C/svg%3E") 0 50%/100% 100% no-repeat; overflow: visible; }
 .dash[data-theme="wood"] .fill { border-radius: 0; background-image: none !important; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cmask id='m'%3E%3Crect width='200' height='20' fill='white'/%3E%3Cg stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='0.9' d='M30 7.5H120M60 11H180M10 13.5H70M110 9.5H160M140 14H196M150 6H190'/%3E%3C/g%3E%3C/mask%3E%3Cpath mask='url(%23m)' fill='black' d='M1.5 6.5C30 3 110 3.6 190 4.2C197 4.6 199.5 7 199 10.5C198.5 14 196 15.5 190 16C120 17.4 50 17.2 4 15.6C1 14.5 0 9.5 1.5 6.5Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cmask id='m'%3E%3Crect width='200' height='20' fill='white'/%3E%3Cg stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='0.9' d='M30 7.5H120M60 11H180M10 13.5H70M110 9.5H160M140 14H196M150 6H190'/%3E%3C/g%3E%3C/mask%3E%3Cpath mask='url(%23m)' fill='black' d='M1.5 6.5C30 3 110 3.6 190 4.2C197 4.6 199.5 7 199 10.5C198.5 14 196 15.5 190 16C120 17.4 50 17.2 4 15.6C1 14.5 0 9.5 1.5 6.5Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; filter: saturate(0.75); }
@@ -310,20 +310,35 @@
 }
 
 /* Home meal on the dashboard (his Dec 31 call): view only, the meals at home filled in. */
-.row.meals { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0 2px; }
+.row.meals { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 8px; margin-bottom: 6px; }
 .mealsLabel { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
-.mealsList { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
+.mealsList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
 /* Empty: just the outline, name at full strength so it reads; filled: solid ink. */
-.meal { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; background: transparent; white-space: nowrap; }
+.meal { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 9px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; background: transparent; white-space: nowrap; }
 .mealCount { font-weight: 800; }
 .mealNote { font-size: 0.75rem; font-weight: 600; opacity: 0.75; }
-/* Dec 31 (his call): "it just black, make it some like colors according to the design system ... which one is done
-   and which one is empty." Same family as the strength days: an empty meal is the look's pale tile with an ink
-   outline and a readable name; a logged meal fills with the Home meal colour (--homemeal, cooking red-orange). */
+/* Dec 31 (his calls): "it just black, make it some like colors according to the design system ... which one is done
+   and which one is empty." / "The color of a done home meal box doesn't look right." Same family as the strength days
+   and the Done stamps: an empty meal is the look's pale tile with an ink outline and a readable name. A logged meal:
+   Poster fills with the Daily goals colour and ink text, like a done strength day (Poster's Done stamp is only a black
+   outline, and black is what he turned down); Woodblock takes its Done stamp's rust red with paper text and the
+   look's ink hatching. */
 .dash[data-theme="poster"] .meal { background: var(--poster-cream); color: var(--poster-ink); border: 1.5px solid var(--poster-ink); }
-.dash[data-theme="poster"] .meal[data-had] { background: var(--homemeal); color: var(--poster-ink); box-shadow: inset 4px 0 0 var(--poster-ink); }
-.dash[data-theme="wood"] .meal { border-radius: 3px; background: var(--wood-paper); color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); }
-.dash[data-theme="wood"] .meal[data-had] { background: var(--homemeal); color: var(--wood-indigo-deep, #16233a); }
+.dash[data-theme="poster"] .meal[data-had] { background: var(--hue); color: var(--poster-ink); box-shadow: inset 4px 0 0 var(--poster-ink); }
+.dash[data-theme="wood"] .meal { border-radius: var(--wood-radius-sm); background: var(--wood-paper); color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); }
+.dash[data-theme="wood"] .meal[data-had] { background: repeating-linear-gradient(-45deg, rgba(34, 49, 77, 0.22) 0 1px, transparent 1px 5px), var(--wood-stamp); color: var(--wood-paper); border-color: var(--wood-stamp); }
+/* Dec 31 (his call): "for the daily goals, each individual items should not look like they are different. When I
+   hover, all of them should highlight so that it's obvious that they will go into one detail page." The Daily goals
+   items share one highlight: the pointer anywhere on them lights the whole block in the look's own hover tint, and no
+   single item lights, lifts or tints by itself. Pointer devices only, so a tap on a phone leaves nothing lit. */
+.rows[data-group] :is(.row, .check:not([data-met])):hover { background-color: transparent; }
+.rows[data-group] .check:hover { transform: none; }
+@media (hover: hover) {
+  .rows[data-group]:hover { background: color-mix(in srgb, var(--hue) 9%, transparent); }
+  .dash[data-theme="poster"] .rows[data-group]:hover { background: rgba(255, 255, 255, 0.35); }
+  .dash[data-theme="wood"] .rows[data-group]:hover { background: rgba(34, 49, 77, 0.07); }
+}
+.rows[data-group]:has(:focus-visible) { background: color-mix(in srgb, var(--hue) 9%, transparent); }
 /* Dec 31 (his call): "When I click on nutrition banner in the dashboard, the vegetables should be colorful." The thrown
    veggies keep their own colours: above the colour wash and out of the banner's grey filter, in both looks. */
 .dash[data-theme] .bannerWrap :global(.veg-layer) { z-index: 4; }

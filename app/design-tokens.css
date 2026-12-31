@@ -9,8 +9,6 @@
 :root[data-dtheme], [data-theme="poster"], [data-theme="wood"] {
   --ds-font-display: "Orbitron", sans-serif;
   --ds-font-body: "Exo 2", system-ui, sans-serif;
-  /* Home meal's colour (cooking red-orange, as on its detail banner): a logged meal fills with it. */
-  --homemeal: #f26a3d;
 }
 
 /* Poster: a flat fashion poster. Mustard, black and a pale cream, square corners, thin black outlines. */
@@ -32,6 +30,7 @@
   --wood-paper-panel: #f1e6cd;
   --wood-paper-light: #f3e9d2;
   --wood-seal: #a8321f;
+  --wood-stamp: #a4462a; /* the dashboard's Done stamp; a logged Home meal fills with it */
   --wood-shadow: rgba(34, 49, 77, 0.14);
   --wood-radius: 4px 10px 5px 9px;
   --wood-radius-sm: 3px 9px 4px 8px;

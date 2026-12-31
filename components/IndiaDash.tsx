@@ -150,7 +150,7 @@ function CheckTile({ label, done, sub, color, onOpen }: { label: string; done: b
  *  To put it back, set this to "right". */
 const SCORE_SIDE: "left" | "right" = "left";
 
-function Card({ title, hue, score, children, art }: { title: string; hue: string; score: string; children: React.ReactNode; art: string }) {
+function Card({ title, hue, score, children, art, group }: { title: string; hue: string; score: string; children: React.ReactNode; art: string; group?: boolean }) {
   return (
     <section className={s.card} style={{ "--hue": hue } as CSSProperties} data-title={title}>
       <div className={`habit-stats ${s.bannerWrap}`} data-kind={art}>
@@ -163,7 +163,7 @@ function Card({ title, hue, score, children, art }: { title: string; hue: string
         </dl>
         <span className={s.bannerScore}><Slot v={score} /></span>
       </div>
-      <div className={s.rows}>{children}</div>
+      <div className={s.rows} data-group={group || undefined}>{children}</div>
     </section>
   );
 }
@@ -371,7 +371,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest }: { pairs
     <div ref={dashRef} className={s.dash} data-look="banner" data-font="hud" data-theme={theme} data-score={SCORE_SIDE}>
       <div className={s.grid}>
         {(daily.length > 0 || weight) && (
-          <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily">
+          <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily" group>
             {daily.some(({ d }) => d.kind === "ring") && <Rings rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} />}
             {daily.filter(({ d }) => !isYesNo(d) && d.kind !== "ring" && d.kind !== "homemeal").map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} />
