@@ -120,7 +120,7 @@
 @media (max-width: 719px) { :global(.detail-panel):has(.panelForm) :global(.detail-panel-body) { padding: 14px 16px 0; } }
 
 /* The log-workout pop-up: small and centred, same dialog look as the side panel. */
-:global(.detail-panel).confirm { inset: 0 !important; margin: auto !important; width: min(380px, 92vw) !important; height: auto !important; max-height: none !important; border-radius: 0 !important; animation: none !important; }
+:global(.detail-panel).confirm { inset: 0 !important; margin: auto !important; width: min(380px, 92vw) !important; height: fit-content !important; max-height: none !important; border-radius: 0 !important; animation: none !important; }
 .confirmText { margin: 0; font-weight: 700; line-height: 1.4; }
 .err { color: #c0321f; font-size: 0.82rem; font-weight: 700; }
 /* Dec 31 (his call): "save to my favorite button is not as same height as log workout." Buttons that sit side by side

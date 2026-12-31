@@ -1787,7 +1787,7 @@ p.ex-history.hint { margin: 0 0 8px; }
 .card:has(.ot-pick [aria-expanded="true"]), .over-time:has([aria-expanded="true"]) { position: relative; z-index: 60; }
 
 /* The delete pop-up (his Dec 31 call): small and centred, the side panel's dialog look; buttons share one size. */
-.detail-panel.confirm-pop { inset: 0 !important; margin: auto !important; width: min(380px, 92vw) !important; height: auto !important; max-height: none !important; border-radius: 0 !important; animation: none !important; }
+.detail-panel.confirm-pop { inset: 0 !important; margin: auto !important; width: min(380px, 92vw) !important; height: fit-content !important; max-height: none !important; border-radius: 0 !important; animation: none !important; }
 .confirm-pop-text { margin: 0; font-weight: 700; line-height: 1.4; }
 .confirm-pop-row { display: flex; justify-content: flex-end; gap: 10px; }
 .confirm-pop-row > button { box-sizing: border-box; min-height: 44px !important; padding: 8px 16px !important; font-size: 0.95rem !important; font-weight: 700 !important; line-height: 1.2 !important; margin: 0 !important; cursor: pointer; }
