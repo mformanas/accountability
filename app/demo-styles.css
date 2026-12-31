@@ -215,3 +215,11 @@
   overflow-wrap: normal !important;
   font-size: min(clamp(1.7rem, 3vw, 2.3rem), 15cqi) !important;
 }
+
+/* Dec 31: on a phone the longest horizontal bar's value ("42 h 29 min · 66%") ran past the card's edge.
+   On narrow screens each value sits on its own line under its bar, so the bar can use the full width and no label is cut. */
+@media (max-width: 560px) {
+  :root[data-demo]:not([data-bannerdash]) .row-bars th { width: 34%; }
+  :root[data-demo]:not([data-bannerdash]) .row-bars .row-bar-wrap { flex-wrap: wrap !important; row-gap: 3px; padding-right: 0 !important; }
+  :root[data-demo]:not([data-bannerdash]) .row-bars .row-value { flex: 1 0 100%; }
+}
