@@ -475,11 +475,10 @@ function Rings({ rows }: { rows: Row[] }) {
                 {Array.from({ length: SEG }, (_, k) => {
                   const a0 = -Math.PI / 2 + (k / SEG) * 2 * Math.PI;
                   const a1 = a0 + (2 * Math.PI) / SEG;
-                  const dpath = arc(r, a0, a1);
                   return (
                     <g key={k}>
-                      <path d={dpath} className={s.blockEdge} />
-                      <path d={dpath} className={s.blockFace} style={{ stroke: k < lit ? RING_INK[d.id] : "#fff" }} />
+                      <path d={arc(r, a0, a1)} className={s.blockEdge} />
+                      <path d={arc(r, a0 + 0.07, a1 - 0.07)} className={s.blockFace} style={{ stroke: k < lit ? RING_INK[d.id] : "#fff" }} />
                     </g>
                   );
                 })}
