@@ -385,4 +385,3 @@
 :global(:root[data-demo][data-dtheme="poster"]) .cell { background: var(--poster-paper) !important; color: var(--poster-ink); }
 /* Dec 31 (his call): the shared pencil and trash, sized for the goal rows; a pending delete fills red. */
 .iconAct { width: 40px !important; height: 40px !important; box-shadow: none !important; }
-.iconAct[data-danger] { background: var(--m-red, #c8102e) !important; color: #fff !important; border-color: var(--m-red, #c8102e) !important; }

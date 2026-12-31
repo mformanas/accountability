@@ -161,7 +161,6 @@ export function SetGoalsCalendar() {
   const [picked, setPicked] = useState<string | null>(null);
   // ?preview=empty shows the page as a brand-new person sees it: nothing is read from or saved to his goals.
   const [preview] = useState(() => typeof window !== "undefined" && ["empty", "blank"].includes(new URLSearchParams(window.location.search).get("preview") ?? ""));
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   // Saved races show as one line; the one being edited shows its fields.
   const [editingRace, setEditingRace] = useState<string | null>(null);
   // Weight goal changes wait here until Save changes (Dec 29, his call).
@@ -487,26 +486,19 @@ export function SetGoalsCalendar() {
   };
   /** A saved goal as one line, with an edit icon and, for his own goals, a delete icon that asks for a second tap. */
   const goalLine = (key: string, name: string, content: React.ReactNode, onEdit: () => void, onDelete?: () => void) => {
-    const removing = confirmRemove === key;
     return (
       <div key={key} className={styles.raceRow} data-priority="W">
         <span className={styles.raceLine}>{content}</span>
         <span className={styles.raceIcons}>
-          {/* Dec 31 (his call): "for anything, edit and remove, always put icons." The shared pencil and trash; a
-              delete asks for a second tap, shown by the trash turning solid, with no words. */}
+          {/* Dec 31 (his calls): "for anything, edit and remove, always put icons." The shared pencil and trash; the
+              trash asks in a pop-up before anything goes. */}
           <IconAction kind="edit" label={`Edit ${name}`} className={styles.iconAct} onClick={onEdit} />
           {onDelete && (
             <IconAction
               kind="remove"
-              label={removing ? `Tap again to delete ${name}` : `Delete ${name}`}
+              label={`Delete ${name}`}
               className={styles.iconAct}
-              data-danger={removing || undefined}
-              onClick={() => {
-                if (!removing) return setConfirmRemove(key);
-                setConfirmRemove(null);
-                onDelete();
-              }}
-              onBlur={() => setConfirmRemove(null)}
+              onClick={onDelete}
             />
           )}
         </span>
@@ -662,7 +654,6 @@ export function SetGoalsCalendar() {
                           : "";
                 const distance = RACES[r.kind].raceLine.match(/\(([^)]*)\)/)?.[1] ?? "";
                 const when = fromISO(r.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-                const removing = confirmRemove === r.id;
                 const own = raceSettingsOf(r, shared);
                 if (editingRace !== r.id)
                   return (
@@ -694,15 +685,9 @@ export function SetGoalsCalendar() {
                         </button>
                         <IconAction
                           kind="remove"
-                          label={removing ? `Tap again to remove ${raceTitle(r)}` : `Remove ${raceTitle(r)}`}
+                          label={`Remove ${raceTitle(r)}`}
                           className={styles.iconAct}
-                          data-danger={removing || undefined}
-                          onClick={() => {
-                            if (!removing) return setConfirmRemove(r.id);
-                            setConfirmRemove(null);
-                            setStore((st) => (st ? { ...st, races: st.races.filter((x) => x.id !== r.id) } : st));
-                          }}
-                          onBlur={() => setConfirmRemove(null)}
+                          onClick={() => setStore((st) => (st ? { ...st, races: st.races.filter((x) => x.id !== r.id) } : st))}
                         />
                       </span>
                     </li>

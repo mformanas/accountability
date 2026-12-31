@@ -1,17 +1,40 @@
 "use client";
 
-import { ButtonHTMLAttributes, forwardRef } from "react";
+import { ButtonHTMLAttributes, forwardRef, useEffect, useRef, useState } from "react";
 
 /**
- * A round pencil (edit) or trash (remove) button. The pencil scribbles on hover; the trash can's lid hops up and
+ * A round pencil (edit) or trash (remove) button. The trash always asks in a pop-up before its action runs. The pencil scribbles on hover; the trash can's lid hops up and
  * the can gives a little shake. Pressed, both squish. The label is read out, not shown.
  */
 export const IconAction = forwardRef<
   HTMLButtonElement,
   { kind: "edit" | "remove"; label: string; busy?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">
->(function IconAction({ kind, label, busy, className, ...rest }, ref) {
+>(function IconAction({ kind, label, busy, className, onClick, ...rest }, ref) {
+  // Dec 31 (his call): "whenever there is a delete icon and I click it, there should be a pop-up to confirm the delete.
+  // It should not just delete anything." Every trash asks first; Cancel, Escape or a click outside changes nothing.
+  const [ask, setAsk] = useState<React.MouseEvent<HTMLButtonElement> | null>(null);
+  const what = label.replace(/^(remove|delete)\s+/i, "");
   return (
+    <>
+    {kind === "remove" && (
+      <ConfirmDelete
+        open={!!ask}
+        text={`Delete ${what}?`}
+        onNo={() => setAsk(null)}
+        onYes={() => {
+          const e = ask;
+          setAsk(null);
+          if (e) onClick?.(e);
+        }}
+      />
+    )}
     <button
+      onClick={(e) => {
+        if (kind === "remove") {
+          e.persist?.();
+          setAsk(e);
+        } else onClick?.(e);
+      }}
       ref={ref}
       type="button"
       aria-label={label}
@@ -43,5 +66,45 @@ export const IconAction = forwardRef<
         </svg>
       )}
     </button>
+    </>
   );
 });
+
+function ConfirmDelete({ open, text, onYes, onNo }: { open: boolean; text: string; onYes: () => void; onNo: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      className="detail-panel confirm-pop"
+      aria-label={text}
+      onCancel={(e) => {
+        e.preventDefault();
+        onNo();
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.target === ref.current) onNo();
+      }}
+    >
+      {open && (
+        <div className="detail-panel-body">
+          <p className="confirm-pop-text">{text}</p>
+          <div className="confirm-pop-row">
+            <button type="button" onClick={onNo} autoFocus>
+              Cancel
+            </button>
+            <button type="button" className="primary-button confirm-pop-delete" onClick={onYes}>
+              Delete
+            </button>
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+}
