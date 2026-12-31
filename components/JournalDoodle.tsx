@@ -18,7 +18,13 @@ const PATHS: Record<string, string> = {
 };
 
 export function doodleFor(id: string, kind: string, label: string): keyof typeof PATHS {
-  const s = `${id} ${kind} ${label}`.toLowerCase();
+  // The goal's own name decides first; its kind (macros share one) only when the name says nothing.
+  const own = `${id} ${label}`.toLowerCase();
+  const hit = pick(own);
+  return hit !== "star" ? hit : pick(kind.toLowerCase());
+}
+
+function pick(s: string): keyof typeof PATHS {
   if (/ride|bike|cycl/.test(s)) return "bike";
   if (/swim/.test(s)) return "wave";
   if (/run|step|walk/.test(s)) return "shoe";
