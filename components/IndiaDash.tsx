@@ -310,7 +310,12 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       const order = [...heros.slice(i + 1), ...heros.slice(0, i)];
       for (const h of order) {
         if (dead) return;
-        await pass(h, geo);
+        try {
+          await pass(h, geo);
+        } catch (e) {
+          if (hold) document.title = `tour error: ${String(e)}`;
+        }
+        if (hold) document.title = `${document.title} | heros ${heros.length} i ${i} boxes ${el.querySelectorAll(".ninja-tour").length}`;
         await wait(60);
       }
       if (dead || hold) return;
