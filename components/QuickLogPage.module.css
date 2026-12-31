@@ -84,7 +84,7 @@
 @media (max-width: 560px) {
   .list li.histItem { grid-template-columns: 1fr auto; }
   .list li.histItem > span:not(.histActs) { grid-column: 1; grid-row: 2; }
-  .list li.histItem > .histActs { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .list li.histItem > .histActs { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
 }
 /* Dec 31 (his call): edit and remove are always icons; a 40px tap target here so rows stay compact. */
 .iconSm { width: 40px !important; height: 40px !important; box-shadow: none !important; }
