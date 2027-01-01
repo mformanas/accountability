@@ -12,6 +12,7 @@ import { exerciseHistory } from "@/lib/exerciseHistory";
 import { HOME_MEAL, isMealGoal, mealBit, mealItem, MEALS } from "@/lib/activity";
 import { buildCalendar, loadRacePlan, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
 import { bumpData } from "@/lib/changes";
+import { setPick } from "@/lib/sessionPick";
 import { DAILY_MOVES } from "@/lib/goals";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
@@ -125,6 +126,8 @@ function QuickLog() {
   const when = day === today ? "" : ` for ${shortDay(day)}`;
   const say = (msg: string) => {
     bumpData();
+    // Jan 1: after logging for today, the dashboard opens on today, even if it was left on an earlier day.
+    if (day === today) setPick("manga-day", today);
     setEntries(readLog());
     setRev((r) => r + 1);
     setNote(msg);
