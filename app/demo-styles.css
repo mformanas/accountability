@@ -352,3 +352,8 @@
 :root[data-demo] .tc-stack-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-weight: 700; }
 :root[data-demo] .tc-stack-item { display: inline-flex; align-items: center; gap: 6px; }
 :root[data-demo] .tc-legend-key.is-stack { width: 14px; height: 12px; margin: 0; border: 1.5px solid currentColor; border-radius: 2px; }
+/* Home meal lines (Dec 31): one line per meal in its colour, each with its own dash and point shape. */
+:root[data-demo] .tc-stack-line { fill: none; stroke-width: 2.75; stroke-linejoin: round; stroke-linecap: round; }
+:root[data-demo] .tc-stack-pt { stroke: var(--poster-ink, #141414); stroke-width: 1.2; }
+:root[data-demo][data-dtheme="wood"] .tc-stack-pt { stroke: var(--wood-indigo, #22314d); }
+:root[data-demo] .tc-stack-key-line { vertical-align: middle; }

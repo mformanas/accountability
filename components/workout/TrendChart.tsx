@@ -30,6 +30,40 @@ export type ChartStack = { label: string; color: string; values: (number | null)
  * offers Bars, Line and Area; a chart of single sessions offers Dots and Line. The pick lasts until a refresh.
  */
 const VIEW_PICKS = new Map<string, ChartKind>();
+/** A stacked chart's views (Dec 31, Home meal): one bar split into parts, the parts side by side, or a line each. */
+type StackView = "stacked" | "grouped" | "line";
+const STACK_PICKS = new Map<string, StackView>();
+const STACK_NAMES: Record<StackView, string> = { stacked: "Stacked bars", grouped: "Bars side by side", line: "Lines" };
+/** Each part's line keeps its own dash and point shape, so lines that meet or overlap still read apart. */
+const STACK_DASH = ["", "7 4", "2 4"];
+function StackIcon({ v }: { v: StackView }) {
+  return (
+    <svg className="tc-view-icon" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true" focusable="false">
+      {v === "stacked" && (
+        <g fill="currentColor">
+          <rect x="3" y="9" width="5" height="6" />
+          <rect x="3" y="3" width="5" height="4.5" opacity="0.55" />
+          <rect x="12" y="10" width="5" height="5" />
+          <rect x="12" y="6" width="5" height="2.5" opacity="0.55" />
+        </g>
+      )}
+      {v === "grouped" && (
+        <g fill="currentColor">
+          <rect x="1.5" y="6" width="2.6" height="9" />
+          <rect x="4.6" y="9" width="2.6" height="6" opacity="0.55" />
+          <rect x="11" y="4" width="2.6" height="11" />
+          <rect x="14.1" y="8" width="2.6" height="7" opacity="0.55" />
+        </g>
+      )}
+      {v === "line" && (
+        <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="1.5,12 7,6 12,9 18.5,3" />
+          <polyline points="1.5,15 7,11 12,13 18.5,8" strokeDasharray="3 2.5" />
+        </g>
+      )}
+    </svg>
+  );
+}
 const VIEW_NAMES: Record<ChartKind, string> = { columns: "Bars", line: "Line", area: "Area", dots: "Dots" };
 function ViewIcon({ k }: { k: ChartKind }) {
   return (
@@ -148,9 +182,13 @@ export function TrendChart({
   // Dec 31 (his words): "In the woodblock theme, the line should never cut any other graph. If it is cutting,
   // just remove it." An average or goal line runs through the bars or the data line, so Woodblock leaves it out.
   const average = wood ? undefined : givenAverage;
+  // Dec 31 (his call): a stacked chart can also show its parts side by side or as one line each.
+  const [stackView, setStackView] = useState<StackView>(() => STACK_PICKS.get(viewKey) ?? "stacked");
+  const pickStack = (v: StackView) => { STACK_PICKS.set(viewKey, v); setStackView(v); };
+  const sv: StackView | null = stack ? stackView : null;
   const [picked, setPicked] = useState<ChartKind | undefined>(() => VIEW_PICKS.get(viewKey));
   const options = viewOptions(givenKind);
-  const kind: ChartKind = stack ? "columns" : demo && picked && options.includes(picked) ? picked : demo && givenKind === "area" ? "line" : givenKind;
+  const kind: ChartKind = stack ? (stackView === "line" ? "line" : "columns") : demo && picked && options.includes(picked) ? picked : demo && givenKind === "area" ? "line" : givenKind;
   const pickView = (k: ChartKind) => { VIEW_PICKS.set(viewKey, k); setPicked(k); };
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -165,10 +203,10 @@ export function TrendChart({
     return () => ro.disconnect();
   }, []);
 
-  const values = points.map((p) => p.value).filter((v): v is number => v != null);
+  const values = (stack && sv !== "stacked" ? stack.flatMap((p) => p.values) : points.map((p) => p.value)).filter((v): v is number => v != null);
   const avgValues = (average ?? []).filter((v): v is number => v != null);
   const all = [...values, ...avgValues];
-  const useZero = zeroBased ?? (kind === "columns" || kind === "area");
+  const useZero = zeroBased ?? (kind === "columns" || kind === "area" || !!stack);
   let lo = all.length ? Math.min(...all) : 0;
   let hi = all.length ? Math.max(...all) : 1;
   if (useZero) lo = Math.min(0, lo);
@@ -306,11 +344,27 @@ export function TrendChart({
           {legendNote && <span className="tc-legend-note">{legendNote}</span>}
         </p>
       )}
+      {stack && points.length > 1 && (
+        <div className="range-switch tc-view-switch" role="group" aria-label="Chart type">
+          {(["stacked", "grouped", "line"] as StackView[]).map((v) => (
+            <button key={v} type="button" aria-pressed={stackView === v} aria-label={STACK_NAMES[v]} title={STACK_NAMES[v]} onClick={() => pickStack(v)}>
+              <StackIcon v={v} />
+            </button>
+          ))}
+        </div>
+      )}
       {stack && (
         <p className="tc-chart-legend tc-stack-legend" aria-hidden="true">
           {stack.map((part) => (
             <span key={part.label} className="tc-stack-item">
-              <span className="tc-legend-key is-stack" style={{ background: part.color }} /> {part.label}
+              {sv === "line" ? (
+                <svg className="tc-stack-key-line" width="26" height="10" viewBox="0 0 26 10" aria-hidden="true">
+                  <line x1="1" x2="25" y1="5" y2="5" stroke={part.color} strokeWidth="3" strokeDasharray={STACK_DASH[stack.indexOf(part)] || undefined} />
+                </svg>
+              ) : (
+                <span className="tc-legend-key is-stack" style={{ background: part.color }} />
+              )}{" "}
+              {part.label}
             </span>
           ))}
         </p>
@@ -356,7 +410,44 @@ export function TrendChart({
           ))}
           {hover != null && <line className="tc-chart-cross" x1={tipX} x2={tipX} y1={PAD.top} y2={PAD.top + plotH} />}
 
-          {kind === "columns" &&
+          {sv === "grouped" &&
+            stack &&
+            points.map((p, i) =>
+              stack.map((part, k) => {
+                const v = part.values[i] ?? 0;
+                if (!v) return null;
+                const w = colW / stack.length;
+                return (
+                  <rect
+                    key={`${p.key}-${part.label}`}
+                    className={`tc-chart-col tc-chart-seg${hover === i ? " is-on" : ""}`}
+                    style={{ "--seg": part.color } as React.CSSProperties}
+                    x={x(i) - colW / 2 + k * w}
+                    y={y(v)}
+                    width={Math.max(1, w)}
+                    height={Math.max(1, y(0) - y(v))}
+                  />
+                );
+              }),
+            )}
+          {sv === "line" &&
+            stack &&
+            stack.map((part, k) => (
+              <g key={part.label}>
+                <path className="tc-stack-line" d={path(part.values)} style={{ stroke: part.color, strokeDasharray: STACK_DASH[k] || undefined }} />
+                {n <= 31 &&
+                  part.values.map((v, i) =>
+                    v == null ? null : k === 1 ? (
+                      <rect key={i} className="tc-stack-pt" style={{ fill: part.color }} x={x(i) - 3.5} y={y(v) - 3.5} width="7" height="7" />
+                    ) : k === 2 ? (
+                      <path key={i} className="tc-stack-pt" style={{ fill: part.color }} d={`M${x(i)},${y(v) - 4.5}l4.5,4.5l-4.5,4.5l-4.5,-4.5z`} />
+                    ) : (
+                      <circle key={i} className="tc-stack-pt" style={{ fill: part.color }} cx={x(i)} cy={y(v)} r="3.5" />
+                    ),
+                  )}
+              </g>
+            ))}
+          {sv === "stacked" &&
             stack &&
             points.map((p, i) => {
               let base = 0;
@@ -396,8 +487,8 @@ export function TrendChart({
               ) : null,
             )}
           {kind === "area" && areaPath && <path className="tc-chart-area" d={areaPath} />}
-          {(kind === "line" || kind === "area") && <path className="tc-chart-line" d={path(series)} />}
-          {(kind === "line" || kind === "area") &&
+          {!stack && (kind === "line" || kind === "area") && <path className="tc-chart-line" d={path(series)} />}
+          {!stack && (kind === "line" || kind === "area") &&
             n <= 30 &&
             points.map((p, i) => (p.value != null ? <circle key={p.key} className="tc-chart-point" data-heat={heatOf(p.value, points.map((q) => q.value))} cx={x(i)} cy={y(p.value)} r={3} /> : null))}
           {kind === "dots" &&
@@ -405,7 +496,7 @@ export function TrendChart({
               p.value != null ? <circle key={p.key} className={`tc-chart-dot${hover === i ? " is-on" : ""}`} data-heat={heatOf(p.value, points.map((q) => q.value))} cx={x(i)} cy={y(p.value)} r={r} /> : null,
             )}
           {average && <path className="tc-chart-average" d={path(average)} />}
-          {hover != null && tip?.value != null && kind !== "columns" && (
+          {hover != null && tip?.value != null && kind !== "columns" && !stack && (
             <circle className="tc-chart-focus" cx={tipX} cy={y(tip.value)} r={7.5} />
           )}
         </svg>
