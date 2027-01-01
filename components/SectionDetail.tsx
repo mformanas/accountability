@@ -100,7 +100,7 @@ function useEverLogged(ids: string[]): boolean | null {
 }
 const howToLog = (row: Row) =>
   row.kind === "ring"
-    ? "Move, Exercise and Stand show up here once Health Sync sends them from your Apple Watch."
+    ? `${row.label} shows up here once Health Sync sends it from your Apple Watch.`
     : row.group === "workouts"
       ? row.unit === "days"
         ? `Log a ${row.label.toLowerCase().replace(/s$/, "")} workout from Log a goal and your days show up here.`
