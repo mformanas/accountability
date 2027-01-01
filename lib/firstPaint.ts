@@ -42,7 +42,7 @@ ${W} #first-paint{--card:#f6eddb;--ink:#22314d;--round:4px 10px 5px 9px;--back:#
 #first-paint .fp-box .fp-count{font-size:.88rem;line-height:1.5;font-weight:800;font-variant-numeric:tabular-nums}
 #first-paint .fp-box .fp-title{margin:2px 0 4px;padding-right:130px;font:800 1.1rem/1.25 "Orbitron",sans-serif;letter-spacing:.04em;text-transform:uppercase}
 #first-paint .fp-box button{position:absolute;top:8px;right:8px;min-height:44px;padding:8px 12px;font:700 .92rem/1.2 "Exo 2",system-ui,sans-serif;letter-spacing:.02em;color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:var(--round);cursor:pointer}
-#first-paint .fp-ninja{position:absolute;left:14px;bottom:100%;width:118px}
+#first-paint .fp-ninja{--tc:#ffa04a;position:absolute;left:14px;bottom:100%;width:118px}
 #first-paint .fp-ninja svg{display:block;width:100%;height:auto;overflow:visible}
 #first-paint .fp-ninja .art-legB{opacity:0}
 @media (max-width:560px){#first-paint .fp-box{bottom:12px;min-height:202px;padding:12px 14px}#first-paint .fp-box .fp-title{margin-top:21px;padding-right:0}#first-paint .fp-ninja{width:96px}}
