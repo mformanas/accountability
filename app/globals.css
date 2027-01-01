@@ -769,7 +769,7 @@ input[type="password"] {
 .warn-box-title { margin: 0; font-weight: 800 !important; font-family: var(--ds-font-display, inherit); font-size: 0.85rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.3; }
 .warn-box-text { margin: 0; font-size: 0.95rem; font-weight: 500 !important; line-height: 1.5; }
 /* Jan 1: figures under month columns (average a day and total); the label sits in the axis gutter on the left. */
-:root[data-theme] .trend-chart text.tc-chart-fig { font-size: 11.5px; font-weight: 800; fill: currentColor; }
+:root[data-theme] .trend-chart text.tc-chart-fig { font-size: 10.5px; font-weight: 800; fill: currentColor; }
 :root[data-theme] .trend-chart .tc-chart-figs.is-row-1 text.tc-chart-fig { font-weight: 600; fill: var(--muted); }
 :root[data-theme] .trend-chart text.tc-chart-fig-label { font-size: 10px; font-weight: 800; letter-spacing: 0.02em; }
 :root[data-theme] .trend-chart text.tc-chart-fig.is-on { font-weight: 900; }
