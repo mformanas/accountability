@@ -529,6 +529,34 @@ function Cooking({ ids }: { ids: Ids }) {
   );
 }
 
+/**
+ * Move, Exercise and Stand (his Dec 31 ask for one page of all three): three rings in their own colours, inked like
+ * the dashboard's rings, each part way round. No motion of its own.
+ */
+const RING_COLORS = ["#ef3e6d", "#5fbf1f", "#16b3cf"];
+function Rings({ ids }: { ids: Ids }) {
+  const [cx, cy] = [430, 166];
+  const arc = (r: number, f: number) => {
+    const a = f * Math.PI * 2 - Math.PI / 2;
+    const big = f > 0.5 ? 1 : 0;
+    return `M${cx},${cy - r} A${r},${r} 0 ${big} 1 ${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`;
+  };
+  const rings: [number, number][] = [[58, 0.82], [40, 0.68], [22, 0.9]];
+  return (
+    <>
+      <ellipse cx={cx} cy={cy} rx="170" ry="100" fill={`url(#${ids.glow})`} opacity="0.5" />
+      <circle cx={cx} cy={cy} r="72" fill={INK} />
+      {rings.map(([r, f], i) => (
+        <g key={r}>
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke={RING_COLORS[i]} strokeOpacity="0.28" strokeWidth="14" />
+          <path d={arc(r, f)} fill="none" stroke={RING_COLORS[i]} strokeWidth="14" strokeLinecap="round" />
+        </g>
+      ))}
+      <circle cx={cx} cy={cy} r="72" fill="none" stroke={PAPER} strokeWidth="3" />
+    </>
+  );
+}
+
 const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, number]> = {
   steps: [Steps, 108],
   run: [Ninja, 112],
@@ -540,6 +568,7 @@ const ART: Record<string, [(p: { ids: Ids; hero?: boolean }) => ReactElement, nu
   weight: [Weight, 82],
   water: [Water, 82],
   cooking: [Cooking, 82],
+  rings: [Rings, 86],
 };
 
 export function HabitArt({ kind, hero = false }: { kind: string; hero?: boolean }) {

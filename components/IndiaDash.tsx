@@ -180,7 +180,7 @@ function Card({ title, hue, score, children, art, onBlock }: { title: string; hu
  *  "keep it circular. But don't make it like a blocks. Make it a continuous ring color" in both looks. The rings grow
  *  to their value when shown and move to the new value on a date change; the numbers roll like the others. */
 const RING_INK: Record<string, string> = { move: "#ef3e6d", exercise: "#5fbf1f", stand: "#16b3cf" };
-function Rings({ rows }: { rows: Row[] }) {
+function Rings({ rows, open }: { rows: Row[]; open: Open }) {
   const R = [42, 30, 18];
   // Start empty, then fill on the next frame, so the ring grows in like the bars.
   const [shown, setShown] = useState(false);
@@ -189,7 +189,9 @@ function Rings({ rows }: { rows: Row[] }) {
     return () => cancelAnimationFrame(f);
   }, []);
   return (
-    <div className={s.rings}>
+    // Dec 31 (his call): the block shows the hand pointer and opens one page with all three ("the detail page should
+    // have all three together").
+    <button type="button" className={`${s.rings} ${s.ringsBtn}`} onClick={(e) => open(e.currentTarget, { ...rows[0], id: "rings" })} aria-label={`Move, Exercise and Stand: ${rows.map((d) => `${d.label} ${num(d.done)} of ${num(d.target ?? 0)} ${d.unit}`).join(", ")}`}>
       <svg viewBox="0 0 100 100" className={s.ringArt} role="img" aria-label={rows.map((d) => `${d.label} ${num(d.done)} of ${num(d.target ?? 0)} ${d.unit}`).join(", ")}>
         {/* Woodblock only (his Dec 31 call: the rings should "match the style of other bar chart"): the same dry-brush
             streaks the Woodblock bars have, as thin gaps that run along each ring. Poster doesn't use it. */}
@@ -227,7 +229,7 @@ function Rings({ rows }: { rows: Row[] }) {
           </div>
         ))}
       </dl>
-    </div>
+    </button>
   );
 }
 
@@ -487,7 +489,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
       <div className={s.grid}>
         {(daily.length > 0 || weight) && (
           <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily">
-            {daily.some(({ d }) => d.kind === "ring") && <Rings rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} />}
+            {daily.some(({ d }) => d.kind === "ring") && <Rings rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} open={open} />}
             {daily.filter(({ d }) => !isYesNo(d) && d.kind !== "ring" && d.kind !== "homemeal").map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} />
             ))}

@@ -3,11 +3,11 @@
 import { EditEntry, SourceTag } from "@/components/SourceTag";
 import { editHref } from "@/lib/entrySource";
 import Link from "next/link";
-import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, BlockDay, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, BlockDay, DayStats, OnlyBlocks, SessionList, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
@@ -53,6 +53,10 @@ const BANNER: Record<string, { kind: string; kinds?: string[] }> = {
 type Item = { id: string; label: string };
 const SPORT_TITLE = { run: "Running", ride: "Biking", swim: "Swimming" } as const;
 type Point = { day: string; done: number; target: number | null };
+/** Dec 31 (his call): "the detail page should have all three together." Move, Exercise and Stand share one page. */
+const RING_IDS = ["move", "exercise", "stand"];
+const RING_INK: Record<string, string> = { move: "#ef3e6d", exercise: "#5fbf1f", stand: "#16b3cf" };
+const RINGS_LABEL = "Move, Exercise, Stand";
 type Series = { row: Row; points: Point[] };
 
 export function SectionDetail() {
@@ -84,7 +88,7 @@ function Section({ id, day }: { id: string; day: string }) {
     setName(rememberedName() || getCurrentUser()?.name || "");
     const q = new URLSearchParams(window.location.search);
     const asked = q.get("item") ?? q.get("sport");
-    if (asked) setItem(asked);
+    if (asked) setItem(RING_IDS.includes(asked) ? "rings" : asked);
   }, []);
   // The banner's number is this week's goal days met.
   const win = windowFor("week", day, day);
@@ -140,7 +144,11 @@ function Section({ id, day }: { id: string; day: string }) {
   const items = useMemo<Item[]>(() => {
     if (id === "nutrition") return [];
     // Dec 30 (his call): no All here; the page is always one goal.
-    const list: Item[] = series.map((x) => ({ id: x.row.id, label: x.row.label }));
+    const list: Item[] = [];
+    for (const x of series) {
+      if (x.row.kind !== "ring") list.push({ id: x.row.id, label: x.row.label });
+      else if (!list.some((y) => y.id === "rings")) list.push({ id: "rings", label: RINGS_LABEL });
+    }
     if (id === "daily") list.push({ id: "weight", label: "Weight" });
     // Dec 31 (his call): Home meal is a record, not a goal, so it has no target row; it still gets its page.
     const meal = id === "daily" ? data.categories?.find((c) => isHomeMeal(c.name)) : undefined;
@@ -215,6 +223,10 @@ function Section({ id, day }: { id: string; day: string }) {
         if ((pick === "all" || pick === x) && series.some((s) => s.row.id === x)) out.push({ key: x, label: SPORT_TITLE[x], body: <SportBlocks sport={x} logs={data.logs!} today={day} /> });
     if (id === "daily")
       for (const s of series) {
+        if (s.row.kind === "ring") {
+          if (pick === "rings") out.push({ key: s.row.id, label: s.row.label, body: <GoalBlocks row={s.row} day={day} /> });
+          continue;
+        }
         if (pick !== "all" && pick !== s.row.id) continue;
         const c = s.row.id === "steps" ? cats.find((x) => isStepsCategory(x.name)) : cats.find((x) => x.name.trim().toLowerCase() === s.row.label.trim().toLowerCase());
         out.push({
@@ -264,6 +276,8 @@ function Section({ id, day }: { id: string; day: string }) {
   const bannerKind =
     pick === "weight"
       ? "weight"
+      : pick === "rings"
+        ? "rings"
       : id === "daily" && /water/i.test(pickLabel)
         ? "water"
         : id === "daily" && isCookingName(pickLabel)
@@ -315,6 +329,7 @@ function Section({ id, day }: { id: string; day: string }) {
               <dd>{pick === "weight" ? (lastWeight ? String(Math.round(lastWeight.lb * 10) / 10) : "–") : `${headline.met}/${headline.set}`}</dd>
             </div>
           </dl>
+          {pick === "rings" && rows?.[day] && <RingsDay rows={rows[day].filter((r) => r.kind === "ring")} day={day} />}
           {goals.map((g) => (
             <section key={g.key} className={css.goal} aria-label={g.label}>
               {goals.length > 1 && <h2 className={css.chapter}>{g.label}</h2>}
@@ -335,7 +350,7 @@ function Section({ id, day }: { id: string; day: string }) {
  */
 function GoalBlocks({ row, day }: { row: Row; day: string }) {
   return (
-    <PerBlock kind={row.group === "workouts" ? "workouts" : row.kind} blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }]}>
+    <PerBlock kind={row.group === "workouts" ? "workouts" : row.kind === "ring" ? row.id : row.kind} blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }, ...(row.kind === "ring" ? [{ key: "list", filter: true }] : [])]}>
       {(r) => <GoalStats row={row} day={day} range={r} />}
     </PerBlock>
   );
@@ -424,6 +439,12 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
               },
             };
           })}
+          average={
+            row.kind === "ring"
+              ? buckets.map((b) => (b.future ? null : pts.filter((p) => p.day >= b.start && p.day <= b.end).reduce((a, p) => a + (p.target ?? 0), 0) || null))
+              : undefined
+          }
+          averageLabel={row.kind === "ring" ? "Goal" : undefined}
           format={(v) => `${num(v, row.fine)} ${u}`}
           axisFormat={(v) => num(v, row.fine)}
           columnLabel={per === "month" ? "Month" : "Day"}
@@ -431,7 +452,48 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
           wholeNumbers={days || u === "reps"}
         />
       )}
+      {show("list") && row.kind === "ring" && (
+        <SessionList
+          items={[...pts].filter((p) => p.day <= day && p.done > 0).reverse()}
+          title={`${row.label} by day`}
+          empty={`No ${row.label.toLowerCase()} from Apple Health ${w.within}.`}
+          row={(p) => ({ title: fromISO(p.day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), meta: `${num(p.done)} / ${num(p.target ?? 0)} ${u}`, src: "health" })}
+          detail={(p) => ({ title: `${row.label}, ${short(p.day)}`, rows: [{ label: row.label, value: `${num(p.done)} ${u}` }, ...(p.target ? [{ label: "Goal", value: `${num(p.target)} ${u}` }] : [])] })}
+        />
+      )}
     </>
+  );
+}
+
+/** The day's three rings with their numbers, at the top of the Move, Exercise, Stand page. */
+function RingsDay({ rows, day }: { rows: Row[]; day: string }) {
+  const R = [42, 30, 18];
+  return (
+    <section className={css.ringsDay} aria-label={`Rings on ${short(day)}`}>
+      <svg viewBox="0 0 100 100" className={css.ringsArt} role="img" aria-label={rows.map((d) => `${d.label} ${num(d.done)} of ${num(d.target ?? 0)} ${d.unit}`).join(", ")}>
+        {rows.map((d, i) => {
+          const r = R[i] ?? 12;
+          const c = 2 * Math.PI * r;
+          const f = d.target ? Math.min(1, d.done / d.target) : 0;
+          return (
+            <g key={d.id} transform="rotate(-90 50 50)">
+              <circle cx="50" cy="50" r={r} className={css.ringTrack} style={{ stroke: RING_INK[d.id] }} />
+              <circle cx="50" cy="50" r={r} className={css.ringFill} style={{ stroke: RING_INK[d.id], strokeDasharray: `${c * f} ${c}`, strokeOpacity: f ? 1 : 0 }} />
+            </g>
+          );
+        })}
+      </svg>
+      <dl className={css.ringsList}>
+        {rows.map((d) => (
+          <div key={d.id} style={{ "--ri": RING_INK[d.id] } as CSSProperties}>
+            <dt>{d.label}</dt>
+            <dd>
+              <strong>{num(d.done)}</strong> / {num(d.target ?? 0)} {d.unit}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

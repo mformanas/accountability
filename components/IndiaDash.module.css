@@ -396,3 +396,10 @@
 
 /* Dec 31: thrown darts on the Daily goals banner are drawn like the resting dart, which shows unfiltered. */
 .dash[data-theme] .bannerWrap :global(.dart-layer) svg { filter: none !important; mix-blend-mode: normal !important; }
+/* Dec 31 (his call): the rings block is one button to the Move, Exercise, Stand page, with the hand pointer and the
+   same hover as a goal row. */
+.ringsBtn { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; background: none; border-top: 0; border-left: 0; border-right: 0; border-radius: 0; }
+.ringsBtn:hover { background: color-mix(in srgb, var(--hue) 9%, transparent); }
+.dash[data-theme="poster"] .ringsBtn:hover { background: rgba(255, 255, 255, 0.35); }
+.dash[data-theme="wood"] .ringsBtn:hover { background: rgba(34, 49, 77, 0.05); }
+.ringsBtn:focus-visible { outline: 3px solid var(--hue, #141414); outline-offset: 2px; }

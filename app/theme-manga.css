@@ -2176,7 +2176,8 @@
 
 /* Dec 30 (his call): a banner holding several drawings side by side (Cardio merges running, biking and swimming),
    and the new Daily goals color. */
-:root[data-theme="manga"] { --id-daily: #8a63ff; }
+:root[data-theme="manga"] { --id-daily: #8a63ff; --id-move: #ef3e6d; --id-exercise: #5fbf1f; --id-stand: #16b3cf; --id-rings: #ef3e6d; }
+:root[data-theme="manga"][data-theme]:has(.habit-stats[data-kind="rings"]) { --tc: var(--id-rings); --hc: var(--id-rings); }
 :root[data-theme="manga"][data-theme]:has(.habit-stats[data-kind="daily"]) { --tc: var(--id-daily); --hc: var(--id-daily); }
 :root[data-theme="manga"][data-theme] .habit-hero-strip > .habit-art-row {
   position: absolute;
