@@ -233,13 +233,13 @@ function buildBlock(s: RaceSettings, carry: boolean): Block {
 
   const lv = LEVEL_I[s.level];
   const share = carry ? Math.max(0.7, START_SHARE[s.level]) : START_SHARE[s.level];
-  // Someone who said what they do now starts there, when that is less than the level's own start.
+  // Someone who said what they do now starts there, up to 85% of the longest the plan gets to.
   const now = !carry && s.now?.level === s.level ? longNow(s.kind, s.days, s.now) : null;
-  const from = (level: number, has: number | undefined, least: number) => (has === undefined ? level : Math.min(level, Math.max(least, has)));
+  const from = (top: number, has: number | undefined, least: number) => (has === undefined ? top * share : Math.min(top * 0.85, Math.max(least, has)));
   const start = {
-    run: Math.max(2, from(race.run[lv] * share, now?.run, 2)),
-    ride: race.ride ? from(race.ride[lv] * share, now?.ride, 5) : 0,
-    swim: race.swim ? from(race.swim[lv] * share, now?.swim, 200) : 0,
+    run: Math.max(2, from(race.run[lv], now?.run, 2)),
+    ride: race.ride ? from(race.ride[lv], now?.ride, 5) : 0,
+    swim: race.swim ? from(race.swim[lv], now?.swim, 200) : 0,
   };
   const peak = {
     run: Math.min(race.run[lv], (now ? start.run : race.run[lv] * share) + STEP.run * rampWeeks),

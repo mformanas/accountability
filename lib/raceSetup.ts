@@ -17,7 +17,7 @@ export type RaceAnswers = { kind: RaceKind; name: string; date: string; now: Omi
  *  week however far off the race is (the plan holds steady until the build-up begins), so their dashboard has a week to
  *  fill from the first day. */
 export function raceFrom(a: RaceAnswers, was?: RaceEntry, today = todayISO()): RaceEntry {
-  const days = RACES[a.kind].tri ? (a.now.run >= 15 ? 5 : 4) : a.now.run < 10 ? 3 : a.now.run < 25 ? 4 : 5;
+  const days = RACES[a.kind].tri ? (a.now.run >= 8 || a.now.ride >= 25 || a.now.swim >= 1000 ? 5 : 4) : a.now.run < 10 ? 3 : a.now.run < 25 ? 4 : 5;
   const level = levelFor(a.kind, days, a.now);
   return { id: was?.id ?? newRaceId(), kind: a.kind, name: a.name.trim(), date: a.date, goal: "finish", priority: "A", start: today, days, level, longDay: was?.longDay ?? 6, now: { level, ...a.now } };
 }
