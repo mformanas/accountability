@@ -391,3 +391,7 @@
 :root[data-demo][data-dtheme="wood"] .period-list { background: var(--wood-paper-panel) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.2) !important; }
 :root[data-demo][data-dtheme="wood"] .period-list button { color: var(--wood-indigo) !important; font-family: var(--ds-font-display); font-size: 0.85rem; border-radius: var(--wood-radius-sm); }
 :root[data-demo][data-dtheme="wood"] .period-list button[aria-pressed="true"] { background: var(--wood-indigo) !important; color: var(--wood-paper-light) !important; }
+/* Jan 1: the back button, the button groups around switches and the exercise picker in Woodblock, not Poster black. */
+:root[data-demo][data-dtheme="wood"] .back-icon { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.range-switch, .type-switch) { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: none !important; }
+:root[data-demo][data-dtheme="wood"] .split-pick select { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
