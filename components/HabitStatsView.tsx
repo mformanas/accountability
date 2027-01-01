@@ -15,6 +15,7 @@ import { PeriodCal } from "@/components/PeriodCal";
 import { isDemo } from "@/lib/demo";
 import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
+import { EARLIEST } from "@/lib/firstEntry";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { mergedForStats } from "@/lib/healthLink";
@@ -117,8 +118,8 @@ export function useData(withHealth: boolean, attempt: number) {
     const fail = (e: Error) => live && setError(e.message);
     setError(null);
     api.categories().then((categories) => set({ categories }), fail);
-    // Three years back covers Apple Health's history and the All range.
-    api.checkIns(addDays(today, -1100), today).then((checkIns) => set({ checkIns }), fail);
+    // Everything he has logged, for the All range (Jan 1, his words: "access all the data available").
+    api.checkIns(EARLIEST, today).then((checkIns) => set({ checkIns }), fail);
     workoutApi
       .history()
       .then((ls) => set({ logs: mergedForStats(ls.filter((l) => l.items.length > 0 && !l.open)) }), fail);
@@ -131,7 +132,7 @@ export function useData(withHealth: boolean, attempt: number) {
     if (!withHealth) return;
     let live = true;
     // Extra numbers for steps, and calories, protein, carbs and fat for Nutrients; the page works without them.
-    api.healthRows(addDays(today, -1100), today).then(
+    api.healthRows(EARLIEST, today).then(
       (health) => live && setData((d) => ({ ...d, health })),
       () => live && setData((d) => ({ ...d, health: { daily: [], workouts: [], sleep: [] } })),
     );

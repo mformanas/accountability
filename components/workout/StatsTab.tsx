@@ -3,6 +3,7 @@
 import { heatOf } from "@/lib/heat";
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { EARLIEST } from "@/lib/firstEntry";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { applyLogChange, LogChange, useLogChanges } from "@/lib/logEvents";
 import { workoutApi } from "@/lib/workoutApi";
@@ -79,7 +80,7 @@ export function StatsTab({ categoryId }: { categoryId: string }) {
       // A workout started with nothing in it yet isn't counted or listed.
       .then((ls) => setLogs(ls.filter((l) => l.items.length > 0)), (e: Error) => setError(e.message));
     // Ticks are extra: if they fail to load, the stats still show from the logs.
-    api.checkIns(addDays(todayISO(), -730), todayISO()).then(
+    api.checkIns(EARLIEST, todayISO()).then(
       (rows) => setTicked(rows.filter((r) => r.done && r.categoryId === categoryId).map((r) => r.date)),
       () => {},
     );

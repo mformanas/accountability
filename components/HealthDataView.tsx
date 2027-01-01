@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { EARLIEST } from "@/lib/firstEntry";
 import { addDays, formatLong, formatMonth, monthGrid, monthOf, sameMonth, shiftMonth, todayISO, type Month } from "@/lib/dates";
 import { HEALTH_WORKOUT_COLUMNS, itemForHealth } from "@/lib/healthImport";
 import { HEALTH_GROUPS, describeMetric, hoursMinutes } from "@/lib/healthMetrics";
@@ -9,7 +10,6 @@ import type { HealthRows } from "@/lib/store/types";
 import type { HealthSteps } from "@/lib/steps";
 import { cardioExtras, describeItem, getExercise } from "@/lib/workouts";
 
-const DAYS_BACK = 400;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 type Row = Record<string, string>;
 
@@ -27,7 +27,8 @@ type Day = { daily: Row[]; workouts: Row[]; sleep: Row[]; steps?: HealthSteps };
  */
 export function HealthDataView() {
   const today = todayISO();
-  const from = addDays(today, -DAYS_BACK);
+  // Everything Health Sync ever sent (Jan 1, his words: "access all the data available").
+  const from = EARLIEST;
   const [rows, setRows] = useState<HealthRows | null>(null);
   const [steps, setSteps] = useState<HealthSteps[]>([]);
   const [error, setError] = useState<string | null>(null);

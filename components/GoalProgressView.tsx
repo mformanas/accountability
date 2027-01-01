@@ -193,9 +193,25 @@ export async function loadDayRows(from: string, last: string, realToday: string)
   ]);
   const plan = rp ? buildCalendar(rp, rp.split) : null;
   const none = { run: 0, ride: 0, swim: 0 };
-  const data = { categories, checkIns, logs: mergedForStats(logs), healthDaily };
+  // Jan 1: All can now cover years. Each day's rows read only that day's entries, grouped once here, so adding up
+  // every day stays quick however long the history is (the numbers are the same: a day's rows only ever read that day).
+  const byDay = <T,>(list: T[], dateOf: (x: T) => string | undefined) => {
+    const m = new Map<string, T[]>();
+    for (const x of list) {
+      const d = dateOf(x);
+      if (!d) continue;
+      const l = m.get(d);
+      if (l) l.push(x);
+      else m.set(d, [x]);
+    }
+    return m;
+  };
+  const checkInsOn = byDay(checkIns, (r) => r.date);
+  const logsOn = byDay(mergedForStats(logs), (l) => l.date);
+  const healthOn = byDay(healthDaily, (r) => r.date);
   for (let d = from; d <= last; d = addDays(d, 1)) {
     const wk = rangeStart("week", d);
+    const data = { categories, checkIns: checkInsOn.get(d) ?? [], logs: logsOn.get(d) ?? [], healthDaily: healthOn.get(d) ?? [] };
     out[d] = buildRows("day", d, realToday, {
       day: d,
       goals: g.saved ? g.goals : {},

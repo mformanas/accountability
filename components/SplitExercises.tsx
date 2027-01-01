@@ -57,7 +57,8 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
   const day = useContext(BlockDay) ?? dayProp;
   const only = useContext(OnlyBlocks);
   const show = (k: string) => !only || only.includes(k);
-  const first = logs.reduce((m, l) => (l.date < m ? l.date : m), addDays(day, -400));
+  // All starts at his first logged workout (Jan 1, his words: "access all the data available").
+  const first = logs.reduce((m, l) => (l.date < m ? l.date : m), day);
   const w = windowFor(range, day, first);
   // One entry per workout: the chosen exercise's sets, or all of this day type's moves.
   const sessions = logs

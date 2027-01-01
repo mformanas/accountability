@@ -433,7 +433,7 @@ async function demoHealthRows(from: string, to: string) {
   const today = todayISO();
   const end = to > today ? today : to;
   const start = addDays(today, -400) > from ? addDays(today, -400) : from;
-  const [checks, weights, logs] = await Promise.all([inner.listCheckIns(uid, start, end), inner.listWeights(uid, addDays(start, -30), end), inner.listWorkoutLogs(uid, 5000)]);
+  const [checks, weights, logs] = await Promise.all([inner.listCheckIns(uid, start, end), inner.listWeights(uid, addDays(start, -30), end), inner.listWorkoutLogs(uid, Number.POSITIVE_INFINITY)]);
   const stepsOn = new Map(checks.filter((c) => c.categoryId === "demo-7k-steps" || /steps/.test(c.categoryId)).map((c) => [c.date, c.value ?? 0]));
   const daily: Record<string, string>[] = [];
   const sleep: Record<string, string>[] = [];

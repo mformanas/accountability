@@ -40,6 +40,7 @@ import { loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/li
 import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
 import { InkLoader } from "@/components/InkLoader";
 import { api } from "@/lib/api";
+import { EARLIEST } from "@/lib/firstEntry";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import styles from "./SetGoalsCalendar.module.css";
 import { IconAction } from "@/components/workout/IconAction";
@@ -185,7 +186,7 @@ export function SetGoalsCalendar() {
   useEffect(() => {
     const to = isoToday();
     if (["empty", "blank"].includes(new URLSearchParams(window.location.search).get("preview") ?? "")) return setBody(null);
-    api.healthRows(addDays(to, -365), to).then(
+    api.healthRows(EARLIEST, to).then(
       (h) => {
         const out: Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> = {};
         for (const key of ["weight", "body_fat", "bmi", "lean_mass"] as const) {

@@ -18,6 +18,7 @@ import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
 import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
+import { useFirstEntry } from "@/lib/firstEntry";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { OverTime } from "@/components/OverTime";
 import { amountOf } from "@/lib/minimums";
@@ -381,11 +382,15 @@ function GoalBlocks({ row, day, only }: { row: Row; day: string; only?: string[]
 function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range: StatsRange }) {
   const day = useContext(BlockDay) ?? dayProp;
   const only = useContext(OnlyBlocks);
-  const w = windowFor(range, day, addDays(day, -400));
+  // All starts at his first entry (Jan 1, his words: "access all the data available"), found once per visit.
+  const first = useFirstEntry();
+  const w = windowFor(range, day, first ?? day);
+  const waiting = range === "all" && !first;
   const [pts, setPts] = useState<Point[] | null>(null);
   useEffect(() => {
     let live = true;
     setPts(null);
+    if (waiting) return;
     dayRows(w.start, w.end, todayISO()).then((r) => {
       if (!live) return;
       setPts(
@@ -400,7 +405,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
     return () => {
       live = false;
     };
-  }, [w.start, w.end, row.id]);
+  }, [w.start, w.end, row.id, waiting]);
   if (!pts) return <InkLoader label="Adding it up" />;
   const show = (k: string) => !only || only.includes(k);
   const total = pts.reduce((a, p) => a + p.done, 0);
@@ -482,13 +487,16 @@ function RingsKpis({ day }: { day: string }) {
 }
 function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange }) {
   const day = useContext(BlockDay) ?? dayProp;
-  const w = windowFor(range, day, addDays(day, -400));
+  const first = useFirstEntry();
+  const w = windowFor(range, day, first ?? day);
+  const waiting = range === "all" && !first;
   // The current run of closed days can start before the period, so a short period loads the two months before it too.
   const from = w.start < addDays(w.end, -60) ? w.start : addDays(w.end, -60);
   const [days, setDays] = useState<{ day: string; rings: Row[] }[] | null>(null);
   useEffect(() => {
     let live = true;
     setDays(null);
+    if (waiting) return;
     dayRows(from, w.end, todayISO()).then((r) => {
       if (!live) return;
       setDays(Object.keys(r).sort().map((d) => ({ day: d, rings: r[d].filter((x) => x.kind === "ring") })));
@@ -496,7 +504,7 @@ function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange })
     return () => {
       live = false;
     };
-  }, [from, w.end]);
+  }, [from, w.end, waiting]);
   if (!days) return <InkLoader label="Adding it up" />;
   const inW = days.filter((d) => d.day >= w.start && d.day <= w.end);
   // A ring with nothing synced in the period (stand on the real page for now) leaves the closed count to the others.
@@ -552,10 +560,13 @@ function WeightBlock({ day, titled }: { day: string; titled: boolean }) {
 function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) {
   const day = useContext(BlockDay) ?? dayProp;
   const [list, setList] = useState<WeightEntry[] | null>(null);
-  const w = windowFor(range, day, "2024-01-01");
+  const first = useFirstEntry();
+  const w = windowFor(range, day, first ?? day);
+  const waiting = range === "all" && !first;
   useEffect(() => {
     let live = true;
     setList(null);
+    if (waiting) return;
     api.weights(w.start, w.end).then(
       (x) => live && setList(x),
       () => live && setList([]),
@@ -563,7 +574,7 @@ function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) 
     return () => {
       live = false;
     };
-  }, [w.start, w.end]);
+  }, [w.start, w.end, waiting]);
   if (!list) return <InkLoader label="Loading weigh-ins" />;
   return <WeightDetail list={list} range={range} />;
 }

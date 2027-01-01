@@ -6,6 +6,8 @@ import { cleanName, getQuickWorkout, LOOSE_NAME, parseItems, NOTE_MAX } from "./
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "./workouts";
 
 const MAX_FAVORITES = 100;
+/** Every workout he logged, with no cut-off (Jan 1, his words: "access all the data available"). */
+const ALL_LOGS = Number.POSITIVE_INFINITY;
 
 /** A workout note as typed: trimmed, at most NOTE_MAX characters, nothing for an empty one. */
 const cleanNote = (v?: string) => (typeof v === "string" ? v.trim().slice(0, NOTE_MAX) : "") || undefined;
@@ -73,7 +75,7 @@ export const workoutApi = {
     getStore().listWorkoutLogs(requireUser().id, Math.min(100, Math.max(1, limit))),
 
   /** Every logged workout, newest first, for the Stats tab. */
-  history: (): Promise<WorkoutLog[]> => getStore().listWorkoutLogs(requireUser().id, 5000),
+  history: (): Promise<WorkoutLog[]> => getStore().listWorkoutLogs(requireUser().id, ALL_LOGS),
 
   /** Saves the workout and ticks the workout category for that day. */
   async log(body: {
@@ -112,7 +114,7 @@ export const workoutApi = {
     // Each script call takes a second or two, so the reads run alongside the removal.
     const [removed, logs, ticks] = await Promise.all([
       store.removeWorkoutLog(user.id, log.id),
-      categoryId ? store.listWorkoutLogs(user.id, 5000) : Promise.resolve([]),
+      categoryId ? store.listWorkoutLogs(user.id, ALL_LOGS) : Promise.resolve([]),
       categoryId ? store.listCheckIns(user.id, log.date, log.date) : Promise.resolve([]),
     ]);
     if (!removed) throw new Error("That workout was already removed.");
@@ -181,7 +183,7 @@ export const workoutApi = {
     const user = requireUser();
     const store = getStore();
     const [logs, ticks] = await Promise.all([
-      store.listWorkoutLogs(user.id, 5000),
+      store.listWorkoutLogs(user.id, ALL_LOGS),
       store.listCheckIns(user.id, log.date, log.date),
     ]);
     if (logs.some((l) => l.id !== log.id && l.date === log.date && l.items.length > 0)) return { unticked: false };
@@ -253,7 +255,7 @@ export const workoutApi = {
   async setHealthLink(log: WorkoutLog, healthId: string, link: boolean): Promise<WorkoutLog[]> {
     const user = requireUser();
     if (!(await getStore().setHealthLink(user.id, log.id, healthId, link))) throw new Error("That workout was removed, so it can't be linked.");
-    return getStore().listWorkoutLogs(user.id, 5000);
+    return getStore().listWorkoutLogs(user.id, ALL_LOGS);
   },
 
   /** Undo for removeLog: the same log comes back, and the Workout tick too if removing took it off. */
