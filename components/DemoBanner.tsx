@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isDemo, isEmptyDemo, leaveDemo } from "@/lib/demo";
+import { forgetNewPerson, isDemo, isEmptyDemo, isNewDemo, leaveDemo } from "@/lib/demo";
 import { withBase } from "@/lib/paths";
 import { applyDemoStyle } from "@/lib/demoStyle";
 
@@ -12,9 +12,11 @@ import { applyDemoStyle } from "@/lib/demoStyle";
 export function DemoBanner() {
   const [on, setOn] = useState(false);
   const [empty, setEmpty] = useState(false);
+  const [fresh, setFresh] = useState(false);
   useEffect(() => {
     setOn(isDemo());
     setEmpty(isEmptyDemo());
+    setFresh(isNewDemo());
     document.documentElement.toggleAttribute("data-demo", isDemo());
     if (isDemo()) applyDemoStyle();
   }, []);
@@ -60,18 +62,33 @@ export function DemoBanner() {
     <div className="demo-banner" role="region" aria-label="Demo">
       <p>
         <strong>Demo</strong>{" "}
-        <span>{empty ? "Empty, to try things from scratch." : "Sample workouts."} Nothing here touches your log.</span>
+        <span>{fresh ? "As someone new." : empty ? "Empty, to try things from scratch." : "Sample workouts."} Nothing here touches your log.</span>
       </p>
       <div className="demo-banner-actions">
+        {/* Jan 1: walk through the app as someone who has never used it. The sample data waits as it was; a walk left
+            midway carries on, and Start over begins again. */}
         <button
           type="button"
           onClick={() => {
+            if (fresh) forgetNewPerson();
+            window.location.assign(withBase("/?demo=new"));
+          }}
+        >
+          {fresh ? "Start over" : "New person"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (fresh) {
+              window.location.assign(withBase(empty ? "/?demo=empty" : "/?demo=1"));
+              return;
+            }
             // Home, in the other kind of demo, started afresh.
             window.location.assign(withBase(empty ? "/?demo=1" : "/?demo=empty"));
           }}
         >
           {/* Dec 31 (his call): emptied, the box offers a refill with the whole year of sample data. */}
-          {empty ? "Refill the demo" : "Empty the demo"}
+          {fresh ? "Sample data" : empty ? "Refill the demo" : "Empty the demo"}
         </button>
         <button
           type="button"

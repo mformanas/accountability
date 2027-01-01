@@ -11,7 +11,7 @@ import { Fragment, useEffect, useRef, useState, useLayoutEffect } from "react";
 import { useRouter } from "next/navigation";
 import { InkLoader } from "@/components/InkLoader";
 import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
-import { isDemo } from "@/lib/demo";
+import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { PeriodCal } from "./PeriodCal";
 import { zoomBackIfReturning, zoomInto } from "@/lib/zoomPanel";
@@ -29,6 +29,7 @@ import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
 import styles from "./GoalProgressView.module.css";
 import manga from "./MangaPages.module.css";
+import quick from "./QuickLogPage.module.css";
 import { IndiaDash } from "./IndiaDash";
 
 /**
@@ -39,7 +40,9 @@ import { IndiaDash } from "./IndiaDash";
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 /** limit: a ceiling, not a target (calories, carbs, fat: his Dec 29 call). Going over is a warning, never a win. */
-export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean; note?: string; meals?: { mask: number; unnamed: boolean; counts?: number[] } };
+export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean; note?: string; meals?: { mask: number; unnamed: boolean; counts?: number[] };
+  /** On a week's row: a weekly distance they set themselves (first-time setup), not one from a race plan. */
+  own?: boolean };
 type Loaded = { day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
@@ -259,10 +262,14 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   const dist = (k: "run" | "ride" | "swim") => goalDone(k, from, end, loaded.data)[`${k}Week`] ?? 0;
   const p = loaded.planned[span];
   const daily = (v: number | undefined) => (v ? v * days : null);
-  const planned = (v: number) => (v > 0 ? v : null);
   // Dec 31 (his call): Move, Exercise and Stand from Apple Health, shown as rings in Daily goals. Demo only for now.
   const health = (metric: string) => (loaded.data.healthDaily ?? []).filter((r) => r.metric === metric && r.date >= from && r.date <= end).reduce((n, r) => n + (Number(r.value) || 0), 0);
-  const rings: Row[] = isDemo()
+  // Someone new without Apple Health has nothing to put in them, so they stay off until it sends something.
+  const hasRings = !isNewDemo() || (loaded.data.healthDaily ?? []).some((r) => ["active_energy", "exercise_minutes", "stand_hours"].includes(r.metric));
+  // Jan 1: a weekly run, bike or swim distance from the first-time setup. A race plan's own distances come first.
+  const weekly = (k: "runWeek" | "rideWeek" | "swimWeek", v: number): { target: number | null; own?: boolean } =>
+    v > 0 ? { target: v } : isDemo() && span === "week" && g[k] ? { target: g[k]!, own: true } : { target: null };
+  const rings: Row[] = isDemo() && hasRings
     ? [
         { id: "move", group: "daily", kind: "ring", label: "Move", unit: "kcal", done: health("active_energy"), target: 600 * days },
         { id: "exercise", group: "daily", kind: "ring", label: "Exercise", unit: "min", done: health("exercise_minutes"), target: 30 * days },
@@ -273,9 +280,9 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
     { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
     ...loaded.custom.map((c) => customRow(c, from, end, days, loaded.data)),
     ...rings,
-    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), target: planned(p.run), fine: true },
-    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), target: planned(p.ride), fine: true },
-    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), target: planned(p.swim) },
+    { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), ...weekly("runWeek", p.run), fine: true },
+    { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), ...weekly("rideWeek", p.ride), fine: true },
+    { id: "swim", group: "cardio", kind: "swim", label: "Swim", unit: "m", done: dist("swim"), ...weekly("swimWeek", p.swim) },
     { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: gym.legsWeek ?? 0, target: span === "week" ? g.legsWeek || null : loaded.strengthToday.has("Leg day") ? 1 : null, weekly: true },
     { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: gym.pushWeek ?? 0, target: span === "week" ? g.pushWeek || null : loaded.strengthToday.has("Push day") ? 1 : null, weekly: true },
     { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: gym.pullWeek ?? 0, target: span === "week" ? g.pullWeek || null : loaded.strengthToday.has("Pull day") ? 1 : null, weekly: true },
@@ -480,7 +487,7 @@ type Chapter = { title: string; panels: Panel[] };
 /** Which detail page a goal opens (his Dec 30 call): its own item page, except food, which opens the whole Nutrition page. */
 const SECTION_OF: Record<Group, string> = { daily: "daily", cardio: "cardio", workouts: "strength", calories: "nutrition", macros: "nutrition" };
 /** Keeps the demo link on the demo, and his own link on his real data. */
-const dq = () => (isDemo() ? "&demo=1" : "");
+const dq = () => (isDemo() ? `&demo=${demoParam()}` : "");
 const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.kind === "homemeal" ? "homemeal" : d.id)}`}&day=${date}${dq()}`;
 /** A tap flies into the panel and opens its page (his Dec 30 call: no reaction any more). */
 
@@ -649,7 +656,9 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
   const pairs = day.map((d, i) => ({ d, w: week[i] }));
   const set = day.filter((r) => r.target && !r.limit);
   const done = set.filter((r) => r.done >= r.target!).length;
-  if (!set.length && !day.some((r) => r.target))
+  // Jan 1: on the demo a goal counts as set however it is kept: for the day, for the week, a weigh-in or a record.
+  const nothing = !day.some((r) => r.target || r.meals) && !week.some((r) => r.target) && !weight;
+  if (!isDemo() && !set.length && !day.some((r) => r.target))
     return (
       <p className={styles.empty}>
         No goals set yet. <Link href="/goals/">Set your goals</Link> to see how much of each you&apos;ve done today.
@@ -870,14 +879,14 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       {isDemo() ? (
         // Dec 31 (his calls): on a date change only the numbers roll and the bars change; nothing else moves.
         <div className={styles.dayAnim}>
-        <IndiaDash
+        {nothing ? <NoGoalsYet /> : <IndiaDash
           pairs={pairs}
           weight={weight}
           open={(el, d) => zoomInto(el, d.id, () => router.push(itemHref(d, date)))}
           openWeight={(el) => zoomInto(el, "weight", () => router.push(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`))}
           openRest={(el) => zoomInto(el, "restday", () => router.push(`/progress/section/?s=strength&day=${date}${dq()}`))}
           openSection={(el, sec) => zoomInto(el, sec, () => router.push(`/progress/section/?s=${sec}&day=${date}${dq()}`))}
-        />
+        />}
         </div>
       ) : (
       <div className={manga.bookWrap}>
@@ -933,6 +942,39 @@ function MangaPages({ day, week, date, today, onPick, weight, counts, onGoals }:
       </div>
       </div>
       )}
+    </div>
+  );
+}
+
+/** Jan 1: the dashboard of someone who skipped every goal. One card in the Set goals look, with the two things to do. */
+function NoGoalsYet() {
+  const router = useRouter();
+  // The look sits on the block as it does on the dashboard, so the page keeps its Poster or Woodblock ground.
+  const [look, setLook] = useState<"poster" | "wood">("poster");
+  useEffect(() => {
+    setLook(demoStyle());
+    const on = (e: Event) => setLook((e as CustomEvent<"poster" | "wood">).detail);
+    window.addEventListener("demo-style", on);
+    return () => window.removeEventListener("demo-style", on);
+  }, []);
+  return (
+    <div data-theme={look} className={styles.noGoalsPage}>
+    <div className={`goals-page ${styles.noGoals}`}>
+      <div className={quick.wrap}>
+      <section className={quick.card} aria-labelledby="no-goals">
+        <h2 id="no-goals">No goals yet</h2>
+        <p className={quick.connectLead}>Set a goal and it shows here, with how far along you are.</p>
+        <div className={quick.saveRow}>
+          <button type="button" onClick={() => router.push(`/log/?demo=${demoParam()}`)}>
+            Log a goal
+          </button>
+          <button type="button" className="primary-button" onClick={() => router.push(`/goals/?demo=${demoParam()}`)}>
+            Set goals
+          </button>
+        </div>
+      </section>
+      </div>
+    </div>
     </div>
   );
 }
@@ -1006,7 +1048,7 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("goals") === "1") setOpen(true);
   }, []);
-  const dq0 = isDemo() ? "?demo=1" : "";
+  const dq0 = isDemo() ? `?demo=${demoParam()}` : "";
   const box = useRef<HTMLDivElement | null>(null);
   const dlg = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
@@ -1038,7 +1080,7 @@ function GoalsMenu({ onClosed, onEdit, onReset }: { onClosed?: () => void; onEdi
                   should be the last" / "The connect with Apple and the style should be like separated from the above two." */}
               {/* Dec 31 (his words): "Or say actually log a goal." Demo first; the address stays /log/. */}
               <Link role="menuitem" href={`/log/${dq0}`}>Log a goal</Link>
-              <Link role="menuitem" href="/goals/?demo=1">Set goals</Link>
+              <Link role="menuitem" href={`/goals/${dq0}`}>Set goals</Link>
               <hr className={manga.menuRule} aria-hidden="true" />
               {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. */}
               <Link role="menuitem" href={`/health/${dq0}`}>Connect Apple Health</Link>

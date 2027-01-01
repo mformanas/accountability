@@ -193,3 +193,7 @@ Detail cards use a plain edge border (the hand-drawn double frame inside cards w
 
 - **Warning box** (`components/WarningBox.tsx`, `.warn-box`): for a message that warns, in place of a plain sentence. A drawn warning sign (not an emoji), a bold uppercase heading and the message under it. Poster: mustard plate, 2px ink edge, flat 3px ink shadow, ink sign with a mustard mark. Woodblock: pale seal-red wash, 2px seal-red edge, hand-cut corners, seal-red heading and sign. First use: the Log workout pop-up when a set isn't marked done.
 - **Thrown darts and the falling board** (dashboard Daily goals banner): each click throws a dart into one of six spots; the sixth knocks the board over backwards about its bottom edge, darts and all, then it stands back up with only its own dart. Clicks are ignored while it's down; reduced motion just resets.
+
+## First-time setup (Jan 1)
+- One card per screen in the Set goals look, at most 760px wide, with the slanted title in the habit's colour, the back arrow at top left, Skip then Next at the right. See docs/ONBOARDING.md.
+- **Progress bar:** one part per goal screen, drawn like the dashboard's bars (Poster: cream track, ink edge; Woodblock: indigo wash, hand-cut corners), filled with the habit's colour.

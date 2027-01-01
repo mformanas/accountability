@@ -77,6 +77,8 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
   const tag = over(d) ? <span className={s.stamp}>Over</span> : met(d) ? <span className={s.flower} aria-label="Done">Done</span> : null;
   // Dec 31 (his call): "done should be under the week progress, so that the week progress is right align".
   const under = wk !== null && tag;
+  // Jan 1: a weekly distance with no race plan has no number for the day, so the row shows the week itself.
+  if (!t && week?.own && week.target) return <WeekRow d={week} day={d} color={color} open={open} />;
   const text = t && !yesno ? (
     <>
       <b><Slot v={num(d.done, d.fine)} /></b> / <Slot v={num(t, d.fine)} /> {u} {!quiet && <i>· {note}</i>}
@@ -98,6 +100,24 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
         <span className={s.value}>{text}</span>
       ) : null}
       {t && !yesno ? <Bar d={d} color={color} /> : null}
+    </button>
+  );
+}
+
+/** A weekly distance they set themselves: the week's miles or meters against it, with the same bar and Done stamp. */
+function WeekRow({ d, day, color, open }: { d: Row; day: Row; color: string; open: Open }) {
+  const t = d.target ?? 0;
+  const u = unitOf(d);
+  return (
+    <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, day)} data-met={met(d) || undefined}>
+      <span className={s.rowTop}>
+        <span className={s.label}>{d.label}</span>
+        {met(d) && <span className={s.flower} aria-label="Done">Done</span>}
+      </span>
+      <span className={s.value}>
+        <b><Slot v={num(d.done, d.fine)} /></b> / <Slot v={num(t, d.fine)} /> {u} this week {!met(d) && <i>· {num(t - d.done, d.fine)} to go</i>}
+      </span>
+      <Bar d={d} color={color} />
     </button>
   );
 }
@@ -618,7 +638,8 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
             ))}
           </Card>
         )}
-        {str.length > 0 && (
+        {/* Jan 1: strength days set for other weekdays still show the section, with its Rest day line. */}
+        {(str.length > 0 || (!hide.includes("strength") && pairs.some(({ w }) => w?.group === "workouts" && w.target))) && (
           <Card title="Strength" hue={HUE.strength} score={scoreOf(str)} art="workouts">
             {dayPlan.length ? (
               dayPlan.map(({ d }) => (

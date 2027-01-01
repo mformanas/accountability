@@ -5,6 +5,8 @@
 // pages count them. Water and meals have no row of their own in the store; they ride on top of the demo's
 // Apple Health rows (see healthOverlay, used by lib/store/demo.ts).
 
+import { isNewDemo } from "./demo";
+
 export type LogKind = "steps" | "water" | "weight" | "cooking" | "goal" | "meal" | "cardio" | "moves" | "workout";
 export type LogEntry = {
   id: string;
@@ -21,7 +23,7 @@ export type LogEntry = {
   health?: { metric: string; value: number; unit: string }[];
 };
 
-const KEY = "accountability:demo-quicklog";
+const key = () => (isNewDemo() ? "accountability:demo-quicklog:new" : "accountability:demo-quicklog");
 
 const storage = (): Storage | undefined => {
   try {
@@ -33,7 +35,7 @@ const storage = (): Storage | undefined => {
 
 export function readLog(): LogEntry[] {
   try {
-    const raw = storage()?.getItem(KEY);
+    const raw = storage()?.getItem(key());
     const list = raw ? (JSON.parse(raw) as LogEntry[]) : [];
     return Array.isArray(list) ? list : [];
   } catch {
@@ -44,7 +46,7 @@ export function readLog(): LogEntry[] {
 export function addLog(e: Omit<LogEntry, "id" | "at">): LogEntry {
   const entry: LogEntry = { ...e, id: `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString() };
   try {
-    storage()?.setItem(KEY, JSON.stringify([entry, ...readLog()].slice(0, 500)));
+    storage()?.setItem(key(), JSON.stringify([entry, ...readLog()].slice(0, 500)));
   } catch {
     // Storage full or blocked: the entry still counted in the store where it could.
   }
@@ -53,7 +55,7 @@ export function addLog(e: Omit<LogEntry, "id" | "at">): LogEntry {
 
 export function clearLog() {
   try {
-    storage()?.removeItem(KEY);
+    storage()?.removeItem(key());
   } catch {
     // Nothing to clear.
   }
@@ -75,7 +77,7 @@ export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(undefine
 /** Changes one entry (its detail, label or health rows) in place, keeping when it was logged. */
 export function updateLog(id: string, patch: Partial<Omit<LogEntry, "id" | "at" | "date" | "kind">>) {
   try {
-    storage()?.setItem(KEY, JSON.stringify(readLog().map((e) => (e.id === id ? { ...e, ...patch } : e))));
+    storage()?.setItem(key(), JSON.stringify(readLog().map((e) => (e.id === id ? { ...e, ...patch } : e))));
   } catch {
     // Storage blocked: nothing changes.
   }
@@ -84,7 +86,7 @@ export function updateLog(id: string, patch: Partial<Omit<LogEntry, "id" | "at" 
 /** Takes one entry out. */
 export function removeLog(id: string) {
   try {
-    storage()?.setItem(KEY, JSON.stringify(readLog().filter((e) => e.id !== id)));
+    storage()?.setItem(key(), JSON.stringify(readLog().filter((e) => e.id !== id)));
   } catch {
     // Storage blocked: nothing changes.
   }

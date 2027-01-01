@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { isDemo } from "@/lib/demo";
+import { demoParam, isDemo } from "@/lib/demo";
 import { RequireUser } from "@/components/RequireUser";
 import { SetGoalsCalendar } from "@/components/SetGoalsCalendar";
 
@@ -25,7 +25,7 @@ export function GoalsRedirect() {
     <RequireUser>
       <div className="goals-page">
         <div className="goals-page-head">
-          <Link href="/?demo=1" className="back-icon" aria-label="Back to Goal progress">
+          <Link href={`/?demo=${demoParam()}`} className="back-icon" aria-label="Back to Goal progress">
             <span aria-hidden="true">←</span>
           </Link>
           {/* Dec 31 (his call): the name shows only on the dashboard. */}

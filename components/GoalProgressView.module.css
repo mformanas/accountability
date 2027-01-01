@@ -58,3 +58,7 @@
 /* Dec 31 (his call): "when I am changing the date on the dashboard, the rays should not come up. Only the number should
    change." The dashboard wrapper has no animation of its own; only the slot-machine numbers move. */
 .dayAnim { position: relative; }
+
+/* Jan 1: the dashboard with no goals: one card at the page's left edge, the width of the other single cards. */
+.noGoalsPage { width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2); }
+:global(:root[data-demo][data-dtheme]) .noGoals.noGoals { max-width: 760px; margin: 18px 0 0 !important; padding: 0 0 48px; }

@@ -1,0 +1,25 @@
+/* First-time setup (components/Welcome.tsx). Colours, fields, buttons and titles come from the Set goals look
+   (.goals-page in app/demo-styles.css) and Log a goal's layout (QuickLogPage.module.css); this only lays out what is
+   new: the progress bar and the spacing of a card with one question on it. */
+.wrap { max-width: 760px; }
+.back { cursor: pointer; }
+
+/* The progress bar: one part per goal screen, drawn like the dashboard's bars in each look. */
+.progress { display: flex; align-items: center; gap: 12px; margin: 2px 0 4px; }
+.count { flex: none; font-weight: 800; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.track { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 14px; border: 1.5px solid var(--gs-line, currentColor); background: var(--poster-cream, #fbf3dc); overflow: hidden; }
+.track > span + span { border-left: 1.5px solid var(--gs-line, currentColor); }
+.track > span[data-on] { background: var(--title-hue); }
+:global(:root[data-dtheme="wood"]) .track { background: rgba(34, 49, 77, 0.1); border-radius: var(--wood-radius-sm); }
+:global(:root[data-dtheme="wood"]) .track > span[data-on] { background: color-mix(in srgb, var(--title-hue) 78%, var(--wood-indigo)); }
+
+.card.card { gap: 16px; padding-bottom: 18px; }
+.card h2:focus { outline: none; }
+.line { margin: 0; font-size: 1.05rem; line-height: 1.5; font-weight: 600; max-width: 60ch; }
+.err { margin: 0; font-size: 0.95rem; }
+.needs { margin: 0; font-weight: 800; }
+.list { margin: -8px 0 0; padding-left: 1.3em; display: grid; gap: 6px; line-height: 1.45; }
+.actions { margin-top: 4px; }
+/* One question, one box: wide enough to type in, not the whole card. */
+.card > :global(label) { max-width: 320px; }
+.later { margin: 0; line-height: 1.5; font-weight: 600; max-width: 62ch; }

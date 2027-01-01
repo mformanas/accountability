@@ -4,7 +4,7 @@
 // rides, pool swims, calendar ticks and weigh-ins. Same data every time for the same day (a fixed seed).
 import { addDays, fromISO, todayISO, toISO } from "../dates";
 import { healthOverlay } from "../quickLog";
-import { DEMO_DATA_KEY, DEMO_USER, DEMO_WORKOUT_ID, demoSessionStorage, isEmptyDemo } from "../demo";
+import { DEMO_DATA_KEY, DEMO_USER, DEMO_WORKOUT_ID, demoSessionStorage, isEmptyDemo, isNewDemo, NEW_DATA_KEY } from "../demo";
 import { WEIGHT_ROW_ID } from "../weight";
 import { type SetEntry, type WorkoutItem, type WorkoutLog, withSets } from "../workouts";
 import { browserStore, emptyData, type MemoryData } from "./memory";
@@ -534,16 +534,21 @@ async function demoHealthRows(from: string, to: string) {
  */
 const inner = browserStore({ storage: demoSessionStorage, key: DEMO_DATA_KEY, start: () => (isEmptyDemo() ? buildEmptyDemoData() : buildDemoData()) });
 
+/** Someone new (?demo=new): nobody until they type a name, kept apart from the sample data. */
+const newcomer = browserStore({ storage: demoSessionStorage, key: NEW_DATA_KEY });
+
 export const demoStore: Store = new Proxy(inner, {
-  get(target, prop, receiver) {
-    const v = Reflect.get(target, prop, receiver);
+  get(sample, prop) {
+    const fresh = isNewDemo();
+    const target = fresh ? newcomer : sample;
+    const v = Reflect.get(target, prop, target);
     if (typeof v !== "function") return v;
     // listFinishers takes no user id; every other method's first argument is the user id.
     if (prop === "listFinishers") return v.bind(target);
     // Apple Health rows are made up on the fly for the sample demo; the empty demo has none.
     if (prop === "listHealthRows")
       return (_userId: string, from: string, to: string) =>
-        (isEmptyDemo() ? Promise.resolve({ daily: [], workouts: [], sleep: [] }) : demoHealthRows(from, to)).then((r) => ({ ...r, daily: [...r.daily, ...healthOverlay(from, to)] }));
+        (fresh || isEmptyDemo() ? Promise.resolve({ daily: [], workouts: [], sleep: [] }) : demoHealthRows(from, to)).then((r) => ({ ...r, daily: [...r.daily, ...healthOverlay(from, to)] }));
     return (_userId: string, ...rest: unknown[]) => (v as (...a: unknown[]) => unknown).call(target, DEMO_USER.id, ...rest);
   },
 });

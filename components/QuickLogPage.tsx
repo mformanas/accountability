@@ -4,7 +4,7 @@ import { WarningBox } from "./WarningBox";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { isDemo } from "@/lib/demo";
+import { demoParam, deviceScope, isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
 import { HOME_MEAL, isCookingName, mealBit, MEALS, mealsIn } from "@/lib/activity";
@@ -66,7 +66,7 @@ export function QuickLogPage() {
     <RequireUser>
       <div className="goals-page">
         <div className="goals-page-head">
-          <Link href="/?demo=1" className="back-icon" aria-label="Back to Goal progress">
+          <Link href={`/?demo=${demoParam()}`} className="back-icon" aria-label="Back to Goal progress">
             <span aria-hidden="true">←</span>
           </Link>
           <h1 className="goals-page-title">Log a goal</h1>
@@ -633,8 +633,8 @@ const toItems = (picked: Picked[], onlyDone = false, keepEffort = true) =>
 type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean; mode?: StartMode; favBase?: string | null; favId?: string | null; note?: string };
 /** Dec 31 (his call): "when I start to log a workout, I should get an option start log a new workout or choose from favorite." */
 type StartMode = "new" | "fav" | null;
-const draftKey = () => `accountability:strength-draft:${isDemo() ? "demo" : "real"}`;
-const workoutTabKey = () => `accountability:workout-tab:${isDemo() ? "demo" : "real"}`;
+const draftKey = () => `accountability:strength-draft:${deviceScope()}`;
+const workoutTabKey = () => `accountability:workout-tab:${deviceScope()}`;
 function readWorkoutTab(): "new" | "fav" {
   try {
     return localStorage.getItem(workoutTabKey()) === "fav" ? "fav" : "new";

@@ -1,0 +1,46 @@
+"use client";
+
+// First-time setup (Jan 1, his call): "the experience for the person who is setting up or seeing this web app for the
+// first time." Name, then goals one habit at a time, then Apple Health if they want it, then the dashboard. Where they
+// got to is saved per person (the settings tab, under "onboarding"), so leaving midway and coming back carries on from
+// there. Only someone who started the setup has that row: a person who used the app before it never sees it.
+//
+// Demo only for now, as the demo's new person (?demo=new). See docs/ONBOARDING.md for what the real page needs.
+import { isNewDemo } from "./demo";
+import { getCurrentUser } from "./session";
+import { getStore } from "./store";
+
+/** The goal screens, in the order they come. */
+export const GOAL_STEPS = ["steps", "run", "ride", "swim", "strength", "food", "weight"] as const;
+export type GoalStep = (typeof GOAL_STEPS)[number];
+export type WelcomeStep = "name" | GoalStep | "health" | "health-steps";
+export const WELCOME_STEPS: readonly WelcomeStep[] = ["name", ...GOAL_STEPS, "health", "health-steps"];
+
+export type WelcomeState = { at: WelcomeStep; done: boolean };
+const KEY = "onboarding";
+
+/** Where this person is in the setup, or null when they never started it. */
+export async function loadWelcome(): Promise<WelcomeState | null> {
+  const user = getCurrentUser();
+  if (!user) return null;
+  const raw = await getStore().getSetting(user.id, KEY);
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as Partial<WelcomeState>;
+    return { at: WELCOME_STEPS.find((s) => s === o.at) ?? GOAL_STEPS[0], done: o.done === true };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveWelcome(state: WelcomeState): Promise<void> {
+  const user = getCurrentUser();
+  if (user) await getStore().setSetting(user.id, KEY, JSON.stringify(state));
+}
+
+/** Whether the setup should show before the app. Always false outside the demo's new person, for now. */
+export async function needsWelcome(): Promise<boolean> {
+  if (!isNewDemo()) return false;
+  if (!getCurrentUser()) return true;
+  return !(await loadWelcome())?.done;
+}

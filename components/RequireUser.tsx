@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { isNewDemo } from "@/lib/demo";
+import { needsWelcome } from "@/lib/onboarding";
 import { useCurrentUser } from "@/lib/session";
 import { InkLoader } from "@/components/InkLoader";
 
@@ -9,10 +11,25 @@ import { InkLoader } from "@/components/InkLoader";
 export function RequireUser({ children }: { children: React.ReactNode }) {
   const user = useCurrentUser();
   const router = useRouter();
+  // The demo's new person goes through the first-time setup before any page opens (lib/onboarding.ts).
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (user === null) router.replace("/signin/");
+    if (user === undefined) return;
+    if (!isNewDemo()) {
+      if (user === null) router.replace("/signin/");
+      return;
+    }
+    let live = true;
+    needsWelcome().then((needs) => {
+      if (!live) return;
+      if (needs) router.replace("/welcome/?demo=new");
+      else setReady(true);
+    });
+    return () => {
+      live = false;
+    };
   }, [user, router]);
-  if (!user) return <InkLoader />;
+  if (!user || (isNewDemo() && !ready)) return <InkLoader />;
   return <>{children}</>;
 }
 
@@ -22,6 +39,7 @@ export function SkipIfSignedIn() {
   const router = useRouter();
   useEffect(() => {
     if (user) router.replace("/");
+    else if (user === null && isNewDemo()) router.replace("/welcome/?demo=new");
   }, [user, router]);
   return null;
 }

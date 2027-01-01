@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cleanDisplayName, nameProblem, nameToId } from "./auth";
-import { DEMO_USER, isDemo } from "./demo";
+import { DEMO_USER, isDemo, isNewDemo, newDemoName, setNewDemoName } from "./demo";
 import { withBase } from "./paths";
 import { getStore } from "./store";
 
@@ -13,6 +13,8 @@ const WHO_KEY = "accountability:who";
 
 /** The person using this browser, or null if nobody has typed a name yet. */
 export function getCurrentUser(): CurrentUser | null {
+  // The demo's new person is nobody until they type a name, like anyone opening the app for the first time.
+  if (isNewDemo()) return newDemoName() ? { id: DEMO_USER.id, name: newDemoName() } : null;
   // The demo shows its made-up person; whoever uses this browser stays remembered for after it.
   if (isDemo()) return { ...DEMO_USER };
   try {
@@ -29,6 +31,7 @@ export function getCurrentUser(): CurrentUser | null {
 
 /** The name of the person who uses this browser, even while the demo is on (the demo's Goal progress page shows it). */
 export function rememberedName(): string {
+  if (isNewDemo()) return newDemoName();
   try {
     const v = JSON.parse(localStorage.getItem(WHO_KEY) ?? "null");
     if (v && typeof v.typed === "string") return typeof v.shown === "string" && v.shown ? v.shown : v.typed;
@@ -45,6 +48,12 @@ export async function enterName(raw: string): Promise<CurrentUser> {
   if (problem) throw new Error(problem);
   const id = nameToId(display);
   const store = getStore();
+  if (isNewDemo()) {
+    // Kept in this tab only: whoever really uses this browser stays remembered.
+    if (!(await store.getUser(DEMO_USER.id))) await store.createUser(DEMO_USER.id, display);
+    setNewDemoName(display);
+    return { id: DEMO_USER.id, name: display };
+  }
   const user = (await store.getUser(id)) ?? (await store.createUser(id, display));
   const name = user.name || display;
   try {

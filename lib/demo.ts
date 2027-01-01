@@ -5,12 +5,23 @@
 // turned off with ?demo=0 or the "Leave demo" button. Closing the tab ends it too.
 // ?demo=empty opens an empty demo instead: the same checklist with no workouts, ticks or weigh-ins, to try
 // things from scratch. ?demo=1 brings the sample data back. Switching between the two starts the demo afresh.
+// ?demo=new (Jan 1) walks through the app as someone who has never used it: the name page, the first-time setup, then
+// their own dashboard. It keeps its data beside the sample's, so going back with ?demo=1 finds the sample as it was.
 
 const FLAG = "accountability:demo";
 /** Set while the demo is the empty one. */
 const EMPTY = "accountability:demo-empty";
 /** The demo's own data, kept in this tab's session storage (lib/store/demo.ts). */
 export const DEMO_DATA_KEY = "accountability:demo-data-v8";
+
+/** Set while the demo shows the app to someone new. */
+const NEW = "accountability:demo-new";
+/** What that new person typed and set, apart from the sample data. */
+export const NEW_DATA_KEY = "accountability:demo-new-data";
+/** The name they typed. */
+const NEW_NAME = "accountability:demo-new-name";
+/** The new person's quick logs (lib/quickLog.ts). */
+const NEW_LOG = "accountability:demo-quicklog:new";
 
 /** The made-up person the demo shows. */
 export const DEMO_USER = { id: "demo", name: "Demo" } as const;
@@ -35,8 +46,18 @@ export function isDemo(): boolean {
     // No address to read.
   }
   const s = session();
+  if (asked === "new") {
+    try {
+      s?.setItem(NEW, "1");
+      s?.setItem(FLAG, "1");
+    } catch {
+      // Storage blocked: the demo shows while ?demo=new stays in the address.
+    }
+    return true;
+  }
   if (asked === "1" || asked === "empty") {
     try {
+      s?.removeItem(NEW);
       const wantEmpty = asked === "empty";
       if ((s?.getItem(EMPTY) === "1") !== wantEmpty) {
         // Switching between the sample and the empty demo: start afresh.
@@ -68,10 +89,65 @@ export function leaveDemo() {
     s?.removeItem(FLAG);
     s?.removeItem(EMPTY);
     s?.removeItem(DEMO_DATA_KEY);
+    s?.removeItem(NEW);
+  } catch {
+    // Nothing stored.
+  }
+  forgetNewPerson();
+}
+
+/** Whether the demo is showing the app to someone new (?demo=new). */
+export function isNewDemo(): boolean {
+  if (!isDemo()) return false;
+  try {
+    if (new URLSearchParams(window.location.search).get("demo") === "new") return true;
+  } catch {
+    // No address to read.
+  }
+  try {
+    return session()?.getItem(NEW) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** The name the new person typed in the demo, or "" before they have. */
+export function newDemoName(): string {
+  try {
+    return session()?.getItem(NEW_NAME) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setNewDemoName(name: string) {
+  session()?.setItem(NEW_NAME, name);
+}
+
+/** Throws away what the new person typed and set, so the walk-through starts from the name page again. */
+export function forgetNewPerson() {
+  const s = session();
+  try {
+    s?.removeItem(NEW_DATA_KEY);
+    s?.removeItem(NEW_NAME);
+    s?.removeItem(NEW_LOG);
+  } catch {
+    // Nothing stored.
+  }
+  try {
+    for (const k of ["strength-draft", "workout-tab"]) localStorage.removeItem(`accountability:${k}:demo-new`);
   } catch {
     // Nothing stored.
   }
 }
+
+/** The ?demo= value for links inside the demo, so a tap never switches from one kind of demo to another. */
+export function demoParam(): "1" | "empty" | "new" {
+  return isNewDemo() ? "new" : isEmptyDemo() ? "empty" : "1";
+}
+
+/** For keys of things kept on this device: one set for real use, one for the demo, one for the demo's new person. */
+export const deviceScope = () => (!isDemo() ? "real" : isNewDemo() ? "demo-new" : "demo");
 
 /** Whether the demo is the empty one (?demo=empty). */
 export function isEmptyDemo(): boolean {
