@@ -523,3 +523,8 @@
 @media (max-width: 759px) { :root[data-demo] section:has(> .habit-tiles) + section:has(> .habit-tiles) { margin-top: 10px !important; } }
 /* Jan 1 (last list): in Woodblock the water bottle is drawn in front of the cloud, like the egg (HabitArt.tsx fits its cap in). */
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .habit-hero-strip[data-kind="water"] > .habit-art { z-index: 3 !important; }
+/* Jan 1 (last list): on a phone the run, bike and swim drawings rest on the banner's bottom edge and were cut flat at the
+   top of their own box; the drawing now carries on above its box up to the banner's edge. */
+@media (max-width: 759px) {
+  :root[data-demo] .habit-hero-strip:is([data-kind="run"], [data-kind="ride"], [data-kind="swim"]) > .habit-art { overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; }
+}

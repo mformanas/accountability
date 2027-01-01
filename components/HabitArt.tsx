@@ -484,8 +484,8 @@ function Water({ ids }: { ids: Ids }) {
       </defs>
       <ellipse cx="430" cy="170" rx="160" ry="100" fill={`url(#${ids.glow})`} opacity="0.5" />
       <ellipse className="wb-puddle" cx="330" cy="226" rx="70" ry="8" style={{ transformOrigin: "400px 226px" }} fill="var(--tc)" opacity="0" />
-      {/* Jan 1 (last list): a little smaller about its base, so the cap fits inside the banner instead of being cut. */}
-      <g transform="translate(430 222) scale(0.86) translate(-430 -222)">
+      {/* Jan 1 (last list): smaller about its base, so the cap sits inside the banner, clear of the top edge and the switch. */}
+      <g transform="translate(430 222) scale(0.7) translate(-430 -222)">
       <g className="wb-bottle" style={{ transformOrigin: "400px 222px" }}>
         <path d={body} fill={PAPER} />
         <g clipPath={`url(#${ids.tone}wb)`}>

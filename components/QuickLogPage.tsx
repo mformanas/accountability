@@ -944,7 +944,7 @@ function StrengthForm({ demo, day, today, logs, workoutCat, done, fail, refreshL
       <section className={inPanel ? s.panelForm : s.card}>
         {!inPanel && <h2>Log a workout</h2>}
         {!inPanel && !editLog && (
-          <div role="tablist" aria-label="Start a workout" className={`${s.tabs} ${s.workoutTabs}`}>
+          <div role="tablist" aria-label="Start a workout" className={`range-switch page-tabs ${s.workoutTabs}`}>
             <button type="button" role="tab" aria-selected={mode === "new"} onClick={() => setMode("new")}>
               Log a new workout
             </button>
