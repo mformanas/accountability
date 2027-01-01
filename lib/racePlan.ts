@@ -682,6 +682,7 @@ export function cleanStore(raw: unknown): SavedPlan {
         target: typeof c.target === "number" && c.target > 0 && c.target < 1e6 ? c.target : undefined,
         unit: typeof c.unit === "string" ? c.unit.slice(0, 16) : "",
         ...(c.kind === "track" || c.kind === "check" ? { kind: c.kind as "track" | "check" } : {}),
+        ...(typeof c.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.since) ? { since: c.since } : {}),
       }))
       .slice(0, 20);
   if (Array.isArray(rec.moves))
