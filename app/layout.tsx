@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { DemoBanner } from "@/components/DemoBanner";
+import { FirstPaint } from "@/components/FirstPaint";
 import { GuidedTour } from "@/components/GuidedTour";
 import { MangaDefs } from "@/components/MangaDefs";
 import { MangaMotion } from "@/components/MangaMotion";
+import { FIRST_PAINT_CSS } from "@/lib/firstPaint";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { STALE_FILES_SCRIPT } from "@/lib/staleFiles";
 import "./globals.css";
@@ -21,6 +23,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Sets the comic look and the colour scheme before the first paint. See lib/theme.ts. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* The waiting sign, drawn before the style files are in. See lib/firstPaint.ts. */}
+        <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />
         {/* A page kept by the browser from before an update gets a fresh copy instead of showing the bare base look. */}
         <script dangerouslySetInnerHTML={{ __html: STALE_FILES_SCRIPT }} />
         {/* The Sheet's script answers from these two hosts; opening the connections early saves a round trip. */}
@@ -28,12 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://script.googleusercontent.com" crossOrigin="" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Rajdhani:wght@600;700&family=Orbitron:wght@600;800&family=Exo+2:wght@500;700&display=swap"
-        />
       </head>
       <body>
+        <FirstPaint />
         <a href="#main" className="skip-link">
           Skip to content
         </a>

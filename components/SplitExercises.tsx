@@ -11,6 +11,7 @@ import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
 import { pickScope, useKept } from "@/lib/sessionPick";
 import { getExercise, setsOf, setVolume, topSet, type WorkoutLog } from "@/lib/workouts";
 import { KpiTiles } from "@/components/KpiTiles";
+import { SelectField } from "@/components/SelectField";
 
 /**
  * Dec 30 (his call): on a leg, push or pull day page he can pick one exercise and see just its numbers. All shows
@@ -24,17 +25,7 @@ export function SplitBlocks({ split, logs, day }: { split: Split; logs: WorkoutL
   return (
     <>
       {ids.length > 0 && (
-        <label className="split-pick">
-          <span>Exercise</span>
-          <select value={pick} onChange={(e) => setPick(e.target.value)}>
-            <option value="all">All exercises</option>
-            {ids.map((id) => (
-              <option key={id} value={id}>
-                {name(id)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField className="split-pick" label="Exercise" value={pick} onChange={setPick} options={[["all", "All exercises"], ...ids.map((id) => [id, name(id)] as const)]} />
       )}
       {ids.length === 0 && <HealthSessions logs={logs} day={day} />}
       {ids.length > 0 && <PerBlock
@@ -245,17 +236,7 @@ export function OtherWorkouts({ logs, categoryId, day }: { logs: WorkoutLog[]; c
   return (
     <>
       {kinds.length > 1 && (
-        <label className="split-pick">
-          <span>Workout</span>
-          <select value={pick} onChange={(e) => setPick(e.target.value)}>
-            <option value="all">All others</option>
-            {kinds.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField className="split-pick" label="Workout" value={pick} onChange={setPick} options={[["all", "All others"], ...kinds.map((k) => [k, k] as const)]} />
       )}
       <PerBlock key={pick} kind="workouts" blocks={blocks}>
         {(r) => <WorkoutStats logs={shown} categoryId={categoryId} today={day} range={r} />}

@@ -1,5 +1,6 @@
 "use client";
 
+import { InkLoader } from "@/components/InkLoader";
 import { WarningBox } from "./WarningBox";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -54,7 +55,7 @@ export function QuickLogPage() {
     watch.observe(document.head, { subtree: true, childList: true, characterData: true });
     return () => watch.disconnect();
   }, []);
-  if (demo === null) return null;
+  if (demo === null) return <InkLoader />;
   return (
     <RequireUser>
       <div className="goals-page">

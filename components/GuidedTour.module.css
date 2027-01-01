@@ -28,8 +28,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .mark[data-run="out"] { animation: off 0.52s cubic-bezier(0.5, 0, 0.9, 0.7) forwards; }
   .mark[data-run="in"] { animation: on 0.52s cubic-bezier(0.2, 0.5, 0.4, 1) backwards; }
-  .mark:is([data-run="out"], [data-run="in"]) :global(.art-legA) { animation: legA 0.18s steps(1) infinite; }
-  .mark:is([data-run="out"], [data-run="in"]) :global(.art-legB) { animation: legB 0.18s steps(1) infinite; }
+  .mark:is([data-run="out"], [data-run="in"], [data-run="wait"]) :global(.art-legA) { animation: legA 0.18s steps(1) infinite; }
+  .mark:is([data-run="out"], [data-run="in"], [data-run="wait"]) :global(.art-legB) { animation: legB 0.18s steps(1) infinite; }
 }
 @keyframes off { to { transform: translateX(100vw); } }
 @keyframes on { from { transform: translateX(-100vw); } }
@@ -45,4 +45,3 @@
   .tour .buttons button { padding: 8px 12px; }
 }
 @media (max-width: 380px) { .tour .buttons button { padding: 8px 10px; font-size: 0.92rem; letter-spacing: 0; } }
-.loader { position: absolute; inset: 60px 0 auto; }

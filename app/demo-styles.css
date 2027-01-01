@@ -400,7 +400,6 @@
 /* Jan 1: the back button, the button groups around switches and the exercise picker in Woodblock, not Poster black. */
 :root[data-demo][data-dtheme="wood"] .back-icon { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.range-switch, .type-switch) { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: none !important; }
-:root[data-demo][data-dtheme="wood"] .split-pick select { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
 
 /* Jan 1 (second look): the last plain black-and-white buttons take each look's own button. The dashboard's day arrows
    and Today, its three dots, the menu and its style buttons, every Show more, and the delete box. */

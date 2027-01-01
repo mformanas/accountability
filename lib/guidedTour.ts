@@ -22,10 +22,11 @@ export function tourSpot(): TourSpot | null {
   }
 }
 
-export function keepTour(spot: TourSpot | null) {
+/** `opens`: what the page's first paint says while it's on its way (lib/firstPaint.ts). */
+export function keepTour(spot: TourSpot | null, opens?: { to: string; count: string }) {
   try {
     if (!spot) demoSessionStorage()?.removeItem(TOUR_KEY);
-    else demoSessionStorage()?.setItem(TOUR_KEY, JSON.stringify(spot));
+    else demoSessionStorage()?.setItem(TOUR_KEY, JSON.stringify({ ...spot, ...opens }));
   } catch {
     // Storage blocked: the tour still runs until the page is refreshed.
   }

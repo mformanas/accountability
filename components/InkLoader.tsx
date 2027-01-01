@@ -73,21 +73,22 @@ function Monster() {
   );
 }
 
-export function InkLoader({ label = "Loading" }: { label?: string }) {
+/** `id` keeps the drawing's own names apart when two are on a page (one of them out of sight). */
+export function InkLoader({ label = "Loading", id = "il" }: { label?: string; id?: string }) {
   return (
     <div className="ink-loader" role="status">
       <span className="visually-hidden">{label}</span>
       <svg viewBox="0 0 320 90" aria-hidden="true" focusable="false">
         <defs>
-          <pattern id="il-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+          <pattern id={`${id}-dots`} width="6" height="6" patternUnits="userSpaceOnUse">
             <circle cx="3" cy="3" r="1.1" fill="currentColor" opacity="0.28" />
           </pattern>
-          <clipPath id="il-panel">
+          <clipPath id={`${id}-panel`}>
             <path d="M24,6 L300,0 L296,86 L20,90 Z" />
           </clipPath>
         </defs>
-        <g clipPath="url(#il-panel)">
-          <rect x="0" y="0" width="320" height="90" fill="url(#il-dots)" />
+        <g clipPath={`url(#${id}-panel)`}>
+          <rect x="0" y="0" width="320" height="90" fill={`url(#${id}-dots)`} />
           <g className="il-lines">
             {[18, 30, 44, 58, 72].map((y, i) => (
               <rect key={y} x={i * 23} y={y} width={90 - i * 9} height={2.2 - i * 0.25} fill="currentColor" opacity={0.55 - i * 0.07} />

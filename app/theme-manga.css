@@ -1243,35 +1243,7 @@
 
 /* Dec 29 (call): the waiting sign. Three quick comic panels on a halftone ground, looping: the ninja running in
    place, a rider biking flat out, a sea monster swimming, with speed lines streaming past. */
-.ink-loader { display: grid; place-items: center; min-height: calc(100vh - 220px); min-height: calc(100dvh - 220px); color: var(--m-ink, #111114); }
-.ink-loader svg { width: min(340px, 84vw); height: auto; }
-.ink-loader .il-scarf { fill: #ff5a36; }
-.ink-loader .il-legB { opacity: 0; }
-.ink-loader .il-scene { opacity: 0; }
-.ink-loader .il-s1 { opacity: 1; }
-.ink-loader .il-spin { transform-box: fill-box; transform-origin: center; }
-.ink-loader .il-ripple { opacity: 0; transform-box: fill-box; transform-origin: center; }
-.ink-loader .il-sway { transform-box: view-box; transform-origin: 140px 80px; }
-@media (prefers-reduced-motion: no-preference) {
-  .ink-loader .il-scene { animation: il-scene 3.6s steps(1) infinite; }
-  .ink-loader .il-s1 { animation-delay: 0s; }
-  .ink-loader .il-s2 { animation-delay: -2.4s; }
-  .ink-loader .il-s3 { animation-delay: -1.2s; }
-  .ink-loader .il-lines { animation: il-lines 0.4s linear infinite; }
-  .ink-loader .il-legA { animation: il-step 0.24s steps(1) infinite; }
-  .ink-loader .il-legB { animation: il-step 0.24s steps(1) infinite reverse; }
-  .ink-loader .il-spin { animation: il-spin 0.3s linear infinite; }
-  .ink-loader .il-bob { animation: il-bob 0.2s ease-in-out infinite alternate; }
-  .ink-loader .il-sway { animation: il-sway 0.6s ease-in-out infinite alternate; }
-  .ink-loader .il-ripple { animation: il-ripple 0.75s ease-out infinite; }
-}
-@keyframes il-scene { 0% { opacity: 1; } 33.33% { opacity: 0; } 100% { opacity: 0; } }
-@keyframes il-lines { from { transform: translateX(40px); } to { transform: translateX(-40px); } }
-@keyframes il-step { 0% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes il-spin { to { transform: rotate(360deg); } }
-@keyframes il-bob { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
-@keyframes il-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-3px); } }
-@keyframes il-ripple { from { opacity: 0.8; transform: scale(0.4); } to { opacity: 0; transform: scale(1.5); } }
+/* Its styles are in lib/firstPaint.ts: every page shows it before the style files are in. */
 
 /* Dec 28: with the Refresh button gone, Set goals sits at the header's right end and Week / Month / Year to its left. */
 
@@ -1759,7 +1731,7 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 .ot-dot-now { fill: #ffe14d; }
 
 .split-pick { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 0 12px; font-weight: 800; }
-.split-pick select { min-height: 38px; padding: 4px 10px; border: 2px solid currentColor; background: var(--m-paper, #fff); color: inherit; font: inherit; font-weight: 700; box-shadow: 2px 2px 0 currentColor; max-width: 70vw; }
+.split-pick button { width: min(260px, 62vw); }
 .ot-picks .ot-metric { margin: 0 auto 0 0; }
 
 /* Dec 30 (his calls): weight, water and cooking banners. Idle motion is gentle; taps build up to a gag. */

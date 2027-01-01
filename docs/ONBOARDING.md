@@ -45,8 +45,12 @@ Rules it keeps:
   to tap (a goal, the three dots, a menu line, a tab, the back arrow) and says what it opens. It opens on a tap there, or
   on the button that says the same. A new page is named first, then explained a part at a time (`STEPS` in
   `components/GuidedTour.tsx`).
-- Between pages the ninja runs off and back in. A page that's slow to come shows the app's loader (`InkLoader`). Only he
-  moves, and with reduced motion he doesn't.
+- Between pages the ninja runs off and back in. A page that's slow to come shows the app's loader (`InkLoader`), with him
+  running on the spot over "Opening Steps". Only he moves, and with reduced motion he doesn't.
+- Nothing is ever blank on the way. Every page's HTML starts with the same picture (`components/FirstPaint.tsx`,
+  `lib/firstPaint.ts`), and `scripts/first-paint.mjs` moves the style files below it after the build, so the browser draws
+  it before any of them are in. It matters right after an update, when the browser has to fetch the next page whole.
+- The first stop is about the whole dashboard, so nothing is ringed there.
 - The page behind takes no taps, so the tour logs nothing. Skip and Esc end it on the page that's up; the browser's Back
   goes back a page in the tour; a refresh carries on. Someone with no goals gets five stops instead of six.
 - Running, biking and swimming are weekly distances (`runWeek`, `rideWeek`, `swimWeek` in meters for the swim). The
