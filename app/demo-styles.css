@@ -468,7 +468,7 @@
 /* Jan 1 (second look): Log a goal, Set goals and Connect Apple Health follow the detail page, the standard. Same width,
    the slanted title plate for the page title, the detail page's panels (yellow in Poster, paper in Woodblock) and its
    tab buttons. The selected tab keeps its coloured left edge (his call). */
-:root[data-demo][data-dtheme] .goals-page { max-width: none !important; width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2) !important; padding: 0 0 48px !important; }
+:root[data-demo][data-dtheme] .goals-page { max-width: none !important; width: min(1240px, calc(100vw - 32px - var(--drawer-open, 0px))); margin-inline: calc((100% - min(1240px, calc(100vw - 32px - var(--drawer-open, 0px)))) / 2) !important; padding: 0 0 48px !important; }
 :root[data-demo][data-dtheme] .goals-page .goals-page-title.goals-page-title {
   display: inline-block; font-family: var(--ds-font-display) !important; font-weight: 700; font-size: 1.35rem !important; line-height: 1.2 !important;
   background: linear-gradient(to bottom right, var(--title-hue, #ffa04a) 50%, var(--title-ink, #141414) 50%) 0 0 / var(--slant) 100% no-repeat, var(--title-ink, #141414) !important;
@@ -477,7 +477,7 @@
 }
 :root[data-demo][data-dtheme="wood"] .goals-page .goals-page-title.goals-page-title { --title-hue: #b5452e; }
 :root[data-demo][data-dtheme="poster"] .goals-page :is(section, [role="region"], [role="note"]):not(section section):not([role="tabpanel"]) { background: var(--poster-mustard-card) !important; border: 1.5px solid var(--poster-ink) !important; border-radius: 0 !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; }
-:root[data-demo][data-dtheme="wood"] .goals-page :is(section, [role="region"], [role="note"]):not(section section):not([role="tabpanel"]) { background: var(--wood-paper-panel) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: none !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page :is(section, [role="region"], [role="note"]):not(section section):not([role="tabpanel"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), var(--wood-paper-panel) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: none !important; }
 :root[data-demo][data-dtheme="poster"] .goals-page [role="tab"] { background: var(--poster-cream) !important; color: var(--poster-ink) !important; border: 1.5px solid var(--poster-ink) !important; border-radius: 0 !important; }
 :root[data-demo][data-dtheme="poster"] .goals-page [role="tab"][aria-selected="true"] { background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
 :root[data-demo][data-dtheme="wood"] .goals-page [role="tab"] { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; }
@@ -503,3 +503,16 @@
 /* Jan 1 (second look): on a phone the goals pages (Set goals, Connect Apple Health) keep the same side margins as
    Log a goal and the detail pages; the viewport width counted the scrollbar and pulled them 8px to the edge. */
 @media (max-width: 640px) { :root[data-demo][data-dtheme] .goals-page { width: auto !important; margin-inline: 0 !important; } }
+
+/* Jan 1 (last list): the Set goals and Log a goal tabs are the detail pages' tab buttons (the .range-switch group): small
+   buttons in one frame. Only the selected Set goals tab keeps its coloured left edge (his ask). */
+:root[data-demo][data-dtheme] .goals-page .page-tabs.range-switch[role="tablist"] { display: flex !important; flex-wrap: wrap; gap: 4px !important; padding: 3px !important; width: fit-content; max-width: 100%; margin: 0 0 14px; box-shadow: none !important; }
+:root[data-demo][data-dtheme="poster"] .goals-page .page-tabs.range-switch[role="tablist"] { background: var(--poster-cream) !important; border: 2px solid var(--poster-ink) !important; border-radius: 0 !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page .page-tabs.range-switch[role="tablist"] { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; }
+:root[data-demo][data-dtheme] .goals-page .page-tabs.range-switch [role="tab"] { font-family: var(--ds-font-body) !important; font-size: 0.9rem !important; font-weight: 800 !important; padding: 6px 12px !important; min-height: 36px; line-height: 1.2; box-shadow: none !important; opacity: 1; white-space: nowrap; }
+:root[data-demo][data-dtheme="poster"] .goals-page .page-tabs.range-switch [role="tab"] { background: var(--poster-cream) !important; color: var(--poster-ink) !important; border: 1.5px solid var(--poster-ink) !important; border-radius: 0 !important; }
+:root[data-demo][data-dtheme="poster"] .goals-page .page-tabs.range-switch [role="tab"][aria-selected="true"] { background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page .page-tabs.range-switch [role="tab"] { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page .page-tabs.range-switch [role="tab"][aria-selected="true"] { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
+:root[data-demo][data-dtheme="poster"] .goals-page .page-tabs.range-switch[aria-label="Goals views"] [role="tab"][aria-selected="true"] { box-shadow: inset 5px 0 0 #ffa04a !important; padding-left: 16px !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page .page-tabs.range-switch[aria-label="Goals views"] [role="tab"][aria-selected="true"] { box-shadow: inset 5px 0 0 #b5452e !important; padding-left: 16px !important; }

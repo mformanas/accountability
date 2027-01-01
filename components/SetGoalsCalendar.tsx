@@ -258,8 +258,11 @@ export function SetGoalsCalendar() {
     b.transition = "padding-right 0.2s ease";
     b.paddingRight = drawerOpen ? "var(--drawer-w)" : "";
     document.documentElement.style.setProperty("--drawer-w", "min(380px, 42vw)");
+    // Jan 1: pages sized from the window width (the goals pages) narrow by the panel too, so nothing slides under it.
+    document.documentElement.style.setProperty("--drawer-open", drawerOpen ? "var(--drawer-w)" : "0px");
     return () => {
       b.paddingRight = "";
+      document.documentElement.style.setProperty("--drawer-open", "0px");
     };
   }, [drawerOpen]);
 
@@ -602,11 +605,12 @@ export function SetGoalsCalendar() {
           if (goalsSave.error) goalsSave.retry();
         }}
       />
-      <div className={styles.tabs} role="tablist" aria-label="Goals views">
-        <button type="button" role="tab" id="tab-setup" aria-selected={tab === "setup"} aria-controls="goals-setup" className={styles.tab} onClick={() => switchTab("setup")}>
+      {/* Jan 1 (last list): the detail pages' tab buttons (small, framed), shared by Log a goal. */}
+      <div className="range-switch page-tabs" role="tablist" aria-label="Goals views">
+        <button type="button" role="tab" id="tab-setup" aria-selected={tab === "setup"} aria-controls="goals-setup" onClick={() => switchTab("setup")}>
           Setup
         </button>
-        <button type="button" role="tab" id="tab-calendar" aria-selected={tab === "calendar"} aria-controls="goals-calendar" className={styles.tab} onClick={() => switchTab("calendar")}>
+        <button type="button" role="tab" id="tab-calendar" aria-selected={tab === "calendar"} aria-controls="goals-calendar" onClick={() => switchTab("calendar")}>
           Calendar
         </button>
       </div>

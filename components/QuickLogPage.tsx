@@ -144,7 +144,7 @@ function QuickLog() {
       {/* Dec 31 (his calls): "The date picker in log today should be on the right... In the same row as daily goals,
           meals" / "all the date pickers are on the right side." */}
       <div className="tab-row">
-        <div role="tablist" aria-label="What to log" className={s.tabs}>
+        <div role="tablist" aria-label="What to log" className="range-switch page-tabs">
           {tabs.map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setNote(""); }}>
               {label}

@@ -405,3 +405,9 @@
 :global(:root[data-demo][data-dtheme]) .drawer .session input { background: #fff !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
 :global(:root[data-demo][data-dtheme]) .drawer button:is(:global(.text-button), :global(.secondary-button)) { background: var(--gs-card) !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
 :global(:root[data-demo][data-dtheme]) .drawer :is(div, p, span, label, button) { font-family: var(--ds-font-body); }
+
+/* Jan 1 (last list): the day panel is itself the panel, so the editor inside it has no second box; Woodblock marks the
+   picked day and today in navy like the rest of its ink. */
+:global(:root[data-demo][data-dtheme]) .drawer .editor { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
+:global(:root[data-demo][data-dtheme="wood"]) .cell[data-picked] { box-shadow: inset 0 0 0 2.5px var(--wood-indigo) !important; }
+:global(:root[data-demo][data-dtheme="wood"]) .cell[data-today] .num { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
