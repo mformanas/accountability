@@ -257,16 +257,17 @@ export function TrendChart({
       ? [dayNum(domain[0]), dayNum(domain[1])]
       : [dayNum(points[0]?.date ?? "2000-01-01"), dayNum(points[n - 1]?.date ?? "2000-01-02")]
     : [0, 1];
+  // Jan 1: with month figures under the chart, a line sits on the same column centres so each figure sits under its point.
+  const banded = kind === "columns" || (!!figures && !timeAxis && n > 1 && band >= 26);
   const x = (i: number) =>
     timeAxis
       ? PAD.left + ((dayNum(points[i].date!) - d0) / (d1 - d0 || 1)) * plotW
-      : kind === "columns"
+      : banded
         ? PAD.left + band * (i + 0.5)
         : PAD.left + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
 
   // Axis labels: about one every 70px, always the last. On a time axis, at the start of months (or weeks).
-  const gap = kind === "columns" ? band : plotW / Math.max(1, n - 1);
-  const figRows = figures && !timeAxis && n > 1 && gap >= 26 ? figures : [];
+  const figRows = figures && banded && !timeAxis && n > 1 && band >= 26 ? figures : [];
   const every = figRows.length ? 1 : Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 70))));
   const labelIdx = timeAxis ? [] : points.map((_, i) => i).filter((i) => (n - 1 - i) % every === 0);
   const FIG_ROW = 18;
@@ -432,7 +433,7 @@ export function TrendChart({
             </text>
           ))}
           {labelIdx.map((i) => (
-            <text key={points[i].key} className="tc-chart-axis" x={x(i)} y={HEIGHT - 6} textAnchor={i === n - 1 && kind !== "columns" ? "end" : "middle"}>
+            <text key={points[i].key} className="tc-chart-axis" x={x(i)} y={HEIGHT - 6} textAnchor={i === n - 1 && !banded ? "end" : "middle"}>
               {points[i].label}
             </text>
           ))}
@@ -443,7 +444,7 @@ export function TrendChart({
               </text>
               {row.values.map((v, i) =>
                 v == null ? null : (
-                  <text key={points[i]?.key ?? i} className={`tc-chart-axis tc-chart-fig${hover === i ? " is-on" : ""}`} x={x(i)} y={HEIGHT + 14 + k * FIG_ROW} textAnchor={kind === "columns" ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>
+                  <text key={points[i]?.key ?? i} className={`tc-chart-axis tc-chart-fig${hover === i ? " is-on" : ""}`} x={x(i)} y={HEIGHT + 14 + k * FIG_ROW} textAnchor="middle">
                     {v}
                   </text>
                 ),
