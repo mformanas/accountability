@@ -69,7 +69,9 @@
 .favForm > button { padding: 6px 14px; font-weight: 700; cursor: pointer; }
 .exercise > button.chartToggle { padding: 4px 10px; font-size: 0.8rem; }
 /* Dec 31 (his call): pick a day to see, edit or add entries; the day's list has Edit and Remove on each. */
-.dayRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.dayRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; }
+/* Jan 1 (second look): on a phone the day picker takes its own line, flush right, like every other date picker. */
+@media (max-width: 560px) { .dayRow { flex: 1 0 100%; } }
 .dayName { font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 .dayTotals { margin: 0; font-size: 0.85rem; opacity: 0.85; }
 /* One name width for every entry, so the exercises line up from one workout to the next. */

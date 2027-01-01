@@ -43,7 +43,8 @@
 .picker button:not(:disabled):not(.pcalWrap *):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
 
 @media (max-width: 520px) {
-  .picker button, .picker input { height: 28px; }
+  /* Jan 1 (second look): only the picker's own row; the calendar inside keeps its sizes (its Today button was cut). */
+  .picker button:not(.pcalWrap *), .picker input { height: 28px; }
   .picker input { width: 118px; font-size: 0.75rem; }
   .picker .calBtn { font-size: 0.75rem; padding: 0 6px; }
   .calPop { right: auto; left: 0; width: min(292px, calc(100vw - 24px)); }
