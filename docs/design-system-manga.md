@@ -207,7 +207,7 @@ On a call he said the anime strips were a good exploration with too much going o
   This applies to the comic preview only.
 
 ## Visual library, comic version (Dec 28, ~20:40). A proposal, not applied yet.
-The live page is /library/ (open with ?theme=comic). In brief:
+The page was /library/ (open with ?theme=comic); removed Jan 1, 2027 at his ask with the old Habit stats page (/habit/), both kept in git history. In brief:
 - **Color means intensity, not identity.** There is a five-step heat scale from cool to warm: Calm #a9d4f5, Easy #5b9be6, Steady #7a5fd0, Hard #c9302f, Max #8e0b24.
   - Each step is darker than the last, so the order still reads in grayscale. Blue to purple to red avoids the red-green confusion.
   - Steps are measured against his own history per habit, so step 3 is a normal day.

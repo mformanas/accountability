@@ -1,14 +1,8 @@
 "use client";
 
-import { habitHeat, heatOf } from "@/lib/heat";
-import { habitKind } from "@/lib/habitKind";
-import { HabitHero } from "@/components/HabitScene";
-import { BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
-import { currentTheme } from "@/lib/theme";
+import { heatOf } from "@/lib/heat";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useId, useMemo, useState } from "react";
-import { BackToCalendar } from "@/components/BackToCalendar";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { PeriodCal } from "@/components/PeriodCal";
@@ -16,8 +10,7 @@ import { isDemo } from "@/lib/demo";
 import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
 import { EARLIEST } from "@/lib/firstEntry";
-import { addDays, fromISO, todayISO } from "@/lib/dates";
-import { categoryEmoji } from "@/lib/fun";
+import { fromISO, todayISO } from "@/lib/dates";
 import { mergedForStats } from "@/lib/healthLink";
 import {
   amountTotals,
@@ -25,12 +18,10 @@ import {
   bucketsFor,
   byWeekday,
   change,
-  type HabitView,
   type Outing,
   outingRecords,
   outings,
   outingTotals,
-  STATS_RANGES,
   type StatsRange,
   WEEKDAYS,
   type Window,
@@ -40,15 +31,15 @@ import {
   workoutTotals } from "@/lib/habitStats";
 import { readCached } from "@/lib/localCache";
 import { amountOf, loadMinimums, minimumFor, type Amount, type Minimums } from "@/lib/minimums";
-import { categoryName, isStepsCategory, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
+import { categoryName, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
-import { cardioExtras, describeItem, getExercise, setsOf, type Sport, watchExtras, withoutSports, type WorkoutLog } from "@/lib/workouts";
+import { cardioExtras, describeItem, getExercise, setsOf, type Sport, watchExtras, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
 import { KpiTiles as Tiles, type Kpi } from "@/components/KpiTiles";
 import { EditEntry, SourceTag } from "@/components/SourceTag";
 import { editHref, logSource, type EntrySource } from "@/lib/entrySource";
-import { getPick, PERIOD_KEY, pickScope, setPick, useKept } from "@/lib/sessionPick";
+import { getPick, pickScope, setPick, useKept } from "@/lib/sessionPick";
 
 // ---------------------------------------------------------------------------------------------------------
 // Words and numbers.
@@ -141,131 +132,6 @@ export function useData(withHealth: boolean, attempt: number) {
     };
   }, [withHealth, today, attempt]);
   return { data, error, today };
-}
-
-// ---------------------------------------------------------------------------------------------------------
-// The page.
-
-/** One habit's stats, picked by ?id= (the item), &view= (run, ride, swim or workouts for Workout) and &range=. */
-export function HabitStatsView() {
-  const params = useSearchParams();
-  const id = params.get("id") ?? "";
-  const viewParam = params.get("view");
-  const rangeParam = params.get("range");
-  const [range, setRange] = useState<StatsRange>(() => (STATS_RANGES.some((r) => r.id === rangeParam) ? (rangeParam as StatsRange) : "year"));
-  const [attempt, setAttempt] = useState(0);
-  // Dec 29: the Day view can step back through days; the day sits in the address as &date=.
-  const dateParam = params.get("date");
-  const [day] = useState<string | null>(() => (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null));
-  // Comic look: a page opened with no period in its address starts on Week; protein reads as Nutrients.
-  const [comic, setComic] = useState(false);
-  useEffect(() => {
-    const c = currentTheme() === "manga";
-    setComic(c);
-    // The period he picked anywhere else this visit wins; a page opened fresh with none starts on Year (Dec 30, his call).
-    const kept = getPick(PERIOD_KEY);
-    if (c && STATS_RANGES.some((r) => r.id === kept)) setRange(kept as StatsRange);
-    else if (c && !STATS_RANGES.some((r) => r.id === rangeParam)) setRange("year");
-  }, [rangeParam]);
-  // Steps and Nutrients also read Apple Health's daily numbers.
-  const usesHealth = (c: Category | undefined | null) => !!c && (isStepsCategory(c.name) || /protein/i.test(c.name));
-  const [withHealth, setWithHealth] = useState(() => usesHealth(readCached<Category[]>("categories")?.find((c) => c.id === id)));
-  const { data, error, today } = useData(withHealth, attempt);
-  const category = data.categories?.find((c) => c.id === id) ?? null;
-  const healthNow = usesHealth(category);
-  useEffect(() => {
-    if (healthNow) setWithHealth(true);
-  }, [healthNow]);
-
-  const view: HabitView | null = !category
-    ? null
-    : (viewParam === "run" || viewParam === "ride" || viewParam === "swim" || viewParam === "workouts") && /^\s*workout\s*$/i.test(category.name)
-      ? viewParam
-      : /^\s*workout\s*$/i.test(category.name)
-        ? "workouts"
-        : amountOf(category)
-          ? "amount"
-          : "days";
-
-  const title = !category
-    ? "Habit stats"
-    : view === "run" || view === "ride" || view === "swim"
-      ? SPORT[view].title
-      : view === "workouts"
-        ? "Workouts"
-        : comic && /protein/i.test(category.name)
-          ? "Nutrients"
-          : categoryName(category.name).replace(/^7k steps$/i, "Steps");
-  const emoji = !category ? "📊" : view === "run" || view === "ride" || view === "swim" ? SPORT[view].emoji : view === "workouts" ? "💪" : categoryEmoji(category.name);
-
-  useEffect(() => {
-    document.title = `${title} stats · Accountability`;
-  }, [title]);
-
-  const shownDay = day && day < today ? day : today;
-
-  // Comic theme: the page takes this period's intensity for this habit, the same step its Home strip shows.
-  const heatKey = !category ? "" : view === "run" || view === "ride" || view === "swim" || view === "workouts" ? `${category.id}-${view}` : category.id;
-  const pageHeat = category && data.checkIns && data.logs && data.categories ? (habitHeat(data.categories, data.checkIns, data.logs, range, today)[heatKey] ?? 3) : 3;
-
-  let body: ReactNode;
-  if (error && !(data.checkIns && data.logs && data.categories))
-    body = (
-      <>
-        <p role="alert" className="error">
-          Couldn&apos;t load your stats. {error}
-        </p>
-        <button type="button" className="primary-button" onClick={() => setAttempt((n) => n + 1)}>
-          Try again
-        </button>
-      </>
-    );
-  else if (data.categories && !category)
-    body = (
-      <p>
-        That habit isn&apos;t on your list. <Link href="/">Go home</Link>.
-      </p>
-    );
-  else if (!category || !data.checkIns || !data.logs || !data.mins) body = <InkLoader label="Loading your stats" />;
-  else {
-    // Dec 30 (his call): each block (the KPI cards and every chart) has its own Day, Week, Month, Year or All.
-    const kind = habitKind(emoji);
-    body =
-      view === "run" || view === "ride" || view === "swim" ? (
-        <SportBlocks sport={view} logs={data.logs} today={shownDay} />
-      ) : view === "workouts" ? (
-        <PerBlock kind={kind} blocks={BLOCKS.workouts}>
-          {(r) => <WorkoutStats logs={withoutSports(data.logs!)} categoryId={category.id} today={shownDay} range={r} />}
-        </PerBlock>
-      ) : view === "amount" ? (
-        <PerBlock kind={kind} blocks={BLOCKS.amount}>
-          {(r) => <AmountStats category={category} checkIns={data.checkIns!} mins={data.mins!} health={data.health} today={shownDay} range={r} />}
-        </PerBlock>
-      ) : (
-        <PerBlock kind={kind} blocks={BLOCKS.days}>
-          {(r) => <DayStats category={category} checkIns={data.checkIns!} today={shownDay} range={r} />}
-        </PerBlock>
-      );
-  }
-
-  return (
-    <>
-      <div className="title-row">
-        <BackToCalendar />
-        <h1>
-          <span className="cat-emoji big" aria-hidden="true">
-            {emoji}
-          </span>
-          {title}
-        </h1>
-      </div>
-      <div className="habit-stats" data-kind={habitKind(emoji)} data-heat={pageHeat}>
-        {/* Dec 29 (his call): while the numbers load, only the loading animation shows; the banner comes with the data. */}
-        {category && data.checkIns && data.logs && data.mins && !(healthNow && !data.health) && <HabitHero kind={habitKind(emoji)} />}
-        {body}
-      </div>
-    </>
-  );
 }
 
 // ---------------------------------------------------------------------------------------------------------
