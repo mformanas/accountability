@@ -352,7 +352,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
       <div className="card stats-empty">
         <h2>No {names.plural} yet</h2>
         <p>
-          {cap(names.plural)} you log on Home, and the ones Health Sync brings in from your Apple Watch, show up here with their distance,
+          {cap(names.plural)} you log, and the ones Health Sync brings in from your Apple Watch, show up here with their distance,
           pace, heart rate and more.
         </p>
       </div>
@@ -1107,10 +1107,10 @@ export function AmountStats({
         <h2>Nothing logged yet</h2>
         <p>
           {a.kind === "steps"
-            ? "Your daily steps show up here once Health Sync sends them from your iPhone, or once you log them on Home."
+            ? "Your daily steps show up here once Health Sync sends them from your iPhone, or once you log them."
             : nutrients
               ? "Log food in MyFitnessPal (or any app that writes to Apple Health), then open Health Sync on your iPhone. Your calories, protein, carbs and fat show up here."
-              : `Log ${name} on Home and your totals, averages and best days show up here.`}
+              : `Log ${name} from Log a goal and your totals, averages and best days show up here.`}
         </p>
       </div>
     );
@@ -1286,7 +1286,7 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
     return (
       <div className="card stats-empty">
         <h2>Nothing logged yet</h2>
-        <p>Tick {category.name} on Home and your days, streaks and favorite days of the week show up here.</p>
+        <p>Mark {category.name} done in Log a goal and your days, streaks and favorite days of the week show up here.</p>
       </div>
     );
   const w = windowFor(range, today, dates[0]);

@@ -30,6 +30,9 @@
 }
 .navNow:focus-visible { box-shadow: inset 0 0 0 2px #141414; }
 /* Dec 30 (his call): an open date picker sits above everything below it. */
+/* Nothing logged yet: one card that says so, not the same card in every block, and no period to pick. */
+.block:has(:global(.stats-empty)) ~ .block:has(:global(.stats-empty)) { display: none; }
+.block:has(:global(.stats-empty)) > .blockFilter { display: none; }
 .block:has([aria-expanded="true"]) { z-index: 60; }
 .block:has([aria-expanded="true"]) > .blockFilter { z-index: 61; }
 /* Stacked columns (Dec 31, Home meal): each part keeps its own colour, with the ink edge of every bar. */

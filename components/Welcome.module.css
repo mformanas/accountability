@@ -62,7 +62,9 @@
 /* Their own goals: examples to start from. */
 .ideas { display: flex; flex-wrap: wrap; gap: 8px; }
 .ideas button { min-height: 44px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
-.own > div { border: 1.5px solid var(--gs-line); border-left-width: 6px; background: transparent !important; }
+.own > div { border: 1.5px solid var(--gs-line); border-left-width: 6px; background: transparent !important; flex-wrap: nowrap; }
+/* The text and its icons share a row on a phone too. */
+.own > div > span:first-child { flex: 1 1 0; }
 .own + p { margin-top: -6px; }
 .card.card :global(.primary-button) { font-size: 1rem !important; }
 /* Lists, dates and boxes side by side are one height. */
