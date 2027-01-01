@@ -6,7 +6,8 @@
 .block:not([data-block="tiles"]) > .blockFilter { position: absolute; top: 14px; right: 14px; margin: 0; }
 .block[data-block="progress"] > .blockFilter { position: static; margin: 0 0 8px; }
 .blockFilter :global(.period-row) button { padding: 4px 10px; font-size: 0.82rem; }
-.blockBody:empty::before { content: "Nothing logged in this stretch. Try a longer one."; display: block; padding: 52px 16px 18px; border: 3px dashed rgba(20, 20, 20, 0.35); font-weight: 700; }
+/* Jan 1 (his call): a block with nothing in its period shows one plain line, the same words as every block. */
+.blockBody:empty::before { content: attr(data-empty); display: block; color: var(--muted); font-size: 0.875rem; margin: 0; }
 .blockBody > :first-child { margin-top: 0 !important; }
 .dotted :global(:is(.tc-chart-col, .tc-chart-dot)) { fill: var(--dot-fill) !important; stroke: #141414 !important; stroke-width: 1.5px !important; }
 .dotted :global(.row-bar) { background: var(--sport) radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.6px) 0 0 / 6px 6px !important; border: 1.5px solid #141414; }
@@ -33,6 +34,13 @@
 /* Nothing logged yet: one card that says so, not the same card in every block, and no period to pick. */
 .block:has(:global(.stats-empty)) ~ .block:has(:global(.stats-empty)) { display: none; }
 .block:has(:global(.stats-empty)) > .blockFilter { display: none; }
+/* Jan 1 (his call): one message per page. After the "Nothing logged yet" card, or after a block whose period is empty,
+   the next empty blocks (and their filters) stay out of sight until a longer period fills the first one. */
+.block:has(:global(.stats-empty)) ~ .block:is(:has(> .blockBody:empty), :has(> .blockBody > :global(.period-empty):only-child)) { display: none; }
+.block:is(:has(> .blockBody:empty), :has(> .blockBody > :global(.period-empty):only-child)) ~ .block:is(:has(> .blockBody:empty), :has(> .blockBody > :global(.period-empty):only-child)) { display: none; }
+/* An empty block's filter sits on its own row above the line, lined up with every other filter row. */
+.block:is(:has(> .blockBody:empty), :has(> .blockBody > :global(.period-empty):only-child)) > .blockFilter { position: static; margin: 0 0 8px; }
+.blockBody > :global(.period-empty) { margin: 0; }
 .block:has([aria-expanded="true"]) { z-index: 60; }
 .block:has([aria-expanded="true"]) > .blockFilter { z-index: 61; }
 /* Stacked columns (Dec 31, Home meal): each part keeps its own colour, with the ink edge of every bar. */
@@ -44,3 +52,5 @@
 :global(:root[data-demo][data-dtheme="poster"]) .navArrow { background: var(--poster-cream); border-width: 1.5px; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2); }
 :global(:root[data-demo][data-dtheme="poster"]) .navArrow:disabled { box-shadow: none; }
 :global(:root[data-demo][data-dtheme="poster"]) .navNow { border-width: 1.5px; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2); }
+/* Jan 1: a block with no period of its own (this week against last, your bests) simply stays out of sight when empty. */
+.block:not(:has(> .blockFilter)):has(> .blockBody:empty) { display: none; }

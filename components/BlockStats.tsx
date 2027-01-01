@@ -6,7 +6,9 @@ import { PeriodCal } from "@/components/PeriodCal";
 import { addDays, fromISO, toISO, todayISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
 import { PeriodPicker } from "@/components/PeriodPicker";
-import { STATS_RANGES, type StatsRange, yearLabel } from "@/lib/habitStats";
+import { STATS_RANGES, type StatsRange, windowFor, yearLabel } from "@/lib/habitStats";
+import { useFirstEntry } from "@/lib/firstEntry";
+import { periodEmptyText } from "@/components/StatsEmpty";
 import { getPick, pickScope, useKept } from "@/lib/sessionPick";
 import type { WorkoutLog } from "@/lib/workouts";
 import css from "./BlockStats.module.css";
@@ -126,6 +128,9 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
     setAt(end === periodEnd(range, start, today) ? null : end);
   };
   const onNow = periodEnd(r, base, today) === periodEnd(r, today, today);
+  // Jan 1 (his call): a block with nothing to show says so in the same words as every other block.
+  const first = useFirstEntry();
+  const emptyText = periodEmptyText(windowFor(r, base, first ?? base).within, r);
   const t = fromISO(base);
   const prevDay = r === "day" ? addDays(base, -1) : r === "week" ? addDays(weekStart(base), -1) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth(), 0)) : toISO(new Date(t.getFullYear() - 1, t.getMonth() + 1, 0));
   const nextStart = r === "day" ? addDays(base, 1) : r === "week" ? addDays(weekStart(base), 7) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 1)) : [toISO(new Date(t.getFullYear() + 1, t.getMonth(), 1)), today].sort()[0];
@@ -156,7 +161,7 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
       )}
       <BlockDates.Provider value={setMarked}>
         <BlockDay.Provider value={at ?? (start === today ? null : start)}>
-          <div className={css.blockBody}>{children(r)}</div>
+          <div className={css.blockBody} data-empty={emptyText}>{children(r)}</div>
         </BlockDay.Provider>
       </BlockDates.Provider>
     </div>

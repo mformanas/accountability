@@ -12,6 +12,9 @@ import { pickScope, useKept } from "@/lib/sessionPick";
 import { getExercise, setsOf, setVolume, topSet, type WorkoutLog } from "@/lib/workouts";
 import { KpiTiles } from "@/components/KpiTiles";
 import { SelectField } from "@/components/SelectField";
+import { PeriodEmpty, StatsEmpty } from "@/components/StatsEmpty";
+
+const SPLIT_WORD: Record<Split, string> = { legs: "leg day", push: "push day", pull: "pull day" };
 
 /**
  * Dec 30 (his call): on a leg, push or pull day page he can pick one exercise and see just its numbers. All shows
@@ -27,7 +30,7 @@ export function SplitBlocks({ split, logs, day }: { split: Split; logs: WorkoutL
       {ids.length > 0 && (
         <SelectField className="split-pick" label="Exercise" value={pick} onChange={setPick} options={[["all", "All exercises"], ...ids.map((id) => [id, name(id)] as const)]} />
       )}
-      {ids.length === 0 && <HealthSessions logs={logs} day={day} />}
+      {ids.length === 0 && <HealthSessions split={split} logs={logs} day={day} />}
       {ids.length > 0 && <PerBlock
         key={pick}
         kind="workouts"
@@ -44,11 +47,13 @@ export function SplitBlocks({ split, logs, day }: { split: Split; logs: WorkoutL
  * Jan 1 (the switch to his real data): his strength workouts come from Apple Health with no exercises in them, so
  * until he logs exercises a day-type page shows those workouts (date, time, calories) and no exercise charts.
  */
-function HealthSessions({ logs, day }: { logs: WorkoutLog[]; day: string }) {
+function HealthSessions({ split, logs, day }: { split: Split; logs: WorkoutLog[]; day: string }) {
   const sessions = logs.filter((l) => l.items.some((i) => i.exerciseId === "strength-session"));
+  // Jan 1 (his call): nothing at all yet is the one card Steps shows.
+  if (!sessions.length) return <div className="split-empty"><StatsEmpty how={`Log a ${SPLIT_WORD[split]} workout from Log a goal, or let Health Sync bring your strength workouts in from your Apple Watch, and your sessions, sets and reps show up here.`} /></div>;
   return (
     <>
-      <p className="hint">Exercises show here once you log them in Log a goal.{sessions.length ? " Until then, these are your strength workouts from Apple Health." : ""}</p>
+      <p className="hint">Exercises show here once you log them in Log a goal. Until then, these are your strength workouts from Apple Health.</p>
       {sessions.length > 0 && (
         <PerBlock kind="workouts" blocks={BLOCKS_OTHERS.filter((b) => b.key !== "kinds")}>
           {(r) => <WorkoutStats logs={sessions} categoryId="" today={day} range={r} />}
@@ -69,14 +74,16 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
   const first = logs.reduce((m, l) => (l.date < m ? l.date : m), day);
   const w = windowFor(range, day, first);
   // One entry per workout: the chosen exercise's sets, or all of this day type's moves.
-  const sessions = logs
-    .filter((l) => l.date >= w.start && l.date <= w.end)
+  const all = logs
     .map((l) => {
       const items = l.items.filter((i) => (pick === "all" ? splitOf(i.exerciseId) === split : i.exerciseId === pick));
       return { date: l.date, items, sets: items.flatMap((i) => setsOf(i)) };
     })
     .filter((s) => s.items.length && (pick !== "all" || splitsOf(logs.find((l) => l.date === s.date)!).has(split) || s.sets.length >= 3))
     .sort((a, b) => (a.date < b.date ? -1 : 1));
+  // Jan 1 (his call): never logged shows the one card Steps shows; logged before shows one line for the period.
+  if (!all.length) return <StatsEmpty how={`Log ${pick === "all" ? `a ${SPLIT_WORD[split] ?? "strength"} workout` : name(pick)} from Log a goal and your sessions, sets and reps show up here.`} />;
+  const sessions = all.filter((x) => x.date >= w.start && x.date <= w.end);
   const sets = sessions.reduce((a, s) => a + s.sets.length, 0);
   const repTotal = sessions.reduce((a, s) => a + s.sets.reduce((b, x) => b + reps(x), 0), 0);
   const weighted = sessions.some((s) => s.sets.some((x) => x.weight));
@@ -105,7 +112,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
     <>
       {show("progress") && pick !== "all" && <Progress id={pick} sessions={sessions} within={w.within} />}
       {show("tiles") && <KpiTiles tiles={tiles} label={`${title} ${w.within}`} />}
-      {show("chart") && sessions.length === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
+      {show("chart") && sessions.length === 0 && <PeriodEmpty within={w.within} range={range} />}
       {show("chart") && sessions.length > 0 && (
         <TrendChart
           title={title}

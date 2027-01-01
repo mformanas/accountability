@@ -9,6 +9,7 @@ import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
 import { AmountStats, BlockDay, Card as StatCard, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
+import { PeriodEmpty, StatsEmpty } from "@/components/StatsEmpty";
 import { PageLoader } from "@/components/PageLoader";
 import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
@@ -73,6 +74,36 @@ function dayRows(from: string, last: string, today: string) {
   }
   return p;
 }
+/**
+ * Jan 1 (his call): a goal that has never had a number shows the one "Nothing logged yet" card, as Steps does, not a
+ * line for each block. Null while it is being found.
+ */
+function useEverLogged(ids: string[]): boolean | null {
+  const first = useFirstEntry();
+  const key = ids.join(",");
+  const [ever, setEver] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!first) return;
+    const t = todayISO();
+    const want = new Set(key.split(","));
+    dayRows(first, t, t).then(
+      (r) => live && setEver(Object.values(r).some((rows) => rows.some((y) => want.has(y.id) && y.done > 0))),
+      () => live && setEver(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [first, key]);
+  return ever;
+}
+const howToLog = (row: Row) =>
+  row.kind === "ring"
+    ? "Move, Exercise and Stand show up here once Health Sync sends them from your Apple Watch."
+    : row.group === "workouts"
+      ? `Log ${row.label.toLowerCase()} from Log a goal and your totals and best days show up here.`
+      : `Log ${row.label.toLowerCase()} from Log a goal and your totals, averages and best days show up here.`;
+
 /** Dec 31 (his call): "the detail page should have all three together." Move, Exercise and Stand share one page. */
 const RING_IDS = ["move", "exercise", "stand"];
 const RING_NAME: Record<string, string> = { move: "Move", exercise: "Exercise", stand: "Stand" };
@@ -415,9 +446,12 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
       live = false;
     };
   }, [w.start, w.end, row.id, waiting]);
+  const ever = useEverLogged([row.id]);
   if (!pts) return <InkLoader label="Adding it up" />;
   const show = (k: string) => !only || only.includes(k);
   const total = pts.reduce((a, p) => a + p.done, 0);
+  if (total === 0 && ever === null) return <InkLoader label="Adding it up" />;
+  if (total === 0 && ever === false) return <StatsEmpty how={howToLog(row)} />;
   const withData = pts.filter((p) => p.done > 0);
   // Jan 1 (last list): "x of y days" counts only days with a number, the same rule as the charts and averages.
   const goalDays = pts.filter((p) => p.target && p.done > 0);
@@ -454,7 +488,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
     <>
       {show("tiles") && <KpiTiles tiles={tiles} label={`${row.label} ${w.within}`} />}
       {/* Jan 1: a goal with no numbers in the period (stand hours before Health Sync sends them) shows a line, not an empty chart. */}
-      {show("chart") && pts.length > 0 && total === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
+      {show("chart") && pts.length > 0 && total === 0 && <PeriodEmpty within={w.within} range={range} />}
       {show("chart") && pts.length > 0 && total > 0 && (
         <TrendChart
           title={grouped ? `Daily average ${row.label.toLowerCase()}` : row.label}
@@ -535,7 +569,9 @@ function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange })
       live = false;
     };
   }, [from, w.end, waiting]);
-  if (!days) return <InkLoader label="Adding it up" />;
+  const ever = useEverLogged(RING_IDS);
+  if (!days || ever === null) return <InkLoader label="Adding it up" />;
+  if (!ever) return <StatsEmpty how="Move, Exercise and Stand show up here once Health Sync sends them from your Apple Watch." />;
   const inW = days.filter((d) => d.day >= w.start && d.day <= w.end);
   // A ring with nothing synced in the period (stand on the real page for now) leaves the closed count to the others.
   const live = RING_IDS.filter((id) => inW.some((d) => (d.rings.find((x) => x.id === id)?.done ?? 0) > 0));
@@ -607,7 +643,22 @@ function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) 
       live = false;
     };
   }, [w.start, w.end, waiting]);
-  if (!list) return <InkLoader label="Loading weigh-ins" />;
+  // Jan 1 (his call): never weighed in shows the one card Steps shows; weighed in before shows one line for the period.
+  const [ever, setEver] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!first) return;
+    api.weights(first, todayISO()).then(
+      (x) => live && setEver(x.some((e) => e.lb > 0)),
+      () => live && setEver(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [first]);
+  if (!list || ever === null) return <InkLoader label="Loading weigh-ins" />;
+  if (!ever) return <StatsEmpty how="Log a weigh-in from Log a goal and your weight over time shows up here." />;
+  if (!list.some((e) => e.lb > 0)) return <PeriodEmpty within={w.within} range={range} />;
   return <WeightDetail list={list} range={range} />;
 }
 
@@ -683,7 +734,7 @@ function HomeMealHistory({ catId, checkIns, day }: { catId: string; checkIns: { 
       <PerBlock kind="homemeal" blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }, { key: "overtime", filter: false }]}>
         {(r) => <HomeMealStats checkIns={named} day={day} range={r} />}
       </PerBlock>
-      <HomeMealDays catId={catId} checkIns={checkIns} day={day} />
+      {named.length > 0 && <HomeMealDays catId={catId} checkIns={checkIns} day={day} />}
     </div>
   );
 }
@@ -692,6 +743,7 @@ function HomeMealStats({ checkIns, day: dayProp, range }: { checkIns: { date: st
   const day = useContext(BlockDay) ?? dayProp;
   const only = useContext(OnlyBlocks);
   const show = (k: string) => !only || only.includes(k);
+  if (!checkIns.length) return <StatsEmpty how="Log breakfast, lunch or dinner at home from Log a goal and your home meals show up here." />;
   const first = checkIns.map((r) => r.date).sort()[0] ?? day;
   const w = windowFor(range, day, first);
   const inW = checkIns.filter((r) => r.date >= w.start && r.date <= w.end);
@@ -712,7 +764,8 @@ function HomeMealStats({ checkIns, day: dayProp, range }: { checkIns: { date: st
   return (
     <>
       {show("tiles") && <KpiTiles tiles={tiles} label={`Home meals ${w.within}`} />}
-      {show("chart") && (
+      {show("chart") && total === 0 && <PeriodEmpty within={w.within} range={range} />}
+      {show("chart") && total > 0 && (
         <TrendChart
           // Jan 1 (second look): the total is in the tile and the line under the title, so the title names the chart.
           title={`Meals at home by ${per}`}

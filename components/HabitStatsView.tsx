@@ -36,6 +36,7 @@ import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
 import { cardioExtras, describeItem, getExercise, setsOf, type Sport, watchExtras, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
+import { PeriodEmpty, StatsEmpty } from "@/components/StatsEmpty";
 import { KpiTiles as Tiles, type Kpi } from "@/components/KpiTiles";
 import { EditEntry, SourceTag } from "@/components/SourceTag";
 import { editHref, logSource, type EntrySource } from "@/lib/entrySource";
@@ -349,13 +350,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
     return (
       <>
       {placeSwitch}
-      <div className="card stats-empty">
-        <h2>No {names.plural} yet</h2>
-        <p>
-          {cap(names.plural)} you log, and the ones Health Sync brings in from your Apple Watch, show up here with their distance,
-          pace, heart rate and more.
-        </p>
-      </div>
+      <StatsEmpty how={`${cap(names.plural)} you log, and the ones Health Sync brings in from your Apple Watch, show up here with their distance, pace, heart rate and more.`} />
       </>
     );
 
@@ -481,7 +476,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
           }}
         />
       )}
-      {show("distance") && inW.length === 0 && <p className="hint">No {names.plural} {w.within}. Pick a longer range above to see older ones.</p>}
+      {show("distance") && inW.length === 0 && <PeriodEmpty within={w.within} range={range} />}
 
       {show("distance") && inW.length > 0 && (
         <TrendChart
@@ -856,13 +851,7 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
   useMarkDates(useMemo(() => sorted.map((l) => l.date), [sorted]));
   if (!sorted.length)
     return (
-      <div className="card stats-empty">
-        <h2>No workouts yet</h2>
-        <p>
-          Log a workout from Log a goal, or let Health Sync bring them in from your Apple Watch, and your numbers show up
-          here.
-        </p>
-      </div>
+      <StatsEmpty how="Log a workout from Log a goal, or let Health Sync bring them in from your Apple Watch, and your numbers show up here." />
     );
   const w = windowFor(range, today, sorted[0].date);
   const inW = sorted.filter((l) => l.date >= w.start && l.date <= w.end);
@@ -935,7 +924,7 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
       {before && <Compare w={w} now={t.count} before={before.count} show={(v) => plural(v, "workout")} what="workouts" />}
       </Part>
       <Part k="chart">
-      {inW.length === 0 && <p className="hint">No workouts {w.within}. Pick a longer range above to see older ones.</p>}
+      {inW.length === 0 && <PeriodEmpty within={w.within} range={range} />}
 
       {inW.length > 0 && (
         <TrendChart
@@ -1103,16 +1092,15 @@ export function AmountStats({
   const kcalDays = nutrients ? healthByDay(health, "dietary_energy") : new Map<string, number>();
   if (!dates.length && !kcalDays.size)
     return (
-      <div className="card stats-empty">
-        <h2>Nothing logged yet</h2>
-        <p>
-          {a.kind === "steps"
+      <StatsEmpty
+        how={
+          a.kind === "steps"
             ? "Your daily steps show up here once Health Sync sends them from your iPhone, or once you log them."
             : nutrients
               ? "Log food in MyFitnessPal (or any app that writes to Apple Health), then open Health Sync on your iPhone. Your calories, protein, carbs and fat show up here."
-              : `Log ${name} from Log a goal and your totals, averages and best days show up here.`}
-        </p>
-      </div>
+              : `Log ${name} from Log a goal and your totals, averages and best days show up here.`
+        }
+      />
     );
   const firstDate = [...dates, ...kcalDays.keys()].sort()[0];
 
@@ -1183,7 +1171,7 @@ export function AmountStats({
       )}
       </Part>
       <Part k="chart">
-      {t.logged === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
+      {t.logged === 0 && <PeriodEmpty within={w.within} range={range} />}
 
       {t.logged > 0 && (
         <TrendChart
@@ -1288,10 +1276,7 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
   const nouns = cooking ? "home-cooked days" : `days of ${category.name}`;
   if (!dates.length)
     return (
-      <div className="card stats-empty">
-        <h2>Nothing logged yet</h2>
-        <p>Mark {category.name} done in Log a goal and your days, streaks and favorite days of the week show up here.</p>
-      </div>
+      <StatsEmpty how={`Mark ${category.name} done in Log a goal and your days, streaks and favorite days of the week show up here.`} />
     );
   const w = windowFor(range, today, dates[0]);
   const inW = dates.filter((d) => d >= w.start && d <= w.end);
@@ -1376,9 +1361,10 @@ export function MacroTrend({ health, metric, limit, today: todayProp, range }: {
   }, [health, metric]);
   if (!health) return <InkLoader label="Loading your nutrients" />;
   const dates = [...values.keys()].sort();
-  if (!dates.length) return <p className="hint">No {m.name.toLowerCase()} from Apple Health yet.</p>;
+  if (!dates.length) return <StatsEmpty how={`Log food in MyFitnessPal (or any app that writes to Apple Health), then open Health Sync on your iPhone. Your ${m.name.toLowerCase()} shows up here.`} />;
   const w = windowFor(range, today, dates[0]);
   const inW = [...values].filter(([d]) => d >= w.start && d <= w.end);
+  if (!inW.length) return <PeriodEmpty within={w.within} range={range} />;
   const show = (v: number) => `${whole(v)} g`;
   const total = inW.reduce((a, [, v]) => a + v, 0);
   const avg = inW.length ? total / inW.length : 0;
@@ -1417,9 +1403,7 @@ export function MacroTrend({ health, metric, limit, today: todayProp, range }: {
           </pattern>
         </defs>
       </svg>
-      {inW.length === 0 ? (
-        <p className="hint">No {m.name.toLowerCase()} logged {w.within}. Pick a longer range above.</p>
-      ) : (
+      {(
         <TrendChart
           title={daily ? `${m.name} (g)` : `Daily average ${m.name.toLowerCase()} (g)`}
           summary={`${show(total)} ${w.within}, ${show(avg)} a day on average.${limit ? ` Over your limit of ${show(limit)} on ${plural(over, "day")}.` : ""}`}
