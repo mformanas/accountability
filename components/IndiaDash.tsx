@@ -277,7 +277,7 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
         layer = document.createElement("div");
         layer.className = "dart-layer";
         layer.setAttribute("aria-hidden", "true");
-        layer.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2";
+        layer.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3";
         hero.appendChild(layer);
       }
       const cs = getComputedStyle(art);
