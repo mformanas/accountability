@@ -516,3 +516,8 @@
 :root[data-demo][data-dtheme="wood"] .goals-page .page-tabs.range-switch [role="tab"][aria-selected="true"] { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
 :root[data-demo][data-dtheme="poster"] .goals-page .page-tabs.range-switch[aria-label="Goals views"] [role="tab"][aria-selected="true"] { box-shadow: inset 5px 0 0 #ffa04a !important; padding-left: 16px !important; }
 :root[data-demo][data-dtheme="wood"] .goals-page .page-tabs.range-switch[aria-label="Goals views"] [role="tab"][aria-selected="true"] { box-shadow: inset 5px 0 0 #b5452e !important; padding-left: 16px !important; }
+/* Jan 1 (last list): the legend's dot is the same colour as the dots it names (the sport's or the habit's colour). */
+:root[data-demo][data-dtheme] .tc-legend-key.is-dot { background: var(--sport, var(--hc, var(--accent))) !important; border: 1px solid currentColor !important; border-radius: 50% !important; width: 10px !important; height: 10px !important; }
+/* Jan 1 (last list): two KPI groups in one block (Nutrition's nutrients, then protein) sit as far apart as the rows inside a group. */
+:root[data-demo] section:has(> .habit-tiles) + section:has(> .habit-tiles) { margin-top: 12px !important; }
+@media (max-width: 759px) { :root[data-demo] section:has(> .habit-tiles) + section:has(> .habit-tiles) { margin-top: 10px !important; } }

@@ -419,7 +419,8 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
   const show = (k: string) => !only || only.includes(k);
   const total = pts.reduce((a, p) => a + p.done, 0);
   const withData = pts.filter((p) => p.done > 0);
-  const goalDays = pts.filter((p) => p.target);
+  // Jan 1 (last list): "x of y days" counts only days with a number, the same rule as the charts and averages.
+  const goalDays = pts.filter((p) => p.target && p.done > 0);
   const hit = goalDays.filter((p) => (row.limit ? p.done > 0 && p.done <= p.target! : p.done >= p.target!)).length;
   const best = pts.reduce((b, p) => (p.done > b.done ? p : b), pts[0]);
   const days = row.unit === "days";
@@ -542,7 +543,8 @@ function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange })
     const x = d.rings.find((y) => y.id === id);
     return !!x?.target && x.done >= x.target;
   });
-  const withGoal = inW.filter((d) => d.rings.some((x) => x.target));
+  // Jan 1 (last list): only days the rings have numbers for count, as everywhere else.
+  const withGoal = inW.filter((d) => d.rings.some((x) => x.target) && d.rings.some((x) => x.done > 0));
   const closedDays = withGoal.filter(closed).length;
   let longest = 0;
   let run = 0;

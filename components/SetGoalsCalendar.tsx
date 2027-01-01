@@ -259,7 +259,7 @@ export function SetGoalsCalendar() {
     b.paddingRight = drawerOpen ? "var(--drawer-w)" : "";
     document.documentElement.style.setProperty("--drawer-w", "min(380px, 42vw)");
     // Jan 1: pages sized from the window width (the goals pages) narrow by the panel too, so nothing slides under it.
-    document.documentElement.style.setProperty("--drawer-open", drawerOpen ? "var(--drawer-w)" : "0px");
+    document.documentElement.style.setProperty("--drawer-open", drawerOpen ? "calc(var(--drawer-w) + 16px)" : "0px");
     return () => {
       b.paddingRight = "";
       document.documentElement.style.setProperty("--drawer-open", "0px");

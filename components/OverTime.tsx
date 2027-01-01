@@ -250,7 +250,12 @@ function CompareChart({
     );
   };
   const all = [...data.now, ...data.prev, ...data.avg].filter((v): v is number => v != null);
-  const top = Math.max(1, ...all);
+  // Jan 1 (last list): a count (workouts, meals, swims) is never a fraction, so its axis shows whole numbers only, each
+  // line sitting at the number it is labelled with. The average line can still fall between them.
+  const counts = [...data.now, ...data.prev].filter((v): v is number => v != null).every((v) => Number.isInteger(v));
+  const rawTop = Math.max(1, ...all);
+  const wholeTop = Math.ceil(rawTop);
+  const top = counts ? (wholeTop > 1 && wholeTop % 2 ? wholeTop + 1 : wholeTop) : rawTop;
   const max = top * 1.08;
   const H = 210;
   const pad = { l: 48, r: 12, t: 12, b: 26 };
@@ -269,7 +274,8 @@ function CompareChart({
     });
     return d.trim();
   };
-  const ticks = [0, top / 2, top];
+  const shown = (v: number) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
+  const ticks = counts ? (top <= 1 ? [0, 1] : [0, top / 2, top]) : [0, shown(top / 2), shown(top)];
   const every = n > 10 ? 5 : 1;
   // Dec 30 (his call): tap a day on the chart to see it in the details panel, this one against the other and the average.
   const [hover, setHover] = useState<number | null>(null);
@@ -320,8 +326,9 @@ function CompareChart({
           {ticks.map((v, k) => (
             <g key={k}>
               <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} className="ot-grid" />
-              <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" className="ot-axis">
-                {axisFormat(v >= 10 ? Math.round(v) : Math.round(v * 10) / 10)}
+              {/* Jan 1: a little further left, so a dot on the first day never covers the 0. */}
+              <text x={pad.l - 11} y={y(v) + 4} textAnchor="end" className="ot-axis">
+                {axisFormat(v)}
               </text>
             </g>
           ))}
