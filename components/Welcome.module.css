@@ -23,3 +23,45 @@
 /* One question, one box: wide enough to type in, not the whole card. */
 .card > :global(label) { max-width: 320px; }
 .later { margin: 0; line-height: 1.5; font-weight: 600; max-width: 62ch; }
+
+/* Jan 1 (his call): "the whole onboarding should be center of the screen". The column sits in the middle, across and
+   down; when it is taller than the window it starts at the top and the page scrolls. main has 24px above and 56px
+   below, so the 32px on top evens them out. */
+.page.page.page { box-sizing: border-box; min-height: calc(100dvh - 80px); display: flex !important; padding: 32px 16px 0 !important; }
+.column { width: 100%; max-width: 760px; min-width: 0; margin: auto; }
+@media (max-width: 560px) { .page.page.page { padding-inline: 0 !important; min-height: calc(100dvh - 104px); padding-top: 0 !important; } }
+
+/* Food: the two ways in, and the estimate's questions. */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choices button { display: grid; gap: 4px; align-content: start; justify-self: stretch; padding: 14px 16px; text-align: left; cursor: pointer; font: inherit; }
+.choices b { font-size: 1.05rem; font-weight: 800; }
+.choices span { font-weight: 600; line-height: 1.4; }
+.choices button:hover { background: var(--gs-soft) !important; }
+.ask { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.wide { grid-column: 1 / -1; max-width: 360px; }
+.small { margin: -4px 0 0; font-size: 0.92rem; line-height: 1.45; max-width: 66ch; }
+.how { display: grid; gap: 6px; font-size: 0.95rem; line-height: 1.5; max-width: 68ch; }
+.how p { margin: 0; }
+@media (max-width: 720px) { .ask { grid-template-columns: 1fr 1fr; } }
+
+/* The race's details and its suggested plan. */
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.soon { display: grid; gap: 10px; justify-items: start; padding: 10px 14px; border-left: 6px solid #ffa04a; background: var(--gs-soft); line-height: 1.45; }
+.soon p { margin: 0; max-width: 66ch; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 16px; margin: 0; }
+.facts dt { font-size: 0.88rem; font-weight: 700; }
+.facts dd { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.3; }
+.weekTitle.weekTitle { margin: 0 0 6px; font: 800 1rem/1.3 var(--ds-font-body); }
+.week { list-style: none; margin: 0; padding: 0; display: grid; }
+.week li { display: grid; grid-template-columns: 3.2em 1fr; gap: 8px; padding: 5px 0; line-height: 1.35; border-top: 1px solid color-mix(in srgb, var(--gs-line) 30%, transparent); }
+.week li[data-rest] { opacity: 0.75; }
+@media (max-width: 720px) { .three { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .full { grid-column: 1 / -1; } }
+
+/* Their own goals: examples to start from. */
+.ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ideas button { min-height: 44px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.own > div { border: 1.5px solid var(--gs-line); border-left-width: 6px; background: transparent !important; }
+.own + p { margin-top: -6px; }
+.card.card :global(.primary-button) { font-size: 1rem; }

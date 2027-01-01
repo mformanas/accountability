@@ -10,11 +10,17 @@ import { isNewDemo } from "./demo";
 import { getCurrentUser } from "./session";
 import { getStore } from "./store";
 
-/** The goal screens, in the order they come. */
-export const GOAL_STEPS = ["steps", "run", "ride", "swim", "strength", "food", "weight"] as const;
+/** The goal screens, in the order they come. The cardio ones a race plan covers are left out (lib/raceSetup.ts). */
+export const GOAL_STEPS = ["race", "run", "ride", "swim", "steps", "strength", "weight", "food", "own"] as const;
 export type GoalStep = (typeof GOAL_STEPS)[number];
-export type WelcomeStep = "name" | GoalStep | "health" | "health-steps";
-export const WELCOME_STEPS: readonly WelcomeStep[] = ["name", ...GOAL_STEPS, "health", "health-steps"];
+/** The food goal's own screens, after its choice: type the targets, or answer a few questions and check the estimate. */
+export const FOOD_STEPS = ["food-type", "food-generate", "food-check"] as const;
+export type FoodStep = (typeof FOOD_STEPS)[number];
+/** A race's own screens: its details, then the suggested plan. */
+export const RACE_STEPS = ["race-details", "race-plan"] as const;
+export type RaceStep = (typeof RACE_STEPS)[number];
+export type WelcomeStep = "name" | GoalStep | RaceStep | FoodStep | "health" | "health-steps";
+export const WELCOME_STEPS: readonly WelcomeStep[] = ["name", ...GOAL_STEPS, ...RACE_STEPS, ...FOOD_STEPS, "health", "health-steps"];
 
 export type WelcomeState = { at: WelcomeStep; done: boolean };
 const KEY = "onboarding";

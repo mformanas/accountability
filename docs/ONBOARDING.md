@@ -1,14 +1,22 @@
 # First-time setup
 
-What someone sees the first time they open the app (his call, Dec 31): their name, goals one habit at a time, Apple
-Health if they want it, then the dashboard. **Demo only** until he says to move it over.
+What someone sees the first time they open the app (his calls, Dec 31 and Jan 1): their name, a race if one is coming,
+goals one habit at a time, goals of their own, Apple Health if they want it, then a short tour that ends on their
+dashboard. **Demo only** until he says to move it over.
+
+Order: name, race, run, bike, swim, steps, strength days, weight, food, own goals, Apple Health, tour.
 
 Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside the sample's in the same tab, so
 **Sample data** goes back to the sample as it was. **Start over** begins again from the name.
 
 | Piece | Where |
 | --- | --- |
-| The screens | `components/Welcome.tsx`, at `/welcome/` |
+| The screens | `components/Welcome.tsx`, at `/welcome/`; their shared card, boxes and lists in `components/WelcomeStep.tsx` |
+| The ninja helper and his speech bubble, on every screen | `components/NinjaGuide.tsx` (the figure is the Cardio banner's, `NinjaFigure` in `components/RunArt.tsx`); his lines are `SAY` in `Welcome.tsx` |
+| Race: details, suggested plan | `components/WelcomeRace.tsx`, `lib/raceSetup.ts`; the plan itself is `lib/racePlan.ts` |
+| Food targets worked out from the weight goal | `lib/foodTargets.ts`, on the sum in `lib/weightGoal.ts` |
+| Own goals | `components/WelcomeOwn.tsx`, with the form that Set goals uses, `components/OwnGoalForm.tsx` |
+| The tour | `components/GuidedTour.tsx`, `lib/guidedTour.ts`; also **Take the tour** in the demo's three-dot menu |
 | Their order, and where someone got to (setting `onboarding`, per person) | `lib/onboarding.ts` |
 | Sends an unfinished new person to the setup from any page | `RequireUser` in `components/RequireUser.tsx` |
 | The demo's new person | `isNewDemo()` in `lib/demo.ts`, `newcomer` in `lib/store/demo.ts` |
@@ -18,7 +26,23 @@ Rules it keeps:
 
 - Typing the name is the sign-in, so it is asked once.
 - Skip takes that habit's goal out; Back and the browser's Back keep what was typed and saved.
-- No suggested numbers. Nothing is filled in for them.
+- No suggested numbers unless they ask for a race plan or a food estimate, and both can be changed before they're kept.
+- Every screen is centered across and down; one taller than the window starts at the top and scrolls.
+- Only the welcome moves (the ninja runs in), and not for someone who asked for less motion.
+- A race leaves out the cardio screens it trains for (a run: running; a triathlon: all three), and the progress bar
+  counts the screens that are left.
+- A race plan starts from what they do in a week now (`now` on the race), this week, and adds at most a mile a week to the
+  long run. With too little time it says so and offers the longest race there is time for. Picking another level on Set
+  goals drops `now`.
+- The food estimate: Mifflin-St Jeor resting burn (Am J Clin Nutr 1990; 51:241-7) times activity, less or more for the
+  weight goal; with no weight goal, staying at their weight. At most 2 lb lost a week (NHLBI), never under resting burn or
+  1,500 kcal (1,200 for women). None under 18, or when the goal is under a BMI of 18.5: it says so kindly, and they can type
+  their own. "I'd rather not say" for sex uses the middle of the two versions.
+- Height, age, sex and activity are used once and not saved. The weight typed there updates the weight goal's current one.
+- Home meals, on the own goals screen, is the dashboard's Home meal line, not a number or a yes or no. `mealItem` in
+  `lib/activity.ts` picks the item it is kept on, so a goal like "Cook dinner" stays that person's own.
+- The tour opens the real pages, and the page behind takes no taps, so it logs nothing. Skip, Esc and Done end on the
+  dashboard; a refresh carries on from the same stop.
 - Running, biking and swimming are weekly distances (`runWeek`, `rideWeek`, `swimWeek` in meters for the swim). The
   dashboard's Cardio rows show them for the week; a race plan's own distances come first.
 - Links inside the demo use `demoParam()`, so a tap never switches from one kind of demo to another.
@@ -29,5 +53,4 @@ Before the real page gets it:
   have no such row and never see it. `needsWelcome()` is the one switch.
 - The sign-in has no password: typing a name that exists opens that person's goals and log.
 - Health Sync isn't in the App Store, so each person needs a Mac with Xcode to install it.
-- Set goals needs a place to change the weekly distances.
 - `runWeek`, `rideWeek` and `swimWeek` may hold old numbers in the Sheet (the swim in yards, from Dec 28).

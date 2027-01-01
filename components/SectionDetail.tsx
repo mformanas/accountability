@@ -24,11 +24,13 @@ import { amountOf } from "@/lib/minimums";
 import { categoryName, isStepsCategory } from "@/lib/store/types";
 import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
-import { loadRacePlan } from "@/lib/racePlan";
+import { loadGoals } from "@/lib/goals";
+import { loadRacePlan, type CustomGoal } from "@/lib/racePlan";
+import { coveredByRaces } from "@/lib/raceSetup";
 import { withoutSports } from "@/lib/workouts";
 import { OtherWorkouts, SplitBlocks } from "@/components/SplitExercises";
 import { splitsOf } from "@/lib/goals";
-import { HOME_MEAL, isCookingName, MEALS, mealsIn } from "@/lib/activity";
+import { HOME_MEAL, isCookingName, isMealGoal, mealItem, MEALS, mealsIn } from "@/lib/activity";
 import css from "./SectionDetail.module.css";
 
 /**
@@ -105,6 +107,16 @@ function Section({ id, day }: { id: string; day: string }) {
     const asked = q.get("item") ?? q.get("sport");
     if (asked) setItem(RING_IDS.includes(asked) ? "rings" : asked);
   }, []);
+  // Their own goals, to tell which item home meals are kept on.
+  const [own, setOwn] = useState<CustomGoal[] | null>(null);
+  // The run, bike and swim that someone new set up: a weekly distance, or a race that trains for it.
+  const [cardio, setCardio] = useState<string[]>([]);
+  useEffect(() => {
+    Promise.all([loadRacePlan().catch(() => null), loadGoals().catch(() => null)]).then(([p, g]) => {
+      setOwn(p?.custom ?? []);
+      setCardio(["run", "ride", "swim"].filter((x) => coveredByRaces(p?.races ?? []).includes(x as "run") || !!(g?.saved && g.goals[`${x}Week` as "runWeek"])));
+    });
+  }, []);
   // The banner's number is this week's goal days met.
   const win = windowFor("week", day, day);
   useEffect(() => {
@@ -148,8 +160,8 @@ function Section({ id, day }: { id: string; day: string }) {
       }
     // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Run, bike and swim
     // always get their pages, goal or not; someone new sees only what they set up.
-    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && !isNewDemo()) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
-  }, [rows, sec]);
+    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && (!isNewDemo() || cardio.includes(s.row.id))) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
+  }, [rows, sec, cardio]);
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
   const { data } = useData(true, 0);
   // Dec 30 (his ask): Strength's Others holds every workout that is no leg, push or pull day (core, yoga, mobility…).
@@ -165,11 +177,12 @@ function Section({ id, day }: { id: string; day: string }) {
     }
     if (id === "daily") list.push({ id: "weight", label: "Weight" });
     // Dec 31 (his call): Home meal is a record, not a goal, so it has no target row; it still gets its page.
-    const meal = id === "daily" ? data.categories?.find((c) => isCookingName(c.name)) : undefined;
+    // Someone new has it only when they picked it, as on their dashboard.
+    const meal = id === "daily" && own && (!isNewDemo() || own.some(isMealGoal)) ? mealItem(data.categories ?? [], own) : undefined;
     if (meal) list.push({ id: "homemeal", label: HOME_MEAL });
     if (others.length) list.push({ id: "others", label: "Others" });
     return list;
-  }, [id, series, others, data.categories]);
+  }, [id, series, others, data.categories, own]);
   const pick = items.some((x) => x.id === item) ? item : (items[0]?.id ?? "all");
   const one = pick === "all" ? null : series.find((x) => x.row.id === pick) ?? null;
   const shown = pick === "all" ? series : one ? [one] : [];
@@ -193,7 +206,7 @@ function Section({ id, day }: { id: string; day: string }) {
     return { met, set };
   }, [shown, one]);
 
-  const ready = !!(rows && data.categories && data.checkIns && data.logs && data.mins && data.health);
+  const ready = !!(rows && own && data.categories && data.checkIns && data.logs && data.mins && data.health);
   // Dec 31 (his call): "when I click, the loading animation should load, and then page should show. There should not be
   // any glitch." The page is laid out out of sight until none of its blocks is still adding up, then shown whole.
   const [page, setPage] = useState<HTMLDivElement | null>(null);
@@ -278,7 +291,7 @@ function Section({ id, day }: { id: string; day: string }) {
         });
     }
     if (id === "daily" && pick === "homemeal") {
-      const c = cats.find((x) => isCookingName(x.name));
+      const c = mealItem(cats, own ?? []);
       if (c) out.push({ key: "homemeal", label: HOME_MEAL, body: <HomeMealHistory catId={c.id} checkIns={data.checkIns!.filter((r) => r.categoryId === c.id && r.done)} day={day} /> });
     }
     if (id === "nutrition") {
@@ -286,7 +299,7 @@ function Section({ id, day }: { id: string; day: string }) {
       if (c) out.push({ key: "nutrients", label: "Nutrients", body: forCat(c, "protein") });
     }
     return out;
-  }, [ready, data, id, series, day, pick, one, others, rows]);
+  }, [ready, data, id, series, day, pick, one, others, rows, own]);
 
   // The banner: the goal's own habit drawing, or the section's (Cardio's three when showing all).
   // Dec 30 (his call): weight, water and cooking have banners of their own.

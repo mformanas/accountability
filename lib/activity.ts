@@ -21,7 +21,16 @@ export const isCookingName = (name: string) => /cook|home meal/i.test(name);
  *  with no meal named. */
 export const HOME_MEAL = "Home meal";
 /** Dec 31 (his call): Home meal is a record, not a goal: no done or not done, no part in any score. */
-export const isHomeMeal = (name: string) => /home meal/i.test(name);
+export const isHomeMeal = (name: string) => /^\s*home meals?\s*$/i.test(name);
+type OwnGoal = { name: string; kind?: string };
+/** Whether one of their own goals is the home meals record. A cooking goal saved before goals had a type (Jan 1) is too. */
+export const isMealGoal = (c: OwnGoal) => isHomeMeal(c.name) || (c.kind === undefined && isCookingName(c.name));
+/** The checklist item that home meals are kept on: Home meal, or Cooking from before. An item that one of their own
+ *  goals logs to ("Cook dinner", or a goal they named Cooking) is that goal's, never this (Jan 1). */
+export const mealItem = (cats: Category[], own: OwnGoal[]) => {
+  const theirs = new Set(own.filter((c) => !isMealGoal(c)).map((c) => c.name.trim().toLowerCase()));
+  return cats.find((c) => isHomeMeal(c.name)) ?? cats.find((c) => isCookingName(c.name) && !theirs.has(c.name.trim().toLowerCase()));
+};
 export const MEALS = ["Breakfast", "Lunch", "Dinner"] as const;
 export const mealBit = (m: string) => 1 << MEALS.indexOf(m as (typeof MEALS)[number]);
 export const mealsIn = (mask?: number) => MEALS.filter((_, i) => ((mask ?? 0) >> i) & 1);

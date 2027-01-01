@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DemoBanner } from "@/components/DemoBanner";
+import { GuidedTour } from "@/components/GuidedTour";
 import { MangaDefs } from "@/components/MangaDefs";
 import { MangaMotion } from "@/components/MangaMotion";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" tabIndex={-1}>
           {children}
         </main>
-        
+        <GuidedTour />
       </body>
     </html>
   );

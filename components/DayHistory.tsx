@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { fromISO } from "@/lib/dates";
-import { HOME_MEAL, isCookingName, mealBit, mealsIn, MEALS } from "@/lib/activity";
+import { HOME_MEAL, mealBit, mealsIn, MEALS } from "@/lib/activity";
 import { removeLog, timeOf, updateLog, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category, type CheckIn } from "@/lib/store/types";
 import type { WeightEntry } from "@/lib/weight";
@@ -54,6 +54,7 @@ export function DayHistory({
   editKey,
   onEditKeyUsed,
   units,
+  mealId,
 }: {
   day: string;
   today: string;
@@ -69,6 +70,8 @@ export function DayHistory({
   onEditKeyUsed?: () => void;
   /** His own tracked goals' units by goal name in lower case, so "Read 12" reads "12 pages". */
   units?: Record<string, string>;
+  /** The item home meals are kept on. */
+  mealId?: string;
 }) {
   const [checks, setChecks] = useState<CheckIn[]>([]);
   const [weight, setWeight] = useState<WeightEntry | undefined>();
@@ -134,7 +137,7 @@ export function DayHistory({
   for (const c of checks) {
     const name = catName(c.categoryId);
     if (!name || c.categoryId === workoutCat?.id || /^weight$/i.test(name)) continue;
-    if (isCookingName(name)) {
+    if (c.categoryId === mealId) {
       // Dec 31 (his call): Home meal is logged as breakfast, lunch or dinner, one entry each. An older day ticked with no
       // meal named shows as Home meal, meal not noted.
       if (!c.done) continue;

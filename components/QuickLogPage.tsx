@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { demoParam, deviceScope, isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
-import { HOME_MEAL, isCookingName, mealBit, MEALS, mealsIn } from "@/lib/activity";
+import { HOME_MEAL, isMealGoal, mealBit, mealItem, MEALS, mealsIn } from "@/lib/activity";
 import { buildCalendar, loadRacePlan, goalKind, type CustomGoal } from "@/lib/racePlan";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
@@ -163,6 +163,7 @@ function QuickLog() {
       {tab === "cardio" && <CardioForm {...ctx} />}
       {tab === "strength" && <StrengthForm {...ctx} />}
       <DayHistory
+        mealId={mealItem(cats, custom)?.id}
         units={Object.fromEntries(custom.filter((c) => c.unit.trim()).map((c) => [c.name.trim().toLowerCase(), c.unit.trim()]))}
         day={day}
         today={today}
@@ -256,9 +257,11 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
   const [weight, setWeight] = useState("");
   const [vals, setVals] = useState<Record<string, string>>({});
   const stepsCat = cats.find((c) => isStepsCategory(c.name));
-  const cookCat = cats.find((c) => isCookingName(c.name));
-  const waterGoal = custom.find((c) => /water/i.test(c.name));
-  const others = custom.filter((c) => !/water/i.test(c.name) && !isCookingName(c.name));
+  const cookCat = mealItem(cats, custom);
+  const homeMeal = !!cookCat || custom.some(isMealGoal);
+  const isWater = (c: CustomGoal) => /water/i.test(c.name) && goalKind(c) === "track";
+  const waterGoal = custom.find(isWater);
+  const others = custom.filter((c) => !isWater(c) && !isMealGoal(c));
   const waterUnit = waterGoal?.unit?.trim() || "L";
   const toMl = (v: number) => (/^l/i.test(waterUnit) ? v * 1000 : /oz/i.test(waterUnit) ? v * 29.5735 : /cup/i.test(waterUnit) ? v * 236.6 : v);
 
@@ -283,7 +286,7 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
     return () => window.removeEventListener("quicklog-changed", read);
   }, [day, cookCat]);
   const logMeal = async (m: string) => {
-    if (!cookCat || mealSaving.current) return;
+    if (!homeMeal || mealSaving.current) return;
     const bit = mealBit(m);
     const before = meals?.mask ?? 0;
     if (before & bit) return;
@@ -292,8 +295,10 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
     setMeals((p) => ({ mask: (p?.mask ?? 0) | bit, at }));
     setMealTimes((p) => ({ ...p, [m]: timeOf(at) }));
     try {
-      const now = (await api.checkIns(day, day)).find((r) => r.categoryId === cookCat.id)?.value ?? 0;
-      if (!(now & bit)) await api.setAmount(day, cookCat.id, now | bit, true);
+      const item = cookCat ?? (await api.addCategory(HOME_MEAL));
+      if (!cookCat) addCat(item);
+      const now = (await api.checkIns(day, day)).find((r) => r.categoryId === item.id)?.value ?? 0;
+      if (!(now & bit)) await api.setAmount(day, item.id, now | bit, true);
       done(addLog({ date: day, kind: "cooking", label: `${HOME_MEAL}: ${m}`, detail: m }));
     } catch (e) {
       setMeals((p) => ({ mask: (p?.mask ?? 0) & ~bit, at: p?.at }));
@@ -379,7 +384,7 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
           Log weight
         </button>
       </section>
-      {cookCat && (
+      {homeMeal && (
         <section className={s.card}>
           <h2>{HOME_MEAL}</h2>
           {/* Dec 31 (his call): "change it to home meal and then have option breakfast, lunch, dinner." Each tap logs that

@@ -23,6 +23,9 @@ const NEW_NAME = "accountability:demo-new-name";
 /** The new person's quick logs (lib/quickLog.ts). */
 const NEW_LOG = "accountability:demo-quicklog:new";
 
+/** Where the ninja's tour of the app is (lib/guidedTour.ts). */
+export const TOUR_KEY = "accountability:demo-tour";
+
 /** The made-up person the demo shows. */
 export const DEMO_USER = { id: "demo", name: "Demo" } as const;
 /** Fixed id of the demo's Workout item, so a link can open its page straight away. */
@@ -131,6 +134,7 @@ export function forgetNewPerson() {
     s?.removeItem(NEW_DATA_KEY);
     s?.removeItem(NEW_NAME);
     s?.removeItem(NEW_LOG);
+    s?.removeItem(TOUR_KEY);
   } catch {
     // Nothing stored.
   }

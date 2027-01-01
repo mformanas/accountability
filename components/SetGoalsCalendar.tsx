@@ -38,13 +38,14 @@ import {
   type Sport,
 } from "@/lib/racePlan";
 import { loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/lib/goals";
-import { addDays, toISO, todayISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
+import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
 import { InkLoader } from "@/components/InkLoader";
 import { api } from "@/lib/api";
 import { EARLIEST } from "@/lib/firstEntry";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import styles from "./SetGoalsCalendar.module.css";
 import { IconAction } from "@/components/workout/IconAction";
+import { OwnGoalForm } from "@/components/OwnGoalForm";
 import { isHomeMeal } from "@/lib/activity";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
@@ -538,61 +539,19 @@ export function SetGoalsCalendar() {
   const splitVals = splitDraft ?? split;
   const customForm = () => {
     if (!customEdit) return null;
-    const g = customEdit.goal;
-    const setG = (p: Partial<CustomGoal>) => setCustomEdit({ ...customEdit, goal: { ...g, ...p } });
-    // Jan 1 (his call): "there should be two type of goals. One is where it's tracking, or one is like yes
-    // or no, basically. I did this today." The type comes first and decides the fields: tracking asks for a daily amount
-    // and its unit, yes or no asks only for the name. A saved goal keeps its type, because older entries were logged
-    // that way; to switch, delete it and add it again.
-    // Home meal is its own kind (breakfast, lunch, dinner, view only), so it has no type to pick.
-    const typed = !isHomeMeal(g.name);
-    const kind = goalKind(g);
-    const check = typed && kind === "check";
-    const canSave = !!g.name.trim() && (!typed || check || !!g.target);
+    const { goal, isNew } = customEdit;
     return (
-      <div key={g.id} className={styles.editBox}>
-        {typed &&
-          (customEdit.isNew ? (
-            <div role="tablist" aria-label="Kind of goal" className={styles.kindTabs}>
-              <button type="button" role="tab" aria-selected={kind === "track"} onClick={() => setG({ kind: "track" })}>
-                Track a number
-              </button>
-              <button type="button" role="tab" aria-selected={kind === "check"} onClick={() => setG({ kind: "check", target: undefined, unit: "" })}>
-                Yes or no
-              </button>
-            </div>
-          ) : (
-            <p className={styles.note}>{kind === "check" ? "Yes or no each day." : "Tracks a number each day."} To change the type, delete this goal and add a new one.</p>
-          ))}
-        <div className={styles.customRow} data-kind={check ? "check" : undefined} role="group" aria-label={g.name || "Your goal"}>
-          <label>
-            <span>Goal</span>
-            <input type="text" value={g.name} placeholder={check ? "Like Meditate or Floss" : "Like Water or Read"} maxLength={40} autoFocus onChange={(e) => setG({ name: e.target.value })} />
-          </label>
-          {!check && (
-            <>
-              <label>
-                <span>{typed ? "Daily amount" : "Target"}</span>
-                <input type="number" inputMode="decimal" min="0" value={g.target ?? ""} placeholder={typed ? "Like 20" : undefined} onChange={(e) => setG({ target: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
-              </label>
-              <label>
-                <span>Unit</span>
-                <input type="text" value={g.unit} placeholder="L, min, pages" maxLength={16} onChange={(e) => setG({ unit: e.target.value })} />
-              </label>
-            </>
-          )}
-        </div>
-        {saveButtons(
-          customEdit.isNew ? "Save goal" : "Save changes",
-          () => {
-            const clean: CustomGoal = { ...g, name: g.name.trim(), unit: check ? "" : g.unit.trim(), ...(typed ? { kind, target: check ? undefined : g.target } : {}) };
-            patch({ custom: customEdit.isNew ? [...custom, { ...clean, since: todayISO() }] : custom.map((x) => (x.id === g.id ? clean : x)) });
-            setCustomEdit(null);
-          },
-          () => setCustomEdit(null),
-          canSave,
-        )}
-      </div>
+      <OwnGoalForm
+        key={goal.id}
+        start={goal}
+        isNew={isNew}
+        taken={custom.filter((x) => x.id !== goal.id).map((x) => x.name)}
+        onSave={(g) => {
+          patch({ custom: isNew ? [...custom, g] : custom.map((x) => (x.id === g.id ? g : x)) });
+          setCustomEdit(null);
+        }}
+        onCancel={() => setCustomEdit(null)}
+      />
     );
   };
   const numField = (label: string, unit: string, value: number | undefined, onChange: (v: number | undefined) => void) => (

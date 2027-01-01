@@ -9,11 +9,12 @@ import { getPick, setPick } from "@/lib/sessionPick";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { InkLoader } from "@/components/InkLoader";
-import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
+import { demoParam, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
+import { startTour } from "@/lib/guidedTour";
 import { PeriodCal } from "./PeriodCal";
 import { getCurrentUser, rememberedName } from "@/lib/session";
-import { HOME_MEAL, isCookingName, isHomeMeal, MEALS, mealsIn, rangeStart } from "@/lib/activity";
+import { HOME_MEAL, isHomeMeal, mealItem, MEALS, mealsIn, rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
@@ -41,7 +42,7 @@ export type Row = { id: string; kind: string; group: Group; label: string; unit:
   own?: boolean;
   /** Shown with no target: an amount to see, with no number to reach (water with no goal). */
   show?: boolean };
-type Loaded = { day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+type Loaded = { rings: boolean; day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 /**
  * Jan 1 (his Dec 29 rule, and the switch check): a goal is done when it reaches its target; a limit (calories, carbs,
@@ -52,6 +53,18 @@ export const goalMet = (r: Row) => !!r.target && (r.limit ? r.done > 0 && r.done
 
 export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
+/** A range's Apple Health rows, and whether Apple Health has ever sent anything: the days asked for answer it when they
+ *  hold any, and only when they are empty is the first date looked up. If it can't be told, the rings stay. */
+async function withRings(rows: Promise<{ daily: Record<string, string>[] }>) {
+  try {
+    const { daily } = await rows;
+    const sent = daily.some((r) => r.source !== "manual");
+    return { daily, rings: sent || (!isNewDemo() && !isEmptyDemo() && (await api.healthFirstDate()) !== null) };
+  } catch {
+    return { daily: [], rings: true };
+  }
+}
+
 export function GoalProgressView() {
   // Dec 30 (his call): two links, his real data at the root and sample data at ?demo=1.
   return <LiveProgress />;
@@ -61,14 +74,14 @@ export function GoalProgressView() {
  * One of his own Every day goals. It counts what he logged on the home checklist item of the same name: the numbers
  * entered, or the days ticked when the goal has no number. Water also reads Apple Health's water.
  */
-function customRow(c: CustomGoal, from: string, today: string, days: number, data: GoalData): Row {
+function customRow(c: CustomGoal, from: string, today: string, days: number, data: GoalData, own: CustomGoal[] = []): Row {
   const name = c.name.trim();
   const unit = c.unit.trim();
   const inRange = (d: string) => d >= from && d <= today;
   // A goal counts only from the day it was made, so a new goal is not short on the days before it existed.
   const start = c.since && c.since > from ? c.since : from;
   const live = start > today ? 0 : Math.round((fromISO(today).getTime() - fromISO(start).getTime()) / 86_400_000) + 1;
-  const cat = isHomeMeal(name) ? data.categories.find((x) => isCookingName(x.name)) : data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+  const cat = isHomeMeal(name) ? mealItem(data.categories, own) : data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
   let done = 0;
   let tracked = !!cat;
   if (cat) {
@@ -83,7 +96,7 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
       const counts = days > 1 ? MEALS.map((m) => had.filter((x) => mealsIn(x.value).includes(m)).length) : undefined;
       return { id: `custom-${c.id}`, kind: "homemeal", group: "daily", label: name, unit: "", done: 0, target: null, meals: { mask: days > 1 ? had.reduce((n, x) => n | (x.value ?? 0), 0) : r?.value ?? 0, unnamed: days <= 1 && !!r && !mealsIn(r.value).length, counts } };
     }
-  } else if (/water/i.test(name)) {
+  } else if (/water/i.test(name) && goalKind(c) === "track") {
     const ml = (data.healthDaily ?? []).filter((r) => r.metric === "water" && inRange(r.date)).reduce((n, r) => n + (Number(r.value) || 0), 0);
     done = /^l/i.test(unit) ? ml / 1000 : /oz/i.test(unit) ? ml / 29.5735 : /cup/i.test(unit) ? ml / 236.6 : ml;
     tracked = true;
@@ -144,15 +157,16 @@ function LiveProgress() {
       api.categories(),
       api.checkIns(from, last),
       workoutApi.history(),
-      api.healthRows(from, last).then((h) => h.daily, () => []),
+      withRings(api.healthRows(from, last)),
       loadGoals(),
       loadRacePlan().catch(() => null),
       api.weights(addDays(today, -60), today).catch(() => [] as WeightEntry[]),
     ]).then(
-      ([categories, checkIns, logs, healthDaily, g, rp, weights]) => {
+      ([categories, checkIns, logs, { daily: healthDaily, rings }, g, rp, weights]) => {
         const plan = rp ? buildCalendar(rp, rp.split) : null;
         const none = { run: 0, ride: 0, swim: 0 };
         setLoaded({
+          rings,
           day: today,
           goals: g.saved ? g.goals : {},
           data: { categories, checkIns, logs: mergedForStats(logs), healthDaily },
@@ -202,11 +216,11 @@ export async function loadDayRows(from: string, last: string, realToday: string)
   const out: Record<string, Row[]> = {};
   if (from > last) return out;
   const wFrom = rangeStart("week", from);
-  const [categories, checkIns, logs, healthDaily, g, rp] = await Promise.all([
+  const [categories, checkIns, logs, { daily: healthDaily, rings }, g, rp] = await Promise.all([
     api.categories(),
     api.checkIns(wFrom, last),
     workoutApi.history(),
-    api.healthRows(wFrom, last).then((h) => h.daily, () => []),
+    withRings(api.healthRows(wFrom, last)),
     loadGoals(),
     loadRacePlan().catch(() => null),
   ]);
@@ -232,6 +246,7 @@ export async function loadDayRows(from: string, last: string, realToday: string)
     const wk = rangeStart("week", d);
     const data = { categories, checkIns: checkInsOn.get(d) ?? [], logs: logsOn.get(d) ?? [], healthDaily: healthOn.get(d) ?? [] };
     out[d] = buildRows("day", d, realToday, {
+      rings,
       day: d,
       goals: g.saved ? g.goals : {},
       data,
@@ -269,8 +284,6 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   const daily = (v: number | undefined) => (v ? v * days : null);
   // Dec 31 (his call): Move, Exercise and Stand from Apple Health, shown as rings in Daily goals.
   const health = (metric: string) => (loaded.data.healthDaily ?? []).filter((r) => r.metric === metric && r.date >= from && r.date <= end).reduce((n, r) => n + (Number(r.value) || 0), 0);
-  // Someone new without Apple Health has nothing to put in them, so they stay off until it sends something.
-  const hasRings = !isNewDemo() || (loaded.data.healthDaily ?? []).some((r) => ["active_energy", "exercise_minutes", "stand_hours"].includes(r.metric));
   // Jan 1: a weekly run, bike or swim distance from Set goals or the first-time setup (miles, miles, meters). A race
   // plan's own distances come first, in the weeks it plans any. His real rows held none before this (checked read
   // only on Jan 1), so no older distance in other units can show.
@@ -279,16 +292,17 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   // Jan 1 (the switch): his Home meal is logged on his Cooking item from Log a goal; it shows in Daily goals even
   // with no Home meal goal in Set goals. Someone new sees only what they set up.
   const homeMeal: Row[] =
-    !isNewDemo() && !loaded.custom.some((c) => isHomeMeal(c.name)) && loaded.data.categories.some((c) => isCookingName(c.name))
-      ? [customRow({ id: "homemeal", name: HOME_MEAL, unit: "" }, from, end, days, loaded.data)]
+    !isNewDemo() && !loaded.custom.some((c) => isHomeMeal(c.name)) && mealItem(loaded.data.categories, loaded.custom)
+      ? [customRow({ id: "homemeal", name: HOME_MEAL, unit: "" }, from, end, days, loaded.data, loaded.custom)]
       : [];
   // Water with no goal shows once Apple Health sends some, as the amount with no number to reach.
   const waterMl = health("water");
   const water: Row[] =
-    !loaded.custom.some((c) => /water/i.test(c.name)) && waterMl > 0
+    !loaded.custom.some((c) => /water/i.test(c.name) && goalKind(c) === "track") && waterMl > 0
       ? [{ id: "water", group: "daily", kind: "custom", label: "Water", unit: "L", done: waterMl / 1000, target: null, fine: true, show: true }]
       : [];
-  const rings: Row[] = hasRings
+  // Jan 1 (his call): "If apple health data is not connected, don't show the rings section."
+  const rings: Row[] = loaded.rings
     ? [
         { id: "move", group: "daily", kind: "ring", label: "Move", unit: "kcal", done: health("active_energy"), target: 600 * days },
         { id: "exercise", group: "daily", kind: "ring", label: "Exercise", unit: "min", done: health("exercise_minutes"), target: 30 * days },
@@ -297,7 +311,7 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
     : [];
   return [
     { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
-    ...loaded.custom.map((c) => customRow(c, from, end, days, loaded.data)),
+    ...loaded.custom.map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
     ...homeMeal,
     ...water,
     ...rings,
@@ -425,7 +439,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
         <GoalsMenu />
       </div>
       {/* Dec 31 (his calls): on a date change only the numbers roll and the bars change; nothing else moves. */}
-      <div className={styles.dayAnim}>
+      <div className={styles.dayAnim} data-tour="dashboard">
         {nothing ? (
           <NoGoalsYet />
         ) : (
@@ -503,6 +517,12 @@ function GoalsMenu() {
           <hr className={manga.menuRule} aria-hidden="true" />
           {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. */}
           <Link role="menuitem" href={`/health/${dq0}`}>Connect Apple Health</Link>
+          {/* Jan 1 (his call): the ninja's "quick tour of the web page", again whenever they like. Demo only for now. */}
+          {isDemo() && (
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); startTour(); }}>
+              Take the tour
+            </button>
+          )}
           <div className={manga.menuLook} role="group" aria-label="Style">
             <span>Style</span>
             <div>

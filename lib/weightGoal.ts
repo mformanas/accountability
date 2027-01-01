@@ -41,6 +41,9 @@ export type WeightPlan = {
   carbs: number;
 };
 
+/** The last term of Mifflin-St Jeor. */
+const SEX_TERM = { male: 5, female: -161, neutral: -78 };
+
 const num = (v: unknown, min: number, max: number) => (typeof v === "number" && v >= min && v <= max ? v : undefined);
 
 export function cleanWeight(v: unknown): WeightGoal {
@@ -61,22 +64,24 @@ export function cleanWeight(v: unknown): WeightGoal {
  * The suggestion, or null until the inputs it needs are there. With lean mass (from Apple Health's lean mass or body
  * fat), resting burn is Katch-McArdle (370 + 21.6 x lean kg) and height and age aren't needed; protein is then 1 g per
  * lb of lean mass. Otherwise Mifflin-St Jeor, and protein 0.8 g per lb of target weight.
+ * The first-time setup (lib/foodTargets.ts) also passes "neutral", halfway between the two sexes' formulas, for someone
+ * who would rather not say, and its own limit on pounds lost a week.
  */
-export function weightPlan(w: WeightGoal, today = todayISO(), leanKg?: number): WeightPlan | null {
+export function weightPlan(w: Omit<WeightGoal, "sex"> & { sex?: Sex | "neutral" }, today = todayISO(), leanKg?: number, maxLoss = Infinity): WeightPlan | null {
   if (!w.current || !w.target || !w.date || !w.sex || !w.activity) return null;
   if (!leanKg && (!w.heightIn || !w.age)) return null;
   const kg = w.current * 0.4536;
-  const bmr = leanKg ? 370 + 21.6 * leanKg : 10 * kg + 6.25 * (w.heightIn! * 2.54) - 5 * w.age! + (w.sex === "male" ? 5 : -161);
+  const bmr = leanKg ? 370 + 21.6 * leanKg : 10 * kg + 6.25 * (w.heightIn! * 2.54) - 5 * w.age! + SEX_TERM[w.sex];
   const maintenance = bmr * ACTIVITY.find((a) => a.key === w.activity)!.factor;
   const days = Math.max(1, Math.round((fromISO(w.date).getTime() - fromISO(today).getTime()) / 864e5));
   const weeks = days / 7;
   const diff = w.target - w.current;
   const wantedPerWeek = diff / weeks;
-  const cap = diff < 0 ? w.current * 0.01 : w.current * 0.005;
+  const cap = diff < 0 ? Math.min(w.current * 0.01, maxLoss) : w.current * 0.005;
   const capped = Math.abs(wantedPerWeek) > cap;
   const perWeek = capped ? Math.sign(diff) * cap : wantedPerWeek;
   const safeDate = capped ? addDays(today, Math.ceil((Math.abs(diff) / cap) * 7)) : null;
-  const floor = Math.max(bmr, w.sex === "male" ? 1500 : 1200);
+  const floor = Math.max(bmr, w.sex === "female" ? 1200 : 1500);
   let kcal = maintenance + (perWeek * 3500) / 7;
   const floorHit = kcal < floor;
   if (floorHit) kcal = floor;

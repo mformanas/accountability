@@ -46,10 +46,14 @@ export type RaceSettings = {
   /** 5 = Saturday, 6 = Sunday (Monday is 0). */
   /** Weekday of the long session, Monday 0 to Sunday 6. */
   longDay: number;
+  now?: DoingNow;
 };
 
 /** Each race keeps its own plan settings (Dec 29, his call); a race saved before that uses the shared ones. */
-export type RaceEntry = { id: string; kind: RaceKind; name: string; date: string; goal: RaceGoal; priority: Priority; start?: string; days?: number; level?: Level; longDay?: number };
+export type RaceEntry = { id: string; kind: RaceKind; name: string; date: string; goal: RaceGoal; priority: Priority; start?: string; days?: number; level?: Level; longDay?: number; now?: DoingNow };
+/** What they do in a usual week now (Jan 1, the first-time setup asks): miles run and biked, meters swum. The plan
+ *  starts no higher than this. It belongs to the level it was worked out for: picking another level on Set goals drops it. */
+export type DoingNow = { level: Level; run: number; ride: number; swim: number };
 export type Shared = { start: string; days: number; level: Level; longDay: number };
 /** "Every week" drags of plan sessions: that sport's sessions on weekday `from` go to weekday `to` (Monday 0). */
 export type DayMove = { sport: Sport; from: number; to: number };
@@ -181,6 +185,24 @@ export type Plan = {
   clashes: { date: string; title: string; why: string }[];
 };
 
+/** The long run's share of a week's miles, by days a week. */
+const longShare = (days: number) => (days <= 3 ? 0.4 : days === 4 ? 0.35 : days === 5 ? 0.3 : 0.27);
+/** The long sessions that a week they do now already holds, from the same week shapes as below. */
+function longNow(kind: RaceKind, days: number, now: Omit<DoingNow, "level">) {
+  if (!RACES[kind].tri) return { run: now.run * longShare(days), ride: 0, swim: 0 };
+  return { run: now.run / (days >= 6 ? 1.85 : 1.45), ride: now.ride / 1.45, swim: now.swim / (days >= 5 ? 1.8 : 1) };
+}
+/** The level whose first week is closest to what they do now without passing it; "new" when none fits. */
+export function levelFor(kind: RaceKind, days: number, now: Omit<DoingNow, "level">): Level {
+  const r = RACES[kind];
+  const has = longNow(kind, days, now);
+  const fits = (l: Level) => {
+    const i = LEVEL_I[l];
+    return has.run >= r.run[i] * START_SHARE[l] && (!r.ride || has.ride >= r.ride[i] * START_SHARE[l]) && (!r.swim || has.swim >= r.swim[i] * START_SHARE[l]);
+  };
+  return (["experienced", "some"] as Level[]).find(fits) ?? "new";
+}
+
 type WeekShape = { phase: Phase; share: number; ramp: number };
 type Block = { days: Map<string, { sessions: Session[]; phase: Phase }>; phases: { phase: Phase; from: string; to: string }[]; weeks: number; warning: string | null };
 
@@ -211,15 +233,18 @@ function buildBlock(s: RaceSettings, carry: boolean): Block {
 
   const lv = LEVEL_I[s.level];
   const share = carry ? Math.max(0.7, START_SHARE[s.level]) : START_SHARE[s.level];
-  const peak = {
-    run: Math.min(race.run[lv], race.run[lv] * share + STEP.run * rampWeeks),
-    ride: race.ride ? Math.min(race.ride[lv], race.ride[lv] * share + STEP.ride * rampWeeks) : 0,
-    swim: race.swim ? Math.min(race.swim[lv], race.swim[lv] * share + STEP.swim * rampWeeks) : 0,
-  };
+  // Someone who said what they do now starts there, when that is less than the level's own start.
+  const now = !carry && s.now?.level === s.level ? longNow(s.kind, s.days, s.now) : null;
+  const from = (level: number, has: number | undefined, least: number) => (has === undefined ? level : Math.min(level, Math.max(least, has)));
   const start = {
-    run: Math.max(2, race.run[lv] * share),
-    ride: race.ride ? race.ride[lv] * share : 0,
-    swim: race.swim ? race.swim[lv] * share : 0,
+    run: Math.max(2, from(race.run[lv] * share, now?.run, 2)),
+    ride: race.ride ? from(race.ride[lv] * share, now?.ride, 5) : 0,
+    swim: race.swim ? from(race.swim[lv] * share, now?.swim, 200) : 0,
+  };
+  const peak = {
+    run: Math.min(race.run[lv], (now ? start.run : race.run[lv] * share) + STEP.run * rampWeeks),
+    ride: race.ride ? Math.min(race.ride[lv], start.ride + STEP.ride * rampWeeks) : 0,
+    swim: race.swim ? Math.min(race.swim[lv], start.swim + STEP.swim * rampWeeks) : 0,
   };
 
   const shapes: WeekShape[] = [];
@@ -338,7 +363,7 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
     const own = raceSettingsOf(m, shared);
     const ownStart = mondayOf(own.start);
     if (!prev || ownStart > cursor) cursor = ownStart;
-    const s: RaceSettings = { ...own, kind: m.kind, name: m.name, date: m.date, goal: m.goal, start: cursor };
+    const s: RaceSettings = { ...own, kind: m.kind, name: m.name, date: m.date, goal: m.goal, start: cursor, ...(m.now ? { now: m.now } : {}) };
     const raceMon = mondayOf(m.date);
     if (prev && cursor > raceMon) {
       warnings.push(`${raceTitle(m)} comes before your recovery from ${raceTitle(prev)} is over, so its plan is just its race week.`);
@@ -531,7 +556,7 @@ function quality(s: RaceSettings, phase: Phase, miles: number, second: boolean):
 function runWeek(s: RaceSettings, phase: Phase, v: Vol): Session[][] {
   const week: Session[][] = Array.from({ length: 7 }, () => [{ sport: "rest", title: "Rest" } as Session]);
   const days = Math.min(6, Math.max(3, s.days));
-  const share = days === 3 ? 0.4 : days === 4 ? 0.35 : days === 5 ? 0.3 : 0.27;
+  const share = longShare(days);
   const long = v.run;
   const weekly = long / share;
   // Midweek runs: the key session is about half the long run (2 to 9 mi); easy runs share what's left of the
@@ -627,6 +652,13 @@ const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{
 const cleanDays = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : []);
 const LEVEL_KEYS: Level[] = ["new", "some", "experienced"];
 
+const amount = (v: unknown, max: number) => (typeof v === "number" && v > 0 ? Math.min(max, v) : 0);
+function cleanNow(v: unknown): DoingNow | undefined {
+  const o = v as Record<string, unknown> | null | undefined;
+  const level = o && typeof o === "object" ? LEVEL_KEYS.find((x) => x === o.level) : undefined;
+  return o && level ? { level, run: amount(o.run, 200), ride: amount(o.ride, 1000), swim: amount(o.swim, 50000) } : undefined;
+}
+
 function cleanRace(v: unknown): RaceEntry | null {
   if (!v || typeof v !== "object") return null;
   const r = v as Record<string, unknown>;
@@ -642,6 +674,7 @@ function cleanRace(v: unknown): RaceEntry | null {
     ...(Number.isInteger(r.days) && (r.days as number) >= 3 && (r.days as number) <= 6 ? { days: r.days as number } : {}),
     ...(LEVEL_KEYS.includes(r.level as Level) ? { level: r.level as Level } : {}),
     ...(Number.isInteger(r.longDay) && (r.longDay as number) >= 0 && (r.longDay as number) <= 6 ? { longDay: r.longDay as number } : {}),
+    ...(cleanNow(r.now) ? { now: cleanNow(r.now) } : {}),
   };
 }
 

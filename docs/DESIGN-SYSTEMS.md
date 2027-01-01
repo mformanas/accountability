@@ -90,6 +90,9 @@ calendars).
   turns red `#e0412b` with a pale trash; Woodblock edit turns deep indigo, remove vermilion `#b5452e`, both with a
   paper icon. Touch screens get no hover colour. Anything new uses the same pair.
 - Move, Exercise and Stand rings: one continuous band of colour; in Poster the unfilled part is pale white.
+  They show only once Apple Health has sent something (Jan 1).
+- The ninja as a helper (first-time setup, tour): `components/NinjaGuide.tsx`, standing on the card's top edge. Don't
+  redraw him; colours come from `--gs-*`, his scarf from `--tc`.
 - A Log today entry that is listed is done: no not-done wording. A logged yes/no goal reads "Done"; Cooking reads
   "Yes" or "No" (only Yes meets the goal; No is saved as a 0 so an unlogged day stays blank). Each entry shows the
   time it was logged after its name; Apple Health workouts show none. The list follows the tab picked.
