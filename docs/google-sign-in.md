@@ -21,15 +21,30 @@ data and read nothing. A link made before codes keeps working until the first sy
 Sign in with Google asks only for name, email and profile picture, so no Google review is needed and it works
 while the app is still in Testing, without adding test users.
 
-## 2. Switch it on (same time, both)
+## 2. Switch it on: web first, then the script
 
-1. Script: set `var GOOGLE_CLIENT_ID = "<client ID>";` in `apps-script/Code.gs`, paste it into the Sheet's
-   Apps Script, save, run **authorizeSignIn** once from the editor and allow the new permission ("Connect to an
-   external service", used to fetch Google's sign-in keys), then Deploy > Manage deployments > edit > New version.
-2. Web: in the repo, Settings > Secrets and variables > Actions > Variables, add `GOOGLE_CLIENT_ID` with the same
-   client ID, then re-run the Pages workflow.
+1. Web: in the repo, Settings > Secrets and variables > Actions > Variables, add `GOOGLE_CLIENT_ID` with the client
+   ID, then re-run the Pages workflow and wait for it to finish. The page now has sign-in built in but keeps working
+   the old way: on each load it asks the script once whether it checks sign-in, and the current script doesn't.
+2. Script: set `var GOOGLE_CLIENT_ID = "<client ID>";` in `apps-script/Code.gs`, paste it into the Sheet's Apps
+   Script, save, run **authorizeSignIn** once from the editor and allow the new permission ("Connect to an external
+   service", used to fetch Google's sign-in keys), then Deploy > Manage deployments > edit > New version > Deploy.
+3. Reload the page. It sees the script checking sign-in and opens the sign-in page: Continue with Google, pick the
+   account, allow sharing name, email and profile picture with the site. The first sign-in with the address in the
+   `accounts` tab lands on that person's existing data. Then open Connect Apple Health, tap Copy link and paste it
+   into Health Sync once.
 
-Until both are done the current page keeps working: the script ignores the token while its client ID is empty.
+Doing the script first would lock the current page out until the web step finishes, so keep this order. A page left
+open from before step 1 shows errors after step 2 until it is reloaded.
+
+## Going back
+
+1. Script: Deploy > Manage deployments > edit > pick the previous version > Deploy. Everything opens up as before;
+   browsers already signed in keep working, and a new sign-in sees the older script and falls back to the name page.
+2. Web: delete the `GOOGLE_CLIENT_ID` variable and re-run the Pages workflow.
+
+The `accounts` and `sync_codes` tabs can stay; the older script never reads them. A Health Sync link with a code
+keeps syncing on the older script, which ignores the code.
 
 ## 3. Existing people
 

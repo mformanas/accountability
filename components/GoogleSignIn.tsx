@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { drawButton, keepAccount, signOut } from "@/lib/googleAuth";
+import { drawButton, keepAccount, scriptSignInGone, signOut } from "@/lib/googleAuth";
 import { withBase } from "@/lib/paths";
 import { googleWhoAmI } from "@/lib/store/sheets";
 import s from "./QuickLogPage.module.css";
@@ -27,6 +27,12 @@ export function GoogleSignIn() {
         window.location.assign(withBase("/"));
       } catch (err) {
         signOut();
+        // The script no longer checks sign-in (it was put back to an older version): use the page the old way.
+        if (err instanceof Error && /Unknown (tab|action)/.test(err.message)) {
+          scriptSignInGone();
+          window.location.assign(withBase("/"));
+          return;
+        }
         setBusy(false);
         setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "That didn't work. Please try again.");
         requestAnimationFrame(() => errorRef.current?.focus());

@@ -14,6 +14,7 @@ import { isDemo } from "./demo";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 const TOKEN_KEY = "accountability:google-token";
+const LIVE_KEY = "accountability:google-live";
 const ACCOUNT_KEY = "accountability:google-account";
 
 export type GoogleAccount = { id: string; name: string; email: string };
@@ -34,9 +35,65 @@ declare global {
   }
 }
 
-/** True on the real page once a Google client ID is built in. */
-export function googleSignInOn(): boolean {
+/** True on the real page once a Google client ID is built in (the script may not check sign-in yet). */
+export function googleBuiltIn(): boolean {
   return !!CLIENT_ID && !isDemo();
+}
+
+/**
+ * True once the Sheet script has been seen checking sign-in. Until then the page keeps working the old way, so the
+ * web setting can go live before the script and the real page is never locked out in between.
+ */
+export function googleSignInOn(): boolean {
+  if (!googleBuiltIn()) return false;
+  try {
+    return localStorage.getItem(LIVE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setLive(on: boolean) {
+  try {
+    if (on) localStorage.setItem(LIVE_KEY, "1");
+    else localStorage.removeItem(LIVE_KEY);
+  } catch {
+    // Storage blocked: the page asks the script again next time.
+  }
+}
+
+let probe: Promise<boolean> | null = null;
+
+/**
+ * Asks the script once per page load, with no token, whether it checks sign-in: a script that does answers
+ * "Sign in again."; one that doesn't (switched off, or an older version) answers something else. Skipped once seen on.
+ */
+export function checkScriptSignIn(): Promise<boolean> {
+  if (!googleBuiltIn()) return Promise.resolve(false);
+  if (googleSignInOn()) return Promise.resolve(true);
+  if (probe) return probe;
+  const url = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || "";
+  probe = fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "whoami" }),
+    redirect: "follow",
+    cache: "no-store",
+  })
+    .then((r) => r.json())
+    .then((d: { ok?: boolean; error?: unknown }) => {
+      const on = d.ok === false && d.error === "Sign in again.";
+      setLive(on);
+      return on;
+    })
+    .catch(() => false);
+  return probe;
+}
+
+/** The script turned out not to check sign-in (it was rolled back): back to the old way on this browser. */
+export function scriptSignInGone() {
+  setLive(false);
+  probe = null;
 }
 
 function read<T>(key: string): T | null {
@@ -165,10 +222,14 @@ export function signOut() {
   window.google?.accounts?.id?.disableAutoSelect();
 }
 
-/** Forgets a token the script turned away, so the next call asks Google for a new one. */
-export function dropToken() {
+/**
+ * No usable token (Google couldn't renew it, or the script turned it away): forget it and who this was, so the
+ * sign-in page shows Google's button instead of sending the person straight back.
+ */
+export function needSignIn() {
   try {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(ACCOUNT_KEY);
   } catch {
     // Nothing kept.
   }

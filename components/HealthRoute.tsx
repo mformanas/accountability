@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { demoParam, isDemo } from "@/lib/demo";
 import { useCurrentUser } from "@/lib/session";
 import { RequireUser } from "@/components/RequireUser";
-import { googleSignInOn } from "@/lib/googleAuth";
+import { checkScriptSignIn } from "@/lib/googleAuth";
 import { googleSyncCode } from "@/lib/store/sheets";
 import s from "./QuickLogPage.module.css";
 
@@ -63,12 +63,15 @@ export function ConnectHealthSteps() {
     else if (!user || !base || !tz) setLink(user === undefined ? null : "");
     // Signed in with Google: the link carries the person's private code, which only the script hands out, and only
     // to them. Health Sync keeps it hidden; nobody types or sees it.
-    else if (googleSignInOn())
-      googleSyncCode().then(
-        (r) => setLink(r.code && r.id ? make(r.id, r.code) : ""),
-        () => setLink(""),
+    else
+      checkScriptSignIn().then((on) =>
+        on
+          ? googleSyncCode().then(
+              (r) => setLink(r.code && r.id ? make(r.id, r.code) : ""),
+              () => setLink(""),
+            )
+          : setLink(make(user.id, "")),
       );
-    else setLink(make(user.id, ""));
   }, [user]);
   const demo = link === EXAMPLE_LINK;
   return (

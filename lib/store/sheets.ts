@@ -17,7 +17,7 @@ import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../he
 import { handRows } from "../handLogs";
 import type { LogEntry } from "../quickLog";
 import { cleanMinutes } from "../duration";
-import { dropToken, googleSignInOn, idToken } from "../googleAuth";
+import { checkScriptSignIn, googleBuiltIn, idToken, needSignIn } from "../googleAuth";
 import { withBase } from "../paths";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
@@ -93,9 +93,12 @@ async function callScript(body: Record<string, unknown>) {
   const url = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
   if (!url) throw new Error("NEXT_PUBLIC_APPS_SCRIPT_URL must be set.");
   // With Google sign-in on, every call carries the person's Google ID token; the script checks it itself.
-  if (googleSignInOn()) {
+  // Sign-in counts as on only once the script is seen checking it (checkScriptSignIn), so the order of switching
+  // the script and the web setting on can't lock the page out.
+  if (await checkScriptSignIn()) {
     const token = await idToken();
     if (!token) {
+      needSignIn();
       window.location.assign(withBase("/signin/"));
       throw new Error("Sign in with Google to continue.");
     }
@@ -121,8 +124,8 @@ async function callScript(body: Record<string, unknown>) {
     );
   }
   if (!data.ok) {
-    if (googleSignInOn() && data.error === "Sign in again.") {
-      dropToken();
+    if (googleBuiltIn() && data.error === "Sign in again.") {
+      needSignIn();
       window.location.assign(withBase("/signin/"));
       throw new Error("Sign in with Google to continue.");
     }
