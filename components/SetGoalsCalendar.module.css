@@ -273,10 +273,9 @@
 .prio { flex: none; font-family: var(--font-display), Impact, sans-serif; font-size: 1.1rem; line-height: 1; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; }
 .raceLine { flex: 1 1 auto; min-width: 0; }
 .raceIcons { flex: none; display: flex; gap: 6px; }
+/* Jan 1 (second look): on a phone the words wrap beside the icons; the icons never drop to a second line of their own. */
 @media (max-width: 640px) {
-  .raceRow { flex-wrap: wrap; }
-  .raceLine { flex-basis: calc(100% - 2.4rem); white-space: normal; }
-  .raceIcons { margin-left: auto; }
+  .raceLine { flex: 1 1 0; white-space: normal; }
 }
 
 /* Clashing workout days: one row per day, with a button that opens it. */

@@ -461,3 +461,28 @@
 :root[data-demo][data-dtheme] .over-time-chart .ot-key-avg { border-top: 2px dotted var(--ot-muted) !important; opacity: 0.9 !important; }
 :root[data-demo][data-dtheme="poster"] .over-time-chart { --ot-ink: var(--poster-ink); --ot-muted: #6b6257; }
 :root[data-demo][data-dtheme="wood"] .over-time-chart { --ot-ink: var(--wood-indigo); --ot-muted: #8a8170; }
+
+/* Jan 1 (second look): Log a goal, Set goals and Connect Apple Health follow the detail page, the standard. Same width,
+   the slanted title plate for the page title, the detail page's panels (yellow in Poster, paper in Woodblock) and its
+   tab buttons. The selected tab keeps its coloured left edge (his call). */
+:root[data-demo][data-dtheme] .goals-page { max-width: none !important; width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2) !important; padding: 0 0 48px !important; }
+:root[data-demo][data-dtheme] .goals-page .goals-page-title.goals-page-title {
+  display: inline-block; font-family: var(--ds-font-display) !important; font-weight: 700; font-size: 1.35rem !important; line-height: 1.2 !important;
+  background: linear-gradient(to bottom right, var(--title-hue, #ffa04a) 50%, var(--title-ink, #141414) 50%) 0 0 / var(--slant) 100% no-repeat, var(--title-ink, #141414) !important;
+  color: var(--title-text, #fff8e1) !important; clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%) !important;
+  padding: 0.3em calc(var(--slant) + 0.7em) 0.3em calc(var(--slant) + 0.5em) !important;
+}
+:root[data-demo][data-dtheme="wood"] .goals-page .goals-page-title.goals-page-title { --title-hue: #b5452e; }
+:root[data-demo][data-dtheme="poster"] .goals-page :is(section, [role="region"], [role="note"]):not(section section):not([role="tabpanel"]) { background: var(--poster-mustard-card) !important; border: 1.5px solid var(--poster-ink) !important; border-radius: 0 !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page :is(section, [role="region"], [role="note"]):not(section section):not([role="tabpanel"]) { background: var(--wood-paper-panel) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: none !important; }
+:root[data-demo][data-dtheme="poster"] .goals-page [role="tab"] { background: var(--poster-cream) !important; color: var(--poster-ink) !important; border: 1.5px solid var(--poster-ink) !important; border-radius: 0 !important; }
+:root[data-demo][data-dtheme="poster"] .goals-page [role="tab"][aria-selected="true"] { background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page [role="tab"] { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page [role="tab"][aria-selected="true"] { background: var(--wood-indigo) !important; color: var(--wood-paper-light) !important; }
+/* Setup rows (races, goals) are boxes of the look, with their coloured left edge. */
+:root[data-demo][data-dtheme="poster"] .goals-page [data-priority] { border: 1.5px solid var(--poster-ink) !important; border-left-width: 6px !important; border-radius: 0 !important; background: var(--poster-cream) !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page [data-priority] { border: 1.5px solid var(--wood-indigo) !important; border-left-width: 6px !important; border-radius: var(--wood-radius) !important; background: var(--wood-paper-light) !important; }
+:root[data-demo][data-dtheme] .goals-page [data-priority="A"] { border-left-color: #e0412b !important; }
+:root[data-demo][data-dtheme] .goals-page [data-priority="B"] { border-left-color: #ff8a1f !important; }
+:root[data-demo][data-dtheme] .goals-page [data-priority="C"] { border-left-color: #1fb89a !important; }
+:root[data-demo][data-dtheme] .goals-page [data-priority="W"] { border-left-color: #1a5fb4 !important; }
