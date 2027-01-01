@@ -474,8 +474,8 @@ function RingsKpis({ day }: { day: string }) {
 function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange }) {
   const day = useContext(BlockDay) ?? dayProp;
   const w = windowFor(range, day, addDays(day, -400));
-  // The current run of closed days can start before the period, so the load reaches back a year.
-  const from = w.start < addDays(w.end, -400) ? w.start : addDays(w.end, -400);
+  // The current run of closed days can start before the period, so a short period loads the two months before it too.
+  const from = w.start < addDays(w.end, -60) ? w.start : addDays(w.end, -60);
   const [days, setDays] = useState<{ day: string; rings: Row[] }[] | null>(null);
   useEffect(() => {
     let live = true;
