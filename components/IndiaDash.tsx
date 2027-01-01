@@ -287,23 +287,23 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       const br = board.getBoundingClientRect();
       // A spot on the board's face, inside the double ring and inside the banner.
       const cx = br.left + br.width / 2 - hr.left;
-      const cy = br.top + br.height / 2 - hr.top;
-      // Spread over the face, never in the bull: each throw turns a golden angle from the last, at one of two rings.
-      const a = (thrown * 2.39996 + 0.6) % (Math.PI * 2);
-      const r = thrown % 2 ? 0.55 : 0.34;
+      // Six fixed spots over the visible face, never the bull: each throw takes the next row and a different depth,
+      // so the darts sit apart and can be counted at a glance. Rows run from under the banner's top to above the cloud.
+      const ROW = [2, 4, 0, 5, 1, 3];
+      const DX = [-0.12, 0.22, -0.34, 0.06, 0.26, -0.22];
+      const k = thrown % ROW.length;
       thrown++;
-      let x = cx + Math.cos(a) * r * (br.width / 2);
-      let dy = Math.sin(a) * r * (br.height / 2);
-      if (cy + dy < hr.height * 0.22) dy = Math.abs(dy); // the board's top is cut by the banner, so keep to its visible face
-      // Stay above the cloud in the bottom corner and inside the banner.
-      const y = Math.min(hr.height * 0.74, Math.max(hr.height * 0.22, cy + dy));
+      const top = Math.max(hr.height * 0.22, br.top - hr.top + br.height * 0.18);
+      const bot = Math.min(hr.height * 0.76, br.bottom - hr.top - br.height * 0.14);
+      const y = top + ((bot - top) * ROW[k]) / (ROW.length - 1);
+      let x = cx + DX[k] * (br.width / 2);
       // The whole dart stays inside the banner: move the spot left first, then shorten the dart a little if it still runs out.
-      const w0 = br.height * 0.58;
+      const w0 = br.height * 0.48;
       if (x + w0 > hr.width - 6) x = Math.max(hr.width - 6 - w0, cx - (br.width / 2) * 0.45);
-      const w = Math.max(w0 * 0.7, Math.min(w0, hr.width - 6 - x));
+      const w = Math.max(w0 * 0.75, Math.min(w0, hr.width - 6 - x));
       const h = (w * 64) / 180;
       // Level, from the right, tip pointing left into the face (his call: the board faces right).
-      const rot = Math.random() * 6 - 3;
+      const rot = Math.random() * 4 - 2;
       const d = document.createElement("div");
       d.className = "dart-thrown";
       d.style.cssText = `position:absolute;left:${x.toFixed(1)}px;top:${(y - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform-origin:0% 50%;transform:rotate(${rot.toFixed(1)}deg)`;
@@ -318,7 +318,7 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
           { duration: 170, easing: "cubic-bezier(.5,0,1,1)" },
         );
       }
-      while (layer.children.length > 8) layer.firstElementChild?.remove();
+      while (layer.children.length > 6) layer.firstElementChild?.remove();
       window.clearTimeout(idle);
       const box = layer;
       idle = window.setTimeout(() => {
