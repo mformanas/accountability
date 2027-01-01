@@ -484,6 +484,8 @@ function Water({ ids }: { ids: Ids }) {
       </defs>
       <ellipse cx="430" cy="170" rx="160" ry="100" fill={`url(#${ids.glow})`} opacity="0.5" />
       <ellipse className="wb-puddle" cx="330" cy="226" rx="70" ry="8" style={{ transformOrigin: "400px 226px" }} fill="var(--tc)" opacity="0" />
+      {/* Jan 1 (last list): a little smaller about its base, so the cap fits inside the banner instead of being cut. */}
+      <g transform="translate(430 222) scale(0.86) translate(-430 -222)">
       <g className="wb-bottle" style={{ transformOrigin: "400px 222px" }}>
         <path d={body} fill={PAPER} />
         <g clipPath={`url(#${ids.tone}wb)`}>
@@ -494,6 +496,7 @@ function Water({ ids }: { ids: Ids }) {
         <path d={body} fill="none" stroke={INK} strokeWidth="7" strokeLinejoin="round" />
         <rect x="412" y="66" width="36" height="18" rx="5" fill={INK} />
         <path d="M414,124 C412,150 412,178 414,200" fill="none" stroke={PAPER} strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+      </g>
       </g>
     </>
   );
