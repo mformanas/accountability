@@ -7,7 +7,7 @@
 .tap { pointer-events: auto; cursor: pointer; border-width: 5px; -webkit-tap-highlight-color: transparent; }
 .tap:hover { background: rgba(255, 160, 74, 0.22); }
 .tour .box { --tc: #ffa04a; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); box-sizing: border-box; width: min(560px, calc(100vw - 24px)); padding: 14px 16px; background: var(--gs-card); color: var(--gs-ink); border: 2px solid var(--gs-line); border-radius: var(--gs-radius); font-family: var(--ds-font-body); }
-.words { min-height: 82px; }
+.words { min-height: 98px; }
 .count { padding-right: 130px; line-height: 1.5; }
 .box h2 { padding-right: 130px; }
 .box h2 { margin: 2px 0 4px; font-family: var(--ds-font-display); font-size: 1.1rem; line-height: 1.25; letter-spacing: 0.04em; text-transform: uppercase; color: inherit; background: none; border: 0; box-shadow: none; clip-path: none; transform: none; }

@@ -230,8 +230,7 @@ export function GuidedTour() {
     put({ ...spot, at: before.n });
   };
 
-  // The page behind waits while the tour runs; the menu stays open when a tap lands on the tour. The page gets room at
-  // its end, so its last parts can still come up above his box.
+  // The page behind waits while the tour runs; the menu stays open when a tap lands on the tour.
   useEffect(() => {
     if (!on) return;
     const behind = [...document.querySelectorAll<HTMLElement>("body > main, body > .demo-banner, body > .skip-link")];
@@ -240,15 +239,19 @@ export function GuidedTour() {
     const hold = (e: Event) => e.stopPropagation();
     const el = layer.current;
     el?.addEventListener("pointerdown", hold);
-    const pad = document.body.style.paddingBottom;
-    document.body.style.paddingBottom = "340px";
     return () => {
       behind.forEach((x) => x.removeAttribute("inert"));
       el?.removeEventListener("pointerdown", hold);
-      document.body.style.paddingBottom = pad;
       if (back?.isConnected) back.focus({ preventScroll: true });
     };
   }, [on]);
+
+  useEffect(() => {
+    if (!on) return;
+    return () => {
+      document.body.style.paddingBottom = "";
+    };
+  }, [on, pathname]);
 
   // A page that takes a while: the old one gives way to the app's loader, so it's clear something is on its way. Once the
   // new page is there it shows its own.
@@ -334,6 +337,9 @@ export function GuidedTour() {
         const top = s.top ? 0 : window.scrollY + r.top - (tall ? GAP * 2 : (floor - r.height) / 2);
         // Already in clear view: the page stays put.
         const clear = !s.top && r.top >= GAP * 2 && r.bottom <= floor - GAP;
+        // A part near the page's end gets just enough room under it to come up above his box.
+        const short = clear ? 0 : top - (document.documentElement.scrollHeight - H);
+        if (short > 1) document.body.style.paddingBottom = `${(parseFloat(document.body.style.paddingBottom) || 0) + short}px`;
         if (!clear && Math.abs(top - window.scrollY) > 2) window.scrollTo({ top, behavior: calm() ? "auto" : "smooth" });
       }
       if (ninja !== "stand") return;
