@@ -5,53 +5,19 @@ import { usePathname } from "next/navigation";
 import { currentTheme } from "@/lib/theme";
 
 /**
- * Anime-style motion for the manga theme: big numbers count up and land with a punch; taps on the main controls
- * are hits (a slash, an impact ring and a sound-effect word); each page opens with one impact flash; and big
- * moments (a goal met, the main button, a tick) shake the page. Does nothing unless the manga theme
- * is on and the person allows motion. The CSS side (panels, lettering, charts) lives in app/theme-manga.css.
+ * Numbers count up when they appear or change. Jan 1 (his rule: "only the number should roll... Do not do any other
+ * animation" and "don't show pow or anything like that"): the old tap hits, sound-effect words, page flash, shakes
+ * and ink trail are gone. Does nothing unless the person allows motion.
  */
 
 const NUMBER_SELECTOR =
   ".totals strong, .stats dd:not(.stat-sub), .record-list strong, .health-big strong, .detail-rows dd, .trend-value, .bar-value";
-const TAP_SELECTOR =
-  ".primary-button, .quick-chip, .range-switch button, .type-switch button, .app-tab, .checklist input, .cheer, .text-button, .zone-row, .habit-sessions button";
-/** Taps that count as a big moment and shake the page. */
-const QUAKE_SELECTOR = ".primary-button, .checklist input";
-const SFX = ["POW!", "BAM!", "WHAM!", "ZOOM!", "SMASH!", "BOOM!"];
-/** A single number, then optional words with no more digits: "215,950", "36.8", "144 bpm avg". */
 const SIMPLE_NUMBER = /^([\d,]*\d)(\.\d+)?(\D*)$/;
 const COUNT_MS = 650;
 
 type Count = { written: string; frame: number };
 
 const motionOn = () => currentTheme() === "manga" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Adds a short-lived effect element to the page, gone once its animation is over. */
-const spawn = (className: string, ms: number, setup?: (el: HTMLElement) => void) => {
-  const el = document.createElement("span");
-  el.className = className;
-  el.setAttribute("aria-hidden", "true");
-  setup?.(el);
-  document.body.appendChild(el);
-  window.setTimeout(() => el.remove(), ms);
-  return el;
-};
-
-let lastQuake = 0;
-/** Shakes the page once; quakes closer than a second apart are skipped so it never rattles. */
-const quake = (delay = 0) => {
-  const now = performance.now();
-  if (now - lastQuake < 1000) return;
-  lastQuake = now;
-  window.setTimeout(() => {
-    const main = document.getElementById("main");
-    if (!main) return;
-    main.classList.remove("m-quake");
-    void main.offsetWidth;
-    main.classList.add("m-quake");
-    window.setTimeout(() => main.classList.remove("m-quake"), 420);
-  }, delay);
-};
 
 export function MangaMotion() {
   const pathname = usePathname();
@@ -79,12 +45,6 @@ export function MangaMotion() {
       mo.disconnect();
       window.removeEventListener("resize", fit);
     };
-  }, [pathname]);
-
-  // Each page opens with one impact flash and a slash across the screen.
-  useEffect(() => {
-    if (!motionOn()) return;
-    spawn("m-flash", 450);
   }, [pathname]);
 
   useEffect(() => {
@@ -139,9 +99,6 @@ export function MangaMotion() {
         } else {
           counts.delete(el);
           settled.set(el, text);
-          el.classList.remove("m-punch");
-          void (el as HTMLElement).offsetWidth;
-          el.classList.add("m-punch");
         }
       };
       state.frame = requestAnimationFrame(step);
@@ -150,8 +107,6 @@ export function MangaMotion() {
     const scan = (root: ParentNode) => {
       if (root instanceof Element && root.matches(NUMBER_SELECTOR)) countUp(root);
       root.querySelectorAll?.(NUMBER_SELECTOR).forEach(countUp);
-      // A goal met on screen is a big moment: shake as its burst lands.
-      if ((root instanceof Element && root.matches(".total-done")) || root.querySelector?.(".total-done")) quake(750);
     };
     scan(document);
 
@@ -170,90 +125,7 @@ export function MangaMotion() {
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
-    const onClick = (e: MouseEvent) => {
-      const target = (e.target as Element | null)?.closest(TAP_SELECTOR);
-      if (!target) return;
-      const rect = target.getBoundingClientRect();
-      const x = e.clientX || rect.left + rect.width / 2;
-      const y = e.clientY || rect.top + rect.height / 2;
-      const word =
-        target instanceof HTMLInputElement && target.type === "checkbox"
-          ? target.checked
-            ? "DONE!"
-            : "UNDO!"
-          : SFX[Math.floor(Math.random() * SFX.length)];
-      spawn("m-slash", 380, (el) => {
-        el.style.left = `${x}px`;
-        el.style.top = `${y}px`;
-        el.style.setProperty("--ang", `${Math.round(-35 + Math.random() * 25)}deg`);
-      });
-      spawn("m-ring", 450, (el) => {
-        el.style.left = `${x}px`;
-        el.style.top = `${y}px`;
-      });
-      spawn("m-sfx", 650, (el) => {
-        el.textContent = word;
-        el.style.left = `${x}px`;
-        el.style.top = `${y}px`;
-        el.style.setProperty("--tilt", `${Math.round(Math.random() * 24 - 12)}deg`);
-      });
-      if (target.matches(QUAKE_SELECTOR) && !(target instanceof HTMLInputElement && !target.checked)) quake();
-    };
-    document.addEventListener("click", onClick, true);
-
-    // An ink trail: the pointer leaves a fading brush stroke, like a sword swing in a panel.
-    const trail = document.createElement("canvas");
-    trail.className = "m-trail";
-    trail.setAttribute("aria-hidden", "true");
-    document.body.appendChild(trail);
-    const tctx = trail.getContext("2d")!;
-    const pts: { x: number; y: number; t: number }[] = [];
-    let trailRaf = 0;
-    const sizeTrail = () => {
-      const d = Math.min(2, window.devicePixelRatio || 1);
-      trail.width = Math.round(window.innerWidth * d);
-      trail.height = Math.round(window.innerHeight * d);
-      tctx.setTransform(d, 0, 0, d, 0, 0);
-    };
-    sizeTrail();
-    const drawTrail = () => {
-      const now = performance.now();
-      while (pts.length && now - pts[0].t > 260) pts.shift();
-      tctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      const ink = getComputedStyle(document.documentElement).getPropertyValue("--m-red").trim() || "#c8102e";
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1];
-        const b = pts[i];
-        const life = 1 - (now - b.t) / 260;
-        tctx.strokeStyle = i % 3 ? ink : "#ffc400";
-        tctx.globalAlpha = Math.max(0, life) * 0.85;
-        tctx.lineWidth = 1 + (i / pts.length) * 7 * life;
-        tctx.lineCap = "round";
-        tctx.beginPath();
-        tctx.moveTo(a.x, a.y);
-        tctx.lineTo(b.x, b.y);
-        tctx.stroke();
-      }
-      tctx.globalAlpha = 1;
-      trailRaf = pts.length ? requestAnimationFrame(drawTrail) : 0;
-    };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch" && e.buttons === 0) return;
-      pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
-      if (pts.length > 24) pts.shift();
-      if (!trailRaf) trailRaf = requestAnimationFrame(drawTrail);
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("resize", sizeTrail);
-
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("click", onClick, true);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("resize", sizeTrail);
-      if (trailRaf) cancelAnimationFrame(trailRaf);
-      trail.remove();
-    };
+    return () => observer.disconnect();
   }, []);
 
   return null;

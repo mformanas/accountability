@@ -89,7 +89,7 @@ main:focus { outline: none; }
 h1 { font-size: 1.8rem; font-weight: 900; margin: 0 0 8px; letter-spacing: -0.01em; }
 h2 { font-size: 1.25rem; font-weight: 800; margin: 0 0 12px; }
 
-.card, .day-panel {
+.card {
   background: var(--surface);
   border: 2px solid var(--border);
   border-radius: var(--radius);
@@ -101,7 +101,7 @@ h2 { font-size: 1.25rem; font-weight: 800; margin: 0 0 12px; }
 /* Buttons: chunky pills that squish when pressed. */
 button { font: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.6; }
-.primary-button, .text-button, .icon-button, .danger-button {
+.primary-button, .text-button, .icon-button {
   border-radius: 999px; font-weight: 800;
   transition: transform 0.12s, box-shadow 0.12s, background 0.15s;
 }
@@ -112,18 +112,16 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 }
 .primary-button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 0 var(--accent-deep); }
 .primary-button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-deep); }
-.text-button, .icon-button, .danger-button {
+.text-button, .icon-button {
   background: var(--surface); color: var(--text);
   border: 2px solid var(--border); padding: 6px 14px;
   box-shadow: 0 3px 0 var(--border);
 }
 .text-button:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--accent-soft); transform: translateY(-1px); }
-.text-button:active:not(:disabled), .icon-button:active:not(:disabled), .danger-button:active:not(:disabled) {
+.text-button:active:not(:disabled), .icon-button:active:not(:disabled) {
   transform: translateY(3px); box-shadow: 0 0 0 var(--border);
 }
 .icon-button { min-width: 44px; min-height: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
-.danger-button { color: var(--danger); }
-.danger-button:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
 
 input[type="text"], input[type="email"], input:not([type]) {
   font: inherit; color: var(--text); background: var(--bg);
@@ -142,39 +140,14 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   border-left: 5px solid var(--danger);
   padding: 10px 14px; border-radius: 14px;
 }
-.field-error { color: var(--danger); margin: 6px 0 0; font-weight: 700; }
+
 .status:empty { margin: 0; }
 .status { color: var(--muted); }
 .hint { color: var(--muted); font-size: 0.875rem; margin: 8px 0 0; }
 
-.cat-emoji { display: inline-block; margin-right: 8px; font-size: 1.25em; }
-.cat-emoji.big { font-size: 1.2em; }
-
-/* Greeting above the calendar */
-.hello { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
-.hello-line { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 900; margin: 0; letter-spacing: -0.01em; }
-
-/* Tracker layout: calendar beside the day's checklist on wide screens. */
-.tracker { display: grid; gap: 20px; grid-template-columns: 1fr; }
-.tracker > .error { grid-column: 1 / -1; }
-@media (min-width: 860px) {
-  .tracker { grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); align-items: start; }
-}
-.tracker .day-panel { margin: 0; }
-
-/* The demo's home page: totals, quick log and friends above today's checklist. */
-.tracker.goals-view { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 860px) { .goals-view .day-panel-wrap { max-width: 640px; } }
-
 /* Totals, quick log and friends board. */
 .activity { display: grid; gap: 14px; min-width: 0; }
-.activity-card {
-  background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow); padding: 16px 18px; display: grid; gap: 12px; min-width: 0;
-}
-.activity-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.activity-head h2 { margin: 0; font-size: 1.25rem; font-weight: 900; }
-.activity-note { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+
 .range-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent-soft); width: fit-content; max-width: 100%; }
 .range-switch button {
   border: none; background: transparent; color: var(--text); font-weight: 800; font-size: 0.9rem;
@@ -185,11 +158,11 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .totals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 760px) { .totals { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .totals li { display: grid; gap: 2px; padding: 12px; border-radius: 18px; background: var(--bg); min-width: 0; }
-.total-emoji { font-size: 1.4rem; }
+
 .totals strong { font-size: 1.7rem; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; }
-.totals .total-label { color: var(--muted); font-weight: 700; font-size: 0.875rem; }
+
 .totals li { align-content: start; }
-.quick-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
 .quick-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
   border-radius: 999px; border: 2px solid var(--border); background: var(--bg); color: var(--text);
@@ -198,14 +171,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .quick-chip:hover { border-color: var(--accent); }
 .quick-chip[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .quick-chip.done { border-color: var(--done); background: var(--done-soft); }
-.quick-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px; border-radius: 18px; background: var(--accent-soft); }
-.quick-field { display: grid; gap: 4px; }
-.quick-field label { font-weight: 800; font-size: 0.9rem; }
-.quick-field input { width: 8em; min-height: 44px; }
-.quick-form .primary-button { min-height: 44px; }
-.quick-note { margin: 0; font-weight: 700; color: var(--done); }
-.quick-note:empty { display: none; }
-.numbers-menu { position: relative; }
+
 .dots { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.3rem; font-weight: 900; line-height: 1; cursor: pointer; }
 .dots[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .dots-list {
@@ -228,36 +194,22 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .dots-panel-title { margin: 0; font-weight: 900; }
 .dots-panel .error { margin: 0; }
 .dots-actions { display: flex; gap: 8px; }
-.activity-head { align-items: center; }
+
 .totals li.met { background: var(--done-soft); box-shadow: inset 0 0 0 2px var(--done); }
-.total-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.total-done { font-size: 0.75rem; font-weight: 900; color: var(--done); white-space: nowrap; }
-.total-min { color: var(--muted); font-size: 0.78rem; font-weight: 700; }
+
 .dots-edit { width: min(340px, 88vw); max-height: 70vh; overflow: auto; }
-.edit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-.edit-name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
-.edit-min { grid-column: 1; display: flex !important; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.edit-min input { width: 6.5em; min-height: 40px; }
-.edit-remove { grid-column: 2; grid-row: 1; border: 2px solid var(--border); background: var(--surface); color: var(--danger); font-weight: 800; border-radius: 999px; padding: 4px 12px; min-height: 36px; cursor: pointer; }
-.edit-more { font-weight: 800; }
-.quote { margin: 0; padding: 10px 14px; border-radius: 16px; background: var(--sun-soft); font-weight: 800; }
+
 .board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .board li {
   display: grid; grid-template-columns: 2em minmax(0, 7em) minmax(0, 1fr) auto 40px; align-items: center; gap: 8px;
   padding: 6px 8px; border-radius: 14px;
 }
 .board li.you { background: var(--accent-soft); font-weight: 800; }
-.board-rank { text-align: center; font-weight: 900; }
-.board-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.board-bar { height: 10px; border-radius: 999px; background: var(--bg); overflow: hidden; }
-.board-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
-.board li.you .board-bar span { background: var(--pink); }
-.board-points { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.board-points [aria-hidden] { color: var(--muted); font-weight: 700; font-size: 0.8rem; margin-left: 2px; }
+
 .cheer { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); }
-.board li.you .board-points { grid-column: 4 / 6; }
-.cheer-note:empty, .standing:empty { display: none; }
-.cheer-note, .standing { margin: 0; font-weight: 700; }
+
+ .standing:empty { display: none; }
+ .standing { margin: 0; font-weight: 700; }
 
 /* Onboarding (the empty demo): pick what to track. */
 .onboarding {
@@ -266,32 +218,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 }
 .onboarding h2 { margin: 0; font-size: 1.4rem; font-weight: 900; }
 .onboarding .hint { margin: 0; }
-.onboarding-step { margin: 0; color: var(--accent); font-weight: 900; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
-.onboarding-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 560px) { .onboarding-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.onboarding-list li { position: relative; }
-.onboarding-list input {
-  position: absolute; top: 50%; right: 14px; transform: translateY(-50%); margin: 0;
-  width: 24px; height: 24px; accent-color: var(--done); cursor: pointer;
-}
-.onboarding-list label {
-  display: flex; align-items: center; gap: 12px; min-height: 60px;
-  padding: 10px 48px 10px 12px; border-radius: 18px; border: 2px solid var(--border);
-  background: var(--bg); cursor: pointer; transition: border-color 0.15s, background 0.15s;
-}
-.onboarding-list li.on label { border-color: var(--done); background: var(--done-soft); }
-.onboarding-list input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
-.onboarding-emoji { font-size: 1.5rem; flex: none; }
-.onboarding-text { display: grid; min-width: 0; }
-.onboarding-text strong { font-weight: 800; }
-.onboarding-text small { color: var(--muted); font-size: 0.85rem; }
-.onboarding-own { display: grid; gap: 6px; }
-.onboarding-own > label { font-weight: 800; }
-.onboarding-own-row { display: flex; gap: 8px; }
-.onboarding-own-row input { flex: 1; min-width: 0; min-height: 44px; }
+
 .onboarding .error { margin: 0; }
-.onboarding-actions { display: flex; }
-.onboarding-actions .primary-button { width: 100%; min-height: 48px; }
 
 /* Today is bigger, brighter and gently bouncing. */
 @keyframes bob {
@@ -300,9 +228,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 }
 
 /* Day checklist */
-.day-panel-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.day-panel h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; }
-.badge { font-size: 0.75rem; font-weight: 900; background: var(--pink-soft); color: var(--text); padding: 2px 10px; border-radius: 999px; }
+
 .ring {
   --pct: 0%;
   flex: none; width: 64px; height: 64px; border-radius: 50%;
@@ -314,8 +240,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   width: 48px; height: 48px; border-radius: 50%; background: var(--surface);
   display: grid; place-items: center; font-weight: 900; font-size: 0.85rem;
 }
-.all-done .ring span { font-size: 1.5rem; animation: pop 0.5s cubic-bezier(.3,1.8,.5,1); }
-.all-done { border-color: var(--done); }
+
 .checklist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
 .checklist li {
   display: flex; align-items: center; gap: 12px;
@@ -359,20 +284,12 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .open-arrow span { margin-top: -3px; margin-left: 2px; }
 .open-arrow:hover { background: var(--accent-deep); transform: translateX(2px); }
 .open-arrow:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
-.panel-foot { margin: 4px 0 0; }
 
 @keyframes pop {
   0% { transform: scale(0.8); }
   60% { transform: scale(1.2); }
   100% { transform: scale(1); }
 }
-
-/* Confetti pieces flying out of a ticked box (see lib/confetti.ts). */
-.confetti-bit {
-  position: fixed; z-index: 1000; pointer-events: none;
-  font-size: 18px; line-height: 1;
-}
-.confetti-bit.dot { width: 9px; height: 9px; border-radius: 3px; }
 
 /* Name page */
 .mascot { font-size: 4rem; line-height: 1; margin: 24px 0 0; display: inline-block; animation: wiggle 3s ease-in-out infinite; }
@@ -384,33 +301,9 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 }
 
 @media (max-width: 480px) {
-  .card, .day-panel { padding: 14px; }
+  .card { padding: 14px; }
 }
 
-/* Categories */
-.category-list { list-style: none; margin: 0; padding: 0; }
-.category-list { display: grid; gap: 10px; }
-.category-list li {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 14px; border-radius: 18px; background: var(--bg);
-}
-.category-list li { flex-wrap: wrap; }
-.category-name { font-weight: 800; }
-.category-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.type-switch {
-  display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px;
-  background: var(--surface); border: 2px solid var(--border);
-}
-.type-switch button {
-  border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: 0.85rem;
-  padding: 6px 12px; min-height: 36px; border-radius: 999px; cursor: pointer;
-}
-.type-switch button.on { background: var(--accent-soft); color: var(--text); }
-.type-switch button.on.essential { background: var(--done-soft); }
-.type-switch button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-@media (forced-colors: active) {
-  .type-switch button.on { outline: 2px solid ButtonText; }
-}
 /* Page title with a compact back arrow on the same row */
 .title-row { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
 .title-row h1 { margin: 0; min-width: 0; }
@@ -425,9 +318,6 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .back-icon:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .back-icon, .back-icon:hover { transition: none; transform: none; } }
 @media (forced-colors: active) { .back-icon { border-color: LinkText; color: LinkText; } }
-.add-form label { display: block; font-weight: 800; margin-bottom: 6px; }
-.add-form .row { display: flex; gap: 8px; }
-.add-form { margin-top: 12px; }
 
 /* Category detail */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 0 0 20px; }
@@ -450,14 +340,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   * { transition: none !important; animation: none !important; }
 }
 
-/* Workout page */
 /* Confirmation lines ("Saved …", "Workout started …") stay out of sight but are still read by screen readers. Errors stay visible. */
-.success {
-  position: absolute !important;
-  width: 1px; height: 1px;
-  margin: -1px; padding: 0; border: 0;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
+
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tablist { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 16px 0 0; overflow-x: auto; }
 .tablist [role="tab"] {
@@ -467,50 +351,24 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .tablist [role="tab"]:hover { background: var(--accent-soft); }
 .tablist [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 /* Workout tabs can be dragged into another order: hold (touch) or drag (mouse). */
-.tablist.reorderable [role="tab"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.tablist.reorderable [role="tab"].lifted {
-  background: var(--accent-soft); color: var(--text); transform: scale(1.06);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); cursor: grabbing; position: relative; z-index: 1;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-.tablist.dragging { cursor: grabbing; }
+
 .tabpanel { padding: 16px 0; }
-.routine-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+
 .routine { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 16px; }
 .routine h3 { margin: 0 0 4px; }
 .routine p { margin: 0 0 8px; }
 /* Favorites: "Removed X" notice with Undo. Sticks to the bottom of the screen while the list scrolls. */
-.fav-notice { position: sticky; bottom: 12px; z-index: 5; margin-top: 12px; }
-.fav-notice-text { margin: 0; }
-.fav-notice.is-shown {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-  background: var(--surface); color: var(--text);
-  border: 2px solid var(--accent); border-radius: var(--radius);
-  padding: 8px 8px 8px 16px; box-shadow: var(--shadow);
-  font-weight: 700;
-}
-.fav-notice.is-bad { border-color: var(--danger); }
-.fav-notice-actions { display: flex; gap: 8px; align-items: center; }
-.fav-notice .text-button { min-height: 44px; }
-.fav-notice .text-button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
-.spinner {
-  display: inline-block; width: 1em; height: 1em; margin-right: 8px; vertical-align: -0.15em;
-  border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
+
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+
 .routine h3:focus { outline: none; }
 .routine h3:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.player-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.eyebrow { color: var(--muted); margin: 0; font-weight: 600; }
-.player progress { width: 100%; height: 8px; accent-color: var(--done); margin: 8px 0 16px; }
-.player h2 { font-size: 1.5rem; }
+
 .target { font-size: 1.1rem; font-weight: 600; }
 .instructions li { margin-bottom: 4px; }
-.player-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
+
 .timer { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
-.timer-value { font-size: 2rem; font-variant-numeric: tabular-nums; font-weight: 700; min-width: 4ch; }
+
 .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
 .filters > div { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
 .filters label, .field label { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
@@ -520,67 +378,18 @@ select, input[type="search"], input[type="date"], input[type="number"] {
   border: 2px solid var(--border); border-radius: 14px; padding: 8px 10px;
 }
 /* Workout search: one box, with the filters living inside it. */
-.search-box {
-  background: var(--bg); border: 2px solid var(--border); border-radius: 22px;
-  margin-bottom: 8px; transition: border-color 0.15s, box-shadow 0.15s;
-}
-.search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
-.search-row { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; }
-.search-icon { flex: none; color: var(--muted); }
-.search-box input[type="search"] {
-  flex: 1; min-width: 0; border: 0; background: transparent; padding: 10px 4px;
-  font-size: 1rem; border-radius: 10px;
-}
-.search-box input[type="search"]:focus { outline: none; }
-.search-box input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
-.search-filter-toggle {
-  flex: none; display: inline-flex; align-items: center; gap: 6px;
-  min-height: 44px; padding: 0 12px; border-radius: 999px;
-  border: 2px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800;
-}
-.search-filter-toggle:hover { background: var(--accent-soft); }
-.search-filter-toggle[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
-.search-filter-count {
-  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
-  background: var(--accent); color: var(--accent-text); font-size: 0.8rem; line-height: 22px; text-align: center;
-}
-.search-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0 10px 10px; }
-.search-chip, .search-option {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px;
-  border-radius: 999px; font-weight: 700; font-size: 0.95rem;
-}
-.search-chip { border: 2px solid var(--accent); background: var(--accent-soft); color: var(--text); }
-.search-chip-x { font-size: 1.15rem; line-height: 1; color: var(--muted); }
-.search-chip:hover .search-chip-x { color: var(--text); }
-.search-panel { border-top: 2px solid var(--border); padding: 4px 12px 12px; }
-.search-panel[hidden] { display: none; }
-.search-group { border: 0; margin: 8px 0 0; padding: 0; min-width: 0; }
-.search-group legend { font-weight: 800; font-size: 0.9rem; padding: 0; margin-bottom: 6px; }
-.search-options { display: flex; flex-wrap: wrap; gap: 6px; }
-.search-sub {
-  border: 0; border-left: 3px solid var(--accent); margin: 10px 0 0 6px; padding: 2px 0 2px 12px; min-width: 0;
-}
-.search-sub legend { float: left; width: 100%; font-weight: 700; font-size: 0.85rem; color: var(--muted); padding: 0; margin-bottom: 6px; }
-.search-sub .search-options { clear: both; }
-.search-sub .search-option { min-height: 34px; font-size: 0.9rem; }
-.search-option { border: 2px solid var(--border); background: var(--surface); color: var(--text); }
-.search-option:hover { background: var(--accent-soft); }
-.search-option[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.search-panel-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-.search-panel-actions button { min-height: 44px; }
+
 .field { display: flex; flex-direction: column; }
 .field input { width: 90px; }
 /* Workout stats tab */
-.workout-stats .stats { margin-bottom: 8px; }
-.stats-early { margin: 0 0 12px; font-weight: 700; }
+
 .stat-card h2 { margin: 0 0 4px; font-size: 1.2rem; }
 .stat-chart h3 { margin: 20px 0 4px; font-size: 1.05rem; }
 .stat-summary { margin: 0 0 12px; }
 .bar-value { font-weight: 900; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .bar { display: block; width: 100%; max-width: 44px; min-height: 4px; background: var(--accent); border-radius: 8px 8px 2px 2px; }
 .bar.is-zero { min-height: 0; }
-.stat-details { margin-top: 12px; }
-.stat-details summary { cursor: pointer; font-weight: 800; color: var(--accent); padding: 6px 0; min-height: 44px; display: flex; align-items: center; }
+
 .stat-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.95rem; }
 .stat-table caption { text-align: left; font-weight: 800; margin-bottom: 4px; }
 .stat-table th, .stat-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -594,24 +403,6 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 .row-bar-wrap { display: flex; align-items: center; gap: 8px; }
 .row-bar { display: block; height: 18px; min-width: 4px; background: var(--accent); border-radius: 999px; }
 .row-value { font-weight: 900; font-variant-numeric: tabular-nums; }
-
-.log-list { list-style: none; padding: 0; margin: 0; }
-.log-list li { padding: 8px 0; border-bottom: 1px solid var(--border); }
-.log-list li:last-child { border-bottom: 0; }
-.log-entry { display: flex; align-items: center; gap: 12px; }
-.log-entry-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.log-entry-text strong:focus { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.log-remove, .show-more { min-height: 44px; min-width: 44px; flex-shrink: 0; }
-
-/* Total time for a workout: the box in Manual and the player, and the line under each logged workout. */
-.total-time { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
-.total-time label { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
-.total-time input { max-width: 12rem; }
-.total-time .hint, .total-time .error { margin: 4px 0 0; font-size: 0.85rem; }
-.log-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; font-size: 0.9rem; }
-.log-time-button { min-height: 44px; padding-left: 0; padding-right: 0; }
-.log-time-form { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
-.show-more { margin-top: 8px; }
 
 /* Sign-in */
 .auth-form h2 { margin-bottom: 16px; }
@@ -629,399 +420,26 @@ input[type="password"] {
 .recent-names ul { list-style: none; padding: 0; margin: 0; }
 .auth-form .row input { flex: 1; }
 
-/* Tick boxes inside each calendar day, like a paper calendar. */
-@media (min-width: 1000px) {
-  .tracker { grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr); }
-}
-.day-panel-wrap { min-width: 0; }
-
-/* Workout player extras */
-.load-pill {
-  display: inline-block; margin: 0 0 12px; padding: 4px 12px; border-radius: 999px;
-  background: var(--sun-soft); font-weight: 800;
-}
-
-/* Muscle diagram: front and back body with worked muscles colored in and labeled */
-.muscle-map { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0; font-size: 0.95rem; text-align: center; }
-.mm-key { display: inline-flex; align-items: center; gap: 6px; }
-/* Same colours the figure uses: solid working colour for main muscles, a lighter wash for helpers. */
-.mm-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(90, 12, 30, 0.8); background: linear-gradient(135deg, hsl(332 81% 53%), hsl(12 84% 51%)); }
-.mm-swatch.mm-also { border-color: rgba(45, 36, 64, 0.55); background: linear-gradient(135deg, hsl(270 75% 72%), hsl(300 70% 72%)); }
-
-/* Which items count toward the day */
-.check-group { margin: 12px 0; }
-.check-group .checklist { margin: 0; }
-.check-group.goals {
-  padding: 10px; border-radius: 22px;
-  background: var(--accent-soft); border: 2px solid var(--accent);
-}
-.check-group.goals .checklist li { background: var(--surface); }
-.check-group.goals .checklist li.checked { background: var(--done-soft); }
-.check-group.goals + .check-group.extras {
-  margin-top: 18px; padding-top: 16px; border-top: 2px dashed var(--accent-soft);
-}
-.check-group.extras .checklist li { padding-top: 8px; padding-bottom: 8px; }
-.check-group.extras .checklist label { font-weight: 600; font-size: 1rem; }
-.counts-choice { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 700; }
-.counts-choice input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
-.add-form .counts-choice label { display: inline; margin: 0; }
-
 /* Tick look per kind: bright green star pop for items that count, a calm purple tick for the rest. */
-.check-group.goals .checklist input { border-color: var(--essential); }
-.check-group.goals .checklist input:checked {
-  background: var(--essential); border-color: var(--essential);
-  animation: star-pop 0.6s cubic-bezier(.3,1.6,.5,1), star-glow 0.7s ease-out;
-}
-.check-group.goals .checklist li.checked { background: var(--done-soft); }
-.check-group.extras .checklist input { border-color: var(--accent); }
-.check-group.extras .checklist input:checked {
-  background: var(--accent); border-color: var(--accent);
-  animation: soft-pop 0.3s ease-out;
-}
-.check-group.extras .checklist li.checked { background: var(--accent-soft); }
-.check-group.extras .checklist input::after { transition-timing-function: ease-out; }
-
-@keyframes star-pop {
-  0% { transform: scale(0.6) rotate(0deg); }
-  45% { transform: scale(1.35) rotate(-14deg); }
-  70% { transform: scale(0.95) rotate(8deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-@keyframes star-glow {
-  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
-  100% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
-}
-@keyframes soft-pop {
-  0% { transform: scale(0.92); }
-  60% { transform: scale(1.05); }
-  100% { transform: scale(1); }
-}
-
-/* Way back from a started workout, and the paused run on the Workout home */
-.player-top { justify-content: flex-start; flex-wrap: wrap; }
-.back-button { min-height: 44px; }
-.paused-run {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
-  margin: 12px 0; padding: 12px 16px; border-radius: var(--radius);
-  background: var(--sun-soft); border: 2px solid var(--border);
-}
-.paused-run p { margin: 0; }
-
-/* 3D skeleton demo, side by side with the muscle diagram on wider screens */
-.exercise-visuals { display: grid; gap: 8px; margin: 4px 0 16px; align-items: start; }
-.exercise-figure { margin: 0; padding: 8px 8px 10px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
-.exercise-figure canvas { display: block; width: 100%; aspect-ratio: 5 / 4; max-height: 340px; touch-action: pan-y; cursor: grab; border-radius: 10px; }
-.exercise-figure canvas:active { cursor: grabbing; }
-.figure-stage { position: relative; }
-.exercise-figure canvas.zoomed { touch-action: none; }
-.figure-zoom { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
-.figure-zoom button {
-  width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%;
-  display: grid; place-items: center; font-size: 1.25rem; line-height: 1; font-weight: 700;
-  background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text);
-  border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-.figure-zoom button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
-.figure-grip { margin: 6px 0 0; text-align: center; font-size: 0.85rem; font-weight: 700; }
-.figure-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; margin-top: 6px; }
-.figure-controls .icon-button { font-size: 1.2rem; }
-.figure-controls .text-button { min-height: 44px; min-width: 76px; }
-.figure-hint { flex-basis: 100%; text-align: center; margin: 2px 0 0; }
-.heat-key { flex-basis: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted, inherit); }
-.heat-bar { width: 110px; flex: 0 1 110px; min-width: 40px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, hsl(215 70% 60%), hsl(254 74% 58%), hsl(293 77% 56%), hsl(332 81% 53%), hsl(12 84% 51%)); }
-.figure-credit { margin: 6px 0 0; text-align: center; font-size: 0.7rem; line-height: 1.3; color: var(--muted, inherit); }
-
-/* Names of the main muscles, pinned to the muscle on the 3D figure. Moved every frame by ExerciseFigure. */
-.exercise-figure { position: relative; }
-.fig-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 16px; }
-.fig-label { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.fig-label[hidden] { display: none; }
-.fig-label-dot {
-  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
-  background: hsl(12 84% 51%); border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(45, 36, 64, 0.5);
-}
-.fig-label-text {
-  position: absolute; top: var(--dy, 0px); left: 9px; transform: translateY(-50%);
-  white-space: nowrap; font-size: 0.72rem; font-weight: 700; line-height: 1.2;
-  padding: 1px 6px; border-radius: 999px; color: var(--text, #2d2440);
-  background: color-mix(in srgb, var(--surface, #fff) 88%, transparent); border: 1px solid var(--border, #eadff2);
-}
-.fig-label.left .fig-label-text { left: auto; right: 9px; }
-
-/* Manual: the same 3D demo, opened from an exercise in the list or in Your workout */
-.row-actions { display: flex; flex-shrink: 0; gap: 4px; }
-.item-demo { flex-basis: 100%; }
-.item-demo:empty { display: none; }
-.item-demo .exercise-visuals { margin: 0; }
-
-/*
- * Quick workout on a phone: everything on one screen.
- * The started workout fills the screen height; the 3D figure takes whatever room is left,
- * so the name, progress, timer and buttons always show. It's a min-height, never a fixed height,
- * so large text or zoom lets the page grow and scroll instead of cutting anything off.
- */
-main:has(.player) { padding-top: 12px; padding-bottom: 12px; }
-/* The page title stays for screen readers; "← Workouts" in the player is the way back. */
-.title-row:has(~ .player) {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
-  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
-}
-.title-row:has(~ .player) .back-icon { display: none; }
-.player {
-  display: flex; flex-direction: column; gap: 6px;
-  min-height: calc(100vh - 24px);
-  min-height: calc(100dvh - 24px);
-  margin: 0; padding: 12px 14px;
-}
-.player-top { min-height: 44px; flex-wrap: nowrap; }
-.player-top .eyebrow { min-width: 0; font-size: 0.9rem; line-height: 1.25; }
-.player progress { flex: none; height: 6px; margin: 0; }
-.player-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; }
-.player h2 { font-size: 1.3rem; line-height: 1.2; margin: 0; }
-.player-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.player .target { font-size: 1rem; line-height: 1.3; margin: 0; }
-.player .load-pill { margin: 0; padding: 2px 10px; font-size: 0.9rem; }
-.player .exercise-visuals { flex: 1 1 0; display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.player .exercise-figure { flex: 1 1 0; display: flex; flex-direction: column; padding: 4px 6px 6px; }
-.player .figure-stage { flex: 1 1 0; display: flex; flex-direction: column; min-height: 120px; }
-.player .exercise-figure canvas { flex: 1 1 0; min-height: 120px; height: auto; aspect-ratio: auto; max-height: none; }
-.player .figure-controls { flex: none; margin-top: 4px; gap: 2px 8px; }
-.player .heat-key { flex-basis: auto; font-size: 0.8rem; }
-.player .heat-bar { width: 64px; }
-.player .figure-hint { flex-basis: auto; margin: 0; font-size: 0.8rem; }
-.player .figure-grip { flex: none; margin-top: 2px; font-size: 0.8rem; }
-.player .figure-credit { flex: none; margin-top: 2px; font-size: 0.65rem; }
-.player .muscle-map { font-size: 0.85rem; line-height: 1.3; gap: 2px 12px; }
-.player .warmup-list { margin: 0; }
-.how-to { flex: none; }
-.how-to summary {
-  min-height: 44px; display: flex; align-items: center; gap: 6px;
-  font-weight: 800; cursor: pointer; border-radius: 12px; padding: 0 6px;
-}
-.how-to summary::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.15s; }
-.how-to[open] summary::before { transform: rotate(90deg); }
-.how-to summary::-webkit-details-marker { display: none; }
-.how-to summary { list-style: none; }
-.how-to summary:hover { background: var(--accent-soft); }
-.how-to summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.how-to .instructions { margin: 0 0 4px; }
-.player .how-to .instructions {
-  max-height: 26vh; max-height: 26dvh; overflow-y: auto; overscroll-behavior: contain;
-  font-size: 0.95rem; line-height: 1.35; padding-right: 4px; border-radius: 8px;
-}
-.player .how-to .instructions li { margin-bottom: 2px; }
-.player .how-to .instructions:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.player-body:has(.how-to[open]) .exercise-figure canvas,
-.player-body:has(.how-to[open]) .figure-stage { min-height: 100px; }
-.player .timer { flex: none; margin: 0; gap: 10px; }
-.player .timer-value { font-size: 1.8rem; }
-.player-nav { flex: none; margin-top: 0; }
-.player .text-button, .player .primary-button { min-height: 44px; }
-@media (prefers-reduced-motion: reduce) { .how-to summary::before { transition: none; } }
-@media (max-width: 600px) {
-  main:has(.player) { padding: 0; }
-  .player {
-    min-height: 100vh; min-height: 100dvh;
-    border: 0; border-radius: 0; box-shadow: none; padding: 8px 12px 10px;
-  }
-}
 
 /* Quick workout list: compact cards, name and buttons on one line */
-.fav-star svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.fav-star[aria-pressed="true"] svg { fill: #f5b301; stroke: #8a5a00; }
-@media (forced-colors: active) { .fav-star[aria-pressed="true"] svg { fill: ButtonText; stroke: ButtonText; } }
+
 @media (max-width: 600px) {
   .title-row ~ .tabs .tablist { margin-top: 4px; }
   .tabs .tabpanel { padding-top: 10px; }
-}
-@media (forced-colors: active) { .how-to summary:focus-visible { outline-color: Highlight; } }
-
-/* People you follow: their initials (same colors as on the calendar) and the link to add or remove them. */
-.person-face {
-  --hue: 260;
-  width: 24px; height: 24px; flex: none; display: inline-grid; place-items: center; border-radius: 50%;
-  font-size: 0.75rem; font-weight: 900; line-height: 1; vertical-align: middle; margin-right: 8px;
-  background: hsl(var(--hue) 70% 88%); color: hsl(var(--hue) 60% 28%);
-}
-.people-faces { display: inline-flex; margin-right: 6px; }
-.people-faces .person-face { width: 20px; height: 20px; font-size: 0.65rem; margin-right: 0; margin-left: -5px; box-shadow: 0 0 0 1.5px var(--surface); }
-.people-faces .person-face:first-child { margin-left: 0; }
-.people-link {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
-  font-weight: 800; font-size: 0.9rem; color: var(--muted); text-decoration: none;
-}
-.people-link:hover { color: var(--text); text-decoration: underline; }
-@media (prefers-color-scheme: dark) {
-  .person-face { background: hsl(var(--hue) 45% 32%); color: hsl(var(--hue) 80% 90%); }
-}
-@media (forced-colors: active) {
-  .person-face { border: 1px solid CanvasText; }
 }
 
 /* Today's numbers: shown before a favorite starts (progressive overload). */
 .setup h2 { margin: 4px 0 0; }
 .setup h2:focus { outline: none; }
 .setup h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.setup-intro { margin: 4px 0 12px; }
-.setup-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.setup-list fieldset { border: 2px solid var(--border); border-radius: var(--radius); margin: 0; padding: 6px 12px 12px; min-width: 0; }
-.setup-list legend { font-weight: 800; padding: 0 4px; }
-.nudge {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
-  margin: 0 0 8px; padding: 4px 4px 4px 10px; border-radius: 14px;
-  background: var(--done-soft); color: var(--text);
-}
-.nudge .text-button { min-height: 44px; }
-.item-numbers { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
-.item-numbers .field input { width: 84px; min-height: 44px; box-sizing: border-box; }
-.item-numbers .field select { min-height: 44px; }
-.item-numbers .cardio-data { flex-basis: 100%; }
-.cardio-pace { margin: 0; }
-.cardio-toggle { min-height: 44px; padding-left: 0; padding-right: 0; text-align: left; }
-.cardio-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px 12px; align-items: end; }
-.cardio-fields[hidden] { display: none; }
-.item-numbers .cardio-fields .field input, .player-numbers .item-numbers .cardio-fields .field input { width: 100%; }
-.cardio-hint { grid-column: 1 / -1; margin: 0; }
-.log-extras { font-size: 0.85rem; }
-.chart-metric { margin: 8px 0 4px; }
-.chart-metric .type-switch { flex-wrap: wrap; }
-.setup-load { margin: 6px 0 0; }
-.setup-actions { margin-top: 4px; }
-.setup .text-button, .setup .primary-button { min-height: 44px; }
-/* In the player: the Change button sits with the target line; the boxes open under it. */
-.player .change-numbers { padding: 4px 12px; }
-.player-numbers:empty { display: none; }
-.player-numbers { flex: none; }
-.player-numbers .item-numbers .field input { width: 76px; }
-@media (forced-colors: active) { .nudge { border: 1px solid CanvasText; } }
-/* Past sessions of one exercise, where you log or do it: one line, tap for the last few. */
-.ex-history { margin: 0 0 8px; font-size: 0.95rem; }
-p.ex-history.hint { margin: 0 0 8px; }
-.ex-history summary {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 44px; padding: 2px 4px;
-  border-radius: 12px; cursor: pointer; list-style: none;
-}
-.ex-history summary::-webkit-details-marker { display: none; }
-.ex-history summary:hover { background: var(--accent-soft); }
-.ex-history summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.ex-history-best { color: var(--muted); }
-.ex-history-more { margin-left: auto; color: var(--accent); font-weight: 800; font-size: 0.875rem; white-space: nowrap; }
-.ex-history-more::after { content: " ▸"; content: " ▸" / ""; display: inline-block; }
-.ex-history[open] .ex-history-more::after { content: " ▾"; content: " ▾" / ""; }
-.ex-history-list { list-style: none; margin: 2px 0 0; padding: 6px 10px; border-radius: 12px; background: var(--bg); display: grid; gap: 4px; }
-.ex-history-list li { display: grid; grid-template-columns: 4.2em 1fr; gap: 8px; font-variant-numeric: tabular-nums; }
-.ex-history-date { color: var(--muted); font-weight: 700; }
-.ex-history-note { margin: 4px 0 0; }
-.player .ex-history { margin: 0; flex: none; }
-@media (forced-colors: active) { .ex-history-list { border: 1px solid CanvasText; } }
 
-/* Body weight: the row under the day's checklist, and the Weight page. */
-/* Weight: one compact row under the checklist, about as tall as a checklist row. */
-.weight-day { margin: 0 0 12px; padding: 3px 8px 3px 14px; border-radius: 18px; background: var(--bg); }
-.weight-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-height: 44px; }
-.weight-label { flex: 1 1 auto; display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 1rem; min-height: 44px; min-width: 0; white-space: nowrap; }
-/* "Weight ›" opens the Weight page; it doesn't stretch, so a tap in the gap does nothing. */
-.weight-label-link { flex: 0 1 auto; margin-right: auto; padding-right: 6px; color: var(--text); text-decoration: none; border-radius: 10px; }
-.weight-label-link:hover { color: var(--accent); }
-.weight-label-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.weight-label-chevron { color: var(--accent); font-size: 1.3rem; font-weight: 800; line-height: 1; }
-.weight-input {
-  display: inline-flex; align-items: center; gap: 2px; flex: none;
-  background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 0 8px 0 2px;
-}
-.weight-input:focus-within { border-color: var(--accent); outline: 3px solid var(--accent-soft); }
-.weight-input input[type="text"] {
-  width: 3.6em; min-height: 40px; flex: none; text-align: right; border: 0; border-radius: 10px; padding: 0 2px;
-  font: inherit; font-variant-numeric: tabular-nums; font-weight: 800; background: transparent; color: var(--text);
-}
-/* The ring goes on the whole box (number + lb) instead of the bare input. */
-.weight-input input[type="text"]:focus, .weight-input input[type="text"]:focus-visible { outline: none; box-shadow: none; }
-.weight-input:has(input[aria-invalid="true"]) { border-color: var(--danger); }
-.weight-input input[aria-invalid="true"] { color: var(--danger); }
-@media (forced-colors: active) { .weight-input:focus-within { outline: 2px solid Highlight; } }
-.weight-unit { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
-.weight-save { min-height: 44px; min-width: 60px; padding: 0 12px; flex: none; }
-.weight-save[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
-.weight-save .spinner { margin: 0; border-color: var(--accent-soft); border-top-color: var(--accent-text); }
-/* Saved value: tap to edit. */
-.weight-value {
-  flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px;
-  border: 2px solid transparent; border-radius: 999px; background: var(--surface); color: var(--text); font: inherit;
-  transition: border-color 0.15s, background 0.15s;
-}
-.weight-value:hover { border-color: var(--accent-soft); }
-.weight-value:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.weight-value-number { font-weight: 900; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.weight-value-unit { color: var(--muted); font-weight: 700; font-size: 0.85rem; }
-.weight-value-change { margin-left: 8px; color: var(--muted); font-weight: 700; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.weight-value-edit { margin-left: 8px; color: var(--accent); font-size: 0.95rem; }
-@media (max-width: 359px) { .weight-value-change { display: none; } }
-/* Narrow phones: a little tighter so the edit view (box, Save, Remove) still fits one line. */
-@media (max-width: 389px) {
-  .weight-day { padding-left: 10px; padding-right: 4px; }
-  .weight-row { gap: 4px; }
-  .weight-label-link { padding-right: 2px; }
-  .weight-save { min-width: 52px; padding: 0 10px; }
-}
-/* Weight as a checklist item: the row is the li itself, coloured like the other items in its group. */
-.checklist li.weight-item { display: block; padding: 0; }
-.checklist li.weight-item:hover { transform: none; }
-.weight-item .weight-day { margin: 0; background: transparent; }
-.check-group.goals .weight-item .weight-label { font-weight: 700; font-size: 1.05rem; }
-@media (max-width: 389px) {
-  /* The essentials box adds its own edge, so give the Weight row back a few pixels to stay on one line. */
-  .check-group.goals { padding: 6px; }
-  .weight-item .weight-day { padding-left: 8px; padding-right: 2px; }
-}
+.setup .text-button, .setup .primary-button { min-height: 44px; }
 /* Round 44px icon button: Remove. */
-.weight-icon-button {
-  flex: none; display: inline-flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; padding: 0; border-radius: 50%;
-  background: transparent; border: 2px solid transparent; font-size: 1.2rem; line-height: 1; text-decoration: none;
-  transition: background 0.15s, border-color 0.15s;
-}
-.weight-icon-button:hover { background: var(--surface); border-color: var(--accent-soft); }
-.weight-icon-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-@media (forced-colors: active) {
-  .weight-icon-button, .weight-value { border-color: ButtonText; }
-}
-.weight-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
-.weight-msg { margin: 0; font-size: 0.9rem; color: var(--muted); }
-.weight-msg.field-error { color: var(--danger); }
-.weight-small-button { min-height: 44px; padding: 4px 14px; font-size: 0.9rem; }
-.weight-view .weight-day { margin-bottom: 0; }
-.weight-stats { margin-bottom: 4px; }
-.weight-stats dd { font-variant-numeric: tabular-nums; font-size: 1.3rem; }
-.weight-explain { margin: 0 0 12px; }
+
 .range-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .range-switch .text-button { min-height: 44px; }
 .range-switch .text-button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); box-shadow: 0 3px 0 var(--accent-deep); }
-.weight-chart { margin: 0; }
-.chart-legend { list-style: none; display: flex; gap: 16px; padding: 0; margin: 0 0 4px; color: var(--muted); font-size: 0.85rem; font-weight: 700; }
-.chart-legend li { display: flex; align-items: center; gap: 6px; }
-.legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.legend-line { width: 18px; height: 3px; border-radius: 2px; background: var(--accent); }
-.weight-chart-plot { position: relative; }
-.weight-chart-plot svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
-.chart-grid { stroke: var(--border); stroke-width: 1; }
-.chart-tick { fill: var(--muted); font-size: 11px; font-family: inherit; }
-.chart-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
-.chart-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 2; }
-.chart-dot.is-hover { fill: var(--accent); opacity: 1; }
-.chart-trend { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.chart-tip {
-  position: absolute; top: 0; transform: translateX(-50%); pointer-events: none;
-  display: flex; flex-direction: column; gap: 0; padding: 6px 10px; white-space: nowrap;
-  background: var(--surface); border: 2px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
-  font-size: 0.85rem; font-variant-numeric: tabular-nums;
-}
-.weight-table td, .weight-table th { vertical-align: middle; font-variant-numeric: tabular-nums; }
-.weight-table td:last-child { text-align: right; }
-@media (forced-colors: active) {
-  .chart-dot, .legend-dot { fill: CanvasText; background: CanvasText; }
-  .chart-trend { stroke: Highlight; }
-  .legend-line { background: Highlight; }
-}
 
 /* Quiet arrow on each other checklist row: opens that item's trend. */
 .open-arrow.is-quiet { background: transparent; color: var(--accent); width: 36px; height: 40px; font-size: 1.5rem; }
@@ -1030,37 +448,8 @@ p.ex-history.hint { margin: 0 0 8px; }
 /* One habit's trend: bars per week, month or quarter. */
 .habit-stats { margin-bottom: 16px; }
 .trend-chart { margin: 0; }
-.trend-caption { font-weight: 800; margin: 0 0 8px; }
-.trend-bars { display: grid; gap: 4px; align-items: end; }
-.trend-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-.trend-value { font-weight: 900; font-size: 0.8rem; font-variant-numeric: tabular-nums; min-height: 1.2em; line-height: 1.2; }
-.trend-track {
-  display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 130px;
-  background: var(--accent-soft); border-radius: 8px;
-}
-.trend-bar { display: block; width: 100%; min-height: 4px; background: var(--accent); border-radius: 8px; }
-.trend-bar.is-zero { min-height: 0; }
-.trend-col.is-current .trend-bar { opacity: 0.5; }
-.trend-label { color: var(--muted); font-size: 0.7rem; line-height: 1.2; min-height: 1.2em; white-space: nowrap; }
-@media (forced-colors: active) {
-  .trend-bar { background: Highlight; }
-  .trend-track { border: 1px solid CanvasText; }
-}
-.trend-bars.is-dense { gap: 3px; }
-.trend-bars.is-dense .trend-value { font-size: 0.68rem; }
-.trend-col.is-before .trend-track { background: transparent; border: 2px dashed var(--accent-soft); }
 
-/* Step count beside the 7k steps item (from Apple Health). Not struck through when the item is done. */
-.checklist label .item-count {
-  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--text);
-  font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums;
-  vertical-align: 0.1em;
-}
-.checklist li.checked label .item-count { text-decoration: none; display: inline-block; }
-@media (forced-colors: active) {
-  .checklist label .item-count { border: 1px solid CanvasText; }
-}
+.trend-value { font-weight: 900; font-size: 0.8rem; font-variant-numeric: tabular-nums; min-height: 1.2em; line-height: 1.2; }
 
 /* Apple Health page */
 .health-big { font-size: 1.15rem; margin: 0 0 4px; }
@@ -1078,373 +467,53 @@ p.ex-history.hint { margin: 0 0 8px; }
 .health-steps code { font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 6px; }
 /* Heart link to the Apple Health page on the 7k steps row. */
 .open-arrow.health-link { font-size: 1.05rem; }
-/* One row per set: set number, reps (or seconds), weight, remove. Compact enough for a 320px phone. */
-.set-rows { flex-basis: 100%; }
-.set-row { display: grid; grid-template-columns: 2rem minmax(0, 70px) minmax(0, 80px) minmax(0, 60px) 44px; gap: 6px; align-items: center; }
-.set-head { color: var(--muted); font-size: 0.8rem; font-weight: 700; padding-bottom: 2px; }
-.set-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-.set-num { font-weight: 800; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
-.set-box input, .set-box select { width: 100%; min-height: 44px; box-sizing: border-box; }
-.set-remove { font-size: 1rem; color: var(--muted); }
-.add-set { margin-top: 6px; min-height: 44px; }
-.player-numbers .set-row { grid-template-columns: 1.6rem minmax(0, 62px) minmax(0, 70px) minmax(0, 56px) 44px; }
-/* Set type (straight, drop set, pyramid) and drops under their set */
-.set-style { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
-.set-style-label { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
-.set-style .type-switch button { min-height: 44px; }
-.set-drop .set-num { color: var(--accent); font-size: 1.1rem; }
-.set-drop .set-box input { border-style: dashed; }
-.set-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.player .total-time { flex: none; margin: 4px 0 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.player .total-time label { margin: 0; }
-.player .total-time input { width: 6rem; }
-.player .total-time .hint, .player .total-time .error { flex-basis: 100%; margin: 0; }
-
-/* Workout > Custom: search, tap an exercise, log it. Newest exercise on top. */
-.cx-results { position: relative; margin: 0 0 12px; max-height: 300px; overflow-y: auto; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.cx-results ul { list-style: none; margin: 0; padding: 0; }
-.cx-results li + li { border-top: 1px solid var(--border); }
-.cx-result {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px;
-  padding: 8px 14px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
-}
-.cx-result:hover { background: var(--accent-soft); }
-.cx-result:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-.cx-result-name { font-weight: 700; }
-.cx-result-name .hint { font-weight: 400; }
-/* Which part of the chest a chest move mainly works, on its own line under the name. */
-.cx-result-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-.cx-result-tag {
-  display: block; width: fit-content; padding: 1px 8px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); font-size: 0.78rem; font-weight: 700;
-}
-/* Results sit under equipment headings; each heading stays at the top of the list while its group scrolls by. */
-.cx-group-head {
-  position: sticky; top: 0; z-index: 1; margin: 0; padding: 5px 14px;
-  background: var(--accent-soft); color: var(--accent); font-size: 0.8rem; font-weight: 800;
-  letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--border);
-}
-.cx-group-count { font-weight: 700; opacity: 0.7; margin-left: 4px; }
-.cx-group + .cx-group .cx-group-head { border-top: 1px solid var(--border); }
-@media (max-width: 767.98px) {
-  .cx-result-detail { display: none; }
-}
-.cx-result-add {
-  flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center;
-  background: var(--accent-soft); color: var(--accent); font-weight: 900; font-size: 1.15rem;
-}
-.cx-empty { margin: 8px 4px 12px; }
-
-/* Workout > Exercises: on a phone the search bar stays at the bottom of the screen, above the phone's
-   keyboard when it's open (--kb, set by CustomMode). Results and the Filters panel open upward above it. */
-.ex-dock {
-  position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 30;
-  padding: 18px 0 calc(10px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--bg) 0, var(--bg) calc(100% - 18px), transparent);
-  pointer-events: none;
-}
-.ex-dock-inner {
-  max-width: 932px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; /* lines up with the page column */
-  display: flex; flex-direction: column-reverse; gap: 8px;
-  max-height: calc(var(--vvh, 100dvh) - 88px);
-  pointer-events: auto;
-}
-.ex-dock .search-box {
-  flex: none; margin: 0; display: flex; flex-direction: column-reverse; min-height: 0;
-  max-height: calc(var(--vvh, 100dvh) - 88px);
-  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.12);
-}
-.ex-dock .search-box:focus-within { box-shadow: 0 0 0 4px var(--accent-soft), 0 -4px 18px rgb(0 0 0 / 0.12); }
-.ex-dock .search-chips { padding: 10px 10px 0; }
-.ex-dock .search-panel { border-top: 0; border-bottom: 2px solid var(--border); overflow-y: auto; min-height: 0; flex: 0 1 auto; }
-.ex-dock .cx-results {
-  flex: 0 1 auto; min-height: 0; margin: 0; max-height: min(420px, 55vh);
-  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.12);
-}
-/* Phone: the results and Filters stay compact so the workout above them stays in view. Every filter choice shows
-   (smaller chips that wrap, no swiping), and the results list is shorter. */
-@media (max-width: 767.98px) {
-  .ex-dock .search-panel { overflow-x: hidden; }
-  .ex-dock .search-group { margin-top: 4px; }
-  .ex-dock .search-group legend, .ex-dock .search-sub legend { margin-bottom: 3px; font-size: 0.85rem; }
-  .ex-dock .search-options { gap: 5px; }
-  .ex-dock .search-option, .ex-dock .search-sub .search-option { min-height: 32px; padding: 2px 10px; font-size: 0.85rem; border-width: 1.5px; }
-  .ex-dock .search-sub { margin-top: 6px; }
-  .ex-dock .search-panel-actions { margin-top: 8px; }
-  .ex-dock .cx-results { max-height: min(320px, 40vh); }
-  /* While Filters is open the results wait behind it; its button says how many match. */
-  .ex-dock-inner:has(.search-panel:not([hidden])) .cx-results { display: none; }
-  .ex-dock .done-plain { display: none; }
-}
-.done-count { display: none; }
-@media (max-width: 767.98px) {
-  .ex-dock .done-count { display: inline; }
-}
 /* Finish workout in the search bar's row, on phones only. It shows while the workout can be finished (its Finish
    form is on the page), and the form's own button gives way to it; the favorite tick stays in the page. */
-.dock-finish { display: none; }
+
 @media (max-width: 767.98px) {
-  body:has(#finish-workout) .ex-dock .dock-finish {
-    display: inline-flex; flex: none; min-height: 40px; padding: 6px 14px; margin-left: -8px; font-size: 0.95rem;
-  }
-  body:has(#finish-workout .primary-button:disabled) .ex-dock .dock-finish { opacity: 0.55; pointer-events: none; }
-  body:has(#finish-workout) .ex-dock .search-row > svg:first-of-type { display: none; }
+  
+  
+  
   #finish-workout .row { display: none; }
 }
 /* Room at the end of the page so the last card and Log workout aren't hidden behind the bar. */
 .custom { padding-bottom: var(--dock-h, 84px); }
-.cx-card, .custom form > :last-child { scroll-margin-bottom: calc(var(--dock-h, 84px) + 12px); }
+ .custom form > :last-child { scroll-margin-bottom: calc(var(--dock-h, 84px) + 12px); }
 /* Laptop and desktop: the search sits at the top of the tab instead, with results and Filters opening downward. */
 @media (min-width: 768px) {
-  .ex-dock { position: static; padding: 0 0 12px; background: none; pointer-events: auto; }
-  .ex-dock-inner { max-width: none; padding: 0; flex-direction: column; max-height: none; }
-  .ex-dock .search-box { flex-direction: column; max-height: none; box-shadow: none; }
-  .ex-dock .search-box:focus-within { box-shadow: 0 0 0 4px var(--accent-soft); }
-  .ex-dock .search-chips { padding: 0 10px 10px; }
-  .ex-dock .search-panel { border-bottom: 0; border-top: 2px solid var(--border); overflow: visible; }
-  .ex-dock .cx-results { box-shadow: none; max-height: 420px; }
+  
+  
+  
+  
+  
+  
+  
   .custom { padding-bottom: 0; }
-  .cx-card, .custom form > :last-child { scroll-margin-bottom: 0; }
+   .custom form > :last-child { scroll-margin-bottom: 0; }
 }
-/* With a workout in progress the search sits inside it (Logged today), after its exercises: on a phone it stays
-   pinned to the bottom of the screen like above; on a laptop it's the last thing in the workout card, above Finish. */
-@media (min-width: 768px) {
-  .ex-dock.is-inside { padding: 4px 0 0; }
-}
-@media (max-width: 767.98px) {
-  /* The bar itself floats at the bottom, so a workout with no exercise cards open needs no divider for it. */
-  .today-builder:not(:has(.cx-list, .error)) { margin: 0; padding: 0; border: 0; }
-}
-.today-builder { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--border); }
-.today-builder .cx-list { margin-top: 0; }
-.start-workout { width: 100%; }
-.start-workout label { display: block; font-weight: 800; margin-bottom: 4px; }
-.start-workout-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.start-workout-row input { flex: 1 1 180px; min-width: 0; }
-.start-workout .error { margin: 6px 0 0; }
-.today-empty .start-workout { text-align: left; max-width: 420px; margin: 14px auto 0; }
-.cx-start .start-workout { flex: 1 1 100%; }
-
-.cx-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; }
-.cx-card { border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px 14px; }
-.cx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cx-head h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
-.cx-head h3:focus { outline: none; }
-.cx-head h3:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
-.cx-card .item-demo { margin-top: 8px; }
-/* Phones: an exercise card sits inside the open workout card, so the cards trim their padding and the set
-   boxes and set-type switch shrink to fit the screen instead of pushing the card past its right edge. */
-.cx-list > li, .today-log { min-width: 0; }
-.set-style .type-switch { max-width: 100%; box-sizing: border-box; }
-.cx-card .exercise-visuals { grid-template-columns: minmax(0, 1fr); }
-/* A long name with Close demo and the bin: the buttons drop under the name rather than off the card. */
-.cx-head { flex-wrap: wrap; }
-.cx-head h3 { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
-.cx-head .row-actions { margin-left: auto; }
-@media (max-width: 767.98px) {
-  .today-log { padding: 12px 10px; }
-  .today-log .cx-card { padding: 10px 10px 12px; }
-  .today-log .set-row { gap: 4px; }
-  .set-style .type-switch button { padding: 6px 10px; }
-}
-.cx-finish { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--border); }
-.cx-finish > .hint:first-child { margin: 0 0 10px; }
-.cx-log-one { margin-top: 12px; justify-content: flex-end; }
-/* Logged today, under the Exercises list: each workout, its exercises editable one by one, and Finish for one in progress. */
-.today-logged { margin-top: 24px; }
-.today-title { margin: 0 0 10px; font-size: 1.15rem; }
-.today-log { border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px 14px; margin-bottom: 12px; }
-.today-log.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-/* Phone: the open workout isn't boxed as a card. It lies flat on the page, so the search pinned at the bottom of
-   the screen reads as part of it rather than something outside a card. The exercise cards inside keep their look. */
-@media (max-width: 767.98px) {
-  .today-log.is-open { border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 4px 0 0; }
-  .today-log.is-open .cx-card { padding: 12px 12px 14px; }
-}
-.today-log-head h4 { margin: 0; font-size: 1.05rem; line-height: 1.25; }
-.today-log-head h4:focus { outline: none; }
-.today-log-head h4:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
-.today-log-meta { margin: 2px 0 6px; }
-.today-items { list-style: none; margin: 0; padding: 0; }
-.today-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
-.today-item:last-child { border-bottom: 0; }
-.today-item-row { display: flex; align-items: center; gap: 10px; }
-.today-item-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.today-item-text .hint { margin: 2px 0 0; }
-.today-item-text strong:focus { outline: none; }
-.today-item-text strong:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.today-item .row-actions { flex: none; display: flex; gap: 6px; }
-.today-edit { margin-top: 8px; }
-.today-edit > .row { margin-top: 10px; }
-.today-finish { margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--border); }
-.today-finish .check-label { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; font-weight: 700; cursor: pointer; }
-.today-finish .check-label input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
-.today-log-actions { margin-top: 8px; }
-.today-log-actions .hint { margin: 0; }
-/* A finished workout's clock time beside its name, and its Add exercises button (reopens it). */
-.today-when { color: var(--muted); font-size: 0.875rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.today-reopen { min-height: 40px; }
-.today-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-.today-top .today-title { margin: 0; }
-.today-log.is-loose { border-style: dashed; }
-.today-empty .today-start { margin-top: 14px; }
-.cx-start { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.cx-start .hint { flex: 1 1 220px; margin: 0; }
-.cx-finish > .cx-all-hint { margin: 0 0 10px; }
 /* Logged today, when nothing is logged yet: a picture and a nudge to start. */
-.today-empty {
-  text-align: center; padding: 20px 18px 22px; border: 2px dashed var(--border); border-radius: var(--radius);
-  background: var(--surface);
-}
-.today-empty-art { display: block; margin: 0 auto 6px; max-width: 100%; height: auto; }
-.today-empty .today-title { margin-bottom: 6px; }
-.today-empty-text { margin: 0 auto; max-width: 34ch; }
-.today-empty-art .ea-shadow { fill: var(--border); }
-.today-empty-art .ea-blob { fill: var(--accent-soft); }
-.today-empty-art .ea-bar { fill: var(--muted); }
-.today-empty-art .ea-plate { fill: var(--accent); }
-.today-empty-art .ea-plate-soft { fill: var(--accent-deep); }
-.today-empty-art .ea-spark { fill: var(--accent); }
-.today-empty-art .ea-spark-pink { fill: var(--pink); }
-.today-message { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.today-message p { margin: 0; }
-.log-open-badge {
-  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
-  background: var(--accent-soft); color: var(--accent);
-}
-.trend { margin: 6px 0 10px; }
-.trend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.trend-last { margin: 0; display: flex; flex-direction: column; gap: 1px; font-size: 0.95rem; min-width: 0; }
-.trend-when { color: var(--muted); font-size: 0.82rem; font-weight: 700; }
-.trend-toggle {
-  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;
-  border-radius: 999px; border: 2px solid var(--border); background: var(--bg); color: var(--accent); font-weight: 800; cursor: pointer;
-}
-.trend-toggle:hover { background: var(--accent-soft); }
-.trend-toggle[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
-.trend-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.mini-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; }
-.mini-bars span { display: block; width: 4px; background: var(--accent); border-radius: 2px; }
-.trend-panel { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--bg); }
-.trend-panel[hidden] { display: none; }
-.trend-title { margin: 0 0 8px; font-weight: 800; font-size: 0.9rem; }
-.trend-chart { display: grid; gap: 4px; align-items: end; }
-.trend-col { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
-.trend-value { font-weight: 800; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.trend-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 70px; border-bottom: 2px solid var(--border); }
-.trend-bar { display: block; width: 100%; max-width: 28px; background: var(--accent); border-radius: 6px 6px 2px 2px; }
-.trend-label { color: var(--muted); font-size: 0.66rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
-.trend-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.88rem; }
-.trend-list li { display: grid; grid-template-columns: 4.2em 1fr; gap: 8px; font-variant-numeric: tabular-nums; }
-.trend-list-date { color: var(--muted); font-weight: 700; }
-.trend-note { margin: 6px 0 0; font-size: 0.85rem; }
 
-.log-open-badge.is-loose { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+.trend { margin: 6px 0 10px; }
+
+.trend-chart { display: grid; gap: 4px; align-items: end; }
+
+.trend-value { font-weight: 800; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
 /* Start workout: a round plus. On hover it spins a quarter turn with a little wobble and sparkles peek out; pressed,
    it squishes, then pops with a burst of sparkles before the name field opens. */
-.plus-start {
-  display: inline-flex; align-items: center; gap: 10px;
-  background: none; border: 0; padding: 4px 8px 4px 4px; border-radius: 999px;
-  color: var(--text); font-weight: 800;
-  -webkit-tap-highlight-color: transparent;
-}
-.plus-start:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.plus-start-orb {
-  position: relative; display: grid; place-items: center; flex: none;
-  width: 46px; height: 46px; border-radius: 50%;
-  background: var(--accent); color: var(--accent-text);
-  box-shadow: 0 4px 0 var(--accent-deep);
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
-}
-.plus-start-plus { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.plus-start-label { transition: transform 0.2s, color 0.15s; }
-.plus-start-spark {
-  position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
-  border-radius: 50%; background: var(--accent); opacity: 0; transform: translate(0, 0) scale(0.2);
-  pointer-events: none;
-}
-.plus-start-spark.s2, .plus-start-spark.s5 { background: #ffb547; }
-.plus-start-spark.s3, .plus-start-spark.s6 { background: #ff6fa8; width: 6px; height: 6px; }
-.plus-start-spark.s1 { --sx: 0px; --sy: -34px; }
-.plus-start-spark.s2 { --sx: 30px; --sy: -18px; }
-.plus-start-spark.s3 { --sx: 30px; --sy: 18px; }
-.plus-start-spark.s4 { --sx: 0px; --sy: 34px; }
-.plus-start-spark.s5 { --sx: -30px; --sy: 18px; }
-.plus-start-spark.s6 { --sx: -30px; --sy: -18px; }
-@media (hover: hover) {
-  .plus-start:hover:not(:disabled) .plus-start-orb { animation: plus-wobble 0.6s ease both; box-shadow: 0 6px 0 var(--accent-deep), 0 0 0 6px var(--accent-soft); }
-  .plus-start:hover:not(:disabled) .plus-start-plus { transform: rotate(90deg); }
-  .plus-start:hover:not(:disabled) .plus-start-label { transform: translateX(3px); color: var(--accent); }
-  .plus-start:hover:not(:disabled) .plus-start-spark { animation: plus-peek 0.7s ease-out both; }
-  .plus-start:hover:not(:disabled) .plus-start-spark.s2, .plus-start:hover:not(:disabled) .plus-start-spark.s5 { animation-delay: 0.06s; }
-  .plus-start:hover:not(:disabled) .plus-start-spark.s3, .plus-start:hover:not(:disabled) .plus-start-spark.s6 { animation-delay: 0.12s; }
-}
-.plus-start:active:not(:disabled) .plus-start-orb { transform: scale(0.86, 0.8) translateY(3px); box-shadow: 0 1px 0 var(--accent-deep); animation: none; }
-.plus-start.is-popping .plus-start-orb { animation: plus-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.plus-start.is-popping .plus-start-plus { transform: rotate(180deg); }
-.plus-start.is-popping .plus-start-spark { animation: plus-burst 0.32s ease-out both; }
-@keyframes plus-wobble {
-  0% { transform: scale(1) rotate(0); }
-  30% { transform: scale(1.12) rotate(-8deg); }
-  55% { transform: scale(1.06) rotate(6deg); }
-  80% { transform: scale(1.1) rotate(-2deg); }
-  100% { transform: scale(1.08) rotate(0); }
-}
-@keyframes plus-peek {
-  0% { opacity: 0; transform: translate(0, 0) scale(0.2); }
-  45% { opacity: 1; transform: translate(var(--sx), var(--sy)) scale(1); }
-  100% { opacity: 0; transform: translate(calc(var(--sx) * 1.25), calc(var(--sy) * 1.25)) scale(0.4); }
-}
-@keyframes plus-pop {
-  0% { transform: scale(0.85, 0.8); }
-  55% { transform: scale(1.22); }
-  100% { transform: scale(1); }
-}
-@keyframes plus-burst {
-  0% { opacity: 1; transform: translate(0, 0) scale(0.4); }
-  70% { opacity: 1; transform: translate(calc(var(--sx) * 1.3), calc(var(--sy) * 1.3)) scale(1.1); }
-  100% { opacity: 0; transform: translate(calc(var(--sx) * 1.5), calc(var(--sy) * 1.5)) scale(0.3); }
-}
-.plus-start:disabled .plus-start-orb { box-shadow: none; }
+
 /* Phones: the Start workout plus in Logged today floats at the bottom center of the screen, label kept for
    screen readers only; its name field docks at the bottom, above the keyboard. The footer plus in the exercise
    list is hidden there, since the floating one is always in reach. Laptop and desktop keep it in the page. */
 @media (max-width: 767px) {
-  .plus-start.is-floating {
-    position: fixed; left: 50%; z-index: 40; transform: translateX(-50%);
-    bottom: calc(var(--dock-h, 0px) + 16px + env(safe-area-inset-bottom));
-    padding: 0; margin: 0; border-radius: 50%;
-  }
-  .plus-start.is-floating .plus-start-orb {
-    width: 60px; height: 60px;
-    box-shadow: 0 4px 0 var(--accent-deep), 0 8px 22px rgb(0 0 0 / 0.22);
-  }
-  .plus-start.is-floating:active:not(:disabled) .plus-start-orb { box-shadow: 0 1px 0 var(--accent-deep), 0 4px 12px rgb(0 0 0 / 0.2); }
-  .plus-start.is-floating .plus-start-plus { width: 26px; height: 26px; }
-  .plus-start.is-floating .plus-start-label {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
-    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-  }
-  .start-workout.is-floating {
-    position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 40; margin: 0; max-width: none;
-    box-sizing: border-box; text-align: left;
-    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
-    background: var(--surface); border-top: 2px solid var(--border);
-    box-shadow: 0 -6px 22px rgb(0 0 0 / 0.16);
-    animation: start-sheet-up 0.22s cubic-bezier(0.34, 1.3, 0.64, 1) both;
-  }
+  
+  
+  
+  
+  
+  
   main:has(.is-floating) { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
-  .cx-start .plus-start { display: none; }
-}
-@keyframes start-sheet-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .plus-start-orb, .plus-start-plus, .plus-start-label { transition: none; }
-  .plus-start .plus-start-orb, .plus-start .plus-start-spark, .start-workout.is-floating { animation: none !important; }
-  .plus-start:hover .plus-start-plus, .plus-start:hover .plus-start-label { transform: none; }
+  
 }
 
 /* Pencil and trash buttons: round, 44px to tap. The pencil scribbles on hover; the trash lid hops and the can
@@ -1496,32 +565,6 @@ p.ex-history.hint { margin: 0 0 8px; }
   .icon-action:hover, .icon-action:active { transform: none !important; }
 }
 
-/* A workout's top line: its name with the pencil beside it, then the clock and counts. */
-.today-log-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.today-log-title h4 { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.today-log-title .icon-action { width: 40px; height: 40px; box-shadow: 0 2px 0 var(--border); }
-.today-log-title .icon-action svg { width: 17px; height: 17px; }
-.today-clock { font-weight: 800; color: var(--text); white-space: nowrap; }
-.today-head-form { margin: 0 0 8px; padding-bottom: 10px; border-bottom: 2px solid var(--border); }
-.today-head-form .row { margin-top: 8px; }
-.today-item .row-actions { gap: 8px; }
-.log-time-icon { width: 40px; height: 40px; }
-.log-time-icon svg { width: 17px; height: 17px; }
-
-/* The workout's time at the top right of its card. */
-.today-log-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-bottom: 6px; }
-.today-log-head .today-log-title { flex: 1 1 auto; }
-.today-log-head .today-log-meta { flex: 1 1 100%; }
-.today-log-head .today-clock {
-  flex: none; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--text); font-size: 0.9rem;
-}
-
-/* Finish workout sits on the right, with the favorite option on the left of the same line. */
-.today-finish { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
-.today-finish .check-label { margin: 0; }
-.today-finish .row { margin: 0 0 0 auto; }
-
 /* Demo mode (?demo=1): a strip at the top of every page with the way back to your own data. */
 .demo-banner {
   position: sticky;
@@ -1570,18 +613,9 @@ p.ex-history.hint { margin: 0 0 8px; }
 
 /* Stats: SVG trend charts, consistency calendar, 30-day trends, cardio records. */
 .chart-range { margin: 4px 0 8px; }
-.chart-range .type-switch { flex-wrap: wrap; }
+
 /* Cardio progress: its filters as dropdowns, side by side in one row. */
-.filter-row { display: flex; gap: 8px; margin: 8px 0; max-width: 520px; }
-.filter-pick { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.filter-pick label { color: var(--muted); font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; }
-.filter-pick select {
-  width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; text-overflow: ellipsis;
-  appearance: none; -webkit-appearance: none; padding: 8px 22px 8px 8px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: right 13px center, right 8px center; background-size: 5px 5px; background-repeat: no-repeat;
-}
-@media (forced-colors: active) { .filter-pick select { appearance: auto; -webkit-appearance: auto; background-image: none; padding-right: 6px; } }
+
 .trend-chart { position: relative; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .trend-chart svg { display: block; overflow: visible; }
 .tc-chart-grid { stroke: var(--border); stroke-width: 1; }
@@ -1612,11 +646,6 @@ p.ex-history.hint { margin: 0 0 8px; }
 :root { --chart-avg: #d6336c; }
 @media (prefers-color-scheme: dark) { :root { --chart-avg: #e8913a; } }
 .tc-legend-note { flex-basis: 100%; }
-.cardio-progress .stat-chart h3 { margin-top: 24px; }
-.cardio-progress > h3 { margin: 24px 0 8px; font-size: 1.05rem; }
-.stats-mini { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 12px 0 0; }
-.stats-mini div { padding: 10px 12px; border-radius: 14px; }
-.stats-mini dd { font-size: 1.2rem; }
 
 .record-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .record-list li { background: var(--sun-soft); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -1659,88 +688,6 @@ p.ex-history.hint { margin: 0 0 8px; }
 @keyframes detail-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes detail-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (forced-colors: active) { .detail-panel { border: 1px solid CanvasText; } }
-
-/* Time in heart rate zones (Cardio progress): one bar per zone, scaled to the biggest. */
-.zone-bars { max-width: 640px; list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 4px; }
-.zone-row {
-  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline;
-  width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent;
-  color: var(--text); font: inherit; text-align: left; cursor: pointer;
-}
-.zone-row:hover { background: var(--accent-soft); }
-.zone-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-.zone-name { font-weight: 600; }
-.zone-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.zone-track { grid-column: 1 / -1; display: block; height: 10px; }
-.zone-fill { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
-@media (forced-colors: active) { .zone-fill { background: CanvasText; } }
-
-/* Main tabs (AppTabs) */
-.app-tabs { max-width: 1100px; margin: 0 auto; padding: 12px 16px 0; }
-.app-tabs ul { list-style: none; margin: 0; padding: 4px; display: flex; gap: 4px; border-radius: 999px; background: var(--accent-soft); width: fit-content; max-width: 100%; overflow-x: auto; }
-.app-tab {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px;
-  color: var(--text); text-decoration: none; font-weight: 800; white-space: nowrap;
-}
-.app-tab:hover { background: var(--surface); }
-.app-tab[aria-current="page"] { background: var(--accent); color: var(--accent-text); }
-.app-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.app-tabs + main { padding-top: 16px; }
-@media (max-width: 520px) { .app-tabs { padding: 12px 8px 0; } .app-tabs ul { gap: 2px; } .app-tab { padding: 0 10px; font-size: 0.9rem; gap: 4px; } }
-/* Four tabs fit a phone's width without scrolling once the icons go. */
-@media (max-width: 440px) { .app-tab-icon { display: none; } }
-@media (forced-colors: active) { .app-tab[aria-current="page"] { border: 2px solid Highlight; } }
-
-/* The tabs row: his name and the tabs on one line when there's room. */
-.app-tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.app-tabs-row > ul { flex: 0 1 auto; min-width: 0; }
-
-/* Apple Health data by date (HealthDataView) */
-.hd-summary { margin-bottom: 12px; }
-.hd-month { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
-.hd-month h3 { flex: 1; text-align: center; margin: 0; font-size: 1.1rem; }
-.hd-grid { display: grid; gap: 4px; }
-.hd-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.hd-weekday { text-align: center; font-size: 0.75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; }
-.hd-day {
-  width: 100%; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border-radius: 12px; border: 2px solid transparent; background: var(--bg); color: var(--muted); font: inherit; font-weight: 700;
-  font-variant-numeric: tabular-nums; cursor: pointer; padding: 2px 0;
-}
-.hd-day.has { color: var(--text); background: var(--accent-soft); }
-.hd-day.today { border-color: var(--border); }
-.hd-day.picked { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
-.hd-day.blank { background: none; cursor: default; color: var(--muted); opacity: 0.5; }
-.hd-day:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.hd-dots { display: flex; gap: 3px; min-height: 6px; }
-.hd-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.hd-dot.workout { background: #e0703a; }
-.hd-day.picked .hd-dot { background: var(--accent-text); }
-.hd-key { display: flex; align-items: center; gap: 6px; }
-.hd-key .hd-dot:last-of-type { margin-left: 10px; }
-.hd-detail { margin-top: 18px; border-top: 2px solid var(--border); padding-top: 14px; }
-.hd-detail h3 { margin: 0; font-size: 1.15rem; }
-.hd-group { font-size: 0.95rem; margin: 16px 0 6px; }
-.hd-list { margin: 0; display: grid; gap: 4px; }
-.hd-list div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 12px; background: var(--bg); }
-.hd-list dt { font-weight: 600; }
-.hd-list dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
-.hd-workouts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.hd-workouts li { padding: 10px 12px; border-radius: 12px; background: var(--bg); }
-.hd-workouts p { margin: 2px 0; }
-@media (forced-colors: active) { .hd-dot { forced-color-adjust: none; background: CanvasText; } .hd-day.picked { border-color: Highlight; } }
-
-/* Home: each habit card opens its own stats page (the whole card is the link). */
-.totals li.has-link { position: relative; padding-right: 26px; transition: transform 0.12s ease, box-shadow 0.12s ease; }
-.totals li.has-link:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
-.totals li.met.has-link:hover { box-shadow: inset 0 0 0 2px var(--done), 0 3px 10px rgba(0, 0, 0, 0.08); }
-.total-link { position: static; color: inherit; text-decoration: none; }
-.total-link::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
-.total-link:focus-visible { outline: none; }
-.total-link:focus-visible::before { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
-.total-chevron { position: absolute; right: 10px; bottom: 6px; font-size: 1.8rem; font-weight: 900; line-height: 1; color: var(--muted); }
-.totals li.has-link:hover .total-chevron { color: var(--accent-deep); }
-@media (prefers-reduced-motion: reduce) { .totals li.has-link, .totals li.has-link:hover { transition: none; transform: none; } }
 
 /* A habit's own stats page. */
 .habit-stats { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }

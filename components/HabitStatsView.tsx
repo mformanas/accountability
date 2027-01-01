@@ -787,7 +787,7 @@ function CompareSessions({ sport, list, names, speed, detail }: { sport: "run" |
     <section className="card stat-card compare-card" aria-labelledby={`cmp-${sport}`}>
       <div className="cmp-head">
         <h2 id={`cmp-${sport}`}>Compare {names.plural}</h2>
-        <PeriodCal mode="day" value={last || today} max={todayISO()} onPick={pick} label={`Add a ${names.noun}`} name={`Add a ${names.noun} to compare`} marked={marked} selected={isDemo() ? new Set(chosen.map((o) => o.date)) : undefined} />
+        <PeriodCal mode="day" value={last || today} max={todayISO()} onPick={pick} label={`Add a ${names.noun}`} name={`Add a ${names.noun} to compare`} marked={marked} selected={new Set(chosen.map((o) => o.date))} />
       </div>
       {day && onDay.length > 1 && (
         <div className="cmp-which" role="group" aria-label={`${names.plural} on ${short(day)}`}>
@@ -855,8 +855,8 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
       <div className="card stats-empty">
         <h2>No workouts yet</h2>
         <p>
-          Log a workout on Home, or let Health Sync bring them in from your Apple Watch, and your numbers show up here.{" "}
-          <Link href={`/category/?id=${encodeURIComponent(categoryId)}&tab=exercises`}>Log or start a workout</Link>.
+          Log a workout from Log a goal, or let Health Sync bring them in from your Apple Watch, and your numbers show up
+          here.
         </p>
       </div>
     );
@@ -896,10 +896,10 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
         ...(l.note && isDemo() ? [{ label: "Your note", value: l.note }] : []),
       ],
       listTitle: "What you did",
-      // Dec 31 (his call): on the demo each set reads on its own with its effort out of 10, like "45 lb × 12, effort 8/10".
+      // Dec 31 (his call): each set reads on its own with its effort out of 10, like "45 lb × 12, effort 8/10".
       items: l.items.map((i) => {
         const list = setsOf(i);
-        if (isDemo() && list.length && !getExercise(i.exerciseId)?.sport)
+        if (list.length && !getExercise(i.exerciseId)?.sport)
           return {
             title: getExercise(i.exerciseId)?.name ?? i.exerciseId,
             meta: list.map((x) => `${x.weight ? `${x.weight} lb × ` : ""}${x.reps ? `${x.reps}` : x.seconds ? `${x.seconds} s` : ""}${x.effort ? `, effort ${x.effort}/10` : ""}`).join(" · "),
@@ -1001,9 +1001,6 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
           }}
           detail={detailFor}
         />
-        <p className="hint">
-          <Link href="/stats/">See every workout chart on Workout stats</Link>
-        </p>
       </Card>
       </Part>
     </>
@@ -1343,11 +1340,6 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
           <Bars caption={`${cap(nouns)} by weekday`} rows={WEEKDAYS.map((d, k) => ({ label: d, value: wd[k], shown: whole(wd[k]) }))} />
         </Card>
       )}
-      </Part>
-      <Part k="chart">
-      <p className="hint">
-        <Link href={`/category/?id=${encodeURIComponent(category.id)}`}>See the longer trend for {category.name}</Link>
-      </p>
       </Part>
     </>
   );

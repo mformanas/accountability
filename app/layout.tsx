@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { AppTabs } from "@/components/AppTabs";
 import { DemoBanner } from "@/components/DemoBanner";
 import { MangaDefs } from "@/components/MangaDefs";
 import { MangaMotion } from "@/components/MangaMotion";
@@ -37,7 +36,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <MangaDefs />
         <MangaMotion />
         <DemoBanner />
-        <AppTabs />
         <main id="main" tabIndex={-1}>
           {children}
         </main>

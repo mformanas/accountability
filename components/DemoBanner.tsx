@@ -6,8 +6,8 @@ import { withBase } from "@/lib/paths";
 import { applyDemoStyle } from "@/lib/demoStyle";
 
 /**
- * A strip across the top of every page while the demo is on, with the way back to your own data and a switch
- * between the sample data and an empty demo (each switch starts that demo afresh).
+ * The look's shared drawing parts (ink filters) on every page, and, while the demo is on, a strip with the way back
+ * to your own data and a switch between the sample data and an empty demo (each switch starts that demo afresh).
  */
 export function DemoBanner() {
   const [on, setOn] = useState(false);
@@ -17,10 +17,11 @@ export function DemoBanner() {
     setOn(isDemo());
     setEmpty(isEmptyDemo());
     setFresh(isNewDemo());
-    document.documentElement.toggleAttribute("data-demo", isDemo());
-    if (isDemo()) applyDemoStyle();
+    // Jan 1 (his words): "make sure the new design on demo is the main design", "not the old comic style". The
+    // Poster and Woodblock looks hang on :root[data-demo] and :root[data-dtheme], so every page gets them, demo or not.
+    document.documentElement.setAttribute("data-demo", "");
+    applyDemoStyle();
   }, []);
-  if (!on) return null;
   return (
     <>
     {/* The ink filter the Woodblock look uses on every page's art and charts. */}
@@ -59,6 +60,7 @@ export function DemoBanner() {
         </g>
       </mask>
     </svg>
+    {on && (
     <div className="demo-banner" role="region" aria-label="Demo">
       <p>
         <strong>Demo</strong>{" "}
@@ -102,6 +104,7 @@ export function DemoBanner() {
         </button>
       </div>
     </div>
+    )}
     </>
   );
 }

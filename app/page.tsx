@@ -2,9 +2,8 @@ import { GoalProgressView } from "@/components/GoalProgressView";
 import { RequireUser } from "@/components/RequireUser";
 
 /**
- * Dec 30 (his call): the manga Goal progress page, on his real data, is the app's dashboard and first page. The old
- * Home (Tracker) is gone from here; its logging lives at /log/, reached from the page's three-dot menu. Home's code
- * stays in git (components/Tracker.tsx).
+ * The dashboard, his first page (Dec 30 call). Jan 1 (his words): "make sure the new design on demo is the main
+ * design", "not the old comic style". His real data uses the demo's dashboard; logging is at /log/ from the menu.
  */
 export default function Dashboard() {
   return (

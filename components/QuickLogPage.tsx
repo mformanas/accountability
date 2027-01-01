@@ -45,9 +45,8 @@ export function QuickLogPage() {
   const [demo, setDemo] = useState<boolean | null>(null);
   useEffect(() => {
     setDemo(isDemo());
-    // The tab says Log a goal on the demo (his Dec 31 words); the real page keeps its title.
-    // Next sets the page's own title after this runs on a direct load, so keep putting it back.
-    if (!isDemo()) return;
+    // The tab says Log a goal (his Dec 31 words). Next sets the page's own title after this runs on a direct load,
+    // so keep putting it back.
     const want = "Log a goal · Accountability";
     const fix = () => { if (document.title !== want) document.title = want; };
     fix();
@@ -56,17 +55,11 @@ export function QuickLogPage() {
     return () => watch.disconnect();
   }, []);
   if (demo === null) return null;
-  if (!demo)
-    return (
-      <p className="hint">
-        The new log is on the demo for now. <Link href="/">Back to Goal progress</Link>
-      </p>
-    );
   return (
     <RequireUser>
       <div className="goals-page">
         <div className="goals-page-head">
-          <Link href={`/?demo=${demoParam()}`} className="back-icon" aria-label="Back to Goal progress">
+          <Link href={demo ? `/?demo=${demoParam()}` : "/"} className="back-icon" aria-label="Back to Goal progress">
             <span aria-hidden="true">←</span>
           </Link>
           <h1 className="goals-page-title">Log a goal</h1>
@@ -98,7 +91,7 @@ function QuickLog() {
     }
     const q = new URLSearchParams(window.location.search);
     const t = q.get("tab");
-    if (t && TABS.some(([k]) => k === t)) setTab(t as Tab);
+    if (t && TABS.some(([k]) => k === t) && (t !== "meal" || isDemo())) setTab(t as Tab);
     const e = q.get("edit");
     if (e) setEditKey(e);
   }, []);
@@ -135,7 +128,11 @@ function QuickLog() {
     setWWarn(false);
   };
   const closeWorkoutEdit = () => (wDirty && !wWarn ? setWWarn(true) : endEdit());
-  const ctx = { day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
+  // Jan 1 (the switch to his real data): water, meals and workout notes are kept only on the demo for now (the
+  // Sheet has no place for them yet), so the real page leaves them out instead of looking saved.
+  const [demo] = useState(() => isDemo());
+  const tabs = demo ? TABS : TABS.filter(([k]) => k !== "meal");
+  const ctx = { demo, day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
   const pick = (d: string) => {
     setDay(d > today ? today : d);
     setEditLog(null);
@@ -147,7 +144,7 @@ function QuickLog() {
           meals" / "all the date pickers are on the right side." */}
       <div className="tab-row">
         <div role="tablist" aria-label="What to log" className={s.tabs}>
-          {TABS.map(([k, label]) => (
+          {tabs.map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setNote(""); }}>
               {label}
             </button>
@@ -207,6 +204,8 @@ function QuickLog() {
 }
 
 type Ctx = {
+  /** The demo: water, meals and workout notes can be logged (kept in this tab only). */
+  demo: boolean;
   day: string;
   today: string;
   cats: Category[];
@@ -251,7 +250,7 @@ function NoteField({ value, onChange, id }: { value: string; onChange: (v: strin
   );
 }
 
-function DailyForm({ day, today, cats, custom, done, fail, addCat }: Ctx) {
+function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) {
   const [steps, setSteps] = useState("");
   const [water, setWater] = useState("");
   const [weight, setWeight] = useState("");
@@ -350,6 +349,8 @@ function DailyForm({ day, today, cats, custom, done, fail, addCat }: Ctx) {
       </section>
       <section className={s.card}>
         <h2>Water</h2>
+        {demo ? (
+          <>
         <Field label="Add water" value={water} onChange={setWater} unit={waterUnit} />
         <button
           type="button"
@@ -361,6 +362,10 @@ function DailyForm({ day, today, cats, custom, done, fail, addCat }: Ctx) {
         >
           Log water
         </button>
+          </>
+        ) : (
+          <p className={s.ask}>Water comes in from Apple Health.</p>
+        )}
       </section>
       <section className={s.card}>
         <h2>Weight</h2>
@@ -530,7 +535,7 @@ const SPORT: Record<Sport, { name: string; exercise: string; unit: "mi" | "m"; l
   swim: { name: "Swim", exercise: "swim-pool", unit: "m", label: "Swim" },
 };
 
-function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
+function CardioForm({ demo, day, workoutCat, done, fail, refreshLogs }: Ctx) {
   const [sport, setSport] = useState<Sport>("run");
   const [indoor, setIndoor] = useState(false);
   const [dist, setDist] = useState("");
@@ -596,7 +601,7 @@ function CardioForm({ day, workoutCat, done, fail, refreshLogs }: Ctx) {
         <Field label="Avg heart rate" value={hr} onChange={setHr} unit="bpm" step="1" />
         <Field label="Calories" value={cal} onChange={setCal} unit="kcal" step="1" />
       </div>
-      <NoteField id="cardio-note" value={note} onChange={setNote} />
+      {demo && <NoteField id="cardio-note" value={note} onChange={setNote} />}
       <button type="button" className="primary-button" disabled={!ok} onClick={save}>
         Log {sp.label.toLowerCase()}
       </button>
@@ -651,7 +656,7 @@ export function readStrengthDraft(): StrengthDraft | null {
   }
 }
 
-function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
+function StrengthForm({ demo, day, today, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
   const [draft] = useState(() => (inPanel ? null : readStrengthDraft()));
   const [moves, setMoves] = useState<Record<string, string>>({});
   // Dec 31 (his call): "When I hit log workout, show a pop-up message that this will end the workout. And save it."
@@ -1128,7 +1133,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
             </button>
           </div>
         )}
-        {picked.length > 0 && editLog && <NoteField id="edit-workout-note" value={note} onChange={setNote} />}
+        {picked.length > 0 && editLog && demo && <NoteField id="edit-workout-note" value={note} onChange={setNote} />}
         {picked.length > 0 && (
           <div className={s.saveRow}>
             {/* Dec 31 (his call): "put log workout and save to my favorites on the right aligned." */}
@@ -1188,7 +1193,7 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                 warn={!ticked ? "No set marked done" : unticked ? `${unticked === 1 ? "A set is" : "Sets are"} not marked done` : undefined}
                 yes={!ticked ? "" : unticked ? "Ignore and save" : "Log workout"}
                 no={!ticked || unticked ? "Go back" : "Keep going"}
-                extra={ticked ? <NoteField id="end-workout-note" value={note} onChange={setNote} /> : undefined}
+                extra={ticked && demo ? <NoteField id="end-workout-note" value={note} onChange={setNote} /> : undefined}
                 onNo={() => setAsk(false)}
                 onYes={async () => {
                   if (saving.current) return;

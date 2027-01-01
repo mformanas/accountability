@@ -4,7 +4,6 @@ import { heatOf } from "@/lib/heat";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { fromISO } from "@/lib/dates";
 import { type ChartDetail, DetailPanel } from "./DetailPanel";
-import { isDemo } from "@/lib/demo";
 import { demoStyle } from "@/lib/demoStyle";
 
 export type ChartPoint = {
@@ -169,12 +168,9 @@ export function TrendChart({
 }) {
   const headingId = useId();
   const viewKey = `${valueLabel}|${columnLabel}|${givenKind === "dots" ? "d" : "t"}`;
-  const [demo, setDemo] = useState(false);
   const [wood, setWood] = useState(false);
   useEffect(() => {
-    const d = isDemo();
-    setDemo(d);
-    const sync = () => setWood(d && demoStyle() === "wood");
+    const sync = () => setWood(demoStyle() === "wood");
     sync();
     window.addEventListener("demo-style", sync);
     return () => window.removeEventListener("demo-style", sync);
@@ -188,7 +184,7 @@ export function TrendChart({
   const sv: StackView | null = stack ? stackView : null;
   const [picked, setPicked] = useState<ChartKind | undefined>(() => VIEW_PICKS.get(viewKey));
   const options = viewOptions(givenKind);
-  const kind: ChartKind = stack ? (stackView === "line" ? "line" : "columns") : demo && picked && options.includes(picked) ? picked : demo && givenKind === "area" ? "line" : givenKind;
+  const kind: ChartKind = stack ? (stackView === "line" ? "line" : "columns") : picked && options.includes(picked) ? picked : givenKind === "area" ? "line" : givenKind;
   const pickView = (k: ChartKind) => { VIEW_PICKS.set(viewKey, k); setPicked(k); };
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -326,7 +322,7 @@ export function TrendChart({
     <section className={plain ? "stat-chart" : "card stat-card stat-chart"} aria-labelledby={headingId}>
       {plain ? <h3 id={headingId}>{title}</h3> : <h2 id={headingId}>{title}</h2>}
       {controls}
-      {demo && points.length > 1 && !stack && (
+      {points.length > 1 && !stack && (
         <div className="range-switch tc-view-switch" role="group" aria-label="Chart type">
           {options.map((k) => (
             // Dec 31 (his call): "whenever there is a bar, dot, or line, don't say it. Just have like [an] icon."

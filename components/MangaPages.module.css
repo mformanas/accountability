@@ -1,7 +1,7 @@
-/* Goal progress as manga pages (Dec 29 evening, his call): his real-data dashboard at the root. Ink on paper; each goal's color is its accent.
-   The three-dot menu (menuWrap, menu, menuLook) is shared with the demo dashboard. */
+/* The dashboard's top row (his name, the day's count, the date picker) and its three-dot menu (menuWrap, menu,
+   menuLook). The Poster and Woodblock looks restyle them in app/demo-styles.css. */
 .wrap { display: grid; gap: 8px; }
-/* One row: back arrow, his name, the day's count, and the date picker at the right end. */
+/* One row: his name, the day's count, and the date picker at the right end. */
 :global(:root[data-manga-progress]) main :global(.title-row) { display: none; }
 .head {
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
@@ -12,170 +12,20 @@
 .name { flex: 0 0 auto; }
 /* Today's count sits right beside the date picker, at the right end (his Dec 29 call). */
 .head .day { margin-left: auto; }
-.bar { display: none; align-items: center; justify-content: center; gap: 10px; }
+
 .day { font-family: var(--font-display), Impact, sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; text-transform: uppercase; color: #141414; }
 .day small { margin-left: 6px; font-size: 0.62em; opacity: 0.7; }
-.turn { display: none; align-items: center; gap: 6px; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #141414; }
-.turn button { width: 32px; height: 30px; border: 2px solid #141414; border-radius: 3px; background: #fffdf7; color: #141414; font-size: 1.2rem; line-height: 1; box-shadow: 2px 2px 0 #141414; cursor: pointer; }
-.turn button:disabled { opacity: 0.3; box-shadow: none; cursor: default; }
 
-/* The book: an open spread on a laptop, one page at a time on a phone. */
-.book {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
-  width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2);
-  overflow: hidden; scrollbar-width: none;
-}
-.book::-webkit-scrollbar { display: none; }
-.page {
-  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0;
-  padding: 14px; background: #fffdf7; border: 2px solid #141414;
-}
-/* The fold in the middle of the spread. */
-.page:first-child { border-right-width: 1px; box-shadow: inset -18px 0 22px -18px rgba(0, 0, 0, 0.35); }
-.page:last-child { border-left-width: 1px; box-shadow: inset 18px 0 22px -18px rgba(0, 0, 0, 0.35); }
-
-.chapter { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex-basis: 0; }
-.title {
-  align-self: flex-start; margin: 0; padding: 2px 14px 1px 10px;
-  font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase;
-  background: #141414; color: #fffdf7; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-}
-.grid { flex: 1 1 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 7px; min-height: 0; }
-.cell { min-width: 0; min-height: 0; animation: drop 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-@keyframes drop { from { opacity: 0; translate: 0 -10px; } to { opacity: 1; translate: 0 0; } }
-
-/* A panel. */
-.panel {
-  position: relative; display: block; width: 100%; height: 100%; overflow: hidden; padding: 0; margin: 0; text-align: left;
-  background: #fffdf7; border: 3px solid #141414; color: #141414; font: inherit; cursor: pointer;
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 30%, transparent) 1.1px, transparent 1.4px);
-  background-size: 6px 6px; background-position: 0 0;
-  -webkit-mask-image: none;
-  container-type: size;
-}
-/* Plain paper on the left, screentone in the far corner. */
-.panel::before { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, #fffdf7 55%, transparent 100%); pointer-events: none; }
-.panel[data-rest] { background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px); }
-.panel[data-rest]::before { background: linear-gradient(120deg, #fffdf7 30%, rgba(255, 253, 247, 0.4)); }
-.panel:focus-visible { outline: 3px solid #141414; outline-offset: 2px; }
-
-/* How far along: screentone in the goal's color fills the panel from the left, with an ink edge. */
-.tone {
-  position: absolute; inset: 0 auto 0 0; z-index: 0; pointer-events: none;
-  background-color: color-mix(in srgb, var(--ink) 30%, transparent);
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 85%, #000) 1.4px, transparent 1.7px);
-  background-size: 6px 6px; border-right: 3px solid #141414;
-  animation: fill 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) 0.15s both; transform-origin: left;
-}
-.panel[data-met] .tone { border-right: 0; }
-/* A full panel (a goal met, or a limit gone over) is filled edge to edge, with no thin gap at the right. */
-.tone[data-full] { right: -1px; width: auto !important; border-right: 0; }
-@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.toneMix { display: flex; background: none; }
-.toneMix > span { display: block; height: 100%; opacity: 0.45; background-image: radial-gradient(rgba(0, 0, 0, 0.45) 1.3px, transparent 1.6px); background-size: 6px 6px; }
-.toneMix > span + span { box-shadow: -2px 0 0 #141414; }
-
-/* Done: speed lines burst from behind the number. */
-.speed {
-  position: absolute; inset: -40%; z-index: 0; pointer-events: none;
-  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(20, 20, 20, 0.85) 0deg 1.2deg, transparent 1.2deg 7deg);
-  -webkit-mask-image: radial-gradient(closest-side, transparent 30%, #000 62%, #000 100%);
-  mask-image: radial-gradient(closest-side, transparent 30%, #000 62%, #000 100%);
-  opacity: 0.55; animation: burst 0.5s ease-out 0.5s both;
-}
-@keyframes burst { from { opacity: 0; scale: 0.6; } to { opacity: 0.55; scale: 1; } }
-
-/* Narration box: the goal's name, top left. */
-.caption {
-  position: absolute; z-index: 2; top: 0; left: 0; max-width: 85%; padding: 2px 8px 3px;
-  background: #141414; color: #fffdf7; font: 800 clamp(0.66rem, 1.1vw, 0.82rem)/1.15 var(--font-body, system-ui), system-ui, sans-serif;
-  letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  box-shadow: 3px 0 0 var(--ink);
-}
-/* The number, lettered big with a white outline so it reads over the tone. */
-.num {
-  position: absolute; z-index: 2; left: 10px; top: 50%; translate: 0 -46%;
-  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.95rem, min(34cqh, 16cqw), 2.7rem); line-height: 1; letter-spacing: 0.02em; color: #141414;
-  -webkit-text-stroke: 1px #141414; paint-order: stroke fill;
-  text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7, 4px 4px 0 var(--ink);
-}
-/* The goal in a speech bubble, bottom left, with a tail toward the number. */
-.bubble {
-  position: absolute; z-index: 2; left: 8px; bottom: 6px; max-width: calc(100% - 16px); padding: 2px 9px;
-  background: #fffdf7; border: 2px solid #141414; border-radius: 999px; color: #141414;
-  font: 700 clamp(0.62rem, 1vw, 0.8rem)/1.2 var(--font-body, system-ui), system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.bubble::before { content: none; }
-/* Cardio: the week's share in a corner box. */
-.week {
-  position: absolute; z-index: 2; top: 0; right: 0; padding: 2px 8px; background: #fffdf7; border-left: 2px solid #141414; border-bottom: 2px solid #141414;
-  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.75rem, 1.3vw, 1rem); letter-spacing: 0.04em; text-transform: uppercase;
-}
-/* Sound effect for a goal that's done. */
-.sfx {
-  position: absolute; z-index: 3; right: 10px; bottom: 4px; rotate: -10deg;
-  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.9rem, min(28cqh, 14cqw), 2.4rem); line-height: 1; letter-spacing: 0.04em;
-  color: var(--ink); -webkit-text-stroke: 2px #141414; paint-order: stroke fill; text-shadow: 3px 3px 0 #141414;
-  animation: slam 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) 0.6s both;
-}
-.panel:has(.week) .sfx { bottom: 4px; }
-@keyframes slam { from { scale: 2.4; opacity: 0; } to { scale: 1; opacity: 1; } }
-/* Over a limit: an ink stamp with the word, never red (his call). */
-.stamp {
-  position: absolute; z-index: 3; right: 10px; top: 50%; translate: 0 -50%; rotate: 8deg; padding: 1px 8px;
-  border: 3px solid #141414; background: #fffdf7; color: #141414;
-  font-family: var(--font-display), Impact, sans-serif; font-size: clamp(1rem, 2.4vh, 1.6rem); letter-spacing: 0.08em; text-transform: uppercase;
-}
-
-/* Calories as a short row across the page: the number on the left, the goal in its bubble on the right. */
-.cell[data-wide] .num { top: 58%; font-size: clamp(1rem, 42cqh, 2.2rem); }
-.cell[data-wide] .bubble { left: auto; right: 8px; bottom: 50%; translate: 0 50%; }
-
-/* Turning the page when the day changes: thin strips of the page bend around the spine (see PageCurl). */
-.bookWrap { position: relative; }
-.curl { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-.curlStage { position: absolute; inset: 0; transform-style: preserve-3d; }
-.curlSheet { position: absolute; inset: 0; transform-style: preserve-3d; }
-.curlStrip { position: absolute; transform-style: preserve-3d; will-change: transform; }
-.curlFace { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: #fffdf7; }
-.curlBack { transform: rotateY(180deg); }
-.curlFace > i { position: absolute; inset: 0; background: #1b1612; opacity: 0; }
-.curlInner { position: absolute; top: 0; }
-.curlInner > article { width: 100%; height: 100%; box-shadow: none !important; }
-.curlInner * { animation: none !important; transition: none !important; }
-.curlPaper { position: absolute; inset: 0; background: #fffdf7 radial-gradient(rgba(20, 20, 20, 0.09) 1px, transparent 1.3px) 0 0 / 6px 6px; border-block: 2px solid #141414; }
-.curlCover { position: absolute; overflow: hidden; transform: translateZ(-1px); }
-.curlGround {
-  position: absolute; opacity: 0; transform: translateZ(-2px);
-  background: linear-gradient(to right, transparent 15%, rgba(0, 0, 0, 0.28) 50%, transparent 85%);
-}
-
-/* Hovering the number: it breaks into ink dots (drawn on the canvas) and the solid lettering hides meanwhile. */
-.num { cursor: default; }
-.dotCanvas { position: absolute; left: -24px; top: -24px; pointer-events: none; }
-.num[data-dots] { color: transparent; -webkit-text-stroke: 0; text-shadow: none; }
-
-/* Phones: one page at a time; swipe or use the arrows to turn. */
+/* Phones. */
 @media (max-width: 899px) {
-  .turn { display: inline-flex; }
-  .bar { gap: 6px; }
   .day { font-size: 1.05rem; }
   .head { gap: 8px; row-gap: 6px; width: 100vw; margin-inline: calc((100% - 100vw) / 2); padding-inline: 10px; }
   /* On a phone the date controls always sit on their own row, so nothing jumps when the day changes. */
   .head { flex-wrap: wrap; }
   .head > :last-child { flex: 1 0 100%; justify-content: flex-start; }
-  .bar { display: flex; }
-  .book { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 100vw; margin-inline: calc((100% - 100vw) / 2); }
-  .page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 10px; border-width: 2px; box-shadow: none; }
-  .grid { gap: 5px; }
-  .panel { border-width: 2px; }
-  .num { left: 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cell, .tone, .speed, .sfx { animation: none; }
 }
 
-/* Dec 30 (his call): the three-dot menu at top right, and goal setting in a sheet over the page. */
+/* Dec 30 (his call): the three-dot menu at top right. */
 .menuWrap { position: relative; }
 .kebab {
   width: 36px; height: 36px; display: grid; place-items: center; font-size: 1.4rem; font-weight: 900; line-height: 1; color: #141414;
@@ -186,125 +36,15 @@
 .menu :is(button, a) { display: block; text-decoration: none; width: 100%; padding: 10px 12px; text-align: left; font: inherit; font-weight: 800; color: #141414; background: none; border: 0; cursor: pointer; outline: none; }
 .menu :is(button, a):hover, .menu :is(button, a):focus-visible { background: #ffe14d; }
 .menu { min-width: 190px; }
-.goalSheet {
-  margin: 0 0 0 auto; padding: 0; width: min(760px, 100vw); height: 100dvh; max-height: 100dvh; max-width: 100vw;
-  border: 0; border-left: 3px solid #141414; background: #fffdf7; color: #141414; overflow: auto;
-}
-.goalSheet::backdrop { background: rgba(20, 20, 20, 0.45); }
-.goalBody { padding: 16px 18px 40px; }
-.goalHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.goalHead h2 { margin: 0; font-family: var(--font-display), Impact, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; font-size: 1.6rem; }
-.goalClose { width: 36px; height: 36px; font-size: 1.4rem; font-weight: 900; background: #fffdf7; border: 2px solid #141414; box-shadow: 2px 2px 0 #141414; cursor: pointer; outline: none; }
-@media (max-width: 640px) {
-  .goalSheet { border-left: 0; }
-}
 
-/* Dec 30 (his call): Strength's two columns; each column stacks its panels. */
-.stack { display: grid; gap: 7px; height: 100%; min-height: 0; }
-.stack > * { min-height: 0; }
-.restWord { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display, inherit); font-weight: 900; font-size: clamp(1.3rem, 18cqw, 2.6rem); letter-spacing: 0.02em; text-transform: uppercase; color: #141414; z-index: 1; }
-/* Strength's stacked counts are short rows: label top left, goal bottom left, the number on the right. */
-.stack .num { left: auto; right: 12px; top: 50%; translate: 0 -50%; font-size: clamp(1rem, min(46cqh, 14cqw), 2.2rem); }
-.stack .bubble { bottom: 5px; max-width: 60%; }
-.stack .sfx { display: none; }
-
-/* Dec 30 (his call): arranging the panels. */
-.editBar { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 0 0 8px; padding: 8px 12px; background: #ffe14d; border: 3px solid #141414; box-shadow: 3px 3px 0 #141414; font-weight: 700; font-size: 0.9rem; }
-.editBar button { min-height: 36px; padding: 4px 16px; background: #141414; color: #fffdf7; border: 0; font: inherit; font-weight: 800; cursor: pointer; }
-.cell { position: relative; }
-.editCell { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 4px; border: 3px dashed #141414; background: rgba(255, 225, 77, 0.18); cursor: grab; touch-action: none; user-select: none; }
-.cell[data-dragging] { opacity: 0.6; }
-.cell[data-dragging] .editCell { cursor: grabbing; background: rgba(255, 225, 77, 0.45); }
-.grip { padding: 1px 7px; background: #141414; color: #fffdf7; font: 800 0.72rem/1.4 system-ui, sans-serif; }
-.editTools { display: flex; gap: 4px; align-self: flex-end; }
-.editTools button { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; background: #fffdf7; border: 2px solid #141414; box-shadow: 2px 2px 0 #141414; font: 900 1rem/1 system-ui, sans-serif; color: #141414; cursor: pointer; }
-.editTools button:disabled { opacity: 0.35; cursor: default; }
-.stack[data-row] { grid-template-rows: minmax(0, 1fr); }
-.stack[data-row] .num { left: 10px; right: auto; top: 52%; translate: 0 -50%; font-size: clamp(1rem, min(30cqh, 22cqw), 2.4rem); }
-.editBtns { display: flex; gap: 8px; flex: none; }
-.editBar button.quiet { background: #fffdf7; color: #141414; border: 2px solid #141414; }
-.editBar button:disabled { opacity: 0.4; cursor: default; }
-.toast { position: fixed; left: 50%; top: 18px; translate: -50% 0; z-index: 200; padding: 10px 22px; background: #ffe14d; border: 3px solid #141414; box-shadow: 4px 4px 0 #141414; font-family: var(--font-display), Impact, sans-serif; font-size: 1.4rem; letter-spacing: 0.04em; text-transform: uppercase; animation: toastPop 0.3s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
-.toast[data-bad] { background: #fffdf7; }
-@keyframes toastPop { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } to { transform: scale(1) rotate(-2deg); opacity: 1; } }
-@media (max-width: 700px) { .editBar { flex-direction: column; align-items: stretch; } .editBtns { justify-content: flex-end; } }
-
-/* The slanted day strip in Strength. */
-.slantWrap { display: grid; gap: 7px; height: 100%; grid-auto-rows: minmax(0, 1fr); }
-.slant { position: relative; width: calc(100% + 14px); height: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; container-type: size; font: inherit; color: #141414; }
-.slantWord { position: absolute; left: 36%; top: 50%; translate: -50% -50%; rotate: -90deg; white-space: nowrap; font-family: var(--font-display), Impact, sans-serif; font-size: clamp(0.9rem, min(15cqh, 30cqw), 2.2rem); letter-spacing: 0.06em; text-transform: uppercase; color: #fffdf7; }
-.slant[data-rest] .slantWord, .slant[data-done] .slantWord { color: #141414; }
-.slantDone { position: absolute; left: 8px; top: 6px; font: 900 1.1rem/1 system-ui, sans-serif; }
-.slant:focus-visible { outline: 3px solid #141414; outline-offset: 2px; }
-
-/* Dec 30 (his call): Strength reads as one slanted row. Every panel leans the same way, so the gutters run in
-   parallel diagonals; the words inside stay upright. */
-/* The counts: left edges on the same diagonal as the day strip, right edges square with the page. */
-.grid[data-slant] > .cell[data-cell="counts"] { container-type: size; }
-.grid[data-slant] > .cell[data-cell="counts"] > .stack { margin-left: -7.9cqh; width: calc(100% + 7.9cqh); container-type: size; }
-.slantRow {
-  --g: calc((var(--n) - 1) * 7px);
-  --top: calc(var(--i) * ((100cqh - var(--g)) / var(--n) + 7px));
-  --bot: calc(var(--top) + (100cqh - var(--g)) / var(--n));
-  --xt: calc(15.8cqh - 0.158 * var(--top));
-  --xb: calc(15.8cqh - 0.158 * var(--bot));
-  position: relative; min-height: 0;
-  clip-path: polygon(var(--xt) 0, 100% 0, 100% 100%, var(--xb) 100%);
-}
-.slantRow > .panel { height: 100%; }
-.slantRow::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #141414; clip-path: polygon(var(--xt) 0, calc(var(--xt) + 3.5px) 0, calc(var(--xb) + 3.5px) 100%, var(--xb) 100%); }
-.slantRow .caption { left: calc(var(--xt) + 2px); }
-.slantRow .bubble { left: calc(var(--xb) + 10px); }
-/* Dec 30 (his call): the day panel's left edge stays straight with the page; only its inner edge slants, in line
-   with the counts beside it. */
-.grid[data-slant] > .cell[data-cell="day"] { container-type: size; }
-.grid[data-slant] .slant { width: calc(100% + 7.9cqh); border: 0; background: #141414; clip-path: polygon(0 0, 100% 0, calc(100% - 15.8cqh) 100%, 0 100%); }
-.grid[data-slant] .slant::before { content: ""; position: absolute; inset: 3px; background: inherit; clip-path: polygon(0 0, calc(100% - 3px) 0, calc(100% - 15.8cqh - 3px) 100%, 0 100%); }
-.grid[data-slant] .slant[data-rest]::before { background: #fffdf7 repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px); }
-.grid[data-slant] .slant[data-rest], .grid[data-slant] .slant[data-done] { background: #141414; }
-.grid[data-slant] .slant[data-done]::before { background: #ffe14d; }
-.grid[data-slant] .slant:not([data-rest]):not([data-done])::before { background: #141414; }
-.grid[data-slant] .slantWord { z-index: 1; left: calc(50% - 4cqh); }
-.slant { width: 100%; border: 3px solid #141414; background: #141414; }
-.slant[data-rest] { background: #fffdf7; background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px); }
-.slant[data-done] { background: #ffe14d; }
-.slantWord { left: 50%; }
-
-/* Dec 30 (his call): the day strip in the workouts pink with ink dots, and a small figure for the day. */
-.grid[data-slant] .slant:not([data-rest]):not([data-done])::before,
-.grid[data-slant] .slant[data-done]::before { background: var(--id-workouts, #d6409f) radial-gradient(rgba(20, 20, 20, 0.28) 1.2px, transparent 1.5px) 0 0 / 7px 7px; }
-.grid[data-slant] .slant[data-done]::before { background-color: #ffe14d; }
-.grid[data-slant] .slant:not([data-rest]) .slantWord { color: #141414; -webkit-text-stroke: 0; text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7; }
-.slantFig { position: absolute; z-index: 1; left: calc(50% - 8cqh); bottom: 8px; translate: -50% 0; width: min(46%, 54px); height: auto; }
-.slant[data-rest] .slantFig { opacity: 0.85; }
-.grid[data-slant] .slant .slantWord { top: 40%; }
-.slant .speed { z-index: 0; }
-.slant .slantFig, .slant .slantDone { z-index: 2; }
-/* Dec 30 (his call): a softer pink for the day strip. */
-.grid[data-slant] .slant:not([data-rest]):not([data-done])::before { background: color-mix(in srgb, var(--id-workouts, #d6409f) 38%, #fffdf7) radial-gradient(rgba(20, 20, 20, 0.16) 1.1px, transparent 1.4px) 0 0 / 7px 7px; }
-/* Dec 30 (his call, again): a finished day strip looks like every other finished panel: the workouts pink in full,
-   with ink lines bursting out from the middle. Drawn into the strip's own fill so the slanted cut keeps them. */
-.grid[data-slant] .slant[data-done]::before,
-.slant[data-done] {
-  background:
-    radial-gradient(closest-side, var(--id-workouts, #d6409f) 22%, transparent 58%),
-    repeating-conic-gradient(from 0deg at 50% 50%, rgba(20, 20, 20, 0.6) 0deg 1.4deg, transparent 1.4deg 8deg),
-    var(--id-workouts, #d6409f) radial-gradient(rgba(20, 20, 20, 0.3) 1.2px, transparent 1.5px) 0 0 / 7px 7px;
-}
-.grid[data-slant] .slant[data-done] { background: #141414; }
-.slant[data-done] .speed { display: none; }
-/* With no daily counts beside it, the day panel fills Strength as a plain, square panel in the same soft pink. */
-.slant:not([data-rest]):not([data-done]) { background: color-mix(in srgb, var(--id-workouts, #d6409f) 38%, #fffdf7) radial-gradient(rgba(20, 20, 20, 0.16) 1.1px, transparent 1.4px) 0 0 / 7px 7px; }
-.slant:not([data-rest]) .slantWord { color: #141414; text-shadow: 2px 2px 0 #fffdf7, -2px 2px 0 #fffdf7, 2px -2px 0 #fffdf7, -2px -2px 0 #fffdf7; }
-
-/* Dec 31: Style pick inside the three-dot menu (demo). */
+/* Dec 31: Style pick inside the three-dot menu. */
 .menuLook { padding: 8px 12px 10px; border-bottom: 2px solid currentColor; margin-bottom: 4px; }
 .menuLook > span { display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
 .menuLook > div { display: flex; gap: 6px; }
 .menu .menuLook button { width: auto; flex: 1; padding: 6px 8px; text-align: center; border: 2px solid currentColor; }
 .menu .menuLook button[aria-checked="true"] { background: #141414; color: #fffdf7; }
 
-/* Dec 31 (his calls): the demo menu is two groups, Log today and Set goals, then Connect Apple Health and Style, split
+/* Dec 31 (his calls): the menu is two groups, Log a goal and Set goals, then Connect Apple Health and Style, split
    by the same 2px line the menu already used under Style. Every item stays on one line; the menu widens to fit. */
 .menu { width: max-content; max-width: calc(100vw - 24px); }
 .menu :is(button, a), .menuLook > span { white-space: nowrap; }

@@ -1,7 +1,6 @@
 // Workout library (loaded from /data) and shared workout types.
 import exercisesData from "@/data/exercises.json";
 import quickData from "@/data/quick-workouts.json";
-import { isDemo } from "./demo";
 
 export type Measure = "reps" | "time" | "cardio";
 
@@ -408,10 +407,10 @@ export function withSets(item: WorkoutItem, list: SetEntry[]): WorkoutItem {
 
 /**
  * One set's volume, reps × lb. Dec 31 (his call): "For the workouts that do not have weight in it, put like in the
- * volume, just multiply by 1 instead of 0." On the demo a set with reps and no weight counts as reps × 1. A set held
+ * volume, just multiply by 1 instead of 0." A set with reps and no weight counts as reps × 1. A set held
  * for time with no reps (a dead hang, a plank) still adds nothing. The stored weight is never changed.
  */
-export const setVolume = (s: { reps?: number; weight?: number }) => (s.reps ?? 0) * ((s.weight ?? 0) > 0 ? s.weight! : isDemo() ? 1 : 0);
+export const setVolume = (s: { reps?: number; weight?: number }) => (s.reps ?? 0) * ((s.weight ?? 0) > 0 ? s.weight! : 1);
 
 /** Dec 31 (his call): the most a quick workout note holds. */
 export const NOTE_MAX = 280;

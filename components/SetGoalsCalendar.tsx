@@ -45,7 +45,6 @@ import { EARLIEST } from "@/lib/firstEntry";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import styles from "./SetGoalsCalendar.module.css";
 import { IconAction } from "@/components/workout/IconAction";
-import { isDemo } from "@/lib/demo";
 import { isHomeMeal } from "@/lib/activity";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
@@ -532,12 +531,12 @@ export function SetGoalsCalendar() {
     if (!customEdit) return null;
     const g = customEdit.goal;
     const setG = (p: Partial<CustomGoal>) => setCustomEdit({ ...customEdit, goal: { ...g, ...p } });
-    // Jan 1 (his call, demo for now): "there should be two type of goals. One is where it's tracking, or one is like yes
+    // Jan 1 (his call): "there should be two type of goals. One is where it's tracking, or one is like yes
     // or no, basically. I did this today." The type comes first and decides the fields: tracking asks for a daily amount
     // and its unit, yes or no asks only for the name. A saved goal keeps its type, because older entries were logged
     // that way; to switch, delete it and add it again.
     // Home meal is its own kind (breakfast, lunch, dinner, view only), so it has no type to pick.
-    const typed = isDemo() && !isHomeMeal(g.name);
+    const typed = !isHomeMeal(g.name);
     const kind = goalKind(g);
     const check = typed && kind === "check";
     const canSave = !!g.name.trim() && (!typed || check || !!g.target);
@@ -1064,9 +1063,9 @@ export function SetGoalsCalendar() {
                   c.name || "your goal",
                   <>
                     <b>{c.name || "Untitled goal"}</b>
-                    {isDemo() && isHomeMeal(c.name) ? (
+                    {isHomeMeal(c.name) ? (
                       <span> · breakfast, lunch and dinner</span>
-                    ) : isDemo() && goalKind(c) === "check" ? (
+                    ) : goalKind(c) === "check" ? (
                       <span> · yes or no, each day</span>
                     ) : (
                       <span>{c.target ? ` · ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : ""} a day</span>
@@ -1078,7 +1077,7 @@ export function SetGoalsCalendar() {
           )}
           {customEdit?.isNew && customForm()}
           {!customEdit && (
-            <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "", ...(isDemo() ? { kind: "track" as const } : {}) }, isNew: true })}>
+            <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "", kind: "track" as const }, isNew: true })}>
               Add your own goal
             </button>
           )}

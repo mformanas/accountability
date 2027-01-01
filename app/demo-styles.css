@@ -1,6 +1,3 @@
-/* Dec 31 (his call): the Style pick (Poster or Woodblock) carries to every demo page: detail pages, their KPIs and
-   charts, the calendar and the date pickers. The home dashboard styles itself; these rules skip it. */
-
 /* ---------------- Poster ---------------- */
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]), :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) body { background: var(--poster-mustard) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) main { font-family: var(--ds-font-body); }
@@ -31,7 +28,6 @@
    lines. (The shared .ot-grid opacity used to fade them a second time, so it is reset here.) */
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .ot-grid { opacity: 1 !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.ot-grid line, line.chart-grid, line.tc-chart-grid, .chart-grid line, .tc-chart-grid line) { stroke: rgba(20, 20, 20, 0.35) !important; stroke-width: 1px; }
-:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .trend-track { background: var(--poster-cream) !important; border: 1.5px solid var(--poster-ink); border-radius: 0 !important; }
 
 /* ---------------- Woodblock ---------------- */
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]), :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #ece0c6 fixed !important; }
@@ -54,7 +50,6 @@
    limit line stay darker. */
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .ot-grid { opacity: 1 !important; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.ot-grid line, line.chart-grid, line.tc-chart-grid, .chart-grid line, .tc-chart-grid line) { stroke: rgba(34, 49, 77, 0.4) !important; stroke-width: 1.2px; stroke-dasharray: 4 3; }
-:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .trend-track { background: rgba(34, 49, 77, 0.1) !important; border-radius: 6px !important; }
 
 /* Fixes after the first look: KPI labels keep their black tag, numbers solid ink on cream; art tinted by a wash. */
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .stats dt { color: inherit !important; }
@@ -79,7 +74,6 @@
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero.habit-hero-strip[data-kind="weight"] { background: linear-gradient(160deg, var(--poster-cream) 0%, #9fd6d6 100%) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .habit-hero :is(canvas, svg, .habit-art) { filter: grayscale(1) contrast(1.1) brightness(1.15) !important; }
 
-/* Dec 31 (his call): the chart-point side panel, horizontal bars, best tiles and the date picker in each look. */
 /* Poster */
 :root[data-demo][data-dtheme="poster"] .detail-panel { background: var(--poster-cream) !important; border: 1.5px solid var(--poster-ink) !important; border-radius: 0 !important; box-shadow: -4px 0 0 rgba(0, 0, 0, 0.18) !important; color: var(--poster-ink); font-family: var(--ds-font-body); }
 :root[data-demo][data-dtheme="poster"] .detail-panel-head { background: var(--poster-cream) !important; border-bottom: 1.5px solid var(--poster-ink); padding-bottom: 8px; }
@@ -104,7 +98,6 @@
 /* Dec 31 (his call): Woodblock vertical bars match its brush-stroke horizontal bars. */
 :root[data-demo][data-dtheme="wood"] .tc-chart-col { stroke: none !important; mask: url(#brushV); filter: url(#inkRough) saturate(0.75); }
 
-/* Dec 31 round 2 (his call + screenshots). */
 /* Woodblock: titles sit on dark bars, so they get cream text, in every chart and in the side panel. */
 :root[data-demo][data-dtheme="wood"] :is(.card, .stat-card, .detail-panel) :is(h2, h3) { color: var(--wood-paper-light) !important; background-color: var(--wood-indigo) !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
 /* Side panel and best tiles: the label is a tag above the number, so a long label wraps without covering it. */
@@ -149,9 +142,6 @@
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card) { isolation: isolate; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.card, .stat-card)::after { z-index: -1; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .card { padding-left: max(18px, 4.5%) !important; padding-right: max(18px, 4.5%) !important; }
-/* Demo looks: no comic tap effects. A tap only changes the button's picked state (his ask, Dec 31). */
-:root[data-demo][data-dtheme] :is(.m-sfx, .m-slash, .m-ring, .m-flash, .m-trail) { display: none !important; }
-:root[data-demo][data-dtheme] main.m-quake { animation: none !important; }
 /* Dec 31: side panel and best tiles: no empty band above the label. */
 :root[data-demo][data-dtheme] :is(.detail-rows div, .record-list li) { padding: 10px 12px 12px !important; }
 :root[data-demo][data-dtheme] :is(.detail-rows dt, .record-list li > span:first-child) { margin-top: 0 !important; letter-spacing: 0.06em; }
@@ -224,10 +214,8 @@
    the looping banner art, and the slow egg turn he asked for. */
 :root[data-demo] :is(main, main *):not([class*="strip"]):not(.habit-art *):not(.egg-hero *):not(.veg):not(.ink-loader *):not(:is(.tc-chart-col, .tc-chart-line, .tc-chart-area, .tc-chart-point, .tc-chart-dot, .trend-bar, .bar, .row-bar, .zone-fill)),
 :root[data-demo] :is(main, main *):not(.habit-art *)::before,
-:root[data-demo] :is(main, main *):not(.habit-art *)::after,
-:root[data-demo] :is(.m-flash, .m-slash, .m-ring, .m-sfx, .m-punch),
-:root[data-demo] :is(.m-flash, .m-slash, .m-ring)::after { animation: none !important; }
-:root[data-demo] :is(.m-flash, .m-slash, .m-ring, .m-sfx) { display: none !important; }
+:root[data-demo] :is(main, main *):not(.habit-art *)::after { animation: none !important; }
+
 /* Dec 31 (his call): tapping a banner plays its art again (the Nutrition egg cracks and veggies fly from the tap,
    the swimmer's sea monster leaps, the runner dashes). Only the "pow" word stays off. */
 :root[data-demo] .egg-hero .egg-pow { display: none !important; }

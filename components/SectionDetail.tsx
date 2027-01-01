@@ -13,7 +13,6 @@ import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
 import { demoParam, isDemo } from "@/lib/demo";
-import { leavingPanelPage, zoomPanelIs } from "@/lib/zoomPanel";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
@@ -22,7 +21,6 @@ import { useFirstEntry } from "@/lib/firstEntry";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { OverTime } from "@/components/OverTime";
 import { amountOf } from "@/lib/minimums";
-import { getCurrentUser, rememberedName } from "@/lib/session";
 import { categoryName, isStepsCategory } from "@/lib/store/types";
 import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
@@ -34,9 +32,8 @@ import { HOME_MEAL, isCookingName, isHomeMeal, MEALS, mealsIn } from "@/lib/acti
 import css from "./SectionDetail.module.css";
 
 /**
- * One section of the manga Goal progress demo in full (his Dec 29 and 30 calls): the habit pages' banner, then each
- * goal's KPI cards and every chart, each block with its own Day, Week, Month, Year or All. Opened by tapping the
- * section's name on the Goal progress pages. Demo only for now.
+ * One section of the dashboard in full (his Dec 29 and 30 calls): the habit pages' banner, then each goal's KPI
+ * cards and every chart, each block with its own Day, Week, Month, Year or All. Opened from the dashboard.
  */
 const SECTIONS: Record<string, { title: string; groups: string[] }> = {
   daily: { title: "Daily goals", groups: ["daily"] },
@@ -102,10 +99,8 @@ function Section({ id, day }: { id: string; day: string }) {
   const realToday = todayISO();
   const sec = SECTIONS[id];
   const [rows, setRows] = useState<Record<string, Row[]> | null>(null);
-  const [name, setName] = useState("");
   const [item, setItem] = useState("all");
   useEffect(() => {
-    setName(rememberedName() || getCurrentUser()?.name || "");
     const q = new URLSearchParams(window.location.search);
     const asked = q.get("item") ?? q.get("sport");
     if (asked) setItem(RING_IDS.includes(asked) ? "rings" : asked);
@@ -132,11 +127,8 @@ function Section({ id, day }: { id: string; day: string }) {
       live = false;
     };
   }, [id, day]);
-  // Leaving this page (back arrow or the browser's back): the comic page shrinks back into its panel.
-  useEffect(() => () => leavingPanelPage(), []);
   const pickItem = (x: string) => {
     setItem(x);
-    if (x !== "all") zoomPanelIs(x);
     const u = new URL(window.location.href);
     u.searchParams.delete("sport");
     if (x === "all") u.searchParams.delete("item");
@@ -159,7 +151,7 @@ function Section({ id, day }: { id: string; day: string }) {
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
   const { data } = useData(true, 0);
   // Dec 30 (his ask): Strength's Others holds every workout that is no leg, push or pull day (core, yoga, mobility…).
-  const others = useMemo(() => (id === "strength" && isDemo() && data.logs ? withoutSports(data.logs).filter((l) => splitsOf(l).size === 0) : []), [id, data.logs]);
+  const others = useMemo(() => (id === "strength" && data.logs ? withoutSports(data.logs).filter((l) => splitsOf(l).size === 0) : []), [id, data.logs]);
   // The goals this section's filter offers; Nutrition always shows as a whole (his Dec 30 call).
   const items = useMemo<Item[]>(() => {
     if (id === "nutrition") return [];
@@ -229,8 +221,8 @@ function Section({ id, day }: { id: string; day: string }) {
     const nutritionBlocks = BLOCKS.amount.flatMap((b) => (b.key === "chart" ? [b, { key: "carbs", filter: true }, { key: "fat", filter: true }] : [b]));
     const forCat = (c: (typeof cats)[number], kind: string) =>
       amountOf(c) ? (
-        <PerBlock kind={kind} blocks={id === "nutrition" && isDemo() ? nutritionBlocks : BLOCKS.amount}>
-          {(r) => <AmountStats category={c} checkIns={data.checkIns!} mins={data.mins!} health={data.health} today={day} range={r} limits={id === "nutrition" && isDemo() ? macroLimits : undefined} />}
+        <PerBlock kind={kind} blocks={id === "nutrition" ? nutritionBlocks : BLOCKS.amount}>
+          {(r) => <AmountStats category={c} checkIns={data.checkIns!} mins={data.mins!} health={data.health} today={day} range={r} limits={id === "nutrition" ? macroLimits : undefined} />}
         </PerBlock>
       ) : (
         <PerBlock kind={kind} blocks={BLOCKS.days}>
@@ -254,9 +246,9 @@ function Section({ id, day }: { id: string; day: string }) {
         out.push({
           key: s.row.id,
           label: s.row.id === "steps" ? "Steps" : c ? categoryName(c.name) : s.row.label,
-          // Jan 1 (his call, demo for now): his own goals read from their own type, tracked or yes or no, not from a
+          // Jan 1 (his call): his own goals read from their own type, tracked or yes or no, not from a
           // guess at the name, so they take the same blocks as the goals worked out from the day's rows.
-          body: c && !(isDemo() && s.row.kind === "custom") ? forCat(c, s.row.id === "steps" ? "steps" : habitKind(categoryEmoji(c.name))) : goalBody(s.row),
+          body: c && s.row.kind !== "custom" ? forCat(c, s.row.id === "steps" ? "steps" : habitKind(categoryEmoji(c.name))) : goalBody(s.row),
         });
       }
     if (id === "strength" && pick === "others" && others.length) {
@@ -328,7 +320,6 @@ function Section({ id, day }: { id: string; day: string }) {
           <span aria-hidden="true">←</span>
         </Link>
         {/* Dec 31 (his call): "Show the name only on the dashboard. Remove it from any other page." */}
-        {!isDemo() && <h1 className={`app-tabs-name ${css.name}`}>{name || "You"}!</h1>}
         <div className={css.filters}>
           {/* Dec 30 (his call): every block carries its own period, so the page has none. */}
           {items.length > 1 && <PeriodPicker className={`range-switch ${css.range} item-switch`} label="Show" options={items} value={pick} onPick={pickItem} />}
@@ -799,8 +790,8 @@ function HomeMealDays({ catId, checkIns, day }: { catId: string; checkIns: { dat
                 ))}
                 {r && !had.length && <em>Meal not noted</em>}
               </span>
-              {/* Dec 31 (his call): where it came from (home meals are always typed), with its edit icon (demo). */}
-              {r && isDemo() && (
+              {/* Dec 31 (his call): where it came from (home meals are always typed), with its edit icon. */}
+              {r && (
                 <span className={css.mealSrc}>
                   <SourceTag src="manual" />
                   <EditEntry href={editHref(d, "daily", had.length ? `c-${catId}-${had[0]}` : `c-${catId}`)} label={`Edit home meal on ${d}`} />

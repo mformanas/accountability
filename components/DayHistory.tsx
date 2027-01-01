@@ -219,7 +219,7 @@ export function DayHistory({
       remove: () => workoutApi.removeLog(log, workoutCat?.id ?? ""),
       ...(log.note && !loose && isDemo() ? { note: log.note } : {}),
     };
-    if (!sport && isDemo()) {
+    if (!sport) {
       // Weight before reps (his call); a bodyweight or timed set shows only what it has.
       base.exercises = log.items.map((i) => {
         const sets = setsOf(i).map((x, n) => [

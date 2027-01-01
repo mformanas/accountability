@@ -3,27 +3,16 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { demoParam, isDemo } from "@/lib/demo";
-import { BackToCalendar } from "@/components/BackToCalendar";
-import { HealthView, CopyButton } from "@/components/HealthView";
+import { useCurrentUser } from "@/lib/session";
 import { RequireUser } from "@/components/RequireUser";
 import s from "./QuickLogPage.module.css";
 
-/** Demo: Connect Apple Health, with only the link and the steps. Real data: the Apple Health page as before. */
+/** Connect Apple Health, with only the link and the steps (his Dec 31 words). */
 export function HealthRoute() {
-  const [demo, setDemo] = useState<boolean | null>(null);
-  useEffect(() => setDemo(isDemo()), []);
-  if (demo === null) return null;
-  if (demo) return <ConnectHealth />;
   return (
-    <div className="narrow">
-      <div className="title-row">
-        <BackToCalendar />
-        <h1>Apple Health</h1>
-      </div>
-      <RequireUser>
-        <HealthView />
-      </RequireUser>
-    </div>
+    <RequireUser>
+      <ConnectHealth />
+    </RequireUser>
   );
 }
 
@@ -36,10 +25,12 @@ const EXAMPLE_LINK = "https://script.google.com/macros/s/EXAMPLE-ONLY/exec?actio
  * activity will be automatically logged here." Steps follow the Health Sync app in ios/ as it works today.
  */
 function ConnectHealth() {
+  const [back, setBack] = useState("/");
+  useEffect(() => setBack(isDemo() ? `/?demo=${demoParam()}` : "/"), []);
   return (
     <div className="goals-page">
       <div className="goals-page-head">
-        <Link href={`/?demo=${demoParam()}`} className="back-icon" aria-label="Back to Goal progress">
+        <Link href={back} className="back-icon" aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
         <h1 className="goals-page-title">Connect Apple Health</h1>
@@ -57,15 +48,33 @@ function ConnectHealth() {
 
 /** The link and the steps, shared with the first-time setup (components/Welcome.tsx). */
 export function ConnectHealthSteps() {
+  const user = useCurrentUser();
+  const [link, setLink] = useState<string | null>(null);
+  useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    // Health Sync reads the script link and user id from this; it adds count and date itself (apps-script/Code.gs doGet).
+    // The demo shows a made-up link, so no real step counts go to the Sheet under the demo's name.
+    if (isDemo()) setLink(EXAMPLE_LINK);
+    else if (user && process.env.NEXT_PUBLIC_APPS_SCRIPT_URL && tz)
+      setLink(`${process.env.NEXT_PUBLIC_APPS_SCRIPT_URL}?action=steps&user=${encodeURIComponent(user.id)}&tz=${encodeURIComponent(tz)}&count=`);
+    else setLink("");
+  }, [user]);
+  const demo = link === EXAMPLE_LINK;
   return (
     <>
       <section className={s.card} aria-labelledby="connect-link">
         <h2 id="connect-link">Your sync link</h2>
-        <p className={s.connectNote}>Example link for the demo. The real page shows your own link.</p>
-        <code className={s.connectLink}>{EXAMPLE_LINK}</code>
-        <div className={s.connectCopy}>
-          <CopyButton value={EXAMPLE_LINK} label="Copy link" />
-        </div>
+        {demo && <p className={s.connectNote}>Example link for the demo. The real page shows your own link.</p>}
+        {link ? (
+          <>
+            <code className={s.connectLink}>{link}</code>
+            <div className={s.connectCopy}>
+              <CopyButton value={link} label="Copy link" />
+            </div>
+          </>
+        ) : (
+          <p className={s.connectNote}>{link === null ? "Making your link…" : "Your link can't be made on this page. Sign in again and reload."}</p>
+        )}
       </section>
       <section className={s.card} aria-labelledby="connect-steps">
         <h2 id="connect-steps">Steps</h2>
@@ -88,6 +97,29 @@ export function ConnectHealthSteps() {
           </li>
         </ol>
       </section>
+    </>
+  );
+}
+
+export function CopyButton({ value, label }: { value: string; label: string }) {
+  const [note, setNote] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setNote("Copied");
+    } catch {
+      setNote("Couldn't copy. Try again in Safari.");
+    }
+    setTimeout(() => setNote(""), 2500);
+  }
+  return (
+    <>
+      <button type="button" className="primary-button health-copy-button" onClick={copy} disabled={!value}>
+        {label}
+      </button>{" "}
+      <span className="hint" role="status">
+        {note}
+      </span>
     </>
   );
 }

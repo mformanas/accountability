@@ -10,7 +10,6 @@ import { splitOf, splitsOf, type Split } from "@/lib/goals";
 import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
 import { pickScope, useKept } from "@/lib/sessionPick";
 import { getExercise, setsOf, setVolume, topSet, type WorkoutLog } from "@/lib/workouts";
-import { isDemo } from "@/lib/demo";
 import { KpiTiles } from "@/components/KpiTiles";
 
 /**
@@ -42,7 +41,7 @@ export function SplitBlocks({ split, logs, day }: { split: Split; logs: WorkoutL
         key={pick}
         kind="workouts"
         // Dec 30 (his ask): one exercise shows its progress (volume, weight, reps). Demo only until he says it's ready.
-        blocks={[{ key: "tiles", filter: true }, ...(pick !== "all" && isDemo() ? [{ key: "progress", filter: true, noDay: true }] : []), { key: "chart", filter: true }]}
+        blocks={[{ key: "tiles", filter: true }, ...(pick !== "all" ? [{ key: "progress", filter: true, noDay: true }] : []), { key: "chart", filter: true }]}
       >
         {(r) => <SplitStats split={split} logs={logs} day={day} range={r} pick={pick} />}
       </PerBlock>
@@ -90,7 +89,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
     title: fromISO(s.date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
     ownRows: true,
     // Dec 31 (his call): each set's effort out of 10 shows with it, on the demo.
-    rows: s.items.map((i) => ({ label: name(i.exerciseId), value: setsOf(i).map((x) => `${x.weight ? `${x.weight}×${x.reps ?? x.seconds ?? ""}` : `${x.reps ?? (x.seconds ? `${x.seconds}s` : "")}`}${x.effort && isDemo() ? ` (effort ${x.effort}/10)` : ""}`).join(", ") })),
+    rows: s.items.map((i) => ({ label: name(i.exerciseId), value: setsOf(i).map((x) => `${x.weight ? `${x.weight}×${x.reps ?? x.seconds ?? ""}` : `${x.reps ?? (x.seconds ? `${x.seconds}s` : "")}`}${x.effort ? ` (effort ${x.effort}/10)` : ""}`).join(", ") })),
   });
   const title = pick === "all" ? measure : `${name(pick)}: ${measure.toLowerCase()}`;
   return (
