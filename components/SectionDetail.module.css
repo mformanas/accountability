@@ -60,7 +60,9 @@
 .mealMarks em { font-size: 0.8rem; font-style: normal; opacity: 0.75; }
 .mealMark { padding: 2px 8px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; opacity: 0.4; }
 .mealMark[data-had] { opacity: 1; background: #141414; color: #fff8e1; border-color: #141414; }
-:global(:root[data-demo][data-dtheme="wood"]) .mealRow { background: transparent; border-color: var(--wood-indigo); color: var(--wood-indigo); }
+:global(:root[data-demo][data-dtheme="wood"]) .mealRow { background: transparent; border-color: rgba(34, 49, 77, 0.5); color: var(--wood-indigo); border-radius: var(--wood-radius-lg); }
+/* Jan 1 (last list): the meal chips are rounded like every other Woodblock chip. */
+:global(:root[data-demo][data-dtheme="wood"]) .mealMark { border-radius: var(--wood-radius); }
 :global(:root[data-demo][data-dtheme="wood"]) .mealMark[data-had] { background: var(--wood-indigo); color: var(--wood-paper); border-color: var(--wood-indigo); }
 /* Dec 31: a logged home meal day ends with its source tag and edit icon. */
 .mealRow .mealMarks { margin-left: auto; }

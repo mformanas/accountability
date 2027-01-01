@@ -223,3 +223,6 @@
 .favRowActions { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .favRowActions > button:not(:global(.icon-action)) { min-height: 44px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
 .favRenameField { flex: 1 1 260px; margin: 0; }
+/* Jan 1 (last list): Breakfast, Lunch and Dinner stay on one line in the narrow Home meal card. */
+.grid > .card > .pair:has(> .meal) { align-self: stretch; display: flex; flex-wrap: nowrap; gap: 6px; }
+.pair > .meal { flex: 1 1 auto; justify-content: center; padding: 8px 10px !important; min-width: 0; white-space: nowrap; }
