@@ -500,3 +500,6 @@
    the column's group, not on each part, so the three colours meet with no gaps. */
 :root[data-demo][data-dtheme="wood"] .tc-chart-seg { mask: none !important; filter: none !important; }
 :root[data-demo][data-dtheme="wood"] .tc-stack-col { mask: url(#brushV); filter: url(#inkRough) saturate(0.75); }
+/* Jan 1 (second look): on a phone the goals pages (Set goals, Connect Apple Health) keep the same side margins as
+   Log a goal and the detail pages; the viewport width counted the scrollbar and pulled them 8px to the edge. */
+@media (max-width: 640px) { :root[data-demo][data-dtheme] .goals-page { width: auto !important; margin-inline: 0 !important; } }
