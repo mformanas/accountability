@@ -88,7 +88,7 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
     </>
   ) : quiet ? null : <i>{note}</i>;
   return (
-    <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
+    <button type="button" data-row={pageOf(d)} className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, d)} data-met={met(d) || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {wk !== null && <span className={s.week} style={{ "--wk": Math.min(100, Math.max(0, wk)) } as CSSProperties}>Week <Slot v={`${wk}%`} /></span>}
@@ -112,7 +112,7 @@ function WeekRow({ d, day, color, open }: { d: Row; day: Row; color: string; ope
   const t = d.target ?? 0;
   if (!t)
     return (
-      <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, day)}>
+      <button type="button" data-row={pageOf(d)} className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, day)}>
         <span className={s.rowTop}>
           <span className={s.label}>{d.label}</span>
         </span>
@@ -123,7 +123,7 @@ function WeekRow({ d, day, color, open }: { d: Row; day: Row; color: string; ope
     );
   const u = unitOf(d);
   return (
-    <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, day)} data-met={met(d) || undefined}>
+    <button type="button" data-row={pageOf(d)} className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, day)} data-met={met(d) || undefined}>
       <span className={s.rowTop}>
         <span className={s.label}>{d.label}</span>
         {met(d) && <span className={s.flower} aria-label="Done">Done</span>}
@@ -147,7 +147,7 @@ function HomeMeals({ d, open }: { d: Row; open: Open }) {
   // Dec 31 (his calls): "It should show three meals, and whatever you take, it will get filled." View only: no Done,
   // no score. A tap opens the Home meal page, like every other row.
   return (
-    <button type="button" className={`${s.row} ${s.meals}`} onClick={(e) => open(e.currentTarget, d)} aria-label={`${d.label}: ${said}`}>
+    <button type="button" data-row={pageOf(d)} className={`${s.row} ${s.meals}`} onClick={(e) => open(e.currentTarget, d)} aria-label={`${d.label}: ${said}`}>
       <span className={s.mealsLabel}>{d.label}</span>
       <span className={s.mealsList} aria-hidden="true">
         {MEALS.map((m, i) => (
@@ -162,11 +162,14 @@ function HomeMeals({ d, open }: { d: Row; open: Open }) {
   );
 }
 
+/** What the page behind a row is called there, so the ninja's tour can say "Open Running" (components/GuidedTour.tsx). */
+const pageOf = (d: Row) => ({ run: "Running", ride: "Biking", swim: "Swimming" } as Record<string, string>)[d.id] ?? (d.group === "calories" || d.group === "macros" ? "Nutrition" : d.label);
+
 /** His Dec 31 call ("maybe combined yes and no goal together"): the yes/no daily goals (cooking,
  *  weighing in) sit together as check tiles, filled in with a big tick once done. */
 function CheckTile({ label, done, sub, color, onOpen }: { label: string; done: boolean; sub?: string; color: string; onOpen: (el: HTMLElement) => void }) {
   return (
-    <button type="button" className={s.check} data-met={done || undefined} style={{ "--ink": color } as CSSProperties} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${label} ${done ? "Done" : "Not yet"}`}>
+    <button type="button" data-row={label === "Weigh-in" ? "Weight" : label} className={s.check} data-met={done || undefined} style={{ "--ink": color } as CSSProperties} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${label} ${done ? "Done" : "Not yet"}`}>
       <span className={s.checkBox} aria-hidden="true">
         {done && (
           <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -666,13 +669,13 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
           <Card title="Strength" hue={HUE.strength} score={scoreOf(str)} art="workouts">
             {dayPlan.length ? (
               dayPlan.map(({ d }) => (
-                <button key={d.id} type="button" className={s.dayRow} data-met={d.done >= 1 || undefined} onClick={(e) => open(e.currentTarget, d)}>
+                <button key={d.id} type="button" data-row={pageOf(d)} className={s.dayRow} data-met={d.done >= 1 || undefined} onClick={(e) => open(e.currentTarget, d)}>
                   <span className={s.label}>{dayName(d.id)}</span>
                   <i>{d.done >= 1 ? "Done" : "Planned today"}</i>
                 </button>
               ))
             ) : (
-              <button type="button" className={s.dayRow} onClick={(e) => openRest(e.currentTarget)}>
+              <button type="button" data-row="Strength" className={s.dayRow} onClick={(e) => openRest(e.currentTarget)}>
                 <span className={s.label}>Rest day</span>
                 <i>No split planned</i>
               </button>

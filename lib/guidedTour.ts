@@ -7,29 +7,33 @@ import { demoSessionStorage, isDemo, TOUR_KEY } from "./demo";
 
 const EVENT = "guided-tour";
 
-/** The stop the tour is at, or null when it isn't on. */
-export function tourAt(): number | null {
+/** `at`: the step it's on. `bare`: this person has no goals yet, so there's no goal page to show. `goal`: the page of the
+ *  goal it opens, like "Steps". */
+export type TourSpot = { at: number; bare: boolean; goal: string };
+
+/** Where the tour is, or null when it isn't on. */
+export function tourSpot(): TourSpot | null {
   if (!isDemo()) return null;
   try {
-    const v = demoSessionStorage()?.getItem(TOUR_KEY);
-    return v === null || v === undefined || !/^\d$/.test(v) ? null : Number(v);
+    const v = JSON.parse(demoSessionStorage()?.getItem(TOUR_KEY) ?? "null");
+    return v && Number.isInteger(v.at) && v.at >= 0 ? { at: v.at, bare: v.bare === true, goal: typeof v.goal === "string" ? v.goal : "" } : null;
   } catch {
     return null;
   }
 }
 
-export function keepTourAt(at: number | null) {
+export function keepTour(spot: TourSpot | null) {
   try {
-    if (at === null) demoSessionStorage()?.removeItem(TOUR_KEY);
-    else demoSessionStorage()?.setItem(TOUR_KEY, String(at));
+    if (!spot) demoSessionStorage()?.removeItem(TOUR_KEY);
+    else demoSessionStorage()?.setItem(TOUR_KEY, JSON.stringify(spot));
   } catch {
     // Storage blocked: the tour still runs until the page is refreshed.
   }
 }
 
-/** Starts the tour from its first stop, from any page of the demo. */
+/** Starts the tour from its first step, from any page of the demo. */
 export function startTour() {
-  keepTourAt(0);
+  keepTour({ at: 0, bare: false, goal: "" });
   window.dispatchEvent(new Event(EVENT));
 }
 

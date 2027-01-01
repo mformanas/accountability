@@ -1,22 +1,48 @@
-/* The ninja's tour: a dimmed page, a ring on the control he's talking about, and his box. Inks come from the look
-   (--gs-*, app/demo-styles.css), so Poster and Woodblock both apply. Nothing here moves by itself. */
-.tour { position: fixed; inset: 0; z-index: 200; }
-.shade { position: absolute; inset: 0; }
-.shade[data-plain] { background: rgba(17, 17, 20, 0.5); }
+/* The ninja's tour: a dimmed page, a ring on the part he's talking about, and his box, always at the bottom of the
+   screen. Inks come from the look (--gs-*, app/demo-styles.css), so Poster and Woodblock both apply. Only he moves: off
+   one page and onto the next. */
+.tour { position: fixed; inset: 0; z-index: 200; overflow: hidden; }
 .ring { position: absolute; pointer-events: none; box-sizing: border-box; border: 3px solid #ffa04a; outline: 2px solid #111114; border-radius: 4px; box-shadow: 0 0 0 200vmax rgba(17, 17, 20, 0.5); }
-.tour .box { --tc: #ffa04a; position: absolute; box-sizing: border-box; width: min(430px, calc(100vw - 24px)); padding: 14px 16px; background: var(--gs-card); color: var(--gs-ink); border: 2px solid var(--gs-line); border-radius: var(--gs-radius); font-family: var(--ds-font-body); }
-.box h2 { margin: 2px 0 4px; padding: 0; font-family: var(--ds-font-display); font-size: 1.1rem; line-height: 1.25; letter-spacing: 0.04em; text-transform: uppercase; color: inherit; background: none; border: 0; box-shadow: none; clip-path: none; transform: none; }
+/* The real thing to tap: a thicker ring, and the whole of it can be tapped. */
+.tap { pointer-events: auto; cursor: pointer; border-width: 5px; -webkit-tap-highlight-color: transparent; }
+.tap:hover { background: rgba(255, 160, 74, 0.22); }
+.tour .box { --tc: #ffa04a; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); box-sizing: border-box; width: min(560px, calc(100vw - 24px)); padding: 14px 16px; background: var(--gs-card); color: var(--gs-ink); border: 2px solid var(--gs-line); border-radius: var(--gs-radius); font-family: var(--ds-font-body); }
+.words { min-height: 82px; }
+.count { padding-right: 130px; line-height: 1.5; }
+.box h2 { padding-right: 130px; }
+.box h2 { margin: 2px 0 4px; font-family: var(--ds-font-display); font-size: 1.1rem; line-height: 1.25; letter-spacing: 0.04em; text-transform: uppercase; color: inherit; background: none; border: 0; box-shadow: none; clip-path: none; transform: none; }
 .count { margin: 0; font-size: 0.88rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .line { margin: 0; font-size: 1.02rem; line-height: 1.45; font-weight: 600; }
 .buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.tour .buttons button { min-height: 44px; margin: 0; padding: 8px 16px; font: 700 1rem/1.2 var(--ds-font-body); letter-spacing: 0.02em; text-transform: none; color: var(--gs-ink); background: var(--gs-card); border: 1.5px solid var(--gs-line); border-radius: var(--gs-radius); box-shadow: none; transform: none; cursor: pointer; }
-.tour .buttons button:hover { background: var(--gs-soft); }
+.tour .box button { min-height: 44px; margin: 0; padding: 8px 16px; font: 700 1rem/1.2 var(--ds-font-body); letter-spacing: 0.02em; text-transform: none; color: var(--gs-ink); background: var(--gs-card); border: 1.5px solid var(--gs-line); border-radius: var(--gs-radius); box-shadow: none; transform: none; cursor: pointer; }
+.tour .box button:hover { background: var(--gs-soft); }
 .tour .buttons .main, .tour .buttons .main:hover { background: var(--gs-on); color: var(--gs-on-ink); }
-.tour .buttons .skip { margin-right: auto; }
-.tour .buttons button:focus-visible { outline: 3px solid #ffa04a; outline-offset: 2px; }
+.tour .box .skip { position: absolute; top: 8px; right: 8px; padding: 8px 12px; font-size: 0.92rem; }
+.tour .box button:focus-visible { outline: 3px solid #ffa04a; outline-offset: 2px; }
+.buttons[data-wait] .step { visibility: hidden; }
+
 /* He stands on the box's top edge. */
-.tour .mark { position: absolute; left: 14px; bottom: 100%; width: 118px; }
-.tour .right { left: auto; right: 14px; }
-.box[data-arrow]::before { content: ""; position: absolute; left: calc(var(--arrow) - 9px); width: 16px; height: 16px; background: inherit; border: solid var(--gs-line); transform: rotate(45deg); }
-.box[data-arrow="up"]::before { top: -10px; border-width: 2px 0 0 2px; }
-.box[data-arrow="down"]::before { bottom: -10px; border-width: 0 2px 2px 0; }
+.mark { position: absolute; left: 14px; bottom: 100%; width: 118px; }
+.tour .ninja { width: 100%; }
+.mark[data-run="away"] { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .mark[data-run="out"] { animation: off 0.52s cubic-bezier(0.5, 0, 0.9, 0.7) forwards; }
+  .mark[data-run="in"] { animation: on 0.52s cubic-bezier(0.2, 0.5, 0.4, 1) backwards; }
+  .mark:is([data-run="out"], [data-run="in"]) :global(.art-legA) { animation: legA 0.18s steps(1) infinite; }
+  .mark:is([data-run="out"], [data-run="in"]) :global(.art-legB) { animation: legB 0.18s steps(1) infinite; }
+}
+@keyframes off { to { transform: translateX(100vw); } }
+@keyframes on { from { transform: translateX(-100vw); } }
+@keyframes legA { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes legB { 0% { opacity: 0; } 50% { opacity: 1; } }
+
+@media (max-width: 560px) {
+  .tour .box { bottom: 12px; padding: 12px 14px; }
+  .mark { width: 96px; }
+  .words { min-height: 122px; }
+  .box h2 { padding-right: 0; margin-top: 21px; }
+  .tour .buttons { gap: 6px; margin-top: 8px; }
+  .tour .buttons button { padding: 8px 12px; }
+}
+@media (max-width: 380px) { .tour .buttons button { padding: 8px 10px; font-size: 0.92rem; letter-spacing: 0; } }
+.loader { position: absolute; inset: 60px 0 auto; }

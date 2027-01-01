@@ -1,254 +1,396 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { demoParam, isDemo } from "@/lib/demo";
-import { loadGoals } from "@/lib/goals";
-import { isHomeMeal } from "@/lib/activity";
-import { loadRacePlan } from "@/lib/racePlan";
-import { coveredByRaces } from "@/lib/raceSetup";
-import { keepTourAt, onTourStart, tourAt } from "@/lib/guidedTour";
+import { keepTour, onTourStart, tourSpot, type TourSpot } from "@/lib/guidedTour";
 import css from "./GuidedTour.module.css";
+import { InkLoader } from "./InkLoader";
 import { NinjaMark } from "./NinjaGuide";
 
 /**
- * The ninja's tour (lib/guidedTour.ts). Each stop opens the real page, points at the real control with a ring, and says
- * one line about it. The page behind takes no taps or typing while it runs, so nothing gets logged by accident. Skip,
- * Esc and Done all end on the dashboard. It starts by itself after the first-time setup, and from the three-dot menu.
+ * The ninja's tour (lib/guidedTour.ts). Jan 1, his words on the first one: "it felt disconnected, it was difficult to
+ * follow that when and how the new page is loading. directly showing the page confuses the user". So a page never opens
+ * by itself. A step is one of two kinds:
+ *   - it explains one part of the page that's up, with a ring on that part, or
+ *   - (`go`) the ring is on the very thing they'd tap to get to the next page, menu or tab, and the words say what it
+ *     opens. It opens when they tap it, or the button in the box that says the same ("Open Steps"). Both press the real
+ *     control on the page.
+ * On the way to another page the ninja runs off, the page shows its usual loader, and once it's up he runs in and says
+ * which page this is. His box stays at the bottom of the screen the whole time. Only he moves; the page doesn't. The page
+ * behind takes no taps or typing, so nothing gets logged by accident. Skip and Esc end it on the page that's up.
  */
-type Stop = {
+type Ctx = { bare: boolean; goal: string };
+type Say = string | ((c: Ctx) => string);
+type Step = {
   path: string;
-  /** The rest of the address after ?demo=…, when the page needs more than its path. */
-  query?: () => Promise<string>;
-  /** Pressed first when it isn't picked or open yet: a tab, or the three-dot menu. */
-  press?: string;
-  /** The first of these found on the page. */
+  /** Which of the six stops it counts toward. */
+  stop: number;
+  /** The first of these that shows on the page. */
   target: string[];
-  title: string;
-  line: string;
+  title: Say;
+  line: Say;
+  /** The button's words, when this step leads somewhere. The target is pressed and the next step follows. */
+  go?: Say;
+  /** Only makes sense with the menu open, or with this tab picked. */
+  menu?: boolean;
+  tab?: string;
+  /** Seen from the top of the page. */
+  top?: boolean;
+  /** Left out for someone with no goals. */
+  goal?: boolean;
 };
 
-/** The detail page to show: the first goal they have, or steps. */
-async function detailQuery() {
-  const plan = await loadRacePlan().catch(() => null);
-  const g = await loadGoals().then((r) => (r.saved ? r.goals : {}), () => ({}) as Awaited<ReturnType<typeof loadGoals>>["goals"]);
-  if (plan && coveredByRaces(plan.races).length) return "&s=cardio&item=run";
-  if (g.steps) return "&s=daily&item=steps";
-  if (g.runWeek) return "&s=cardio&item=run";
-  if (g.rideWeek) return "&s=cardio&item=ride";
-  if (g.swimWeek) return "&s=cardio&item=swim";
-  if (g.kcal || g.protein || g.carbs || g.fat) return "&s=nutrition";
-  if (g.legsWeek || g.pushWeek || g.pullWeek) return "&s=strength";
-  const own = plan?.custom?.find((c) => c.name.trim());
-  return own ? `&s=daily&item=${isHomeMeal(own.name) ? "homemeal" : `custom-${own.id}`}` : "&s=daily&item=steps";
-}
-
 const MENU = '[aria-haspopup="menu"][aria-label="More"]';
-const STOPS: Stop[] = [
-  { path: "/", target: ['[data-tour="dashboard"] [data-look="banner"] > div', '[data-tour="dashboard"]'], title: "Your dashboard", line: "This is home. Your goals show here, and each one fills up as you log." },
-  { path: "/progress/section", query: detailQuery, target: [".habit-stats .habit-hero"], title: "A goal up close", line: "Tap a goal on the dashboard and its own page opens, with your history and charts." },
-  { path: "/log", target: ['[aria-label="What to log"]'], title: "Log your day", line: "Pick what you did and type it in. A little every day is how you get there." },
-  { path: "/goals", press: "#tab-setup", target: ["#tab-setup"], title: "Set your goals", line: "Add, change or remove any goal here, under Setup." },
-  { path: "/goals", press: "#tab-calendar", target: ["#goals-calendar [role=grid]", "#tab-calendar"], title: "Your calendar", line: "Calendar shows what's planned for each day. Tap a day to change it." },
-  { path: "/", press: MENU, target: ['[role="menu"]'], title: "Settings", line: "The three dots hold your style and Apple Health. You can take this tour again here, too." },
+const BACK = 'a.back-icon[aria-label^="Back to"]';
+const ROW = '[data-tour="dashboard"] [data-row]';
+const item = (href: string) => `[role="menu"] a[href*="${href}"]`;
+const goalName = (c: Ctx) => c.goal || "your goal";
+const STEPS: Step[] = [
+  { path: "/", stop: 1, top: true, target: ['[data-tour="dashboard"] [data-look="banner"]', '[data-tour="dashboard"] section'], title: "This is your dashboard", line: (c) => (c.bare ? "Your goals will show here once you set one, and fill up as you log." : "Your goals show here, and each one fills up as you log.") },
+  { path: "/", stop: 1, goal: true, target: [ROW], title: "A page for each goal", line: (c) => `Tap ${goalName(c)} here and its page opens.`, go: (c) => `Open ${goalName(c)}` },
+  { path: "/progress/section", stop: 2, goal: true, top: true, target: [".habit-stats .habit-hero"], title: (c) => (c.goal ? `This is the ${c.goal} page` : "This is the goal's page"), line: "Everything on it is about this one goal." },
+  { path: "/progress/section", stop: 2, goal: true, target: [".habit-stats .stats-empty", ".habit-stats [data-block]"], title: "Your totals and charts", line: "They build up here as you log. Each one can show a week, a month or a year." },
+  { path: "/progress/section", stop: 2, goal: true, top: true, target: [BACK], title: "Going back", line: "On every page, this arrow takes you back to the dashboard.", go: "Back to dashboard" },
+  { path: "/", stop: 3, top: true, target: [MENU], title: (c) => (c.bare ? "The menu" : "Back on the dashboard"), line: "These three dots open the menu. The rest of the app is in there.", go: "Open the menu" },
+  { path: "/", stop: 3, top: true, menu: true, target: ['[role="menu"]'], title: "This is the menu", line: "Log a goal, set goals, connect Apple Health or change the style." },
+  { path: "/", stop: 3, top: true, menu: true, target: [item("/log/")], title: "First, logging", line: "Tap Log a goal whenever you've done something.", go: "Open Log a goal" },
+  { path: "/log", stop: 4, top: true, target: ['[aria-label="What to log"]'], title: "This is Log a goal", line: "Pick the kind of thing you did in this row." },
+  { path: "/log", stop: 4, target: [".goals-page section"], title: "Type it in and log it", line: "Press Log, and it counts on your dashboard right away." },
+  { path: "/log", stop: 4, top: true, target: [BACK], title: "Back again", line: "The same arrow takes you to the dashboard.", go: "Back to dashboard" },
+  { path: "/", stop: 5, top: true, target: [MENU], title: "Now your goals", line: "You can change them any time. That's in the menu too.", go: "Open the menu" },
+  { path: "/", stop: 5, top: true, menu: true, target: [item("/goals/")], title: "Set goals", line: "This opens the page with all your goals.", go: "Open Set goals" },
+  { path: "/goals", stop: 5, top: true, tab: "#tab-setup", target: ["#tab-setup"], title: "This is Set goals", line: "You're on Setup, where your goals are listed." },
+  { path: "/goals", stop: 5, tab: "#tab-setup", target: ['#goals-setup [aria-labelledby="daily-title"]'], title: "Your goals for every day", line: "Change a goal with its pencil, or add one here. Weekly goals are below." },
+  { path: "/goals", stop: 5, top: true, tab: "#tab-setup", target: ["#tab-calendar"], title: "Next to it, the calendar", line: "This tab shows your plan day by day.", go: "Open Calendar" },
+  { path: "/goals", stop: 6, tab: "#tab-calendar", target: ["#goals-calendar [role=grid]", "#goals-calendar section"], title: "This is your calendar", line: () => ($("#goals-calendar [role=grid]") ? "It shows what's planned for each day. Tap a day to change it." : "Your plan shows here once you set a race or your workout days.") },
+  { path: "/goals", stop: 6, top: true, tab: "#tab-calendar", target: [BACK], title: "That's the last page", line: "The arrow takes you back to the dashboard once more.", go: "Back to dashboard" },
+  { path: "/", stop: 6, top: true, target: [MENU], title: "That's the tour", line: "To see it again, open this menu and tap Take the tour." },
 ];
-const clean = (p: string) => p.replace(/\/+$/, "") || "/";
-const isOn = (el: Element) => el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-expanded") === "true";
 
-type Rect = { left: number; top: number; right: number; bottom: number };
-const NINJA = 58; // how far he stands above the box
-const GAP = 14;
+/** What a page is called in his words. */
+const called = (path: string, c: Ctx) => ({ "/": "your dashboard", "/log": "Log a goal", "/goals": "Set goals" } as Record<string, string>)[path] ?? goalName(c);
+
+const say = (s: Say, c: Ctx) => (typeof s === "string" ? s : s(c));
+const clean = (p: string) => p.replace(/\/+$/, "") || "/";
+const isOn = (el: Element | null) => !!el && (el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-expanded") === "true");
+const $ = (q: string) => document.querySelector<HTMLElement>(q);
+/** On the page and really showing: a goal's page is laid out out of sight until all of it is ready. */
+const shows = (el: HTMLElement) => el.offsetWidth >= 8 && el.offsetHeight >= 8 && (el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true);
+const find = (s: Step) => {
+  for (const q of s.target) for (const el of document.querySelectorAll<HTMLElement>(q)) if (shows(el)) return el;
+  return null;
+};
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The step after or before this one, leaving out what this person has no page for. */
+const step = (from: number, by: 1 | -1, bare: boolean) => {
+  let n = from + by;
+  while (STEPS[n]?.goal && bare) n += by;
+  return n;
+};
+
+type Rect = { left: number; top: number; width: number; height: number };
+/** Where he is: standing on the box, running off to the next page, off the screen while it opens, or running in. */
+type Ninja = "stand" | "out" | "away" | "in";
+const RUN = 520;
+const GAP = 12;
 
 export function GuidedTour() {
   const router = useRouter();
   const pathname = clean(usePathname() ?? "/");
-  const [at, setAt] = useState<number | null>(null);
+  const [spot, setSpot] = useState<TourSpot | null>(null);
   const [ring, setRing] = useState<Rect | null>(null);
-  const [place, setPlace] = useState<{ left: number; top: number; arrow: number | null; up: boolean } | null>(null);
+  const [ninja, setNinja] = useState<Ninja>("away");
+  /** What's opening, while a page is on its way. */
+  const [opening, setOpening] = useState<string | null>("your dashboard");
+  /** The next page is taking a while to come. */
+  const [slow, setSlow] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const shade = useRef<HTMLDivElement>(null);
-  const next = useRef<HTMLButtonElement>(null);
-  /** The stop whose page this tour has asked for, so leaving that page another way ends the tour. */
-  const asked = useRef<{ at: number; here: boolean } | null>(null);
+  const mark = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLButtonElement>(null);
+  /** The page the tour is waiting for. Any other change of page is the person's own. */
+  const waits = useRef<string | null>(null);
+  const timers = useRef<number[]>([]);
   const id = useId();
+  const at = spot?.at ?? null;
+  const on = at !== null;
 
-  useEffect(() => {
-    const start = tourAt();
-    if (start !== null && start < STOPS.length) setAt(start);
-    return onTourStart(() => {
-      asked.current = null;
-      setAt(0);
-    });
+  const put = useCallback((s: TourSpot) => {
+    keepTour(s);
+    setSpot(s);
   }, []);
-
-  const end = useCallback(() => {
-    keepTourAt(null);
-    asked.current = null;
-    const menu = document.querySelector<HTMLElement>(MENU);
-    if (menu && isOn(menu)) menu.click();
-    setAt(null);
-    setRing(null);
-    setPlace(null);
-    if (pathname !== "/") router.replace(`/?demo=${demoParam()}`);
-    window.scrollTo({ top: 0 });
-  }, [pathname, router]);
-
-  const to = (n: number) => {
-    keepTourAt(n);
-    setRing(null);
-    setAt(n);
+  const stopTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
   };
 
-  // Open the stop's page.
   useEffect(() => {
-    if (at === null) return;
-    const s = STOPS[at];
-    if (pathname === s.path) {
-      asked.current = { at, here: true };
-      return;
-    }
-    // They went somewhere else themselves (the browser's Back): leave them there.
-    if (asked.current?.at === at && asked.current.here) {
-      keepTourAt(null);
-      setAt(null);
-      return;
-    }
-    asked.current = { at, here: false };
-    let live = true;
-    (async () => {
-      const q = (await s.query?.()) ?? "";
-      if (live) router.replace(`${s.path === "/" ? "/" : `${s.path}/`}?demo=${demoParam()}${q}`);
-    })();
-    return () => {
-      live = false;
+    const begin = () => {
+      stopTimers();
+      const s = tourSpot();
+      if (!s || s.at >= STEPS.length) return;
+      // A refresh closes the menu, so a step inside it starts again from the three dots.
+      while (STEPS[s.at].menu) s.at--;
+      waits.current = STEPS[s.at].path;
+      setRing(null);
+      setNinja("away");
+      setOpening(called(STEPS[s.at].path, s));
+      put(s);
     };
-  }, [at, pathname, router]);
+    begin();
+    const off = onTourStart(begin);
+    return () => {
+      off();
+      stopTimers();
+    };
+  }, [put]);
 
-  // The page behind waits while the tour runs; the menu stays open when a tap lands on the tour.
+  const end = useCallback(() => {
+    stopTimers();
+    keepTour(null);
+    waits.current = null;
+    const menu = $(MENU);
+    if (menu && isOn(menu)) menu.click();
+    setSpot(null);
+    setRing(null);
+    setOpening(null);
+  }, []);
+
+  // The address and the step go together. Started from another page: the dashboard opens first. They used the browser's
+  // own Back or Forward: the tour goes with them, to the last thing said about that page, or the first thing it will say.
   useEffect(() => {
-    if (at === null) return;
+    if (!spot || STEPS[spot.at].path === pathname) return;
+    if (waits.current) {
+      if (spot.at === 0 && !timers.current.length) router.push(`/?demo=${demoParam()}`);
+      return;
+    }
+    const fits = (i: number) => STEPS[i].path === pathname && !STEPS[i].menu && !(STEPS[i].goal && spot.bare);
+    let n = spot.at - 1;
+    while (n >= 0 && !fits(n)) n--;
+    if (n < 0) n = STEPS.findIndex((_, i) => i > spot.at && fits(i));
+    if (n < 0) return end();
+    setRing(null);
+    put({ ...spot, at: n });
+  }, [pathname, spot, router, end, put]);
+
+  /** Runs him off the screen, then opens the page. The step changes at once, so a refresh on the way carries on there. */
+  const travel = (n: number, name: string, open: () => void) => {
+    if (!spot) return;
+    waits.current = STEPS[n].path;
+    setRing(null);
+    setOpening(name);
+    setNinja(calm() ? "away" : "out");
+    const leave = () => {
+      timers.current = [];
+      setNinja("away");
+      open();
+      put({ ...spot, at: n });
+    };
+    if (calm()) leave();
+    else timers.current.push(window.setTimeout(leave, RUN));
+  };
+
+  const forward = () => {
+    if (!spot || opening) return;
+    const s = STEPS[spot.at];
+    const n = step(spot.at, 1, spot.bare);
+    if (n >= STEPS.length) return end();
+    if (!s.go) return put({ ...spot, at: n });
+    const el = find(s);
+    if (STEPS[n].path === s.path) {
+      // The menu or the other tab: it opens right here.
+      if (!STEPS[n].menu || !isOn($(MENU))) el?.click();
+      return put({ ...spot, at: n });
+    }
+    travel(n, called(STEPS[n].path, spot), () => {
+      if (el?.isConnected) el.click();
+      else router.push(STEPS[n].path === "/" ? `/?demo=${demoParam()}` : `${STEPS[n].path}/?demo=${demoParam()}`);
+    });
+  };
+
+  /** One step back. Across pages it lands on the last thing said there that doesn't need the menu open. */
+  const before = (() => {
+    if (!spot || spot.at === 0) return null;
+    let n = step(spot.at, -1, spot.bare);
+    const away = STEPS[n].path !== STEPS[spot.at].path;
+    while (away && STEPS[n].menu) n--;
+    return { n, away, name: called(STEPS[n].path, spot) };
+  })();
+  const backward = () => {
+    if (!spot || !before || opening) return;
+    if (before.away)
+      return travel(before.n, before.name, () => {
+        const p = STEPS[before.n].path;
+        // A goal's page opens from its row, like it did the first time.
+        if (p === "/progress/section") document.querySelector<HTMLElement>(ROW)?.click();
+        else router.push(`${p === "/" ? "/" : `${p}/`}?demo=${demoParam()}`);
+      });
+    if (!STEPS[before.n].menu && isOn($(MENU))) $(MENU)?.click();
+    put({ ...spot, at: before.n });
+  };
+
+  // The page behind waits while the tour runs; the menu stays open when a tap lands on the tour. The page gets room at
+  // its end, so its last parts can still come up above his box.
+  useEffect(() => {
+    if (!on) return;
     const behind = [...document.querySelectorAll<HTMLElement>("body > main, body > .demo-banner, body > .skip-link")];
     behind.forEach((el) => el.setAttribute("inert", ""));
     const back = document.activeElement as HTMLElement | null;
     const hold = (e: Event) => e.stopPropagation();
-    const parts = [box.current, shade.current];
-    parts.forEach((el) => el?.addEventListener("pointerdown", hold));
+    const el = layer.current;
+    el?.addEventListener("pointerdown", hold);
+    const pad = document.body.style.paddingBottom;
+    document.body.style.paddingBottom = "340px";
     return () => {
-      behind.forEach((el) => el.removeAttribute("inert"));
-      parts.forEach((el) => el?.removeEventListener("pointerdown", hold));
+      behind.forEach((x) => x.removeAttribute("inert"));
+      el?.removeEventListener("pointerdown", hold);
+      document.body.style.paddingBottom = pad;
       if (back?.isConnected) back.focus({ preventScroll: true });
     };
-    // Once per tour, not per stop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [at === null]);
+  }, [on]);
 
-  // Its first button once the box is up (it can't take the cursor while it's being placed).
-  const up = at !== null && !!place;
+  // A page that takes a while: the old one gives way to the app's loader, so it's clear something is on its way. Once the
+  // new page is there it shows its own.
+  const late = on && !!opening && ninja === "away" && STEPS[at].path !== pathname;
   useEffect(() => {
-    if (up) next.current?.focus({ preventScroll: true });
-  }, [up]);
+    if (!late) return;
+    const page = document.querySelector<HTMLElement>("body > main");
+    const t = window.setTimeout(() => {
+      if (page) page.style.visibility = "hidden";
+      setSlow(true);
+    }, 300);
+    return () => {
+      window.clearTimeout(t);
+      if (page) page.style.visibility = "";
+      setSlow(false);
+    };
+  }, [late]);
+
+  // The button to go on has the focus, also after a page opened (it's out of reach while one does).
+  useEffect(() => {
+    if (on && !opening) main.current?.focus({ preventScroll: true });
+  }, [on, opening]);
 
   useEffect(() => {
-    if (at === null) return;
+    if (!on) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && end();
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [at, end]);
+  }, [on, end]);
 
-  // Find the stop's control once its page is up, bring it into view, and keep the ring and box on it.
+  // Wait for the step's part to really show, bring it up above his box, and keep the ring on it.
   useLayoutEffect(() => {
-    if (at === null) return;
-    const s = STOPS[at];
-    let raf = 0;
-    let shown = false;
-    let last = "";
+    if (!spot || STEPS[spot.at].path !== pathname || ninja === "out") return;
+    const s = STEPS[spot.at];
     const began = performance.now();
-    const tick = () => {
+    let raf = 0;
+    let seen = 0;
+    let spotOn = "";
+    let drawn = "";
+    const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       const b = box.current;
-      if (!b) return;
+      const m = mark.current;
+      if (!b || !m) return;
+      if (s.tab && !isOn($(s.tab))) $(s.tab)?.click();
+      if (s.menu && !isOn($(MENU))) {
+        let n = spot.at;
+        while (STEPS[n].menu) n--;
+        return put({ ...spot, at: n });
+      }
+      // No goals yet: the dashboard has one card that says so, and no goal page to open.
+      const bare = spot.at < 2 && s.path === "/" ? !!$("#no-goals") : spot.bare;
+      const goal = (spot.at < 2 && $(ROW)?.dataset.row) || spot.goal;
+      if (bare !== spot.bare || goal !== spot.goal) return put({ at: bare && s.goal ? 0 : spot.at, bare, goal });
+      const el = find(s);
+      if (!el) {
+        // Still opening. If it never comes, his words stand on their own.
+        if (now - began > 15000 && opening) {
+          waits.current = null;
+          setOpening(null);
+          setNinja("stand");
+        }
+        return;
+      }
+      if (!seen) {
+        seen = now;
+        waits.current = null;
+        if (opening) {
+          // The page is up: he runs in and says where this is, then shows the first part.
+          setOpening(null);
+          setNinja(calm() ? "stand" : "in");
+          if (!calm()) timers.current.push(window.setTimeout(() => { timers.current = []; setNinja("stand"); }, RUN));
+          return;
+        }
+      }
       const [W, H] = [document.documentElement.clientWidth, window.innerHeight];
-      const [w, h] = [b.offsetWidth, b.offsetHeight];
-      let el: Element | null = null;
-      if (pathname === s.path) {
-        const press = s.press ? document.querySelector<HTMLElement>(s.press) : null;
-        if (press && !isOn(press)) press.click();
-        el = s.target.map((t) => document.querySelector(t)).find(Boolean) ?? null;
+      const floor = H - b.offsetHeight - m.offsetHeight - 16; // where he and his box begin
+      const r = el.getBoundingClientRect();
+      const where = [r.top + window.scrollY, r.height, floor].map((x) => Math.round(x / 4)).join();
+      if (where !== spotOn) {
+        spotOn = where;
+        const tall = r.height > floor - GAP * 2;
+        const top = s.top ? 0 : window.scrollY + r.top - (tall ? GAP * 2 : (floor - r.height) / 2);
+        // Already in clear view: the page stays put.
+        const clear = !s.top && r.top >= GAP * 2 && r.bottom <= floor - GAP;
+        if (!clear && Math.abs(top - window.scrollY) > 2) window.scrollTo({ top, behavior: calm() ? "auto" : "smooth" });
       }
-      const r0 = el?.getBoundingClientRect();
-      if (!r0 || r0.width < 8 || r0.height < 8) {
-        // Still opening: the box waits in the middle the first time, and stays put after that. If the control never
-        // comes, his words still stand on their own.
-        if (performance.now() - began > 4000) setRing(null);
-        setPlace((p) => p ?? { left: (W - w) / 2, top: (H - h) / 2, arrow: null, up: false });
-        return;
-      }
-      if (!shown) {
-        shown = true;
-        const tall = r0.height > H * 0.5;
-        window.scrollTo({ top: window.scrollY + r0.top - (tall ? GAP * 2 : (H - r0.height) / 3) });
-        return;
-      }
-      const r: Rect = { left: Math.max(4, r0.left - 6), top: Math.max(4, r0.top - 6), right: Math.min(W - 4, r0.right + 6), bottom: Math.min(H - 4, r0.bottom + 6) };
-      const key = [r.left, r.top, r.right, r.bottom, w, h, W, H].map(Math.round).join();
-      if (key === last) return;
-      last = key;
-      const mid = (r.left + r.right) / 2;
-      const left = Math.min(Math.max(12, mid - w / 2), W - w - 12);
-      const below = r.bottom + GAP + NINJA;
-      const above = r.top - GAP - h;
-      const arrow = Math.min(Math.max(20, mid - left), w - 20);
-      setRing(r);
-      if (below + h <= H - 12) setPlace({ left, top: below, arrow, up: true });
-      else if (above >= NINJA + 12) setPlace({ left, top: above, arrow, up: false });
-      else setPlace({ left, top: H - h - 16, arrow: null, up: false });
+      if (ninja !== "stand") return;
+      const left = Math.max(4, r.left - 6);
+      const up = Math.max(4, r.top - 6);
+      const down = Math.min(r.bottom + 6, floor);
+      const next: Rect | null = down - up < 12 ? null : { left, top: up, width: Math.min(W - 4, r.right + 6) - left, height: down - up };
+      const k = JSON.stringify(next);
+      if (k === drawn) return;
+      drawn = k;
+      setRing(next);
     };
-    tick();
+    raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [at, pathname]);
+  }, [spot, pathname, ninja, opening, put]);
 
-  if (at === null || !isDemo()) return null;
-  const s = STOPS[at];
-  const last = at === STOPS.length - 1;
-  // Below its control, the arrow on top points up at it; he stands to the side of the arrow.
-  const right = place?.up && place.arrow !== null && place.arrow < 190;
+  if (!spot || !isDemo()) return null;
+  const s = STEPS[spot.at];
+  const last = spot.at === STEPS.length - 1;
+  const stops = spot.bare ? 5 : 6;
+  const stop = spot.bare && s.stop > 2 ? s.stop - 1 : s.stop;
+  const go = s.go && say(s.go, spot);
   return (
-    <div className={css.tour}>
-      <div ref={shade} className={css.shade} data-plain={!ring || undefined} />
-      {ring && <div className={css.ring} style={{ left: ring.left, top: ring.top, width: ring.right - ring.left, height: ring.bottom - ring.top }} />}
-      <div
-        ref={box}
-        className={`ninja-guide ${css.box}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${id}-t`}
-        aria-describedby={`${id}-l`}
-        style={{ left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? undefined : "hidden", "--arrow": `${place?.arrow ?? 0}px` } as CSSProperties}
-        data-arrow={place?.arrow == null ? undefined : place.up ? "up" : "down"}
-      >
-        <NinjaMark flip={right} className={`${css.mark} ${right ? css.right : ""}`} />
-        <div aria-live="polite" aria-atomic="true">
+    <div ref={layer} className={css.tour} onMouseDown={(e) => !box.current?.contains(e.target as Node) && e.preventDefault()}>
+      {slow && (
+        <div className={css.loader}>
+          <InkLoader label={`Opening ${opening}`} />
+        </div>
+      )}
+      {/* The thing to tap is the real one on the page; this lies on top of it and presses it. */}
+      {ring && (go ? <div className={`${css.ring} ${css.tap}`} style={ring} onClick={forward} data-tour-tap="" /> : <div className={css.ring} style={ring} />)}
+      <div ref={box} className={`ninja-guide ${css.box}`} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={`${id}-l`}>
+        <div ref={mark} className={css.mark} data-run={ninja}>
+          <NinjaMark className={css.ninja} />
+        </div>
+        <div className={css.words} aria-live="polite" aria-atomic="true">
           <p className={css.count}>
-            {at + 1} of {STOPS.length}
+            {stop} of {stops}
           </p>
-          <h2 id={`${id}-t`}>{s.title}</h2>
+          <h2 id={`${id}-t`}>{opening ? `Opening ${opening}` : say(s.title, spot)}</h2>
           <p id={`${id}-l`} className={css.line}>
-            {s.line}
+            {opening ? "One moment." : say(s.line, spot)}
           </p>
         </div>
-        <div className={css.buttons}>
-          {!last && (
-            <button type="button" className={css.skip} onClick={end}>
-              Skip the tour
+        {!last && (
+          <button type="button" className={css.skip} onClick={end}>
+            Skip the tour
+          </button>
+        )}
+        <div className={css.buttons} data-wait={opening ? "" : undefined}>
+          {before && (
+            <button type="button" className={css.step} aria-disabled={!!opening} onClick={backward}>
+              {before.away ? `Back to ${before.name === "your dashboard" ? "dashboard" : before.name}` : "Back"}
             </button>
           )}
-          {at > 0 && (
-            <button type="button" onClick={() => to(at - 1)}>
-              Back
-            </button>
-          )}
-          <button ref={next} type="button" className={css.main} onClick={() => (last ? end() : to(at + 1))}>
-            {last ? "Done" : "Next"}
+          <button ref={main} type="button" className={`${css.step} ${css.main}`} aria-disabled={!!opening} onClick={forward}>
+            {last ? "Done" : go || "Next"}
           </button>
         </div>
       </div>

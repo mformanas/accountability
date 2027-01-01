@@ -41,8 +41,14 @@ Rules it keeps:
 - Height, age, sex and activity are used once and not saved. The weight typed there updates the weight goal's current one.
 - Home meals, on the own goals screen, is the dashboard's Home meal line, not a number or a yes or no. `mealItem` in
   `lib/activity.ts` picks the item it is kept on, so a goal like "Cook dinner" stays that person's own.
-- The tour opens the real pages, and the page behind takes no taps, so it logs nothing. Skip, Esc and Done end on the
-  dashboard; a refresh carries on from the same stop.
+- The tour never opens a page by itself. Each step either explains one part with a ring on it, or rings the real thing
+  to tap (a goal, the three dots, a menu line, a tab, the back arrow) and says what it opens. It opens on a tap there, or
+  on the button that says the same. A new page is named first, then explained a part at a time (`STEPS` in
+  `components/GuidedTour.tsx`).
+- Between pages the ninja runs off and back in. A page that's slow to come shows the app's loader (`InkLoader`). Only he
+  moves, and with reduced motion he doesn't.
+- The page behind takes no taps, so the tour logs nothing. Skip and Esc end it on the page that's up; the browser's Back
+  goes back a page in the tour; a refresh carries on. Someone with no goals gets five stops instead of six.
 - Running, biking and swimming are weekly distances (`runWeek`, `rideWeek`, `swimWeek` in meters for the swim). The
   dashboard's Cardio rows show them for the week; a race plan's own distances come first.
 - Links inside the demo use `demoParam()`, so a tap never switches from one kind of demo to another.
