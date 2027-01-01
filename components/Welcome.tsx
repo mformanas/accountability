@@ -19,6 +19,7 @@ import { DateField } from "./DateField";
 import log from "./QuickLogPage.module.css";
 import { RaceChoice, RaceDetails, RacePlanStep } from "./WelcomeRace";
 import { OwnGoals } from "./WelcomeOwn";
+import { MovesStep } from "./WelcomeMoves";
 import { Box, described, Pick, Step } from "./WelcomeStep";
 import goalsCss from "./SetGoalsCalendar.module.css";
 import css from "./Welcome.module.css";
@@ -34,15 +35,16 @@ import css from "./Welcome.module.css";
  * (lib/foodTargets.ts) / "it should also ask if any race is coming and let user put the race details and then suggest a
  * plan for them that they can adjust. This should happen before asking for cardio goals. if the race covers any of the
  * cardio option, then don't ask that again." (components/WelcomeRace.tsx) / "ask user if they have any custom daily goals
- * that they wanna track and give example of meditation, home cooking etc." (components/WelcomeOwn.tsx) / "once the setup is done, the ninja should give a quick tour" (components/GuidedTour.tsx).
+ * that they wanna track and give example of meditation, home cooking etc." (components/WelcomeOwn.tsx) /
+ * "the Daily moves should also get suggested during the onboarding" (components/WelcomeMoves.tsx) / "once the setup is done, the ninja should give a quick tour" (components/GuidedTour.tsx).
  *
  * Every screen is one card in the Set goals page's look (.goals-page, app/demo-styles.css) with the shared fields and
  * buttons of Log a goal, so Poster and Woodblock both apply. Each answer is saved as they go on.
  */
 const HUE: Record<WelcomeStep, string> = {
-  name: "#ffa04a", race: "#ff7f66", "race-details": "#ff7f66", "race-plan": "#ff7f66", own: "#b79bf0", steps: "#ffa04a", run: "#ff7f66", ride: "#8fd48f", swim: "#7fd0ea", strength: "#f28cc6", weight: "#7cc7c7", food: "#8fd48f", "food-type": "#8fd48f", "food-generate": "#8fd48f", "food-check": "#8fd48f", health: "#ff7f9e", "health-steps": "#ff7f9e",
+  name: "#ffa04a", race: "#ff7f66", "race-details": "#ff7f66", "race-plan": "#ff7f66", own: "#b79bf0", steps: "#ffa04a", run: "#ff7f66", ride: "#8fd48f", swim: "#7fd0ea", strength: "#f28cc6", moves: "#f28cc6", weight: "#7cc7c7", food: "#8fd48f", "food-type": "#8fd48f", "food-generate": "#8fd48f", "food-check": "#8fd48f", health: "#ff7f9e", "health-steps": "#ff7f9e",
 };
-const TITLE: Record<GoalStep, string> = { race: "Race", own: "Your own goals", steps: "Steps", run: "Running", ride: "Biking", swim: "Swimming", strength: "Strength days", weight: "Weight", food: "Food" };
+const TITLE: Record<GoalStep, string> = { race: "Race", own: "Your own goals", steps: "Steps", run: "Running", ride: "Biking", swim: "Swimming", strength: "Strength days", moves: "Daily moves", weight: "Weight", food: "Food" };
 /** What the ninja says on each screen: what the step is for, in one line. */
 const SAY: Record<Exclude<WelcomeStep, "name">, string> = {
   race: "Is a race coming up? Tell me about it and I'll suggest a training plan that builds up to it.",
@@ -54,6 +56,7 @@ const SAY: Record<Exclude<WelcomeStep, "name">, string> = {
   ride: "Biking is one total for the week, and you can split it up however you like.",
   swim: "Swimming is a total for the week, in meters.",
   strength: "Pick your lifting days. They'll show on your dashboard and in your calendar.",
+  moves: "A few quick moves for every day. Say yes to the ones you want. The rest wait in Set goals, in case you change your mind.",
   weight: "A weight goal is up to you. If you set one, I can use it to work out your food targets next.",
   food: "Now food. Bring your own numbers, or I can estimate them for you.",
   "food-type": "Fill in only the ones you want to keep track of.",
@@ -250,6 +253,7 @@ export function Welcome() {
         {(on === "steps" || on === "run" || on === "ride" || on === "swim") && <NumberStep key={on} step={on} goals={goals} save={(g) => keep(g, null)} />}
         {on === "own" && <OwnGoals goals={plan?.custom ?? []} change={(custom: CustomGoal[]) => keep(null, { custom }, true)} next={() => go(after(on, steps))} />}
         {at === "strength" && <StrengthStep goals={goals} split={plan?.split ?? NO_DAYS} save={keep} />}
+        {on === "moves" && <MovesStep goals={goals} off={plan?.movesOff} save={(change, movesOff) => keep(withGoals(goals, change), { movesOff })} />}
         {at === "weight" && <WeightStep weight={plan?.weight} save={(weight) => keep(null, { weight })} />}
         {on === "food" && <FoodChoice goals={goals} hasGoal={!!plan?.weight?.target} pick={go} skip={() => keep(withGoals(goals, NO_FOOD), null)} />}
         {on === "food-type" && <FoodStep key={on} goals={goals} save={(g) => keep(g, null)} />}

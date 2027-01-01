@@ -32,12 +32,15 @@ import {
   type SavedPlan,
   type CustomGoal,
   goalKind,
+  isOff,
+  isStrengthGoal,
+  type MoveKey,
   type Session,
   type Shared,
   type SplitDays,
   type Sport,
 } from "@/lib/racePlan";
-import { loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/lib/goals";
+import { DAILY_MOVES, GOAL_FIELDS, loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/lib/goals";
 import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
 import { PageLoader } from "@/components/PageLoader";
 import { api } from "@/lib/api";
@@ -57,6 +60,8 @@ const SPLIT_OF_TITLE: Record<string, keyof SplitDays> = { "Leg day": "legs", "Pu
 const strip = ({ clash, ...x }: Session): Session => x; // eslint-disable-line @typescript-eslint/no-unused-vars
 const short = (iso: string) => fromISO(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const fmt = (n: number) => n.toLocaleString("en-US");
+/** Names a strength goal can't take: they already have a place where they're logged. */
+const TAKEN = [...DAILY_MOVES.map((m) => m.label), "Steps", "Weight", "Workout"];
 
 const DAILY: { key: GoalKey; label: string; unit: string; max: number }[] = [
   { key: "steps", label: "Steps", unit: "steps", max: 200000 },
@@ -184,6 +189,8 @@ export function SetGoalsCalendar() {
   const [weekDraft, setWeekDraft] = useState<{ key: WeeklyKey; val: string } | null>(null);
   const [macroDraft, setMacroDraft] = useState<Record<string, string> | null>(null);
   const [splitDraft, setSplitDraft] = useState<SplitDays | null>(null);
+  // A daily move whose amount is being set: on its own, or as it's turned on for the first time.
+  const [moveEdit, setMoveEdit] = useState<{ key: MoveKey; val: string } | null>(null);
   const [customEdit, setCustomEdit] = useState<{ goal: CustomGoal; isNew: boolean } | null>(null);
   const [raceSnap, setRaceSnap] = useState<{ id: string; prev: RaceEntry | null } | null>(null);
   const [showAllClashes, setShowAllClashes] = useState(false);
@@ -300,6 +307,7 @@ export function SetGoalsCalendar() {
     Object.values(split).some((d) => d.length > 0) ||
     !!(store.weight?.target && store.weight?.date) ||
     (store.custom ?? []).some((c) => c.name.trim()) ||
+    DAILY_MOVES.some((m) => goals[m.key] && !store.movesOff?.[m.key]) ||
     DAILY.some((f) => goals[f.key]);
   if (tab === null) {
     // Setup until any goal is saved, then Calendar; within a visit, the tab he last picked.
@@ -504,14 +512,29 @@ export function SetGoalsCalendar() {
     }
   };
   /** A saved goal as one line, with an edit icon and, for his own goals, a delete icon that asks for a second tap. */
-  const goalLine = (key: string, name: string, content: React.ReactNode, onEdit: () => void, onDelete?: () => void) => {
+  const goalLine = (key: string, name: string, content: React.ReactNode, onEdit: () => void, onDelete?: () => void, active?: { on: boolean; set: (on: boolean) => void }) => {
+    const off = active && !active.on;
     return (
-      <div key={key} className={styles.raceRow} data-priority="W">
-        <span className={styles.raceLine}>{content}</span>
+      <div key={key} className={styles.raceRow} data-priority="W" data-off={off || undefined}>
+        <span className={styles.raceLine}>
+          {content}
+          {off && (
+            <>
+              {"\u00a0 "}
+              <span className={styles.offTag}>Inactive</span>
+            </>
+          )}
+        </span>
         <span className={styles.raceIcons}>
+          {/* Jan 1 (his call): a strength goal can sit here inactive, and be turned on when they want it. */}
+          {active && (
+            <button type="button" className={styles.onOff} aria-label={`Turn ${off ? "on" : "off"} ${name}`} onClick={() => active.set(!active.on)}>
+              {off ? "Turn on" : "Turn off"}
+            </button>
+          )}
           {/* Dec 31 (his calls): "for anything, edit and remove, always put icons." The shared pencil and trash; the
               trash asks in a pop-up before anything goes. */}
-          <IconAction kind="edit" label={`Edit ${name}`} className={styles.iconAct} onClick={onEdit} />
+          {!off && <IconAction kind="edit" label={`Edit ${name}`} className={styles.iconAct} onClick={onEdit} />}
           {onDelete && (
             <IconAction
               kind="remove"
@@ -551,7 +574,7 @@ export function SetGoalsCalendar() {
         key={goal.id}
         start={goal}
         isNew={isNew}
-        taken={custom.filter((x) => x.id !== goal.id).map((x) => x.name)}
+        taken={[...custom.filter((x) => x.id !== goal.id).map((x) => x.name), ...(isStrengthGoal(goal) ? TAKEN : [])]}
         onSave={(g) => {
           patch({ custom: isNew ? [...custom, g] : custom.map((x) => (x.id === g.id ? g : x)) });
           setCustomEdit(null);
@@ -573,7 +596,7 @@ export function SetGoalsCalendar() {
   const custom = store.custom ?? [];
   const dailyLine = [
     ...DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`),
-    ...custom.filter((c) => c.name.trim() && (c.target || goalKind(c) === "check") && !isHomeMeal(c.name)).map((c) => (c.target ? `${c.name.trim()} ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : c.name.trim())),
+    ...custom.filter((c) => c.name.trim() && !isStrengthGoal(c) && (c.target || goalKind(c) === "check") && !isHomeMeal(c.name)).map((c) => (c.target ? `${c.name.trim()} ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : c.name.trim())),
   ];
   const editCount = Object.keys(store.edits).length;
   const pickedDay: PlanDay | undefined = picked ? plan.day(picked) : undefined;
@@ -953,7 +976,7 @@ export function SetGoalsCalendar() {
               )}
             </div>
           )}
-          {custom.map((c) =>
+          {custom.filter((c) => !isStrengthGoal(c)).map((c) =>
             customEdit && !customEdit.isNew && customEdit.goal.id === c.id
               ? customForm()
               : goalLine(
@@ -973,7 +996,7 @@ export function SetGoalsCalendar() {
                   () => patch({ custom: custom.filter((x) => x.id !== c.id) }),
                 ),
           )}
-          {customEdit?.isNew && customForm()}
+          {customEdit?.isNew && !isStrengthGoal(customEdit.goal) && customForm()}
           {!customEdit && (
             <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "", kind: "track" as const }, isNew: true })}>
               Add your own goal
@@ -1024,8 +1047,9 @@ export function SetGoalsCalendar() {
 
       <section className={styles.panel} aria-labelledby="split-title">
         <h2 id="split-title" className={styles.title}>
-          Workout days
+          Strength
         </h2>
+        <h3 className={styles.part}>Workout days</h3>
         {splitDraft === null && hasSplit ? (
           goalLine(
             "split",
@@ -1069,6 +1093,70 @@ export function SetGoalsCalendar() {
         )}
         </div>
         )}
+        {/* Jan 1 (his calls): the daily moves live here too, an inactive one with a way to turn it on, and "I should be able
+            to add more goals under strength as well." */}
+        <h3 className={styles.part}>Daily moves</h3>
+        <div className={styles.customList}>
+          {DAILY_MOVES.map((m) => {
+            const v = goals[m.key];
+            const active = !isOff(store.movesOff?.[m.key], today);
+            const turn = (on: boolean) =>
+              setStore((st) => {
+                if (!st) return st;
+                const { [m.key]: _, ...rest } = st.movesOff ?? {};
+                return { ...st, movesOff: on ? rest : { ...rest, [m.key]: today } };
+              });
+            if (moveEdit?.key !== m.key)
+              return goalLine(
+                m.key,
+                m.label,
+                <><b>{m.label}</b><span>{v ? ` · ${v.toLocaleString("en-US")} ${m.unit} a day` : active ? " · no daily amount yet" : ""}</span></>,
+                () => setMoveEdit({ key: m.key, val: v ? String(v) : String(m.suggest) }),
+                undefined,
+                { on: active, set: (on) => (on && !v ? setMoveEdit({ key: m.key, val: String(m.suggest) }) : turn(on)) },
+              );
+            const max = GOAL_FIELDS.find((f) => f.key === m.key)!.max;
+            const n = m.unit === "min" ? Math.round(Number(moveEdit.val) * 10) / 10 : Math.round(Number(moveEdit.val));
+            return (
+              <div key={m.key} className={styles.editBox}>
+                <div className={styles.inputs}>
+                  <label>
+                    <span>{m.label}: {m.unit === "min" ? "minutes" : "reps"} a day</span>
+                    <input type="number" inputMode="decimal" min="0" step="any" value={moveEdit.val} autoFocus onChange={(e) => setMoveEdit({ key: m.key, val: e.target.value })} />
+                  </label>
+                </div>
+                {saveButtons(
+                  active ? "Save changes" : "Turn on",
+                  () => {
+                    setGoals((g) => ({ ...g, [m.key]: n }));
+                    if (!active) turn(true);
+                    setMoveEdit(null);
+                  },
+                  () => setMoveEdit(null),
+                  n > 0 && n <= max,
+                )}
+              </div>
+            );
+          })}
+          {custom.filter(isStrengthGoal).map((c) =>
+            customEdit && !customEdit.isNew && customEdit.goal.id === c.id
+              ? customForm()
+              : goalLine(
+                  c.id,
+                  c.name,
+                  <><b>{c.name}</b><span> · {fmt(c.target ?? 0)} {c.unit} a day</span></>,
+                  () => setCustomEdit({ goal: { ...c }, isNew: false }),
+                  () => patch({ custom: custom.filter((x) => x.id !== c.id) }),
+                  { on: !isOff(c.off, today), set: (on) => patch({ custom: custom.map((x) => (x.id === c.id ? { ...x, off: on ? undefined : today } : x)) }) },
+                ),
+          )}
+          {customEdit?.isNew && isStrengthGoal(customEdit.goal) && customForm()}
+          {!customEdit && (
+            <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "reps", kind: "track" as const, section: "strength" as const }, isNew: true })}>
+              Add a strength goal
+            </button>
+          )}
+        </div>
       </section>
 
       </div>

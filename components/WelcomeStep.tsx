@@ -16,8 +16,12 @@ export function Step({ title, line, children, read, skip, next = "Next" }: { tit
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  // What's missing stops showing once it's filled in; a failed save stays until the next try.
+  const [unread, setUnread] = useState(false);
+  const shown = error && unread && typeof read() !== "string" ? null : error;
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
+    setUnread(false);
     setError(null);
     try {
       await work();
@@ -32,6 +36,7 @@ export function Step({ title, line, children, read, skip, next = "Next" }: { tit
     if (busy) return;
     const r = read();
     if (typeof r !== "string") return void run(r);
+    setUnread(true);
     setError(r);
     form.current?.querySelector<HTMLElement>("input, .field-box > button, .field-box [aria-haspopup]")?.focus();
   };
@@ -44,10 +49,10 @@ export function Step({ title, line, children, read, skip, next = "Next" }: { tit
         <p id={`${id}-l`} className={css.line}>
           {line}
         </p>
-        {children?.({ line: `${id}-l`, error: error ? `${id}-e` : undefined })}
-        {error && (
+        {children?.({ line: `${id}-l`, error: shown ? `${id}-e` : undefined })}
+        {shown && (
           <p id={`${id}-e`} role="alert" className={`${log.err} ${css.err}`}>
-            {error}
+            {shown}
           </p>
         )}
         <div className={`${log.saveRow} ${css.actions}`}>

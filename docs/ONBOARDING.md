@@ -4,7 +4,7 @@ What someone sees the first time they open the app (his calls, Dec 31 and Jan 1)
 goals one habit at a time, goals of their own, Apple Health if they want it, then a short tour that ends on their
 dashboard. **Demo only** until he says to move it over.
 
-Order: name, race, run, bike, swim, steps, strength days, weight, food, own goals, Apple Health, tour.
+Order: name, race, run, bike, swim, steps, strength days, daily moves, weight, food, own goals, Apple Health, tour.
 
 Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside the sample's in the same tab, so
 **Sample data** goes back to the sample as it was. **Start over** begins again from the name.
@@ -15,6 +15,7 @@ Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside
 | The ninja helper and his speech bubble, on every screen | `components/NinjaGuide.tsx` (the figure is the Cardio banner's, `NinjaFigure` in `components/RunArt.tsx`); his lines are `SAY` in `Welcome.tsx` |
 | Race: details, suggested plan | `components/WelcomeRace.tsx`, `lib/raceSetup.ts`; the plan itself is `lib/racePlan.ts` |
 | Food targets worked out from the weight goal | `lib/foodTargets.ts`, on the sum in `lib/weightGoal.ts` |
+| Daily moves (push-ups, pull-ups, squats, dead hang) | `components/WelcomeMoves.tsx`; the list and suggested amounts are `DAILY_MOVES` in `lib/goals.ts` |
 | Own goals | `components/WelcomeOwn.tsx`, with the form that Set goals uses, `components/OwnGoalForm.tsx` |
 | The tour | `components/GuidedTour.tsx`, `lib/guidedTour.ts`; also **Take the tour** in the demo's three-dot menu |
 | Their order, and where someone got to (setting `onboarding`, per person) | `lib/onboarding.ts` |
@@ -26,7 +27,8 @@ Rules it keeps:
 
 - Typing the name is the sign-in, so it is asked once.
 - Skip takes that habit's goal out; Back and the browser's Back keep what was typed and saved.
-- No suggested numbers unless they ask for a race plan or a food estimate, and both can be changed before they're kept.
+- No suggested numbers unless they ask for a race plan or a food estimate, or say yes to a daily move. All can be changed
+  before they're kept.
 - Every screen is centered across and down; one taller than the window starts at the top and scrolls.
 - Only the welcome moves (the ninja runs in), and not for someone who asked for less motion.
 - A race leaves out the cardio screens it trains for (a run: running; a triathlon: all three), and the progress bar
@@ -41,6 +43,10 @@ Rules it keeps:
   1,500 kcal (1,200 for women). None under 18, or when the goal is under a BMI of 18.5: it says so kindly, and they can type
   their own. "I'd rather not say" for sex uses the middle of the two versions.
 - Height, age, sex and activity are used once and not saved. The weight typed there updates the weight goal's current one.
+- Daily moves: each one needs a yes or a no. A yes goes on the dashboard under Strength; a no, or Skip, leaves it inactive
+  under Strength on Set goals. Inactive is the day it was turned off (`movesOff` in the saved race plan, `off` on an own
+  strength goal), so earlier days keep their score and nothing logged is lost. Someone with no `movesOff` saved sees no
+  change. Strength goals people add are own goals with `section: "strength"`.
 - Home meals, on the own goals screen, is the dashboard's Home meal line, not a number or a yes or no. `mealItem` in
   `lib/activity.ts` picks the item it is kept on, so a goal like "Cook dinner" stays that person's own.
 - The tour never opens a page by itself. Each step either explains one part with a ring on it, or rings the real thing

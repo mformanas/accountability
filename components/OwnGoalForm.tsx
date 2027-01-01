@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { isHomeMeal } from "@/lib/activity";
 import { todayISO } from "@/lib/dates";
-import { goalKind, type CustomGoal } from "@/lib/racePlan";
+import { goalKind, isStrengthGoal, type CustomGoal } from "@/lib/racePlan";
 import styles from "./SetGoalsCalendar.module.css";
 
 /**
@@ -17,6 +17,8 @@ export function OwnGoalForm({ start, isNew, taken = [], onSave, onCancel }: { st
   const [g, setGoal] = useState(start);
   const id = useId();
   const setG = (p: Partial<CustomGoal>) => setGoal((x) => ({ ...x, ...p }));
+  // Jan 1 (his call): a strength goal is counted by reps or by time, like the daily moves; there is no yes or no kind.
+  const strength = isStrengthGoal(start);
   const typed = !isHomeMeal(start.name);
   const kind = goalKind(g);
   const check = typed && kind === "check";
@@ -26,7 +28,20 @@ export function OwnGoalForm({ start, isNew, taken = [], onSave, onCancel }: { st
   const save = () => onSave({ ...g, name: g.name.trim(), unit: check ? "" : g.unit.trim(), ...(typed ? { kind, target: check ? undefined : g.target } : {}), ...(isNew ? { since: todayISO() } : {}) });
   return (
     <div className={styles.editBox}>
-      {typed &&
+      {strength &&
+        (isNew ? (
+          <div role="tablist" aria-label="How to count it" className={styles.kindTabs}>
+            <button type="button" role="tab" aria-selected={g.unit !== "min"} onClick={() => setG({ unit: "reps" })}>
+              By reps
+            </button>
+            <button type="button" role="tab" aria-selected={g.unit === "min"} onClick={() => setG({ unit: "min" })}>
+              By time
+            </button>
+          </div>
+        ) : (
+          <p className={styles.note}>Counted {g.unit === "min" ? "in minutes" : "in reps"}. To change that, delete this goal and add a new one.</p>
+        ))}
+      {typed && !strength &&
         (isNew ? (
           <div role="tablist" aria-label="Kind of goal" className={styles.kindTabs}>
             <button type="button" role="tab" aria-selected={kind === "track"} onClick={() => setG({ kind: "track" })}>
@@ -39,21 +54,23 @@ export function OwnGoalForm({ start, isNew, taken = [], onSave, onCancel }: { st
         ) : (
           <p className={styles.note}>{kind === "check" ? "Yes or no each day." : "Tracks a number each day."} To change the type, delete this goal and add a new one.</p>
         ))}
-      <div className={styles.customRow} data-kind={check ? "check" : undefined} role="group" aria-label={g.name || "Your goal"}>
+      <div className={styles.customRow} data-kind={check ? "check" : strength ? "strength" : undefined} role="group" aria-label={g.name || "Your goal"}>
         <label>
           <span>Goal</span>
-          <input type="text" value={g.name} placeholder={check ? "Like Meditate or Floss" : "Like Water or Read"} maxLength={40} autoFocus aria-describedby={twice ? id : undefined} onChange={(e) => setG({ name: e.target.value })} />
+          <input type="text" value={g.name} placeholder={strength ? (g.unit === "min" ? "Like Plank" : "Like Sit-ups") : check ? "Like Meditate or Floss" : "Like Water or Read"} maxLength={40} autoFocus aria-describedby={twice ? id : undefined} onChange={(e) => setG({ name: e.target.value })} />
         </label>
         {!check && (
           <>
             <label>
-              <span>{typed ? "Daily amount" : "Target"}</span>
-              <input type="number" inputMode="decimal" min="0" value={g.target ?? ""} placeholder={typed ? "Like 20" : undefined} onChange={(e) => setG({ target: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
+              <span>{strength ? (g.unit === "min" ? "Minutes a day" : "Reps a day") : typed ? "Daily amount" : "Target"}</span>
+              <input type="number" inputMode="decimal" min="0" step="any" value={g.target ?? ""} placeholder={strength && g.unit === "min" ? "Like 2" : typed ? "Like 20" : undefined} onChange={(e) => setG({ target: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
             </label>
-            <label>
-              <span>Unit</span>
-              <input type="text" value={g.unit} placeholder="L, min, pages" maxLength={16} onChange={(e) => setG({ unit: e.target.value })} />
-            </label>
+            {!strength && (
+              <label>
+                <span>Unit</span>
+                <input type="text" value={g.unit} placeholder="L, min, pages" maxLength={16} onChange={(e) => setG({ unit: e.target.value })} />
+              </label>
+            )}
           </>
         )}
       </div>

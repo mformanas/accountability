@@ -10,6 +10,7 @@
 // after the last A race are planned toward the latest of them. Strength days (leg, push, pull) repeat each week on the
 // weekdays he picks on Set goals, and are flagged where they land on a hard run or ride or next to a race.
 // Saved per person in the settings tab under "racePlan" (JSON).
+import { bumpData } from "./changes";
 import { getStore } from "./store";
 import { requireUser } from "./session";
 import { addDays, fromISO, todayISO, toISO } from "./dates";
@@ -62,9 +63,19 @@ export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<
 /** His own daily goals (Dec 29), like "Water 3 L". */
 /** One of his own Every day goals. kind (Jan 1, his call): "track" counts a number toward a daily target, "check" is a
  *  yes or no for the day ("I did this today"). Goals saved before it have none; goalKind reads it from the target. */
-export type CustomGoal = { id: string; name: string; target?: number; unit: string; kind?: "track" | "check"; since?: string };
+export type CustomGoal = { id: string; name: string; target?: number; unit: string; kind?: "track" | "check"; since?: string;
+  /** Jan 1 (his call): "I should be able to add more goals under strength as well." These show under Strength, not Daily goals. */
+  section?: "strength";
+  /** The day it was made inactive. From then on it is on no page but Set goals; what was logged stays. */
+  off?: string };
+/** The daily moves the app offers, and the day each was made inactive (Jan 1, his call). One with no day is active. */
+export type MoveKey = "pushups" | "pullups" | "squats" | "hangMin";
+const MOVE_KEYS: MoveKey[] = ["pushups", "pullups", "squats", "hangMin"];
+/** Whether something made inactive on `off` is inactive on this day. */
+export const isOff = (off: string | undefined, day: string) => !!off && day >= off;
+export const isStrengthGoal = (c: CustomGoal) => c.section === "strength";
 export const goalKind = (c: CustomGoal): "track" | "check" => c.kind ?? (c.target ? "track" : "check");
-export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[]; swimUnit?: "m" };
+export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[]; movesOff?: Partial<Record<MoveKey, string>>; swimUnit?: "m" };
 /** Weekdays (Monday 0) for each strength and cardio day. */
 export type SplitDays = { legs: number[]; push: number[]; pull: number[]; cardio: number[] };
 
@@ -723,8 +734,15 @@ export function cleanStore(raw: unknown): SavedPlan {
         unit: typeof c.unit === "string" ? c.unit.slice(0, 16) : "",
         ...(c.kind === "track" || c.kind === "check" ? { kind: c.kind as "track" | "check" } : {}),
         ...(typeof c.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.since) ? { since: c.since } : {}),
+        ...(c.section === "strength" ? { section: "strength" as const } : {}),
+        ...(isDate(c.off) ? { off: c.off } : {}),
       }))
       .slice(0, 20);
+  const off = rec.movesOff as Record<string, unknown> | undefined;
+  if (off && typeof off === "object") {
+    const kept = MOVE_KEYS.filter((k) => isDate(off[k])).map((k) => [k, off[k]]);
+    if (kept.length) out.movesOff = Object.fromEntries(kept);
+  }
   if (Array.isArray(rec.moves))
     out.moves = rec.moves
       .filter((m): m is DayMove => !!m && typeof m === "object" && ["run", "bike", "swim", "brick"].includes((m as DayMove).sport) && [0, 1, 2, 3, 4, 5, 6].includes((m as DayMove).from) && [0, 1, 2, 3, 4, 5, 6].includes((m as DayMove).to))
@@ -751,6 +769,7 @@ export async function loadRacePlan(): Promise<SavedPlan> {
 
 export async function saveRacePlan(p: SavedPlan): Promise<void> {
   await getStore().setSetting(requireUser().id, KEY, JSON.stringify(cleanStore(p)));
+  bumpData();
 }
 
 /** "Long run · 8 mi", "Swim · 1,100 m", "Shakeout run · 15 min". */

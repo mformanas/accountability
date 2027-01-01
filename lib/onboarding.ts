@@ -11,7 +11,7 @@ import { getCurrentUser } from "./session";
 import { getStore } from "./store";
 
 /** The goal screens, in the order they come. The cardio ones a race plan covers are left out (lib/raceSetup.ts). */
-export const GOAL_STEPS = ["race", "run", "ride", "swim", "steps", "strength", "weight", "food", "own"] as const;
+export const GOAL_STEPS = ["race", "run", "ride", "swim", "steps", "strength", "moves", "weight", "food", "own"] as const;
 export type GoalStep = (typeof GOAL_STEPS)[number];
 /** The food goal's own screens, after its choice: type the targets, or answer a few questions and check the estimate. */
 export const FOOD_STEPS = ["food-type", "food-generate", "food-check"] as const;

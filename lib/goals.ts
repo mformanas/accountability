@@ -6,6 +6,8 @@
 // older "minimums", which stay as they are.
 import { getStore } from "./store";
 import { requireUser } from "./session";
+import { bumpData } from "./changes";
+import type { MoveKey } from "./racePlan";
 import { distanceTotals } from "./workoutStats";
 import { getExercise, type WorkoutItem, type WorkoutLog } from "./workouts";
 import { isStepsCategory, type Category, type CheckIn } from "./store/types";
@@ -47,6 +49,14 @@ export const GOAL_FIELDS: { key: GoalKey; label: string; unit: string; per: "day
   { key: "fat", label: "Fat", unit: "g", per: "day", max: 1000 },
 ];
 
+/** The daily moves, in the order they show: the goal, the exercise one is logged as, and the amount the setup suggests. */
+export const DAILY_MOVES: { key: MoveKey; exercise: string; label: string; unit: "reps" | "min"; suggest: number }[] = [
+  { key: "pushups", exercise: "pushup", label: "Push-ups", unit: "reps", suggest: 20 },
+  { key: "pullups", exercise: "pull-up", label: "Pull-ups", unit: "reps", suggest: 5 },
+  { key: "squats", exercise: "squat", label: "Squats", unit: "reps", suggest: 30 },
+  { key: "hangMin", exercise: "dead-hang", label: "Dead hang", unit: "min", suggest: 1 },
+];
+
 /** The weekly workout days start at what he asked for: two leg days, one push day, one pull day. */
 export const GOAL_DEFAULTS: Goals = { legsWeek: 2, pushWeek: 1, pullWeek: 1 };
 
@@ -73,6 +83,7 @@ export async function loadGoals(): Promise<{ goals: Goals; saved: boolean }> {
 
 export async function saveGoals(g: Goals): Promise<void> {
   await getStore().setSetting(requireUser().id, "goals", JSON.stringify(cleanGoals(g)));
+  bumpData();
 }
 
 // ---------------------------------------------------------------------------------------------------------

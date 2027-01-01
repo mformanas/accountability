@@ -27,7 +27,8 @@ import { categoryName, isStepsCategory } from "@/lib/store/types";
 import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
 import { loadGoals } from "@/lib/goals";
-import { loadRacePlan, type CustomGoal } from "@/lib/racePlan";
+import { dataVersion } from "@/lib/changes";
+import { isOff, loadRacePlan, type CustomGoal } from "@/lib/racePlan";
 import { coveredByRaces } from "@/lib/raceSetup";
 import { withoutSports } from "@/lib/workouts";
 import { OtherWorkouts, SplitBlocks } from "@/components/SplitExercises";
@@ -65,7 +66,7 @@ type Point = { day: string; done: number; target: number | null };
  */
 const DAY_ROWS = new Map<string, Promise<Record<string, Row[]>>>();
 function dayRows(from: string, last: string, today: string) {
-  const key = `${from}|${last}|${today}`;
+  const key = `${dataVersion()}|${from}|${last}|${today}`;
   let p = DAY_ROWS.get(key);
   if (!p) {
     p = loadDayRows(from, last, today);
@@ -150,12 +151,19 @@ function Section({ id, day }: { id: string; day: string }) {
   const [own, setOwn] = useState<CustomGoal[] | null>(null);
   // The run, bike and swim that someone new set up: a weekly distance, or a race that trains for it.
   const [cardio, setCardio] = useState<string[]>([]);
+  // Jan 1 (his call): a strength goal that is inactive on this day has no page; what was logged comes back with it.
+  const [off, setOff] = useState<string[]>([]);
   useEffect(() => {
     Promise.all([loadRacePlan().catch(() => null), loadGoals().catch(() => null)]).then(([p, g]) => {
       setOwn(p?.custom ?? []);
+      const moves = { pushups: "pushups", pullups: "pullups", squats: "squats", hangMin: "hang" } as const;
+      setOff([
+        ...(Object.keys(moves) as (keyof typeof moves)[]).filter((k) => isOff(p?.movesOff?.[k], day)).map((k) => moves[k]),
+        ...(p?.custom ?? []).filter((c) => isOff(c.off, day)).map((c) => `custom-${c.id}`),
+      ]);
       setCardio(["run", "ride", "swim"].filter((x) => coveredByRaces(p?.races ?? []).includes(x as "run") || !!(g?.saved && g.goals[`${x}Week` as "runWeek"])));
     });
-  }, []);
+  }, [day]);
   // The banner's number is this week's goal days met.
   const win = windowFor("week", day, day);
   useEffect(() => {
@@ -199,8 +207,8 @@ function Section({ id, day }: { id: string; day: string }) {
       }
     // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Run, bike and swim
     // always get their pages, goal or not; someone new sees only what they set up.
-    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && (!isNewDemo() || cardio.includes(s.row.id))) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
-  }, [rows, sec, cardio]);
+    return [...byId.values()].filter((s) => !off.includes(s.row.id)).filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && (!isNewDemo() || cardio.includes(s.row.id))) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
+  }, [rows, sec, cardio, off]);
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
   const { data } = useData(true, 0);
   // Dec 30 (his ask): Strength's Others holds every workout that is no leg, push or pull day (core, yoga, mobility…).

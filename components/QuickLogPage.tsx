@@ -10,7 +10,9 @@ import { demoParam, deviceScope, isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
 import { HOME_MEAL, isMealGoal, mealBit, mealItem, MEALS, mealsIn } from "@/lib/activity";
-import { buildCalendar, loadRacePlan, goalKind, type CustomGoal } from "@/lib/racePlan";
+import { buildCalendar, loadRacePlan, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
+import { bumpData } from "@/lib/changes";
+import { DAILY_MOVES } from "@/lib/goals";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
@@ -101,6 +103,8 @@ function QuickLog() {
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
   const [custom, setCustom] = useState<CustomGoal[]>([]);
+  // Which daily moves are inactive; null until it's known, so an inactive one never flashes up.
+  const [movesOff, setMovesOff] = useState<SavedPlan["movesOff"] | null>(null);
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
   const [note, setNote] = useState("");
   const [rev, setRev] = useState(0);
@@ -108,12 +112,19 @@ function QuickLog() {
   useEffect(() => {
     setEntries(readLog());
     api.categories().then(setCats, () => {});
-    loadRacePlan().then((p) => setCustom((p.custom ?? []).filter((c) => c.name.trim())), () => {});
+    loadRacePlan().then(
+      (p) => {
+        setCustom((p.custom ?? []).filter((c) => c.name.trim()));
+        setMovesOff(p.movesOff);
+      },
+      () => setMovesOff({}),
+    );
     workoutApi.logs(100).then(setLogs, () => {});
   }, []);
   const workoutCat = cats.find((c) => isWorkoutCategory(c.name));
   const when = day === today ? "" : ` for ${shortDay(day)}`;
   const say = (msg: string) => {
+    bumpData();
     setEntries(readLog());
     setRev((r) => r + 1);
     setNote(msg);
@@ -135,7 +146,7 @@ function QuickLog() {
   // script can hold them, so the real page leaves them out instead of looking saved. Workout notes save everywhere.
   const [demo] = useState(() => isDemo());
   const tabs = demo ? TABS : TABS.filter(([k]) => k !== "meal");
-  const ctx = { demo, day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
+  const ctx = { demo, day, today, cats, custom, movesOff, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
   const pick = (d: string) => {
     setDay(d > today ? today : d);
     setEditLog(null);
@@ -168,6 +179,7 @@ function QuickLog() {
       <DayHistory
         mealId={mealItem(cats, custom)?.id}
         units={Object.fromEntries(custom.filter((c) => c.unit.trim()).map((c) => [c.name.trim().toLowerCase(), c.unit.trim()]))}
+        strength={custom.filter(isStrengthGoal).map((c) => c.name.trim().toLowerCase())}
         day={day}
         today={today}
         tab={tab}
@@ -214,6 +226,7 @@ type Ctx = {
   today: string;
   cats: Category[];
   custom: CustomGoal[];
+  movesOff: SavedPlan["movesOff"] | null;
   logs: WorkoutLog[];
   workoutCat?: Category;
   done: (e: LogEntry, msg?: string) => void;
@@ -262,9 +275,9 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
   const stepsCat = cats.find((c) => isStepsCategory(c.name));
   const cookCat = mealItem(cats, custom);
   const homeMeal = !!cookCat || custom.some(isMealGoal);
-  const isWater = (c: CustomGoal) => /water/i.test(c.name) && goalKind(c) === "track";
+  const isWater = (c: CustomGoal) => /water/i.test(c.name) && goalKind(c) === "track" && !isStrengthGoal(c);
   const waterGoal = custom.find(isWater);
-  const others = custom.filter((c) => !isWater(c) && !isMealGoal(c));
+  const others = custom.filter((c) => !isWater(c) && !isMealGoal(c) && !isStrengthGoal(c));
   const waterUnit = waterGoal?.unit?.trim() || "L";
   const toMl = (v: number) => (/^l/i.test(waterUnit) ? v * 1000 : /oz/i.test(waterUnit) ? v * 29.5735 : /cup/i.test(waterUnit) ? v * 236.6 : v);
 
@@ -617,12 +630,6 @@ function CardioForm({ demo, day, workoutCat, done, fail, refreshLogs }: Ctx) {
   );
 }
 
-const MOVES: { id: string; label: string; unit: "reps" | "min" }[] = [
-  { id: "pushup", label: "Push-ups", unit: "reps" },
-  { id: "pull-up", label: "Pull-ups", unit: "reps" },
-  { id: "squat", label: "Squats", unit: "reps" },
-  { id: "dead-hang", label: "Dead hang", unit: "min" },
-];
 /** One set as typed. effort keeps an RPE that came from a saved set, so editing or reusing it doesn't drop it. */
 /** done: ticked off mid-workout (his Dec 31 call). */
 type SetRow = { reps: string; weight: string; effort?: number; done?: boolean; auto?: boolean };
@@ -664,7 +671,7 @@ export function readStrengthDraft(): StrengthDraft | null {
   }
 }
 
-function StrengthForm({ demo, day, today, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
+function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, addCat, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
   const [draft] = useState(() => (inPanel ? null : readStrengthDraft()));
   const [moves, setMoves] = useState<Record<string, string>>({});
   // Dec 31 (his call): "When I hit log workout, show a pop-up message that this will end the workout. And save it."
@@ -780,14 +787,31 @@ function StrengthForm({ demo, day, today, logs, workoutCat, done, fail, refreshL
     return options.filter((e) => seen.has(e.id));
   }, [options, logs]);
 
-  const logMove = async (m: (typeof MOVES)[number]) => {
-    const v = num(moves[m.id] ?? "");
+  // Jan 1 (his call): an inactive move is not here, and their own strength goals are.
+  const dayMoves = movesOff === null ? [] : DAILY_MOVES.filter((m) => !isOff(movesOff?.[m.key], day));
+  const strengthGoals = ownGoals.filter((c) => isStrengthGoal(c) && !isOff(c.off, day));
+  const logOwn = async (g: CustomGoal) => {
+    const v = num(moves[g.id] ?? "");
+    if (!(v > 0)) return;
+    try {
+      let c = cats.find((x) => x.name.trim().toLowerCase() === g.name.trim().toLowerCase());
+      if (!c) addCat((c = await api.addCategory(g.name)));
+      const before = (await api.checkIns(day, day)).find((r) => r.categoryId === c!.id)?.value ?? 0;
+      await api.setAmount(day, c.id, before + v);
+      done(addLog({ date: day, kind: "goal", label: g.name, detail: `${fmt(v)} ${g.unit}`.trim() }));
+      setMoves((p) => ({ ...p, [g.id]: "" }));
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const logMove = async (m: (typeof DAILY_MOVES)[number]) => {
+    const v = num(moves[m.key] ?? "");
     if (!(v > 0) || !workoutCat) return;
-    const item = m.unit === "min" ? { exerciseId: m.id, setList: [{ seconds: Math.round(v * 60) }] } : { exerciseId: m.id, setList: [{ reps: Math.round(v) }] };
+    const item = m.unit === "min" ? { exerciseId: m.exercise, setList: [{ seconds: Math.round(v * 60) }] } : { exerciseId: m.exercise, setList: [{ reps: Math.round(v) }] };
     try {
       await workoutApi.logLoose({ date: day, items: [item], categoryId: workoutCat.id });
       done(addLog({ date: day, kind: "moves", label: m.label, detail: `${fmt(v)} ${m.unit}` }));
-      setMoves((p) => ({ ...p, [m.id]: "" }));
+      setMoves((p) => ({ ...p, [m.key]: "" }));
       refreshLogs();
     } catch (e) {
       fail(e);
@@ -1220,14 +1244,14 @@ function StrengthForm({ demo, day, today, logs, workoutCat, done, fail, refreshL
         </>)}
       </section>
       {/* Dec 31 (his call): "Put log a workout as a first section and then daily moves." */}
-      {!inPanel && (
+      {!inPanel && dayMoves.length + strengthGoals.length > 0 && (
       <section className={s.card}>
         <h2>Daily moves</h2>
         <div className={s.moves}>
-          {MOVES.map((m) => (
+          {[...dayMoves.map((m) => ({ id: m.key as string, label: m.label, unit: m.unit as string, log: () => logMove(m) })), ...strengthGoals.map((g) => ({ id: g.id, label: g.name, unit: g.unit, log: () => logOwn(g) }))].map((m) => (
             <div key={m.id} className={s.move}>
               <Field label={m.label} value={moves[m.id] ?? ""} onChange={(v) => setMoves((p) => ({ ...p, [m.id]: v }))} unit={m.unit} step={m.unit === "min" ? "any" : "1"} />
-              <button type="button" className="primary-button" disabled={!(num(moves[m.id] ?? "") > 0)} onClick={() => logMove(m)}>
+              <button type="button" className="primary-button" disabled={!(num(moves[m.id] ?? "") > 0)} onClick={m.log}>
                 {/* Dec 31 (his words): "everything should say log steps, log water, not save." */}
                 Log {m.label.toLowerCase()}
               </button>

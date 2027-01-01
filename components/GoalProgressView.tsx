@@ -20,7 +20,7 @@ import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
 import { withoutSports } from "@/lib/workouts";
 import { mergedForStats } from "@/lib/healthLink";
-import { buildCalendar, loadRacePlan, plannedBetween, goalKind, type CustomGoal } from "@/lib/racePlan";
+import { buildCalendar, loadRacePlan, plannedBetween, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
 import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
@@ -42,7 +42,7 @@ export type Row = { id: string; kind: string; group: Group; label: string; unit:
   own?: boolean;
   /** Shown with no target: an amount to see, with no number to reach (water with no goal). */
   show?: boolean };
-type Loaded = { rings: boolean; day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+type Loaded = { rings: boolean; day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; movesOff?: SavedPlan["movesOff"]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 /**
  * Jan 1 (his Dec 29 rule, and the switch check): a goal is done when it reaches its target; a limit (calories, carbs,
@@ -108,7 +108,7 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
     const check = goalKind(c) === "check";
     if (check && cat) done = data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date) && r.done).length;
     return {
-      id: `custom-${c.id}`, kind: "custom", group: "daily", label: name, unit: check ? "days" : unit,
+      id: `custom-${c.id}`, kind: "custom", group: isStrengthGoal(c) ? "workouts" : "daily", label: name, unit: check ? "days" : unit,
       done, target: !live ? null : check ? live : (c.target ?? 1) * live, fine: !check && (!!c.target && c.target % 1 !== 0 || /^l/i.test(unit)),
     };
   }
@@ -172,6 +172,7 @@ function LiveProgress() {
           data: { categories, checkIns, logs: mergedForStats(logs), healthDaily },
           // Leg, push and pull days on today's Goals calendar (his weekly days, with any moves he made).
           custom: (rp?.custom ?? []).filter((c) => c.name.trim()),
+          movesOff: rp?.movesOff,
           weightGoal: rp?.weight,
           weights,
           strengthToday: new Set(plan ? plan.day(today).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
@@ -249,6 +250,7 @@ export async function loadDayRows(from: string, last: string, realToday: string)
       goals: g.saved ? g.goals : {},
       data,
       custom: (rp?.custom ?? []).filter((c) => c.name.trim()),
+          movesOff: rp?.movesOff,
       weights: [],
       strengthToday: new Set(plan ? plan.day(d).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
       planned: { day: plan ? plannedBetween(plan, d, d) : none, week: plan ? plannedBetween(plan, wk, addDays(wk, 6)) : none },
@@ -280,6 +282,8 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   const dist = (k: "run" | "ride" | "swim") => goalDone(k, from, end, loaded.data)[`${k}Week`] ?? 0;
   const p = loaded.planned[span];
   const daily = (v: number | undefined) => (v ? v * days : null);
+  // Jan 1 (his call): a move made inactive is on no page from that day on, and counts in no score.
+  const move = (k: "pushups" | "pullups" | "squats" | "hangMin") => (isOff(loaded.movesOff?.[k], shown) ? null : daily(g[k]));
   // Dec 31 (his call): Move, Exercise and Stand from Apple Health, shown as rings in Daily goals.
   const health = (metric: string) => (loaded.data.healthDaily ?? []).filter((r) => r.metric === metric && r.date >= from && r.date <= end).reduce((n, r) => n + (Number(r.value) || 0), 0);
   // Jan 1: a weekly run, bike or swim distance from Set goals or the first-time setup (miles, miles, meters). A race
@@ -309,7 +313,7 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
     : [];
   return [
     { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
-    ...loaded.custom.map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
+    ...loaded.custom.filter((c) => !isStrengthGoal(c)).map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
     ...homeMeal,
     ...water,
     ...rings,
@@ -319,10 +323,12 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
     { id: "legs", group: "workouts", kind: "workouts", label: "Leg days", unit: "days", done: gym.legsWeek ?? 0, target: span === "week" ? g.legsWeek || null : loaded.strengthToday.has("Leg day") ? 1 : null, weekly: true },
     { id: "push", group: "workouts", kind: "workouts", label: "Push days", unit: "days", done: gym.pushWeek ?? 0, target: span === "week" ? g.pushWeek || null : loaded.strengthToday.has("Push day") ? 1 : null, weekly: true },
     { id: "pull", group: "workouts", kind: "workouts", label: "Pull days", unit: "days", done: gym.pullWeek ?? 0, target: span === "week" ? g.pullWeek || null : loaded.strengthToday.has("Pull day") ? 1 : null, weekly: true },
-    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: gym.pushups ?? 0, target: daily(g.pushups) },
-    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: gym.pullups ?? 0, target: daily(g.pullups) },
-    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: gym.squats ?? 0, target: daily(g.squats) },
-    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: gym.hangMin ?? 0, target: daily(g.hangMin), fine: true },
+    { id: "pushups", group: "workouts", kind: "workouts", label: "Push-ups", unit: "reps", done: gym.pushups ?? 0, target: move("pushups") },
+    { id: "pullups", group: "workouts", kind: "workouts", label: "Pull-ups", unit: "reps", done: gym.pullups ?? 0, target: move("pullups") },
+    { id: "squats", group: "workouts", kind: "workouts", label: "Squats", unit: "reps", done: gym.squats ?? 0, target: move("squats") },
+    { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: gym.hangMin ?? 0, target: move("hangMin"), fine: true },
+    // Their own strength goals, after the moves.
+    ...loaded.custom.filter((c) => isStrengthGoal(c) && !isOff(c.off, shown)).map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
     { id: "kcal", limit: true, group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: food.kcal ?? 0, target: daily(g.kcal) },
     { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: food.protein ?? 0, target: daily(g.protein) },
     { id: "carbs", limit: true, group: "macros", kind: "protein", label: "Carbs", unit: "g", done: food.carbs ?? 0, target: daily(g.carbs) },

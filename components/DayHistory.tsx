@@ -60,6 +60,7 @@ export function DayHistory({
   onEditKeyUsed,
   units,
   mealId,
+  strength = [],
 }: {
   day: string;
   today: string;
@@ -77,6 +78,8 @@ export function DayHistory({
   units?: Record<string, string>;
   /** The item home meals are kept on. */
   mealId?: string;
+  /** Their own strength goals' names in lower case: what was logged for one sits on the Strength tab. */
+  strength?: string[];
 }) {
   const [checks, setChecks] = useState<CheckIn[]>([]);
   const [weight, setWeight] = useState<WeightEntry | undefined>();
@@ -179,7 +182,7 @@ export function DayHistory({
     } else if (c.value) {
       items.push({
         // Protein, calories, carbs and fat goals sit with the meals.
-        tab: /protein|calorie|carb|fat/i.test(name) ? "meal" : "daily",
+        tab: strength.includes(name.trim().toLowerCase()) ? "strength" : /protein|calorie|carb|fat/i.test(name) ? "meal" : "daily",
         key: `c-${c.categoryId}`,
         time: timeFor("goal", name, c.updatedAt),
         label: name,

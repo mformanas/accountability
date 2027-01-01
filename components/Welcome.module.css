@@ -61,6 +61,16 @@
 @media (max-width: 720px) { .three { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .full { grid-column: 1 / -1; } .now .three { grid-template-columns: 1fr; } }
 
+/* The daily moves: a yes or no for each, and the amount beside a yes. */
+.moves { display: grid; gap: 10px; }
+.moveAsk { display: grid; grid-template-columns: 7rem auto minmax(0, 1fr); align-items: center; gap: 8px 14px; min-height: 44px; }
+.yesNo { display: grid; grid-template-columns: 64px 64px; gap: 6px; }
+.yesNo button { min-height: 44px; }
+.moveAsk > label { max-width: 230px; }
+.moveAsk em { min-width: 6.6em; }
+.moveAsk > label > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 560px) { .moveAsk { grid-template-columns: minmax(0, 1fr) auto; } .moveAsk > label { grid-column: 1 / -1; max-width: none; } }
+
 /* Their own goals: examples to start from. */
 .ideas { display: flex; flex-wrap: wrap; gap: 8px; }
 .ideas button { min-height: 44px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
