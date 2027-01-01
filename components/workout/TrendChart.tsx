@@ -21,6 +21,8 @@ export type ChartPoint = {
 };
 
 export type ChartKind = "columns" | "line" | "area" | "dots";
+/** Stacked columns (Dec 31, Home meal): each bar split into parts, bottom first; `color` is any CSS color or variable. */
+export type ChartStack = { label: string; color: string; values: (number | null)[] }[];
 
 /*
  * Dec 31 (his call): "for each of the graphs, there should be a way to switch between line graph and bar graph...
@@ -100,6 +102,7 @@ export function TrendChart({
   controls,
   legendNote,
   wholeNumbers,
+  stack,
 }: {
   title: string;
   summary: string;
@@ -127,6 +130,8 @@ export function TrendChart({
   legendNote?: string;
   /** Axis steps in whole numbers (heart rate). */
   wholeNumbers?: boolean;
+  /** Split each column into parts that add up to its value, with a legend naming each part. Columns only. */
+  stack?: ChartStack;
 }) {
   const headingId = useId();
   const viewKey = `${valueLabel}|${columnLabel}|${givenKind === "dots" ? "d" : "t"}`;
@@ -145,7 +150,7 @@ export function TrendChart({
   const average = wood ? undefined : givenAverage;
   const [picked, setPicked] = useState<ChartKind | undefined>(() => VIEW_PICKS.get(viewKey));
   const options = viewOptions(givenKind);
-  const kind: ChartKind = demo && picked && options.includes(picked) ? picked : demo && givenKind === "area" ? "line" : givenKind;
+  const kind: ChartKind = stack ? "columns" : demo && picked && options.includes(picked) ? picked : demo && givenKind === "area" ? "line" : givenKind;
   const pickView = (k: ChartKind) => { VIEW_PICKS.set(viewKey, k); setPicked(k); };
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -283,7 +288,7 @@ export function TrendChart({
     <section className={plain ? "stat-chart" : "card stat-card stat-chart"} aria-labelledby={headingId}>
       {plain ? <h3 id={headingId}>{title}</h3> : <h2 id={headingId}>{title}</h2>}
       {controls}
-      {demo && points.length > 1 && (
+      {demo && points.length > 1 && !stack && (
         <div className="range-switch tc-view-switch" role="group" aria-label="Chart type">
           {options.map((k) => (
             // Dec 31 (his call): "whenever there is a bar, dot, or line, don't say it. Just have like [an] icon."
@@ -299,6 +304,15 @@ export function TrendChart({
           <span className={`tc-legend-key is-${kind === "columns" ? "column" : kind === "dots" ? "dot" : "line"}`} /> {seriesLabel}
           <span className="tc-legend-key is-average" /> {averageLabel}
           {legendNote && <span className="tc-legend-note">{legendNote}</span>}
+        </p>
+      )}
+      {stack && (
+        <p className="tc-chart-legend tc-stack-legend" aria-hidden="true">
+          {stack.map((part) => (
+            <span key={part.label} className="tc-stack-item">
+              <span className="tc-legend-key is-stack" style={{ background: part.color }} /> {part.label}
+            </span>
+          ))}
         </p>
       )}
       {!showLegend && legendNote && (
@@ -343,6 +357,30 @@ export function TrendChart({
           {hover != null && <line className="tc-chart-cross" x1={tipX} x2={tipX} y1={PAD.top} y2={PAD.top + plotH} />}
 
           {kind === "columns" &&
+            stack &&
+            points.map((p, i) => {
+              let base = 0;
+              return stack.map((part) => {
+                const v = part.values[i] ?? 0;
+                if (!v) return null;
+                const y0 = y(base);
+                base += v;
+                const y1 = y(base);
+                return (
+                  <rect
+                    key={`${p.key}-${part.label}`}
+                    className={`tc-chart-col tc-chart-seg${hover === i ? " is-on" : ""}`}
+                    style={{ "--seg": part.color } as React.CSSProperties}
+                    x={x(i) - colW / 2}
+                    y={Math.min(y0, y1)}
+                    width={colW}
+                    height={Math.max(1, Math.abs(y0 - y1))}
+                  />
+                );
+              });
+            })}
+          {kind === "columns" &&
+            !stack &&
             points.map((p, i) =>
               p.value ? (
                 <rect
@@ -383,6 +421,11 @@ export function TrendChart({
           >
             <strong>{tip.fullLabel}</strong>
             <span>{tip.value != null ? format(tip.value) : "None"}</span>
+            {stack?.map((part) => (
+              <span key={part.label} className="tc-chart-tip-avg">
+                {part.label}: {format(part.values[hover!] ?? 0)}
+              </span>
+            ))}
             {average && average[hover!] != null && averageLabel && (
               <span className="tc-chart-tip-avg">
                 {averageLabel}: {format(average[hover!]!)}
@@ -402,6 +445,11 @@ export function TrendChart({
               <th scope="col">{columnLabel}</th>
               <th scope="col">{valueLabel}</th>
               {average && averageLabel && <th scope="col">{averageLabel}</th>}
+              {stack?.map((part) => (
+                <th key={part.label} scope="col">
+                  {part.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -414,6 +462,7 @@ export function TrendChart({
                 </th>
                 <td>{points[i].value != null ? format(points[i].value!) : "–"}</td>
                 {average && averageLabel && <td>{average[i] != null ? format(average[i]!) : "–"}</td>}
+                {stack?.map((part) => <td key={part.label}>{part.values[i] != null ? format(part.values[i]!) : "–"}</td>)}
               </tr>
             ))}
           </tbody>

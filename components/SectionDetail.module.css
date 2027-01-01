@@ -49,7 +49,7 @@
 
 /* Home meal over time (his Dec 31 call): view only. */
 .meals { display: grid; gap: 14px; }
-.meals h2 { margin: 6px 0 0; font-size: 1rem; text-transform: uppercase; }
+.meals > h2 { margin: 6px 0 0; font-size: 1rem; text-transform: uppercase; }
 .mealDays { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .mealDays li { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: rgba(255, 248, 225, 0.85); border: 1.5px solid #141414; }
 .mealMarks { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

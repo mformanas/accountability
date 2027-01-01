@@ -7,10 +7,11 @@ import { TrendChart } from "@/components/workout/TrendChart";
 import { describeBest } from "@/lib/exerciseHistory";
 import { addDays, fromISO } from "@/lib/dates";
 import { splitOf, splitsOf, type Split } from "@/lib/goals";
-import { bucketsFor, type StatsRange, windowFor, emptyTile } from "@/lib/habitStats";
+import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
 import { pickScope, useKept } from "@/lib/sessionPick";
 import { getExercise, setsOf, setVolume, topSet, type WorkoutLog } from "@/lib/workouts";
 import { isDemo } from "@/lib/demo";
+import { KpiTiles } from "@/components/KpiTiles";
 
 /**
  * Dec 30 (his call): on a leg, push or pull day page he can pick one exercise and see just its numbers. All shows
@@ -94,19 +95,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
   return (
     <>
       {show("progress") && pick !== "all" && <Progress id={pick} sessions={sessions} within={w.within} />}
-      {show("tiles") && (
-        <section aria-label={`${title} ${w.within}`}>
-          <dl className="stats habit-tiles">
-            {tiles.filter((t) => !emptyTile(t.value)).map((t) => (
-              <div key={t.label}>
-                <dt>{t.label}</dt>
-                <dd>{t.value}</dd>
-                {"sub" in t && t.sub && <dd className="stat-sub">{t.sub}</dd>}
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      {show("tiles") && <KpiTiles tiles={tiles} label={`${title} ${w.within}`} />}
       {show("chart") && sessions.length === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
       {show("chart") && sessions.length > 0 && (
         <TrendChart
@@ -197,15 +186,7 @@ function Progress({ id, sessions, within }: { id: string; sessions: Session[]; w
           ))}
         </div>
       )}
-      <dl className="stats habit-tiles" data-count={tiles.length}>
-        {tiles.map((t) => (
-          <div key={t.label}>
-            <dt>{t.label}</dt>
-            <dd>{t.value}</dd>
-            <dd className="stat-sub">{t.sub}</dd>
-          </div>
-        ))}
-      </dl>
+      <KpiTiles tiles={tiles} label={`${name(id)} progress ${within}`} />
       {parts.map((p) => (
         <TrendChart
           key={p.m.id}

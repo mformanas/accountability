@@ -9,6 +9,7 @@ import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
 import { AmountStats, BlockDay, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
+import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/demo";
@@ -16,8 +17,9 @@ import { leavingPanelPage, zoomPanelIs } from "@/lib/zoomPanel";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
-import { bucketsFor, type StatsRange, windowFor, emptyTile } from "@/lib/habitStats";
+import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
 import { TrendChart } from "@/components/workout/TrendChart";
+import { OverTime } from "@/components/OverTime";
 import { amountOf } from "@/lib/minimums";
 import { getCurrentUser, rememberedName } from "@/lib/session";
 import { categoryName, isStepsCategory } from "@/lib/store/types";
@@ -405,19 +407,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
   const per = range === "year" || range === "all" ? "month" : "day";
   return (
     <>
-      {show("tiles") && (
-        <section aria-label={`${row.label} ${w.within}`}>
-          <dl className="stats habit-tiles">
-            {tiles.filter((t) => !emptyTile(t.value)).map((t) => (
-              <div key={t.label}>
-                <dt>{t.label}</dt>
-                <dd>{t.value}</dd>
-                {t.sub && <dd className="stat-sub">{t.sub}</dd>}
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      {show("tiles") && <KpiTiles tiles={tiles} label={`${row.label} ${w.within}`} />}
       {show("chart") && pts.length > 0 && (
         <TrendChart
           title={row.label}
@@ -525,19 +515,7 @@ function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange })
       return a ? [{ label: one ? RING_NAME[id] : `Average ${RING_NAME[id].toLowerCase()}`, value: `${num(a.done)} ${a.unit}`, sub: `goal ${num(a.goal)} ${a.unit}` }] : [];
     }),
   ];
-  return (
-    <section aria-label={`${RINGS_LABEL} ${w.within}`}>
-      <dl className="stats habit-tiles">
-        {tiles.filter((t) => !emptyTile(t.value)).map((t) => (
-          <div key={t.label}>
-            <dt>{t.label}</dt>
-            <dd>{t.value}</dd>
-            {t.sub && <dd className="stat-sub">{t.sub}</dd>}
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
+  return <KpiTiles tiles={tiles} label={`${RINGS_LABEL} ${w.within}`} />;
 }
 
 /** Weight on Daily goals, with its own period like every other block. */
@@ -628,19 +606,7 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
   const showPart = (k: string) => !only || only.includes(k);
   return (
     <div style={{ "--ink": INK.weight } as React.CSSProperties}>
-      {showPart("tiles") && (
-      <section aria-label="Weight">
-        <dl className="stats habit-tiles">
-          {tiles.map((t) => (
-            <div key={t.label}>
-              <dt>{t.label}</dt>
-              <dd>{t.value}</dd>
-              {t.sub && <dd className="stat-sub">{t.sub}</dd>}
-            </div>
-          ))}
-        </dl>
-      </section>
-      )}
+      {showPart("tiles") && <KpiTiles tiles={tiles} label="Weight" />}
       {showPart("chart") && (
       <section className="card stat-card stat-chart" aria-labelledby="weight-chart-title">
       <h2 id="weight-chart-title">Weight (lb)</h2>
@@ -709,14 +675,74 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
 }
 
 /**
- * Dec 31 (his call): Home meal over time, view only: how many days each meal was at home this year, then the last two
- * weeks day by day. No goal or done wording; older days ticked with no meal named say so.
+ * Dec 31 (his calls): Home meal over time, view only. One set of shared KPI cards and one chart whose bars split into
+ * breakfast, lunch and dinner ("just have one graph and use three different legends"), each with its own period; then
+ * this week against last week and this month against last month ("it should also have week over week and month over
+ * month data"); then the last two weeks day by day. Older days ticked with no meal named count in no bar.
  */
 function HomeMealHistory({ catId, checkIns, day }: { catId: string; checkIns: { date: string; value?: number }[]; day: string }) {
-  const year = day.slice(0, 4);
-  const thisYear = checkIns.filter((r) => r.date.startsWith(year) && r.date <= day);
-  const count = (m: string) => thisYear.filter((r) => mealsIn(r.value).includes(m as (typeof MEALS)[number])).length;
-  const unnamed = thisYear.filter((r) => !mealsIn(r.value).length).length;
+  const named = checkIns.filter((r) => r.date <= day && mealsIn(r.value).length);
+  return (
+    <div className={css.meals}>
+      <PerBlock kind="homemeal" blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }, { key: "overtime", filter: false }]}>
+        {(r) => <HomeMealStats checkIns={named} day={day} range={r} />}
+      </PerBlock>
+      <HomeMealDays catId={catId} checkIns={checkIns} day={day} />
+    </div>
+  );
+}
+const MEAL_COLOR: Record<string, string> = { Breakfast: "var(--meal-breakfast)", Lunch: "var(--meal-lunch)", Dinner: "var(--meal-dinner)" };
+function HomeMealStats({ checkIns, day: dayProp, range }: { checkIns: { date: string; value?: number }[]; day: string; range: StatsRange }) {
+  const day = useContext(BlockDay) ?? dayProp;
+  const only = useContext(OnlyBlocks);
+  const show = (k: string) => !only || only.includes(k);
+  const first = checkIns.map((r) => r.date).sort()[0] ?? day;
+  const w = windowFor(range, day, first);
+  const inW = checkIns.filter((r) => r.date >= w.start && r.date <= w.end);
+  const count = (list: typeof checkIns, m?: string) => list.reduce((n, r) => n + mealsIn(r.value).filter((x) => !m || x === m).length, 0);
+  const total = count(inW);
+  const tiles = [
+    { label: "Meals at home", value: String(total), sub: `${inW.length} ${inW.length === 1 ? "day" : "days"}` },
+    ...MEALS.map((m) => ({ label: m, value: String(count(inW, m)) })),
+  ];
+  const buckets = bucketsFor(w, day);
+  const per = range === "year" || range === "all" ? "month" : "day";
+  const parts = MEALS.map((m) => ({
+    label: m as string,
+    color: MEAL_COLOR[m],
+    values: buckets.map((b) => (b.future ? null : count(inW.filter((r) => r.date >= b.start && r.date <= b.end), m))),
+  }));
+  const meals = (v: number) => `${num(v)} ${v === 1 ? "meal" : "meals"}`;
+  return (
+    <>
+      {show("tiles") && <KpiTiles tiles={tiles} label={`Home meals ${w.within}`} />}
+      {show("chart") && (
+        <TrendChart
+          title={`${meals(total)} at home`}
+          summary={`${meals(total)} at home ${w.within}: ${MEALS.map((m) => `${count(inW, m)} ${m.toLowerCase()}`).join(", ")}.`}
+          kind="columns"
+          stack={parts}
+          points={buckets.map((b, i) => ({
+            key: b.start,
+            label: b.label,
+            fullLabel: b.full,
+            value: b.future ? null : parts.reduce((n, p) => n + (p.values[i] ?? 0), 0),
+            detail: { rows: parts.map((p) => ({ label: p.label, value: meals(p.values[i] ?? 0) })) },
+          }))}
+          format={(v) => meals(v)}
+          axisFormat={(v) => num(v)}
+          columnLabel={per === "month" ? "Month" : "Day"}
+          valueLabel="Meals at home"
+          wholeNumbers
+        />
+      )}
+      {show("overtime") && (
+        <OverTime entries={checkIns.map((r) => [r.date, mealsIn(r.value).length] as [string, number])} today={day} what="Meals at home" format={(v) => meals(v)} axisFormat={(v) => num(v)} />
+      )}
+    </>
+  );
+}
+function HomeMealDays({ catId, checkIns, day }: { catId: string; checkIns: { date: string; value?: number }[]; day: string }) {
   const byDay = new Map(checkIns.map((r) => [r.date, r]));
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(`${day}T12:00:00`);
@@ -724,25 +750,7 @@ function HomeMealHistory({ catId, checkIns, day }: { catId: string; checkIns: { 
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   });
   return (
-    <div className={css.meals}>
-      <dl className="stats">
-        {MEALS.map((m) => (
-          <div key={m} className="stat-card">
-            <dt>{m} at home</dt>
-            <dd>
-              {count(m)} <small>days this year</small>
-            </dd>
-          </div>
-        ))}
-        {unnamed > 0 && (
-          <div className="stat-card">
-            <dt>Meal not noted</dt>
-            <dd>
-              {unnamed} <small>days this year</small>
-            </dd>
-          </div>
-        )}
-      </dl>
+    <>
       <h2>Last two weeks</h2>
       <ul className={css.mealDays}>
         {days.map((d) => {
@@ -770,6 +778,6 @@ function HomeMealHistory({ catId, checkIns, day }: { catId: string; checkIns: { 
           );
         })}
       </ul>
-    </div>
+    </>
   );
 }

@@ -32,3 +32,5 @@
 /* Dec 30 (his call): an open date picker sits above everything below it. */
 .block:has([aria-expanded="true"]) { z-index: 60; }
 .block:has([aria-expanded="true"]) > .blockFilter { z-index: 61; }
+/* Stacked columns (Dec 31, Home meal): each part keeps its own colour, with the ink edge of every bar. */
+.dotted :global(.tc-chart-seg) { fill: var(--seg) !important; }

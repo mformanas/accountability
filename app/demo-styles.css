@@ -345,3 +345,10 @@
 :root[data-demo] .egg-hero[data-hover] .egg-body { filter: drop-shadow(0 0 6px rgba(255, 248, 214, 0.75)) drop-shadow(0 0 14px rgba(255, 236, 170, 0.35)); }
 :root[data-demo][data-dtheme="wood"] .egg-hero[data-hover] .egg-body { filter: drop-shadow(0 0 6px rgba(255, 244, 222, 0.7)) drop-shadow(0 0 13px rgba(240, 214, 160, 0.3)); }
 @media (prefers-reduced-motion: reduce) { :root[data-demo] .egg-hero .egg-body { transition: none; } }
+/* Home meal parts (Dec 31): breakfast light, lunch mid, dinner dark, so they read apart by lightness as well as hue,
+   and none is a macro colour from Nutrition. Each look has its own mix. */
+:root[data-demo] { --meal-breakfast: #8fd3f4; --meal-lunch: #f28c28; --meal-dinner: #3b3b98; }
+:root[data-demo][data-dtheme="wood"] { --meal-breakfast: #a9cfe0; --meal-lunch: #d9833e; --meal-dinner: #3d4a7a; }
+:root[data-demo] .tc-stack-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-weight: 700; }
+:root[data-demo] .tc-stack-item { display: inline-flex; align-items: center; gap: 6px; }
+:root[data-demo] .tc-legend-key.is-stack { width: 14px; height: 12px; margin: 0; border: 1.5px solid currentColor; border-radius: 2px; }

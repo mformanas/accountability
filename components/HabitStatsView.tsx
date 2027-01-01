@@ -36,7 +36,7 @@ import {
   windowFor,
   workoutCalories,
   workoutKind,
-  workoutTotals, emptyTile } from "@/lib/habitStats";
+  workoutTotals } from "@/lib/habitStats";
 import { readCached } from "@/lib/localCache";
 import { amountOf, loadMinimums, minimumFor, type Amount, type Minimums } from "@/lib/minimums";
 import { categoryName, isStepsCategory, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
@@ -44,6 +44,7 @@ import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
 import { cardioExtras, describeItem, getExercise, setsOf, type Sport, watchExtras, withoutSports, type WorkoutLog } from "@/lib/workouts";
 import { InkLoader } from "@/components/InkLoader";
+import { KpiTiles as Tiles, type Kpi } from "@/components/KpiTiles";
 import { EditEntry, SourceTag } from "@/components/SourceTag";
 import { editHref, logSource, type EntrySource } from "@/lib/entrySource";
 import { getPick, PERIOD_KEY, pickScope, setPick, useKept } from "@/lib/sessionPick";
@@ -291,25 +292,8 @@ function Part({ k, children }: { k: string; children: ReactNode }) {
   return !only || only.includes(k) ? <>{children}</> : null;
 }
 
-type Tile = { label: string; value: string; sub?: string };
+type Tile = Kpi;
 
-function Tiles({ tiles: all, label }: { tiles: Tile[]; label: string }) {
-  const tiles = all.filter((t) => !emptyTile(t.value));
-  if (!tiles.length) return null;
-  return (
-    <section aria-label={label}>
-      <dl className="stats habit-tiles">
-        {tiles.map((t) => (
-          <div key={t.label}>
-            <dt>{t.label}</dt>
-            <dd>{t.value}</dd>
-            {t.sub && <dd className="stat-sub">{t.sub}</dd>}
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
 
 function BandBests({ rows }: { rows: { label: string; time: string; sub: string; detail: ChartDetail }[] }) {
   const [open, setOpen] = useState<ChartDetail | null>(null);
