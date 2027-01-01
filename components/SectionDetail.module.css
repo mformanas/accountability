@@ -26,15 +26,14 @@
 
 /* The banner starts the page, and the header row sits on top of it (his Dec 30 call). */
 .onBanner { position: relative; margin-top: -24px; }
-.loading { padding-top: 64px; }
-.onBanner > .head { position: absolute; top: 14px; left: 0; right: 0; z-index: 6; margin: 0; flex-wrap: nowrap; }
+.onBanner > .head { position: absolute; top: 14px; left: 0; right: 0; z-index: 6; min-height: 58px; margin: 0; flex-wrap: nowrap; }
 .onBanner :global(.habit-hero.habit-hero-strip) {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 34px)) !important;
   height: clamp(210px, 28vw, 300px) !important;
 }
 .onBanner > .head :global(.app-tabs-name) { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
 @media (max-width: 640px) {
-  .onBanner > .head { top: 10px; }
+  .onBanner > .head { top: 10px; min-height: 44px; }
 }
 /* The banner shows just the goal's name, no number (his Dec 30 call). */
 .onBanner :global(.habit-hero-num) { display: none !important; }

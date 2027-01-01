@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { ConnectHealthSteps } from "@/components/HealthRoute";
-import { InkLoader } from "@/components/InkLoader";
+import { PageLoader } from "@/components/PageLoader";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
 import { foodEstimate, type FoodAnswers, type FoodEstimate } from "@/lib/foodTargets";
@@ -137,7 +137,7 @@ export function Welcome() {
     (page.current?.querySelector<HTMLElement>("form :is(input, .field-box button)") ?? page.current?.querySelector<HTMLElement>("h2"))?.focus({ preventScroll: true });
   }, [at]);
 
-  if (!at) return <InkLoader label="Opening the app" />;
+  if (!at) return <PageLoader label="Opening the app" />;
 
   const go = async (s: WelcomeStep) => {
     if (s !== "name") await saveWelcome({ at: goalOf(s) ?? s, done: false });

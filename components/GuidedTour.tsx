@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { demoParam, isDemo } from "@/lib/demo";
+import { keepInStep } from "@/lib/firstPaint";
 import { keepTour, onTourStart, tourSpot, type TourSpot } from "@/lib/guidedTour";
 import css from "./GuidedTour.module.css";
 import { NinjaMark } from "./NinjaGuide";
@@ -286,6 +287,7 @@ export function GuidedTour() {
     const t = [
       window.setTimeout(() => {
         document.documentElement.setAttribute("data-opening", "");
+        keepInStep();
         setNinja((n) => (n === "away" ? "in" : n));
       }, 300),
       window.setTimeout(() => setNinja((n) => (n === "in" ? "wait" : n)), 300 + RUN),

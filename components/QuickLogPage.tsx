@@ -1,6 +1,7 @@
 "use client";
 
-import { InkLoader } from "@/components/InkLoader";
+import { PageLoader } from "@/components/PageLoader";
+import { useLive } from "@/lib/live";
 import { WarningBox } from "./WarningBox";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -43,7 +44,8 @@ const volumeOf = (sets: { reps?: number | string; weight?: number | string }[]) 
 const shortDay = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 export function QuickLogPage() {
-  const [demo, setDemo] = useState<boolean | null>(null);
+  const live = useLive();
+  const [demo, setDemo] = useState<boolean | null>(() => (live ? isDemo() : null));
   useEffect(() => {
     setDemo(isDemo());
     // The tab says Log a goal (his Dec 31 words). Next sets the page's own title after this runs on a direct load,
@@ -55,7 +57,7 @@ export function QuickLogPage() {
     watch.observe(document.head, { subtree: true, childList: true, characterData: true });
     return () => watch.disconnect();
   }, []);
-  if (demo === null) return <InkLoader />;
+  if (demo === null) return <PageLoader />;
   return (
     <RequireUser>
       <div className="goals-page">

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { isNewDemo } from "@/lib/demo";
 import { needsWelcome } from "@/lib/onboarding";
 import { useCurrentUser } from "@/lib/session";
-import { InkLoader } from "@/components/InkLoader";
+import { PageLoader } from "@/components/PageLoader";
 
 /** Shows its content only once someone has typed a name in this browser; otherwise goes to the name page. */
 export function RequireUser({ children }: { children: React.ReactNode }) {
@@ -29,7 +29,7 @@ export function RequireUser({ children }: { children: React.ReactNode }) {
       live = false;
     };
   }, [user, router]);
-  if (!user || (isNewDemo() && !ready)) return <InkLoader />;
+  if (!user || (isNewDemo() && !ready)) return <PageLoader />;
   return <>{children}</>;
 }
 

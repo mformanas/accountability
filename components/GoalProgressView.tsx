@@ -8,7 +8,7 @@ import Link from "next/link";
 import { getPick, setPick } from "@/lib/sessionPick";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { InkLoader } from "@/components/InkLoader";
+import { PageLoader } from "@/components/PageLoader";
 import { demoParam, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { startTour } from "@/lib/guidedTour";
@@ -184,7 +184,7 @@ function LiveProgress() {
 
   if (failed) return <p className="error">Couldn&apos;t load your goals. Try refreshing the page.</p>;
   const pick = (d: string) => setDay(d > realToday ? realToday : d);
-  if (!loaded) return <InkLoader label="Adding up your goals" />;
+  if (!loaded) return <PageLoader label="Adding up your goals" />;
   // The day the loaded numbers belong to (the next one may still be loading).
   const shown = loaded.day;
 

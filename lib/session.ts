@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cleanDisplayName, nameProblem, nameToId } from "./auth";
+import { useLive } from "./live";
 import { DEMO_USER, isDemo, isNewDemo, newDemoName, setNewDemoName } from "./demo";
 import { withBase } from "./paths";
 import { getStore } from "./store";
@@ -79,7 +80,8 @@ export function requireUser(): CurrentUser {
 
 /** The person using this browser, read after the page loads (undefined until then). */
 export function useCurrentUser(): CurrentUser | null | undefined {
-  const [user, setUser] = useState<CurrentUser | null | undefined>(undefined);
+  const live = useLive();
+  const [user, setUser] = useState<CurrentUser | null | undefined>(() => (live ? getCurrentUser() : undefined));
   useEffect(() => setUser(getCurrentUser()), []);
   return user;
 }

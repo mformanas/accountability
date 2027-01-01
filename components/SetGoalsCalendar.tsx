@@ -39,7 +39,7 @@ import {
 } from "@/lib/racePlan";
 import { loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/lib/goals";
 import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
-import { InkLoader } from "@/components/InkLoader";
+import { PageLoader } from "@/components/PageLoader";
 import { api } from "@/lib/api";
 import { EARLIEST } from "@/lib/firstEntry";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
@@ -292,7 +292,7 @@ export function SetGoalsCalendar() {
 
   const plan = useMemo(() => (store ? buildCalendar(store, store.split) : null), [store]);
 
-  if (!store || !goals || !plan) return <InkLoader label="Loading your goals" />;
+  if (!store || !goals || !plan) return <PageLoader label="Loading your goals" />;
 
   const split = store.split ?? { legs: [], push: [], pull: [], cardio: [] };
   const hasAnyGoal =

@@ -9,6 +9,7 @@ import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
 import { AmountStats, BlockDay, Card as StatCard, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
+import { PageLoader } from "@/components/PageLoader";
 import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
@@ -89,9 +90,12 @@ export function SectionDetail() {
   if (!where)
     return (
       <div className={`${css.wrap} ${css.onBanner}`}>
-        <div className={css.loading}>
-          <InkLoader label="Adding up your goals" />
+        <div className={css.head}>
+          <Link href="/" className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
+            <span aria-hidden="true">←</span>
+          </Link>
         </div>
+        <PageLoader label="Adding up your goals" />
       </div>
     );
   return <Section id={where.id} day={where.day} />;
@@ -341,12 +345,8 @@ function Section({ id, day }: { id: string; day: string }) {
         </div>
       </div>
       {/* Dec 31 (his call): "when I click, the loading animation should load, and then page should show." The back arrow
-          stays where it ends up, and the loader holds the banner's place so nothing moves when the page swaps in. */}
-      {!(ready && revealed) && (
-        <div className={css.loading}>
-          <InkLoader label="Adding up your goals" />
-        </div>
-      )}
+          stays where it ends up, and nothing moves when the page swaps in. */}
+      {!(ready && revealed) && <PageLoader label="Adding up your goals" />}
       {ready && (
         <PageDay.Provider value={day}>
         <div ref={setPage} className={`habit-stats ${revealed ? "" : css.laying}`} data-kind={bannerKind} aria-hidden={revealed ? undefined : true}>

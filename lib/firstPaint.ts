@@ -3,17 +3,29 @@
 // came only with the scripts. So the waiting sign (components/FirstPaint.tsx) is in the page itself, with the few styles
 // it needs right here, and scripts/first-paint.mjs moves the style files below it. During the ninja's tour his box is
 // there too, saying which page is opening.
+//
+// It's also the app's one loading animation (Jan 1: a detail page showed two, one after the other, in two places). A page
+// that isn't ready asks for it with components/PageLoader.tsx, so it never changes place, also when the browser opens the
+// same page a second time, as it does when the app was updated since the dashboard was opened. The pages with a back
+// button have that here too, right where the page's own will be.
 import { TOUR_KEY } from "./demo";
+import { BASE_PATH } from "./paths";
 
 const W = ':root[data-dtheme="wood"]';
 
 /** The colours are the Poster and Woodblock ones from app/design-tokens.css, written out: that file isn't in yet. */
 export const FIRST_PAINT_CSS = `
 html{background:#f1c40f}${W}{background:#dcd0b8}
-#first-paint{--card:#fffaf0;--ink:#111;--round:0;display:none;visibility:visible;position:fixed;inset:0;z-index:150;pointer-events:none;color:var(--ink)}
-${W} #first-paint{--card:#f6eddb;--ink:#22314d;--round:4px 10px 5px 9px}
-:root:not([data-up]) #first-paint,:root[data-opening] #first-paint{display:block}
-:root:not([data-up]) body>main,:root[data-opening] body>main{opacity:0}
+#first-paint{--card:#fffaf0;--ink:#111;--round:0;--back:#fbf3dc;--edge:1.5px;--drop:2px 2px 0 rgba(0,0,0,.2);display:none;visibility:visible;position:fixed;inset:0;z-index:150;pointer-events:none;color:var(--ink)}
+${W} #first-paint{--card:#f6eddb;--ink:#22314d;--round:4px 10px 5px 9px;--back:#f3e9d2;--edge:2px;--drop:none}
+:root:not([data-up]) #first-paint,:root[data-opening] #first-paint,:root:has(.page-loading) #first-paint{display:block}
+:root:not([data-up]) body>main,:root[data-opening] body>main:not(:has(.page-loading)){opacity:0}
+:root[data-back="banner"]:not([data-up]),:root:has(.back-icon):has(.page-loading){overflow-y:scroll}
+.page-loading{min-height:calc(100vh - 220px)}
+#first-paint .fp-back{display:none;position:absolute;top:32px;left:calc((100% - min(1240px,100vw - 32px))/2);width:44px;height:44px;box-sizing:border-box;align-items:center;justify-content:center;font:800 1.3rem/1 "Exo 2",system-ui,sans-serif;text-decoration:none;color:var(--ink);background:var(--back);border:var(--edge) solid var(--ink);border-radius:var(--round);box-shadow:var(--drop);pointer-events:auto}
+:root[data-back]:not([data-up]) #first-paint .fp-back{display:flex}
+:root[data-back="banner"] #first-paint .fp-back{top:21px}
+@media (max-width:640px){#first-paint .fp-back{left:16px}:root[data-back="banner"] #first-paint .fp-back{top:10px}}
 #first-paint .visually-hidden{display:none}
 #first-paint .ink-loader{position:absolute;inset:0 0 auto;height:min(calc(100vh - 220px),620px);min-height:0}
 .ink-loader{display:grid;place-items:center;min-height:calc(100vh - 220px);min-height:calc(100dvh - 220px);color:var(--m-ink,#111114)}
@@ -45,7 +57,7 @@ ${W} #first-paint{--card:#f6eddb;--ink:#22314d;--round:4px 10px 5px 9px}
 .ink-loader .il-spin{animation:il-spin .3s linear infinite}
 .ink-loader .il-bob{animation:il-bob .2s ease-in-out infinite alternate}
 .ink-loader .il-sway{animation:il-sway .6s ease-in-out infinite alternate}
-.ink-loader .il-ripple{animation:il-ripple .75s ease-out infinite}
+.ink-loader .il-ripple{animation:il-ripple .72s ease-out infinite}
 }
 @keyframes il-scene{0%{opacity:1}33.33%{opacity:0}100%{opacity:0}}
 @keyframes il-lines{from{transform:translateX(40px)}to{transform:translateX(-40px)}}
@@ -56,5 +68,15 @@ ${W} #first-paint{--card:#f6eddb;--ink:#22314d;--round:4px 10px 5px 9px}
 @keyframes il-ripple{from{opacity:.8;transform:scale(.4)}to{opacity:0;transform:scale(1.5)}}
 `.trim();
 
-/** Runs right after the sign: with the tour on, its box names the page that's opening. Same demo rule as isDemo(). */
-export const FIRST_PAINT_SCRIPT = `(function(){var K=${JSON.stringify(TOUR_KEY)},d=document.documentElement;function box(){try{var q=new URLSearchParams(location.search).get("demo"),v=JSON.parse(sessionStorage.getItem(K)||"null");if(!v||!v.to||!(q?q!=="0":sessionStorage.getItem("accountability:demo")==="1"))return;var b=document.querySelector("#first-paint .fp-box");b.querySelector(".fp-count").textContent=v.count||"";b.querySelector(".fp-title").textContent="Opening "+v.to;b.querySelector("button").onclick=function(){sessionStorage.removeItem(K);d.removeAttribute("data-tour-box")};d.setAttribute("data-tour-box","")}catch(e){}}window.__firstPaint=function(){d.removeAttribute("data-up");box()};box()})();`;
+/** Every loop in the sign starts over within this many ms. */
+const LOOP = 3600;
+const STEP = `var s=document.getElementById("first-paint");if(s&&s.getAnimations)s.getAnimations({subtree:true}).forEach(function(a){a.currentTime=Date.now()%${LOOP}})`;
+
+/** Puts the sign's loops where the clock says, so they carry on from one load of the page to the next. */
+export function keepInStep() {
+  const sign = document.getElementById("first-paint");
+  sign?.getAnimations?.({ subtree: true }).forEach((a) => (a.currentTime = Date.now() % LOOP));
+}
+
+/** Runs right after the sign. With the tour on, its box names the page that's opening. Same demo rule as isDemo(). */
+export const FIRST_PAINT_SCRIPT = `(function(){var K=${JSON.stringify(TOUR_KEY)},d=document.documentElement;function box(){try{var q=new URLSearchParams(location.search).get("demo"),v=JSON.parse(sessionStorage.getItem(K)||"null");if(!v||!v.to||!(q?q!=="0":sessionStorage.getItem("accountability:demo")==="1"))return;var b=document.querySelector("#first-paint .fp-box");b.querySelector(".fp-count").textContent=v.count||"";b.querySelector(".fp-title").textContent="Opening "+v.to;b.querySelector("button").onclick=function(){sessionStorage.removeItem(K);d.removeAttribute("data-tour-box")};d.setAttribute("data-tour-box","")}catch(e){}}function back(){var p=location.pathname.slice(${BASE_PATH.length}),k=p.indexOf("/progress/")===0?"banner":/^\\/(log|goals|health)(\\/|$)/.test(p)?"page":"";if(!k)return d.removeAttribute("data-back");d.setAttribute("data-back",k);var q=new URLSearchParams(location.search).get("demo");if(q)document.querySelector("#first-paint .fp-back").href=${JSON.stringify(BASE_PATH)}+"/?demo="+encodeURIComponent(q)}function on(){back();box();try{${STEP}}catch(e){}}window.__firstPaint=function(){d.removeAttribute("data-up");on()};on()})();`;

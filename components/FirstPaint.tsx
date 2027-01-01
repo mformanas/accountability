@@ -2,12 +2,14 @@
 
 import { useEffect } from "react";
 import { FIRST_PAINT_SCRIPT } from "@/lib/firstPaint";
+import { withBase } from "@/lib/paths";
 import { InkLoader } from "./InkLoader";
 import { NinjaMark } from "./NinjaGuide";
 
 /**
  * The waiting sign that every page starts with, already in its HTML (lib/firstPaint.ts), so nothing is ever blank. It
- * stays until the page has something of its own to show. The ninja's tour puts it back up while a page is slow to come.
+ * stays until the page has something of its own to show. It's the app's only page loader: PageLoader keeps it up while a
+ * page gets its numbers, and the ninja's tour puts it back up while a page is slow to come.
  */
 export function FirstPaint() {
   useEffect(() => {
@@ -17,7 +19,7 @@ export function FirstPaint() {
     /** Something to read or look at that isn't the page's own loader. Parts laid out out of sight don't count. */
     const ready = () => {
       if (!main) return true;
-      const said = [...main.querySelectorAll(".ink-loader")].map((l) => l.textContent ?? "").join("");
+      const said = [...main.querySelectorAll(".ink-loader, .page-loading")].map((l) => l.textContent ?? "").join("");
       return main.innerText.replace(/\s/g, "").length > said.replace(/\s/g, "").length;
     };
     const check = () => {
@@ -33,6 +35,10 @@ export function FirstPaint() {
     <>
       <div id="first-paint" suppressHydrationWarning>
         <InkLoader id="fp" />
+        {/* A plain link: it works before the scripts are in. */}
+        <a className="fp-back" href={withBase("/")} aria-label="Back to Goal progress" suppressHydrationWarning>
+          <span aria-hidden="true">←</span>
+        </a>
         <div className="fp-box">
           <div className="fp-ninja">
             <NinjaMark />
