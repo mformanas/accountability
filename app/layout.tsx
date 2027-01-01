@@ -3,6 +3,7 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { MangaDefs } from "@/components/MangaDefs";
 import { MangaMotion } from "@/components/MangaMotion";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { STALE_FILES_SCRIPT } from "@/lib/staleFiles";
 import "./globals.css";
 import "./theme-manga.css";
 import "./design-tokens.css";
@@ -19,6 +20,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Sets the comic look and the colour scheme before the first paint. See lib/theme.ts. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* A page kept by the browser from before an update gets a fresh copy instead of showing the bare base look. */}
+        <script dangerouslySetInnerHTML={{ __html: STALE_FILES_SCRIPT }} />
         {/* The Sheet's script answers from these two hosts; opening the connections early saves a round trip. */}
         <link rel="preconnect" href="https://script.google.com" crossOrigin="" />
         <link rel="preconnect" href="https://script.googleusercontent.com" crossOrigin="" />

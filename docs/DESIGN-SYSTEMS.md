@@ -14,7 +14,8 @@ of it, only on the demo.
 | Piece | Where |
 | --- | --- |
 | The pick, kept in `localStorage` (`demo-style`) across refreshes | `lib/demoStyle.ts` (`demoStyle()`, `setDemoStyle()`) |
-| `data-demo` and `data-dtheme="poster" \| "wood"` on `<html>` | `components/DemoBanner.tsx` (also renders the Woodblock SVG filter `#inkRough` and mask `#brushV`) |
+| `data-demo` and `data-dtheme="poster" \| "wood"` on `<html>` | the boot script in `lib/theme.ts`, before the first paint, and again by `components/DemoBanner.tsx` (also renders the Woodblock SVG filter `#inkRough` and mask `#brushV`) |
+| A missing style or code file (a page the browser kept from before an update) | `lib/staleFiles.ts`: hides the page, fetches a fresh copy and reloads once, so the bare base look never shows |
 | Style group in the three-dot menu | `GoalsMenu` in `components/GoalProgressView.tsx` (classes `menuWrap`, `menu`, `menuLook` in `components/MangaPages.module.css`) |
 | `data-theme="poster" \| "wood"` on the dashboard | `components/IndiaDash.tsx` (listens for the `demo-style` event) |
 | `data-bannerdash` on `<html>` while the demo dashboard is shown | `components/GoalProgressView.tsx` (lets page-wide rules skip or target the dashboard) |
