@@ -22,7 +22,8 @@ export function firstEntry(): Promise<string> {
   const dates = (rows: { date?: string }[]) => rows.map((r) => r.date ?? "");
   const p = Promise.all([
     api.checkIns(EARLIEST, today).then(dates, () => []),
-    api.healthRows(EARLIEST, today).then((h) => [...dates(h.daily), ...dates(h.workouts), ...dates(h.sleep)], () => []),
+    // The oldest Health date comes from the script, so finding it doesn't load years of Health rows.
+    api.healthFirstDate().then((d) => (d ? [d] : []), () => []),
     workoutApi.history().then(dates, () => []),
     api.weights(EARLIEST, today).then(dates, () => []),
   ]).then((lists) => lists.flat().reduce((m, d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < m ? d : m), today));

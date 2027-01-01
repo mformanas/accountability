@@ -160,6 +160,138 @@ async function readTab(tab: Tab): Promise<Row[]> {
   }));
 }
 
+/*
+ * Apple Health tabs grow by years once Health Sync has sent a whole history, so they aren't read whole. A page asks
+ * for the dates it shows; the script (Code.gs, readAnswer_) sends only this person's rows for those dates, and what
+ * has come is kept until the browser is refreshed. A later ask for older dates fetches only the days not kept yet,
+ * and waits for them, so a total never comes from part of the range. A script deployed before these reads answers
+ * with the whole tab (no "filtered"); that answer is kept as covering every date, which is how reads worked before.
+ */
+type HealthTab = "health_daily" | "health_workouts" | "health_sleep";
+const HEALTH_DATE_AT: Record<HealthTab, number> = { health_daily: 1, health_workouts: 2, health_sleep: 1 };
+
+type Span = {
+  /** This person's rows kept so far, as padded cell arrays. */
+  rows: string[][];
+  /** The dates they cover (both ends kept); null before the first read. */
+  lo: string | null;
+  hi: string | null;
+  /** The whole tab came (an older script): every date is covered. */
+  whole: boolean;
+  /** The person's oldest date in the tab, as the script reported it. */
+  first: string;
+};
+
+const spans = new Map<string, Promise<Span>>();
+const dayShift = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const padCells = (tab: Tab, r: unknown) => {
+  const width = SCHEMA[tab].length;
+  return Array.from({ length: width }, (_, j) => String((Array.isArray(r) ? r[j] : "") ?? ""));
+};
+
+/** One read of a Health tab, narrowed to this person (and dates or ids). */
+async function healthRead(tab: HealthTab, userId: string, extra: Record<string, unknown>) {
+  const data = await call({ action: "read", tab, user: userId, ...extra });
+  const rows = ((data.rows as unknown[][]) ?? []).map((r) => padCells(tab, r)).filter((r) => r[0].toLowerCase() === userId);
+  return { rows, filtered: data.filtered === true, first: typeof data.first === "string" ? data.first : "" };
+}
+
+const keyOfRow = (tab: HealthTab, r: string[]) =>
+  tab === "health_daily" ? `${r[1]}|${r[2]}` : tab === "health_workouts" ? r[1] : r[1];
+
+/** This person's rows of a Health tab dated from..to, fetching only the days not kept yet. */
+function healthRange(tab: HealthTab, userId: string, from: string, to: string): Promise<string[][]> {
+  const key = `${tab}|${userId}`;
+  const before = spans.get(key) ?? Promise.resolve<Span>({ rows: [], lo: null, hi: null, whole: false, first: "" });
+  const next = before.then(async (span) => {
+    if (span.whole || (span.lo !== null && span.hi !== null && from >= span.lo && to <= span.hi)) return span;
+    const asks: [string, string][] =
+      span.lo === null || span.hi === null
+        ? [[from, to]]
+        : [
+            ...(from < span.lo ? [[from, dayShift(span.lo, -1)] as [string, string]] : []),
+            ...(to > span.hi ? [[dayShift(span.hi, 1), to] as [string, string]] : []),
+          ];
+    const got = await Promise.all(asks.map(([f, t]) => healthRead(tab, userId, { from: f, to: t })));
+    if (got.some((g) => !g.filtered)) {
+      const all = got.find((g) => !g.filtered)!;
+      return { rows: all.rows, lo: null, hi: null, whole: true, first: "" };
+    }
+    const byKey = new Map(span.rows.map((r) => [keyOfRow(tab, r), r]));
+    for (const g of got) for (const r of g.rows) byKey.set(keyOfRow(tab, r), r);
+    return {
+      rows: [...byKey.values()],
+      lo: span.lo === null || from < span.lo ? from : span.lo,
+      hi: span.hi === null || to > span.hi ? to : span.hi,
+      whole: false,
+      first: got.find((g) => g.first)?.first ?? span.first,
+    };
+  });
+  spans.set(key, next);
+  // A failed read isn't kept, so the next ask tries again from what was there before.
+  next.catch(() => {
+    if (spans.get(key) === next) spans.set(key, before);
+  });
+  const at = HEALTH_DATE_AT[tab];
+  return next.then((span) => span.rows.filter((r) => r[at].slice(0, 10) >= from && r[at].slice(0, 10) <= to));
+}
+
+/** The person's oldest date in a Health tab, without reading the tab whole (a one-day read reports it). */
+async function healthFirst(tab: HealthTab, userId: string): Promise<string> {
+  const key = `${tab}|${userId}`;
+  let span = spans.has(key) ? await spans.get(key)! : null;
+  if (!span || (!span.whole && !span.first)) {
+    const today = new Date().toISOString().slice(0, 10);
+    await healthRange(tab, userId, today, today);
+    span = await spans.get(key)!;
+  }
+  if (span.first) return span.first;
+  const at = HEALTH_DATE_AT[tab];
+  return span.rows.reduce((m, r) => {
+    const d = r[at].slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && (!m || d < m) ? d : m;
+  }, "");
+}
+
+/*
+ * Apple Health workouts carry a long details cell (zones, splits, laps, route…), which made up most of the
+ * health_workouts read. The app reads the tab once without it ("lite": ids, dates, times and totals), then the full
+ * rows only for the workouts it uses: ones not yet in the workout log (to add them), ones on a day with a workout
+ * typed in the app or linked to one by hand (to pair them, see healthLink.ts), and a day opened to pick a link.
+ * Pairing only ever looks at those, so the result is the same as reading every row. With an older script the lite
+ * read answers with every full row, which is then used for everything, as before.
+ */
+type WorkoutRows = { lite: string[][]; whole: boolean; full: Map<string, string[]> };
+const workoutRows = new Map<string, Promise<WorkoutRows>>();
+
+function healthWorkoutLite(userId: string): Promise<WorkoutRows> {
+  const hit = workoutRows.get(userId);
+  if (hit) return hit;
+  const p = healthRead("health_workouts", userId, { omit: ["details_json"] }).then(({ rows, filtered }) => {
+    // An older script sent every full row: keep them for date reads of the tab too, so it isn't read twice.
+    const key = `health_workouts|${userId}`;
+    if (!filtered && !spans.has(key)) spans.set(key, Promise.resolve({ rows, lo: null, hi: null, whole: true, first: "" }));
+    return { lite: rows, whole: !filtered, full: filtered ? new Map<string, string[]>() : new Map(rows.map((r) => [r[1], r])) };
+  });
+  workoutRows.set(userId, p);
+  p.catch(() => {
+    if (workoutRows.get(userId) === p) workoutRows.delete(userId);
+  });
+  return p;
+}
+
+/** Full health_workouts rows for the workouts that pass `want` (by their lite row), fetching only those not kept. */
+async function healthWorkoutsFull(userId: string, want: (lite: string[]) => boolean): Promise<string[][]> {
+  const w = await healthWorkoutLite(userId);
+  const ids = w.lite.filter(want).map((r) => r[1]);
+  const missing = ids.filter((id) => !w.full.has(id));
+  for (let i = 0; i < missing.length; i += 300) {
+    const { rows } = await healthRead("health_workouts", userId, { ids: missing.slice(i, i + 300) });
+    for (const r of rows) w.full.set(r[1], r);
+  }
+  return ids.map((id) => w.full.get(id)).filter((r): r is string[] => !!r);
+}
+
 async function appendRows(tab: Tab, rows: Cell[][]) {
   await send({ action: "append", tab, rows: rows.map((r) => r.map(String)) });
 }
@@ -188,9 +320,9 @@ const bool = (v: string) => v.toUpperCase() === "TRUE";
 async function healthSteps(userId: string, from: string, to: string): Promise<Map<string, SyncedSteps>> {
   const out = new Map<string, SyncedSteps>();
   try {
-    for (const { cells } of await readTab("health_daily")) {
-      const [rowUser, date, metric, value, , updatedAt] = cells;
-      if (metric !== "steps" || rowUser.toLowerCase() !== userId || date < from || date > to) continue;
+    for (const cells of await healthRange("health_daily", userId, from, to)) {
+      const [, date, metric, value, , updatedAt] = cells;
+      if (metric !== "steps") continue;
       const steps = readStepsCell(value);
       if (steps !== null) out.set(date, { steps, updatedAt });
     }
@@ -211,9 +343,13 @@ function importHealthWorkouts(userId: string): Promise<void> {
   if (last) return last;
   const run = (async () => {
     const rowsOf = (rows: unknown[][]) => rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "")) : []));
-    const healthRows = rowsOf(await readRows("health_workouts")).filter((r) => String(r[0]).toLowerCase() === userId);
-    if (!healthRows.length) return;
+    const { lite } = await healthWorkoutLite(userId);
+    if (!lite.length) return;
     const [logs, cats] = await Promise.all([readRows("workout_logs"), readRows("categories")]);
+    // Only the Health workouts not in the log yet need their full row (planHealthImport skips the rest anyway).
+    const logged = new Set(rowsOf(logs).filter((r) => String(r[1]).toLowerCase() === userId).map((r) => r[0]));
+    const healthRows = await healthWorkoutsFull(userId, (r) => !logged.has(`health-${r[1]}`));
+    if (!healthRows.length) return;
     const { writes } = planHealthImport({
       healthRows,
       logRows: rowsOf(logs),
@@ -253,7 +389,7 @@ async function saveWrites(writes: { action: "upsert"; tab: string; keyColumns: n
  * This person's logs, newest first, each typed workout joined with the Apple Health workouts recorded at the same
  * time (healthLink.ts), plus the Health workouts themselves. Without the Health tab, the logs come back as they are.
  */
-async function linkedLogs(userId: string): Promise<{ logs: WorkoutLog[]; records: HealthRecord[]; owner: Map<string, string> }> {
+async function linkedLogs(userId: string, alsoDate?: string): Promise<{ logs: WorkoutLog[]; records: HealthRecord[]; owner: Map<string, string> }> {
   await importHealthWorkouts(userId);
   const input = (await readTab("workout_logs"))
     .filter(({ cells }) => cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]))
@@ -271,7 +407,13 @@ async function linkedLogs(userId: string): Promise<{ logs: WorkoutLog[]; records
     .sort((a, b) => (b.log.date + b.log.createdAt).localeCompare(a.log.date + a.log.createdAt));
   let records: HealthRecord[] = [];
   try {
-    records = healthRecords((await readTab("health_workouts")).map((r) => r.cells), userId);
+    // Pairing looks only at Health workouts on a day with a typed workout, or linked to one by hand.
+    const typed = input.filter(({ log }) => !isHealthLog(log)).map(({ log }) => log);
+    const days = new Set(typed.map((l) => l.date));
+    if (alsoDate) days.add(alsoDate);
+    const linkedIds = new Set(typed.flatMap((l) => l.healthLinks ?? []));
+    const rows = await healthWorkoutsFull(userId, (r) => days.has(r[2].slice(0, 10)) || linkedIds.has(r[1]));
+    records = healthRecords(rows, userId);
   } catch {}
   if (!records.length) return { logs: input.map((i) => i.log), records, owner: new Map() };
   return { ...linkHealth(input, records), records };
@@ -521,23 +663,23 @@ export const sheetsStore: Store = {
   },
 
   async listHealthRows(userId, from, to) {
-    const read = async (tab: "health_daily" | "health_workouts" | "health_sleep", dateCol: string) => {
+    const read = async (tab: HealthTab) => {
       try {
         const cols = SCHEMA[tab] as readonly string[];
-        const at = cols.indexOf(dateCol);
-        return (await readTab(tab))
-          .filter(({ cells }) => cells[0].toLowerCase() === userId && cells[at] >= from && cells[at] <= to)
-          .map(({ cells }) => Object.fromEntries(cols.slice(1).map((c, i) => [c, cells[i + 1]])));
+        return (await healthRange(tab, userId, from, to)).map((cells) => Object.fromEntries(cols.slice(1).map((c, i) => [c, cells[i + 1]])));
       } catch {
         return [];
       }
     };
-    const [daily, workouts, sleep] = await Promise.all([
-      read("health_daily", "date"),
-      read("health_workouts", "date"),
-      read("health_sleep", "night"),
-    ]);
+    const [daily, workouts, sleep] = await Promise.all([read("health_daily"), read("health_workouts"), read("health_sleep")]);
     return { daily, workouts, sleep };
+  },
+
+  async firstHealthDate(userId) {
+    const dates = await Promise.all(
+      (["health_daily", "health_workouts", "health_sleep"] as const).map((t) => healthFirst(t, userId).catch(() => "")),
+    );
+    return dates.filter(Boolean).sort()[0] ?? null;
   },
 
   async listWeights(userId, from, to) {
@@ -760,7 +902,7 @@ export const sheetsStore: Store = {
   },
 
   async listHealthWorkouts(userId, date) {
-    const { records, owner, logs } = await linkedLogs(userId);
+    const { records, owner, logs } = await linkedLogs(userId, date);
     const names = new Map(logs.map((l) => [l.id, l.name]));
     return records
       .filter((r) => r.date === date)

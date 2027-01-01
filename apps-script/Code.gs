@@ -10,6 +10,8 @@
  *   { action: "append", tab, rows }                   -> { ok }
  *   { action: "update", tab, row, values }            -> { ok }
  *   { action: "upsert", tab, keyColumns, values }     -> { ok, row }
+ *   { action: "upsertMany", tab, keyColumns, rows }    -> { ok, changed }
+ * A read of a Health tab can also take user, from, to, ids and omit (see readAnswer_).
  * Every value is stored as plain text, never as a formula.
  *
  * Apple Health steps (from the Health Sync iPhone app) use a plain link instead:
@@ -54,6 +56,9 @@ var SCHEMA = {
 
 /** Key columns per Health tab: rows with the same keys are replaced, not added again. */
 var HEALTH_KEYS = { health_daily: [0, 1, 2], health_workouts: [0, 1], health_sleep: [0, 1] };
+
+/** The date column of each Health tab (health_sleep files a night under the date it ends on). */
+var HEALTH_DATE_COL = { health_daily: 1, health_workouts: 2, health_sleep: 1 };
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -111,7 +116,7 @@ function doPost(e) {
     var req = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     // Reads don't wait behind other calls, so screens load faster. Writes still go one at a time.
     if (req.action === "read") {
-      var fast = readNoLock_(req.tab);
+      var fast = readNoLock_(req);
       if (fast) return json_(fast);
     }
     lock.waitLock(20000);
@@ -129,14 +134,67 @@ function doPost(e) {
  * Reads a tab without taking the lock, when it already exists with the right header.
  * Returns null otherwise, so the locked path can create the tab or fix its header first.
  */
-function readNoLock_(tab) {
+function readNoLock_(req) {
+  var tab = req.tab;
   if (!SCHEMA.hasOwnProperty(tab)) throw new Error("Unknown tab: " + tab);
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab);
   if (!sheet || sheet.getLastRow() < 1) return null;
   var header = SCHEMA[tab];
   var current = sheet.getRange(1, 1, 1, header.length).getDisplayValues()[0];
   if (current.join("\u0001") !== header.join("\u0001")) return null;
-  return { ok: true, rows: readRows_(sheet, header.length) };
+  return readAnswer_(tab, readRows_(sheet, header.length), req);
+}
+
+/**
+ * The answer to a read. A Health tab's read may ask for only part of it, so the web app loads recent days first
+ * and older years only when a page needs them:
+ *   user   only this person's rows (case ignored)
+ *   from   only rows dated on or after this day (YYYY-MM-DD)
+ *   to     only rows dated on or before this day
+ *   ids    health_workouts only: only these workout ids
+ *   omit   column names sent blank, such as ["details_json"] (rows keep every column, so nothing shifts)
+ * Such an answer carries filtered: true, and first and last: the person's oldest and newest date in the tab,
+ * whatever the dates asked for. A read with none of these, or of another tab, answers exactly as before.
+ */
+function readAnswer_(tab, rows, req) {
+  var asked = req.user || req.from || req.to || req.ids || req.omit;
+  if (!HEALTH_DATE_COL.hasOwnProperty(tab) || !asked) return { ok: true, rows: rows };
+  var at = HEALTH_DATE_COL[tab];
+  var user = req.user ? String(req.user).trim().toLowerCase() : "";
+  var from = /^\d{4}-\d{2}-\d{2}$/.test(req.from || "") ? req.from : "";
+  var to = /^\d{4}-\d{2}-\d{2}$/.test(req.to || "") ? req.to : "";
+  var ids = null;
+  if (req.ids && tab === "health_workouts") {
+    ids = {};
+    for (var k = 0; k < req.ids.length; k++) ids[String(req.ids[k])] = true;
+  }
+  var blank = [];
+  var omit = req.omit || [];
+  for (var c = 0; c < omit.length; c++) {
+    var col = SCHEMA[tab].indexOf(String(omit[c]));
+    if (col > 0) blank.push(col);
+  }
+  var out = [];
+  var first = "";
+  var last = "";
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (user && r[0].toLowerCase() !== user) continue;
+    var day = r[at].slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+      if (!first || day < first) first = day;
+      if (!last || day > last) last = day;
+    }
+    if (from && !(day >= from)) continue;
+    if (to && !(day <= to)) continue;
+    if (ids && !ids[r[1]]) continue;
+    if (blank.length) {
+      r = r.slice();
+      for (var b = 0; b < blank.length; b++) r[blank[b]] = "";
+    }
+    out.push(r);
+  }
+  return { ok: true, rows: out, filtered: true, first: first, last: last };
 }
 
 function handle_(req) {
@@ -147,7 +205,7 @@ function handle_(req) {
 
   switch (req.action) {
     case "read":
-      return { ok: true, rows: readRows_(sheet, width) };
+      return readAnswer_(tab, readRows_(sheet, width), req);
 
     case "append": {
       var now = nowIso_();

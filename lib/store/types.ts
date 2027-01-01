@@ -93,6 +93,8 @@ export interface Store {
    * columns after user_id, keyed by column name. Private. Empty outside the Sheet.
    */
   listHealthRows(userId: string, from: string, to: string): Promise<HealthRows>;
+  /** The oldest date Health Sync sent anything for, or null. Optional: a store without it is asked for every row. */
+  firstHealthDate?(userId: string): Promise<string | null>;
 
   // People this person added to watch on their calendar. Each person keeps their own list.
   /** The people this person added, oldest first. */

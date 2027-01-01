@@ -138,6 +138,16 @@ export const api = {
     return getStore().listHealthRows(requireUser().id, from, to);
   },
 
+  /** The oldest date Health Sync sent anything for (null when nothing came yet), without loading every row. */
+  async healthFirstDate(): Promise<string | null> {
+    const store = getStore();
+    const id = requireUser().id;
+    if (store.firstHealthDate) return store.firstHealthDate(id);
+    const h = await store.listHealthRows(id, "2000-01-01", new Date().toISOString().slice(0, 10));
+    const dates = [...h.daily.map((r) => r.date), ...h.workouts.map((r) => r.date), ...h.sleep.map((r) => r.night)];
+    return dates.filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d ?? "")).sort()[0]?.slice(0, 10) ?? null;
+  },
+
   /** Saves the day's step count. null clears it. */
   /** Saves a number for the day on an item (such as minutes of meditation); the day counts as done when it's above 0. */
   async setAmount(date: string, categoryId: string, amount: number, done?: boolean): Promise<{ checkIn: CheckIn }> {
