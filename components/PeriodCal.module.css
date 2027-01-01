@@ -81,4 +81,4 @@
 :global(:root[data-demo][data-dtheme="wood"]) .pop :is(.arrow, .cell) { color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); border-radius: var(--wood-radius-sm); }
 :global(:root[data-demo][data-dtheme="poster"]) .pop :is(.arrow, .cell) { border-width: 1.5px; }
 /* The month, the day letters and the months of a year keep the calendar's own letters on Set goals and the setup screens too. */
-:global(:root[data-demo][data-dtheme]) .pop :is(.head, .title, .dow, .cell) { font-family: var(--ds-font-display) !important; }
+:global(:root[data-demo][data-dtheme]) .pop :is(.head, .head strong, .title, .dow, .cell) { font-family: var(--ds-font-display) !important; }
