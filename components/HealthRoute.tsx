@@ -63,7 +63,7 @@ export function ConnectHealthSteps() {
   return (
     <>
       <section className={s.card} aria-labelledby="connect-link">
-        <h2 id="connect-link">Your sync link</h2>
+        <h2 id="connect-link" tabIndex={-1}>Your sync link</h2>
         {demo && <p className={s.connectNote}>Example link for the demo. The real page shows your own link.</p>}
         {link ? (
           <>
