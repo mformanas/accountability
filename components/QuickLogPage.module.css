@@ -229,7 +229,7 @@
 /* Jan 1 (last list): the exercise picker is one white box with its arrow inside, like every other list field (FieldPop).
    The wrapper carries the one border; the text box and the arrow inside it carry none, so no seam shows. */
 :global(:root[data-demo][data-dtheme]) .picker.picker > .input.input { gap: 0 !important; background: #fff; border: 1.5px solid var(--gs-line); border-radius: var(--gs-radius); overflow: hidden; }
-:global(:root[data-demo][data-dtheme]) .picker.picker > .input.input > input#exercise-picker { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
+:global(:root[data-demo][data-dtheme]) .picker.picker > .input.input > input[id="exercise-picker"] { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; }
 :global(:root[data-demo][data-dtheme]) .picker.picker .pickerToggle.pickerToggle { margin-left: 0; background: transparent !important; color: var(--gs-ink) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 :global(:root[data-demo][data-dtheme]) .picker.picker .pickerToggle.pickerToggle:hover { background: var(--gs-soft) !important; }
 :global(:root[data-demo][data-dtheme]) .picker.picker > .input.input:focus-within { outline: 2px solid var(--gs-line); outline-offset: 1px; }
