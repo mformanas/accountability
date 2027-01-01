@@ -268,9 +268,11 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   const health = (metric: string) => (loaded.data.healthDaily ?? []).filter((r) => r.metric === metric && r.date >= from && r.date <= end).reduce((n, r) => n + (Number(r.value) || 0), 0);
   // Someone new without Apple Health has nothing to put in them, so they stay off until it sends something.
   const hasRings = !isNewDemo() || (loaded.data.healthDaily ?? []).some((r) => ["active_energy", "exercise_minutes", "stand_hours"].includes(r.metric));
-  // Jan 1: a weekly run, bike or swim distance from the first-time setup. A race plan's own distances come first.
+  // Jan 1: a weekly run, bike or swim distance from Set goals or the first-time setup (miles, miles, meters). A race
+  // plan's own distances come first, in the weeks it plans any. His real rows held none before this (checked read
+  // only on Jan 1), so no older distance in other units can show.
   const weekly = (k: "runWeek" | "rideWeek" | "swimWeek", v: number): { target: number | null; own?: boolean } =>
-    v > 0 ? { target: v } : isDemo() && span === "week" && g[k] ? { target: g[k]!, own: true } : { target: null };
+    v > 0 ? { target: v } : span === "week" && g[k] ? { target: g[k]!, own: true } : { target: null };
   // Jan 1 (the switch): his Home meal is logged on his Cooking item from Log a goal; it shows in Daily goals even
   // with no Home meal goal in Set goals. Someone new sees only what they set up.
   const homeMeal: Row[] =

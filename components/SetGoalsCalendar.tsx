@@ -62,6 +62,13 @@ const DAILY: { key: GoalKey; label: string; unit: string; max: number }[] = [
   { key: "carbs", label: "Carbs", unit: "g", max: 2000 },
   { key: "fat", label: "Fat", unit: "g", max: 1000 },
 ];
+/** Jan 1 (onboarding ask): weekly distances, in the units the first-time setup uses. */
+type WeeklyKey = "runWeek" | "rideWeek" | "swimWeek";
+const WEEKLY: { key: WeeklyKey; label: string; unit: string; field: string; hint: string; max: number }[] = [
+  { key: "runWeek", label: "Run", unit: "mi", field: "Miles a week", hint: "Like 10", max: 500 },
+  { key: "rideWeek", label: "Bike", unit: "mi", field: "Miles a week", hint: "Like 40", max: 2000 },
+  { key: "swimWeek", label: "Swim", unit: "m", field: "Meters a week", hint: "Like 2000", max: 100000 },
+];
 const SPLITS: { key: keyof SplitDays; label: string }[] = [
   { key: "legs", label: "Leg day" },
   { key: "push", label: "Push day" },
@@ -170,6 +177,8 @@ export function SetGoalsCalendar() {
   const [weightDraft, setWeightDraft] = useState<WeightGoal | null>(null);
   // Every saved goal shows as a line; these hold the fields while one is being changed (Dec 29, his call).
   const [stepsDraft, setStepsDraft] = useState<string | null>(null);
+  // Jan 1: one weekly distance open for editing at a time.
+  const [weekDraft, setWeekDraft] = useState<{ key: WeeklyKey; val: string } | null>(null);
   const [macroDraft, setMacroDraft] = useState<Record<string, string> | null>(null);
   const [splitDraft, setSplitDraft] = useState<SplitDays | null>(null);
   const [customEdit, setCustomEdit] = useState<{ goal: CustomGoal; isNew: boolean } | null>(null);
@@ -1081,6 +1090,46 @@ export function SetGoalsCalendar() {
               Add your own goal
             </button>
           )}
+        </div>
+      </section>
+
+      <section className={styles.panel} aria-labelledby="week-title">
+        <h2 id="week-title" className={styles.title}>
+          Every week
+        </h2>
+        <p className={styles.note}>In a week your race plan sets running, biking or swimming, the plan&rsquo;s distance counts instead.</p>
+        <div className={styles.customList}>
+          {WEEKLY.map((f) => {
+            const v = goals[f.key];
+            if (weekDraft?.key !== f.key && v)
+              return goalLine(f.key, `${f.label.toLowerCase()} goal`, <><b>{f.label}</b><span> · {v.toLocaleString("en-US", { maximumFractionDigits: 1 })} {f.unit} a week</span></>, () => setWeekDraft({ key: f.key, val: String(v) }), () => setDaily(f.key, "", f.max));
+            if (weekDraft?.key !== f.key)
+              return (
+                <button key={f.key} type="button" className={`text-button ${styles.start}`} onClick={() => setWeekDraft({ key: f.key, val: "" })}>
+                  Add a weekly {f.label.toLowerCase()} distance
+                </button>
+              );
+            const n = Number(weekDraft.val);
+            return (
+              <div key={f.key} className={styles.editBox}>
+                <div className={styles.inputs}>
+                  <label>
+                    <span>{f.label}: {f.field.toLowerCase()}</span>
+                    <input type="number" inputMode="decimal" min="0" step="any" value={weekDraft.val} placeholder={f.hint} autoFocus onChange={(e) => setWeekDraft({ key: f.key, val: e.target.value })} />
+                  </label>
+                </div>
+                {saveButtons(
+                  v ? "Save changes" : "Save",
+                  () => {
+                    if (n > 0 && n <= f.max) setGoals((g) => ({ ...g, [f.key]: Math.round(n * 10) / 10 }));
+                    setWeekDraft(null);
+                  },
+                  () => setWeekDraft(null),
+                  n > 0 && n <= f.max,
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 

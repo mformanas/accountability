@@ -40,7 +40,7 @@ export const GOAL_FIELDS: { key: GoalKey; label: string; unit: string; per: "day
   { key: "hangMin", label: "Dead hang", unit: "min", per: "day", max: 600 },
   { key: "runWeek", label: "Running", unit: "mi", per: "week", max: 500 },
   { key: "rideWeek", label: "Biking", unit: "mi", per: "week", max: 2000 },
-  { key: "swimWeek", label: "Swimming", unit: "yd", per: "week", max: 100000 },
+  { key: "swimWeek", label: "Swimming", unit: "m", per: "week", max: 100000 },
   { key: "kcal", label: "Calories", unit: "kcal", per: "day", max: 20000 },
   { key: "protein", label: "Protein", unit: "g", per: "day", max: 1000 },
   { key: "carbs", label: "Carbs", unit: "g", per: "day", max: 2000 },

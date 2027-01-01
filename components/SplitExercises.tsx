@@ -36,15 +36,33 @@ export function SplitBlocks({ split, logs, day }: { split: Split; logs: WorkoutL
           </select>
         </label>
       )}
-      {ids.length === 0 && <p className="hint">No exercises logged for this day type yet. Workouts from Apple Health carry no exercises, so only ones logged here show.</p>}
-      <PerBlock
+      {ids.length === 0 && <HealthSessions logs={logs} day={day} />}
+      {ids.length > 0 && <PerBlock
         key={pick}
         kind="workouts"
         // Dec 30 (his ask): one exercise shows its progress (volume, weight, reps). Demo only until he says it's ready.
         blocks={[{ key: "tiles", filter: true }, ...(pick !== "all" ? [{ key: "progress", filter: true, noDay: true }] : []), { key: "chart", filter: true }]}
       >
         {(r) => <SplitStats split={split} logs={logs} day={day} range={r} pick={pick} />}
-      </PerBlock>
+      </PerBlock>}
+    </>
+  );
+}
+
+/**
+ * Jan 1 (the switch to his real data): his strength workouts come from Apple Health with no exercises in them, so
+ * until he logs exercises a day-type page shows those workouts (date, time, calories) and no exercise charts.
+ */
+function HealthSessions({ logs, day }: { logs: WorkoutLog[]; day: string }) {
+  const sessions = logs.filter((l) => l.items.some((i) => i.exerciseId === "strength-session"));
+  return (
+    <>
+      <p className="hint">Exercises show here once you log them in Log a goal.{sessions.length ? " Until then, these are your strength workouts from Apple Health." : ""}</p>
+      {sessions.length > 0 && (
+        <PerBlock kind="workouts" blocks={BLOCKS_OTHERS.filter((b) => b.key !== "kinds")}>
+          {(r) => <WorkoutStats logs={sessions} categoryId="" today={day} range={r} />}
+        </PerBlock>
+      )}
     </>
   );
 }

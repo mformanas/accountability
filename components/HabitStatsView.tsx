@@ -31,6 +31,7 @@ import {
   workoutTotals } from "@/lib/habitStats";
 import { readCached } from "@/lib/localCache";
 import { amountOf, loadMinimums, minimumFor, type Amount, type Minimums } from "@/lib/minimums";
+import { loadGoals, type Goals } from "@/lib/goals";
 import { categoryName, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
 import { HR_ZONES, rollingAverage, streaks, workoutMinutes } from "@/lib/workoutStats";
@@ -114,7 +115,9 @@ export function useData(withHealth: boolean, attempt: number) {
     workoutApi
       .history()
       .then((ls) => set({ logs: mergedForStats(ls.filter((l) => l.items.length > 0 && !l.open)) }), fail);
-    loadMinimums().then((mins) => set({ mins }), () => set({ mins: {} }));
+    Promise.all([loadMinimums().catch(() => ({}) as Minimums), loadGoals().then((g) => g.goals, () => ({}) as Goals)]).then(([m, g]) =>
+      set({ mins: { ...m, ...(g.steps ? { "goal:steps": g.steps } : {}), ...(g.protein ? { "goal:protein": g.protein } : {}) } }),
+    );
     return () => {
       live = false;
     };

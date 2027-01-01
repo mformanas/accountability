@@ -32,7 +32,15 @@ export function cleanMinimums(v: unknown): Minimums {
   return out;
 }
 
-export const minimumFor = (c: Category, mins: Minimums) => mins[c.id] ?? amountOf(c)?.fallback ?? 1;
+/**
+ * Jan 1 (the switch): a goal saved in Set goals (steps, protein) comes first, then an older per-item minimum, then the
+ * built-in default, so a page never holds him to an old number in place of the one he set. Set goals' numbers ride in
+ * as "goal:steps" and "goal:protein" (see useData in HabitStatsView).
+ */
+export const minimumFor = (c: Category, mins: Minimums) => {
+  const am = amountOf(c);
+  return (am && mins[`goal:${am.kind}`]) || (mins[c.id] ?? am?.fallback ?? 1);
+};
 
 export async function loadMinimums(): Promise<Minimums> {
   return cleanMinimums(await getStore().getSetting(requireUser().id, "minimums"));
