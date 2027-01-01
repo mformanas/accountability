@@ -50,6 +50,8 @@ Rules it keeps:
 - Nothing is ever blank on the way. Every page's HTML starts with the same picture (`components/FirstPaint.tsx`,
   `lib/firstPaint.ts`), and `scripts/first-paint.mjs` moves the style files below it after the build, so the browser draws
   it before any of them are in. It matters right after an update, when the browser has to fetch the next page whole.
+  It's the app's only page loader: a page still getting its numbers shows `PageLoader`, which keeps that same picture up
+  instead of drawing another, and the back button is in its final place from the start.
 - The first stop is about the whole dashboard, so nothing is ringed there.
 - The page behind takes no taps, so the tour logs nothing. Skip and Esc end it on the page that's up; the browser's Back
   goes back a page in the tour; a refresh carries on. Someone with no goals gets five stops instead of six.
