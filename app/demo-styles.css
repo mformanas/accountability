@@ -377,3 +377,10 @@
 :root[data-demo][data-dtheme="wood"] .warn-box-title { color: var(--wood-seal); }
 :root[data-demo][data-dtheme="wood"] .warn-box-sign { fill: var(--wood-seal); stroke: var(--wood-seal); }
 :root[data-demo][data-dtheme="wood"] .warn-box-mark { fill: var(--wood-paper); }
+
+/* Jan 1: a picked weekday (Workout days on Set goals, Strength days in the first-time setup) looked the same as the rest,
+   because the page's button rule painted over it. Poster fills it with the strength pink (cardio days orange), like a
+   done strength day, with a thicker ink edge; Woodblock fills it indigo like its other picks. */
+:root[data-demo][data-dtheme="poster"] .goals-page [data-split][data-split][data-split] button[type="button"][aria-pressed="true"][aria-pressed][aria-pressed][aria-pressed] { background: #f28cc6 !important; color: var(--poster-ink) !important; box-shadow: inset 0 0 0 1px var(--poster-ink) !important; }
+:root[data-demo][data-dtheme="poster"] .goals-page [data-split="cardio"][data-split][data-split] button[type="button"][aria-pressed="true"][aria-pressed][aria-pressed][aria-pressed] { background: #ffa04a !important; }
+:root[data-demo][data-dtheme="wood"] .goals-page [data-split][data-split][data-split] button[type="button"][aria-pressed="true"][aria-pressed][aria-pressed][aria-pressed] { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
