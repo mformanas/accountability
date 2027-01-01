@@ -133,7 +133,7 @@ export function Welcome() {
   useEffect(() => {
     if (!at) return;
     window.scrollTo({ top: 0 });
-    (page.current?.querySelector<HTMLElement>("input") ?? page.current?.querySelector<HTMLElement>("h2"))?.focus({ preventScroll: true });
+    (page.current?.querySelector<HTMLElement>("form :is(input, select)") ?? page.current?.querySelector<HTMLElement>("h2"))?.focus({ preventScroll: true });
   }, [at]);
 
   if (!at) return <InkLoader label="Opening the app" />;

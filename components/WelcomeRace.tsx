@@ -92,9 +92,9 @@ export function RaceDetails({ race, next }: { race?: RaceEntry; next: (r: RaceEn
             <Box type="text" label="Name (optional)" value={name} onChange={setName} maxLength={60} />
           </div>
           <div className={css.three} role="group" aria-label="In a usual week now">
-            <Box label="You run now, a week" unit="miles" value={run} onChange={setRun} by={described(ids)} />
-            {tri && <Box label="You bike now, a week" unit="miles" value={ride} onChange={setRide} by={described(ids)} />}
-            {tri && <Box label="You swim now, a week" unit="meters" value={swim} onChange={setSwim} by={described(ids)} />}
+            <Box label="Miles you run a week" value={run} onChange={setRun} by={described(ids)} />
+            {tri && <Box label="Miles you bike a week" value={ride} onChange={setRide} by={described(ids)} />}
+            {tri && <Box label="Meters you swim a week" value={swim} onChange={setSwim} by={described(ids)} />}
           </div>
         </>
       )}
