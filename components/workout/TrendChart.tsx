@@ -496,7 +496,11 @@ export function TrendChart({
             stack &&
             points.map((p, i) => {
               let base = 0;
-              return stack.map((part) => {
+              // Jan 1 (second look): one column's parts sit in one group, so Woodblock's brush mask and rough edge
+              // draw the column as one bar with three colours, not three separate strokes.
+              return (
+                <g key={p.key} className="tc-stack-col">
+                  {stack.map((part) => {
                 const v = part.values[i] ?? 0;
                 if (!v) return null;
                 const y0 = y(base);
@@ -513,7 +517,9 @@ export function TrendChart({
                     height={Math.max(1, Math.abs(y0 - y1))}
                   />
                 );
-              });
+                  })}
+                </g>
+              );
             })}
           {kind === "columns" &&
             !stack &&
