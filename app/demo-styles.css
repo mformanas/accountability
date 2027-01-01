@@ -400,3 +400,38 @@
 :root[data-demo][data-dtheme="wood"] .back-icon { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.range-switch, .type-switch) { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: none !important; }
 :root[data-demo][data-dtheme="wood"] .split-pick select { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
+
+/* Jan 1 (second look): the last plain black-and-white buttons take each look's own button. The dashboard's day arrows
+   and Today, its three dots, the menu and its style buttons, every Show more, and the delete box. */
+:root[data-demo][data-dtheme="wood"] :is(.day-picker > button, .dash-kebab, .text-button:not(.range-switch *):not(.period-row *)) {
+  background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important;
+  border-radius: var(--wood-radius) !important; box-shadow: none !important; transform: none !important; font-family: var(--ds-font-body); font-weight: 700;
+}
+:root[data-demo][data-dtheme="wood"] :is(.day-picker > button, .dash-kebab, .text-button):not(:disabled):hover { background: var(--wood-paper) !important; }
+:root[data-demo][data-dtheme="wood"] .day-picker > button:disabled { opacity: 0.4; }
+:root[data-demo][data-dtheme="wood"] .dash-menu { background: var(--wood-paper-panel) !important; color: var(--wood-indigo) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.2) !important; }
+:root[data-demo][data-dtheme="wood"] .dash-menu :is(button, a) { color: var(--wood-indigo) !important; font-family: var(--ds-font-body); }
+:root[data-demo][data-dtheme="wood"] .dash-menu :is(button, a):is(:hover, :focus-visible) { background: rgba(34, 49, 77, 0.08) !important; }
+:root[data-demo][data-dtheme="wood"] .dash-menu-look button { border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-sm) !important; background: var(--wood-paper-light) !important; }
+:root[data-demo][data-dtheme="wood"] .dash-menu-look button[aria-checked="true"] { background: var(--wood-indigo) !important; color: var(--wood-paper-light) !important; }
+:root[data-demo][data-dtheme="wood"] .detail-panel.confirm-pop { border-radius: var(--wood-radius-lg) !important; box-shadow: 0 10px 24px rgba(34, 49, 77, 0.25) !important; }
+:root[data-demo][data-dtheme="poster"] :is(.day-picker > button, .dash-kebab, .text-button:not(.range-switch *):not(.period-row *)) {
+  background: var(--poster-cream) !important; color: var(--poster-ink) !important; border: 1.5px solid var(--poster-ink) !important;
+  border-radius: 0 !important; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2) !important; transform: none !important; font-family: var(--ds-font-body); font-weight: 700;
+}
+:root[data-demo][data-dtheme="poster"] .day-picker > button:disabled { opacity: 0.4; box-shadow: none !important; }
+:root[data-demo][data-dtheme="poster"] .dash-menu { background: var(--poster-cream) !important; color: var(--poster-ink) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2) !important; }
+:root[data-demo][data-dtheme="poster"] .dash-menu :is(button, a) { font-family: var(--ds-font-body); }
+:root[data-demo][data-dtheme="poster"] .dash-menu-look button { border: 1.5px solid var(--poster-ink) !important; border-radius: 0 !important; }
+:root[data-demo][data-dtheme="poster"] .dash-menu-look button[aria-checked="true"] { background: var(--poster-ink) !important; color: var(--poster-cream) !important; }
+:root[data-demo][data-dtheme="poster"] .detail-panel.confirm-pop { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.2) !important; }
+/* The text-button rules stop short of the dashboard's section buttons and the filter groups, which have their own. */
+:root[data-demo] #habit-list .text-button { margin-top: 12px; }
+:root[data-demo] .habit-sessions + .text-button { margin-top: 12px; }
+
+/* Jan 1 (second look): type. Labels and small caps use the look's body face (Exo 2), headings its display face
+   (Orbitron). The comic face is left only on the MANAS! name on the dashboard. */
+:root[data-demo][data-dtheme] .stats dt { font-family: var(--ds-font-body) !important; font-style: normal !important; }
+:root[data-demo][data-dtheme] .app-tabs-name ~ [class*="_day"] { font-family: var(--ds-font-display) !important; font-style: normal !important; letter-spacing: 0.06em; }
+:root[data-demo][data-dtheme] .app-tabs-name ~ [class*="_day"] small { font-family: var(--ds-font-body) !important; font-weight: 700; }
+:root[data-demo][data-dtheme] :is(.period-toggle, .period-list button, .filter-toggle, .range-switch button, .period-row button) { font-family: var(--ds-font-body) !important; font-style: normal !important; }

@@ -506,11 +506,11 @@ function GoalsMenu() {
   }, [menu]);
   return (
     <div className={manga.menuWrap} ref={box}>
-      <button type="button" className={manga.kebab} aria-label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+      <button type="button" className={`${manga.kebab} dash-kebab`} aria-label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
         <span aria-hidden="true">⋮</span>
       </button>
       {menu && (
-        <div className={manga.menu} role="menu">
+        <div className={`${manga.menu} dash-menu`} role="menu">
           {/* Dec 31 (his calls): "First should be log today, then set goals, then connect with Apple." / "The style option
               should be the last" / "The connect with Apple and the style should be like separated from the above two."
               His words: "Or say actually log a goal." The address stays /log/. */}
@@ -525,7 +525,7 @@ function GoalsMenu() {
               Take the tour
             </button>
           )}
-          <div className={manga.menuLook} role="group" aria-label="Style">
+          <div className={`${manga.menuLook} dash-menu-look`} role="group" aria-label="Style">
             <span>Style</span>
             <div>
               {([["poster", "Poster"], ["wood", "Woodblock"]] as const).map(([k, name]) => (

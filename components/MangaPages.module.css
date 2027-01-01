@@ -63,5 +63,5 @@
   .head > .menuWrap { order: 3; flex: 0 0 auto !important; }
   .head > .day { order: 4; flex: 1 0 100%; margin-left: 0; }
   .head :global(.day-picker) [aria-haspopup="dialog"] > span:first-child { display: none; }
-  .head :global(.day-picker) > button:last-child { display: none; }
+  .head :global(.day-picker) > button:first-child { display: none; } /* the Today button, first since Jan 1 */
 }
