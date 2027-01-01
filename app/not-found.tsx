@@ -5,7 +5,7 @@ import { BackToCalendar } from "@/components/BackToCalendar";
 export default function NotFound() {
   return (
     <div className="narrow">
-      <div className="title-row detail-title">
+      <div className="title-row">
         <BackToCalendar />
         <h1>Not found</h1>
       </div>
