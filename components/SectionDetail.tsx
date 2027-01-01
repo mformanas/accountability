@@ -7,7 +7,7 @@ import { type CSSProperties, type ReactNode, useContext, useEffect, useLayoutEff
 import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, BlockDay, Card as StatCard, DayStats, OnlyBlocks, SessionList, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, BlockDay, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
@@ -55,7 +55,7 @@ const SPORT_TITLE = { run: "Running", ride: "Biking", swim: "Swimming" } as cons
 type Point = { day: string; done: number; target: number | null };
 /** Dec 31 (his call): "the detail page should have all three together." Move, Exercise and Stand share one page. */
 const RING_IDS = ["move", "exercise", "stand"];
-const RING_INK: Record<string, string> = { move: "#ef3e6d", exercise: "#5fbf1f", stand: "#16b3cf" };
+const RING_NAME: Record<string, string> = { move: "Move", exercise: "Exercise", stand: "Stand" };
 const RINGS_LABEL = "Move, Exercise, Stand";
 type Series = { row: Row; points: Point[] };
 
@@ -224,7 +224,9 @@ function Section({ id, day }: { id: string; day: string }) {
     if (id === "daily")
       for (const s of series) {
         if (s.row.kind === "ring") {
-          if (pick === "rings") out.push({ key: s.row.id, label: s.row.label, body: <GoalBlocks row={s.row} day={day} /> });
+          // Dec 31 (his calls): "only show like KPIs and trend" and "one set of KPI that summarizes all" three, so
+          // each ring keeps just its trend.
+          if (pick === "rings") out.push({ key: s.row.id, label: s.row.label, body: <GoalBlocks row={s.row} day={day} only={["chart"]} /> });
           continue;
         }
         if (pick !== "all" && pick !== s.row.id) continue;
@@ -329,7 +331,7 @@ function Section({ id, day }: { id: string; day: string }) {
               <dd>{pick === "weight" ? (lastWeight ? String(Math.round(lastWeight.lb * 10) / 10) : "–") : `${headline.met}/${headline.set}`}</dd>
             </div>
           </dl>
-          {pick === "rings" && rows?.[day] && <RingsDay rows={rows[day].filter((r) => r.kind === "ring")} day={day} />}
+          {pick === "rings" && <RingsKpis day={day} />}
           {goals.map((g) => (
             <section key={g.key} className={css.goal} aria-label={g.label}>
               {goals.length > 1 && <h2 className={css.chapter}>{g.label}</h2>}
@@ -348,9 +350,9 @@ function Section({ id, day }: { id: string; day: string }) {
  * A goal with no habit page of its own (a strength goal like push days or squats, or water): its KPI cards and its
  * chart, each with its own period, dotted in the goal's color.
  */
-function GoalBlocks({ row, day }: { row: Row; day: string }) {
+function GoalBlocks({ row, day, only }: { row: Row; day: string; only?: string[] }) {
   return (
-    <PerBlock kind={row.group === "workouts" ? "workouts" : row.kind === "ring" ? row.id : row.kind} blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }, ...(row.kind === "ring" ? [{ key: "list", filter: true }] : [])]}>
+    <PerBlock kind={row.group === "workouts" ? "workouts" : row.kind === "ring" ? row.id : row.kind} blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }].filter((b) => !only || only.includes(b.key))}>
       {(r) => <GoalStats row={row} day={day} range={r} />}
     </PerBlock>
   );
@@ -452,46 +454,85 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
           wholeNumbers={days || u === "reps"}
         />
       )}
-      {show("list") && row.kind === "ring" && (
-        <StatCard title={`Your ${row.label.toLowerCase()} ${w.within}`} id={`ring-list-${row.id}`}>
-        <SessionList
-          items={[...pts].filter((p) => p.day <= day && p.done > 0).reverse()}
-          title={`${row.label} by day`}
-          empty={`No ${row.label.toLowerCase()} from Apple Health ${w.within}.`}
-          row={(p) => ({ title: fromISO(p.day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), meta: `${num(p.done)} / ${num(p.target ?? 0)} ${u}`, src: "health" })}
-          detail={(p) => ({ title: `${row.label}, ${short(p.day)}`, rows: [{ label: row.label, value: `${num(p.done)} ${u}` }, ...(p.target ? [{ label: "Goal", value: `${num(p.target)} ${u}` }] : [])] })}
-        />
-        </StatCard>
-      )}
     </>
   );
 }
 
-/** The day's three rings with their numbers, at the top of the Move, Exercise, Stand page. */
-function RingsDay({ rows, day }: { rows: Row[]; day: string }) {
-  const R = [42, 30, 18];
+/**
+ * Move, Exercise and Stand together (his Dec 31 call: "only show one set of KPI that summarizes all moves exercise and
+ * stand together"): one block of tiles with its own period, above the three trends.
+ */
+function RingsKpis({ day }: { day: string }) {
   return (
-    <section className={css.ringsDay} aria-label={`Rings on ${short(day)}`}>
-      <svg viewBox="0 0 100 100" className={css.ringsArt} role="img" aria-label={rows.map((d) => `${d.label} ${num(d.done)} of ${num(d.target ?? 0)} ${d.unit}`).join(", ")}>
-        {rows.map((d, i) => {
-          const r = R[i] ?? 12;
-          const c = 2 * Math.PI * r;
-          const f = d.target ? Math.min(1, d.done / d.target) : 0;
-          return (
-            <g key={d.id} transform="rotate(-90 50 50)">
-              <circle cx="50" cy="50" r={r} className={css.ringTrack} style={{ stroke: RING_INK[d.id] }} />
-              <circle cx="50" cy="50" r={r} className={css.ringFill} style={{ stroke: RING_INK[d.id], strokeDasharray: `${c * f} ${c}`, strokeOpacity: f ? 1 : 0 }} />
-            </g>
-          );
-        })}
-      </svg>
-      <dl className={css.ringsList}>
-        {rows.map((d) => (
-          <div key={d.id} style={{ "--ri": RING_INK[d.id] } as CSSProperties}>
-            <dt>{d.label}</dt>
-            <dd>
-              <strong>{num(d.done)}</strong> / {num(d.target ?? 0)} {d.unit}
-            </dd>
+    <section className={css.goal} aria-label={RINGS_LABEL}>
+      <PerBlock kind="rings" blocks={[{ key: "tiles", filter: true }]}>
+        {(r) => <RingsTiles day={day} range={r} />}
+      </PerBlock>
+    </section>
+  );
+}
+function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange }) {
+  const day = useContext(BlockDay) ?? dayProp;
+  const w = windowFor(range, day, addDays(day, -400));
+  // The current run of closed days can start before the period, so the load reaches back a year.
+  const from = w.start < addDays(w.end, -400) ? w.start : addDays(w.end, -400);
+  const [days, setDays] = useState<{ day: string; rings: Row[] }[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    setDays(null);
+    loadDayRows(from, w.end, todayISO()).then((r) => {
+      if (!live) return;
+      setDays(Object.keys(r).sort().map((d) => ({ day: d, rings: r[d].filter((x) => x.kind === "ring") })));
+    });
+    return () => {
+      live = false;
+    };
+  }, [from, w.end]);
+  if (!days) return <InkLoader label="Adding it up" />;
+  const inW = days.filter((d) => d.day >= w.start && d.day <= w.end);
+  // A ring with nothing synced in the period (stand on the real page for now) leaves the closed count to the others.
+  const live = RING_IDS.filter((id) => inW.some((d) => (d.rings.find((x) => x.id === id)?.done ?? 0) > 0));
+  const closed = (d: { rings: Row[] }) => live.length > 0 && live.every((id) => {
+    const x = d.rings.find((y) => y.id === id);
+    return !!x?.target && x.done >= x.target;
+  });
+  const withGoal = inW.filter((d) => d.rings.some((x) => x.target));
+  const closedDays = withGoal.filter(closed).length;
+  let longest = 0;
+  let run = 0;
+  for (const d of inW) {
+    run = closed(d) ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  let current = 0;
+  for (let i = days.length - 1; i >= 0 && days[i].day <= w.end; i--) {
+    if (!closed(days[i])) break;
+    current++;
+  }
+  const names = live.length === 3 ? "All three" : live.map((id) => RING_NAME[id]).join(" and ");
+  const one = range === "day";
+  const avg = (id: string) => {
+    const xs = inW.map((d) => d.rings.find((y) => y.id === id)).filter((x): x is Row => !!x && !!x.target);
+    if (!xs.length) return null;
+    return { done: xs.reduce((a, x) => a + x.done, 0) / xs.length, goal: xs.reduce((a, x) => a + (x.target ?? 0), 0) / xs.length, unit: xs[0].unit };
+  };
+  const tiles: { label: string; value: string; sub?: string }[] = [
+    ...(live.length ? [{ label: `${names} closed`, value: one ? (closedDays ? "Yes" : "No") : `${closedDays} of ${withGoal.length}`, sub: one ? undefined : "days" }] : []),
+    ...(live.length && current ? [{ label: "Current run", value: `${current} ${current === 1 ? "day" : "days"}` }] : []),
+    ...(live.length && !one && longest ? [{ label: "Longest run", value: `${longest} ${longest === 1 ? "day" : "days"}` }] : []),
+    ...live.flatMap((id) => {
+      const a = avg(id);
+      return a ? [{ label: one ? RING_NAME[id] : `Average ${RING_NAME[id].toLowerCase()}`, value: `${num(a.done)} ${a.unit}`, sub: `goal ${num(a.goal)} ${a.unit}` }] : [];
+    }),
+  ];
+  return (
+    <section aria-label={`${RINGS_LABEL} ${w.within}`}>
+      <dl className="stats habit-tiles">
+        {tiles.filter((t) => !emptyTile(t.value)).map((t) => (
+          <div key={t.label}>
+            <dt>{t.label}</dt>
+            <dd>{t.value}</dd>
+            {t.sub && <dd className="stat-sub">{t.sub}</dd>}
           </div>
         ))}
       </dl>

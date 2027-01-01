@@ -62,18 +62,3 @@
 .mealDays li .mealMarks { margin-left: auto; }
 .mealSrc { display: inline-flex; align-items: center; gap: 8px; }
 
-/* Move, Exercise, Stand page (Dec 31): the day's three rings with their numbers, in the shared stat-card frame. */
-.ringsDay { display: flex; align-items: center; gap: 22px; margin-top: 18px; padding: 14px 18px; border: 2px solid var(--poster-ink, #141414); background: var(--poster-paper, #fff8e1); box-shadow: 4px 4px 0 var(--poster-ink, #141414); }
-.ringsArt { width: 96px; height: 96px; flex: none; overflow: visible; }
-.ringTrack { fill: none; stroke-width: 10; stroke: #fff8e1 !important; }
-.ringFill { fill: none; stroke-width: 10; stroke-linecap: round; }
-.ringsArt circle:first-child { paint-order: stroke; }
-.ringsList { margin: 0; display: grid; gap: 6px; }
-.ringsList > div { display: flex; align-items: baseline; gap: 10px; }
-.ringsList dt { display: inline-flex; align-items: center; gap: 6px; min-width: 6.4em; font-family: var(--ds-font-display, inherit); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.82rem; }
-.ringsList dt::before { content: ""; width: 10px; height: 10px; background: var(--ri); border: 1.5px solid currentColor; flex: none; }
-.ringsList dd { margin: 0; font-size: 0.95rem; }
-.ringsList strong { font-size: 1.2rem; }
-:global(:root[data-demo][data-dtheme="wood"]) .ringsDay { border: 1.5px solid var(--wood-indigo, #22314d); background: var(--wood-paper, #efe4cc); box-shadow: none; border-radius: 3px 10px 4px 8px; }
-:global(:root[data-demo][data-dtheme="wood"]) .ringTrack { stroke: rgba(34, 49, 77, 0.12) !important; }
-@media (max-width: 560px) { .ringsDay { gap: 14px; padding: 12px; } .ringsArt { width: 76px; height: 76px; } }

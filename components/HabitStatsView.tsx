@@ -386,7 +386,7 @@ function Bars({ caption, rows }: { caption: string; rows: { label: string; value
   );
 }
 
-export function Card({ title, children, id }: { title: string; children: ReactNode; id: string }) {
+function Card({ title, children, id }: { title: string; children: ReactNode; id: string }) {
   return (
     <section className="card stat-card" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
@@ -398,7 +398,7 @@ export function Card({ title, children, id }: { title: string; children: ReactNo
 const bucketWord = (b: Bucket[], w: Window) => (w.range === "day" || w.range === "week" || (w.range === "month" && b.length > 6) ? "day" : w.range === "month" ? "week" : b[0] && b[0].label.length === 4 ? "year" : "month");
 
 /** A newest-first list of sessions that opens each one in the details panel, ten at a time. */
-export function SessionList<T>({
+function SessionList<T>({
   items,
   title,
   empty,
