@@ -779,7 +779,8 @@ function HomeMealStats({ checkIns, day: dayProp, range }: { checkIns: { date: st
       {show("tiles") && <KpiTiles tiles={tiles} label={`Home meals ${w.within}`} />}
       {show("chart") && (
         <TrendChart
-          title={`${meals(total)} at home`}
+          // Jan 1 (second look): the total is in the tile and the line under the title, so the title names the chart.
+          title={`Meals at home by ${per}`}
           summary={`${meals(total)} at home ${w.within}: ${MEALS.map((m) => `${count(inW, m)} ${m.toLowerCase()}`).join(", ")}.`}
           kind="columns"
           stack={parts}
@@ -830,11 +831,8 @@ function HomeMealDays({ catId, checkIns, day }: { catId: string; checkIns: { dat
                   {r && !had.length && <em>Meal not noted</em>}
                 </span>
                 {/* Dec 31 (his call): where it came from (home meals are always typed). */}
-                {r && (
-                  <span className={css.mealSrc}>
-                    <SourceTag src="manual" />
-                  </span>
-                )}
+                {/* Jan 1 (second look): the tag's place is kept on every row, so the meal boxes line up. */}
+                <span className={css.mealSrc}>{r && <SourceTag src="manual" />}</span>
               </div>
               {/* Jan 1: the edit icon sits in its own column at the right, like every other entry list. */}
               <span className="entry-edit-slot">{r && <EditEntry href={editHref(d, "daily", had.length ? `c-${catId}-${had[0]}` : `c-${catId}`)} label={`Edit home meal on ${d}`} />}</span>

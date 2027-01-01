@@ -435,3 +435,17 @@
 :root[data-demo][data-dtheme] .app-tabs-name ~ [class*="_day"] { font-family: var(--ds-font-display) !important; font-style: normal !important; letter-spacing: 0.06em; }
 :root[data-demo][data-dtheme] .app-tabs-name ~ [class*="_day"] small { font-family: var(--ds-font-body) !important; font-weight: 700; }
 :root[data-demo][data-dtheme] :is(.period-toggle, .period-list button, .filter-toggle, .range-switch button, .period-row button) { font-family: var(--ds-font-body) !important; font-style: normal !important; }
+
+/* Jan 1 (second look): KPI cards sit in even columns, so a last card never stretches across a row, and the row lines up
+   with the panels under it (the old 5px room for a hard shadow is gone in both looks). Five or six cards make three
+   columns, seven or eight make four. */
+:root[data-demo][data-dtheme] .habit-stats .habit-tiles { display: grid !important; grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr)); padding: 0 !important; }
+:root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="1"] { --kpi-cols: 1; }
+:root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="2"] { --kpi-cols: 2; }
+:root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="3"],
+:root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="5"],
+:root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="6"] { --kpi-cols: 3; }
+:root[data-demo][data-dtheme] .habit-stats .habit-tiles > div { flex: none !important; }
+@media (max-width: 640px) {
+  :root[data-demo][data-dtheme] .habit-stats .habit-tiles:not([data-count="1"]) { --kpi-cols: 2 !important; }
+}
