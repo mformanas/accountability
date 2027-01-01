@@ -152,6 +152,9 @@ export function demoParam(): "1" | "empty" | "new" {
 
 /** For keys of things kept on this device: one set for real use, one for the demo, one for the demo's new person. */
 export const deviceScope = () => (!isDemo() ? "real" : isNewDemo() ? "demo-new" : "demo");
+/** Where an unfinished strength workout, and the Log a workout tab last used, are kept on this device. */
+export const strengthDraftKey = (scope = deviceScope()) => `accountability:strength-draft:${scope}`;
+export const workoutTabKey = (scope = deviceScope()) => `accountability:workout-tab:${scope}`;
 
 /** Whether the demo is the empty one (?demo=empty). */
 export function isEmptyDemo(): boolean {

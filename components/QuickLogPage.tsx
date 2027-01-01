@@ -6,7 +6,7 @@ import { WarningBox } from "./WarningBox";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { demoParam, deviceScope, isDemo } from "@/lib/demo";
+import { demoParam, isDemo, strengthDraftKey, workoutTabKey } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
 import { HOME_MEAL, isMealGoal, mealBit, mealItem, MEALS, mealsIn } from "@/lib/activity";
@@ -653,8 +653,6 @@ const toItems = (picked: Picked[], onlyDone = false, keepEffort = true) =>
 type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; favName: string | null; nameLocked?: boolean; mode?: StartMode; favBase?: string | null; favId?: string | null; note?: string };
 /** Dec 31 (his call): "when I start to log a workout, I should get an option start log a new workout or choose from favorite." */
 type StartMode = "new" | "fav" | null;
-const draftKey = () => `accountability:strength-draft:${deviceScope()}`;
-const workoutTabKey = () => `accountability:workout-tab:${deviceScope()}`;
 function readWorkoutTab(): "new" | "fav" {
   try {
     return localStorage.getItem(workoutTabKey()) === "fav" ? "fav" : "new";
@@ -664,7 +662,7 @@ function readWorkoutTab(): "new" | "fav" {
 }
 export function readStrengthDraft(): StrengthDraft | null {
   try {
-    const d = JSON.parse(localStorage.getItem(draftKey()) ?? "null") as StrengthDraft | null;
+    const d = JSON.parse(localStorage.getItem(strengthDraftKey()) ?? "null") as StrengthDraft | null;
     return d && Array.isArray(d.picked) && d.picked.length ? d : null;
   } catch {
     return null;
@@ -732,8 +730,8 @@ function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, addC
   useEffect(() => {
     if (inPanel || editLog) return;
     try {
-      if (picked.length) localStorage.setItem(draftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked, mode, favBase, favId, note } satisfies StrengthDraft));
-      else localStorage.removeItem(draftKey());
+      if (picked.length) localStorage.setItem(strengthDraftKey(), JSON.stringify({ day, picked, custom, favName, nameLocked, mode, favBase, favId, note } satisfies StrengthDraft));
+      else localStorage.removeItem(strengthDraftKey());
     } catch {
       /* private mode: nothing kept */
     }
@@ -930,7 +928,7 @@ function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, addC
     setFavId(null);
     setNote("");
     try {
-      localStorage.removeItem(draftKey());
+      localStorage.removeItem(strengthDraftKey());
     } catch {
       // Nothing kept.
     }

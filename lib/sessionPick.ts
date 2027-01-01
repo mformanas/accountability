@@ -10,6 +10,18 @@ import { useEffect, useState } from "react";
 const PREFIX = "accountability:pick:";
 let checked = false;
 
+/** Puts every kept choice back to its default (on a refresh, and when someone signs out). */
+export function clearPicks(s: Storage = window.sessionStorage) {
+  try {
+    for (let i = s.length - 1; i >= 0; i--) {
+      const k = s.key(i);
+      if (k?.startsWith(PREFIX)) s.removeItem(k);
+    }
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+}
+
 function store(): Storage | null {
   try {
     if (typeof window === "undefined") return null;
@@ -17,12 +29,7 @@ function store(): Storage | null {
     if (!checked) {
       checked = true;
       const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-      if (nav?.type === "reload") {
-        for (let i = s.length - 1; i >= 0; i--) {
-          const k = s.key(i);
-          if (k?.startsWith(PREFIX)) s.removeItem(k);
-        }
-      }
+      if (nav?.type === "reload") clearPicks(s);
     }
     return s;
   } catch {

@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { cleanDisplayName, nameProblem, nameToId } from "./auth";
 import { useLive } from "./live";
-import { DEMO_USER, isDemo, isNewDemo, newDemoName, setNewDemoName } from "./demo";
+import { DEMO_USER, isDemo, isNewDemo, newDemoName, setNewDemoName, strengthDraftKey, workoutTabKey } from "./demo";
 import { withBase } from "./paths";
 import { getStore } from "./store";
-import { googleAccount, googleSignInOn } from "./googleAuth";
+import { clearPicks } from "./sessionPick";
+import { googleAccount, googleSignInOn, signOut } from "./googleAuth";
 
 export type CurrentUser = { id: string; name: string };
 
@@ -94,3 +95,23 @@ export function useCurrentUser(): CurrentUser | null | undefined {
 
 export const isDate = (v: unknown): v is string =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+/**
+ * Sign out with Google sign-in on: forgets the Google account and its token, and everything this browser kept for
+ * that person (their copies of data, an unfinished strength workout, the Log a workout tab, the picked periods).
+ * The demo's data and the chosen style stay.
+ */
+export function signOutHere() {
+  const id = googleAccount()?.id;
+  try {
+    const mine = [strengthDraftKey("real"), workoutTabKey("real")];
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && (mine.includes(k) || (id && k.startsWith(CACHE_PREFIX) && k.includes(`:${id}:`)))) localStorage.removeItem(k);
+    }
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+  clearPicks();
+  signOut();
+}

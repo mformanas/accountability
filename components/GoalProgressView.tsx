@@ -13,7 +13,9 @@ import { demoParam, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { startTour } from "@/lib/guidedTour";
 import { PeriodCal } from "./PeriodCal";
-import { getCurrentUser, rememberedName } from "@/lib/session";
+import { getCurrentUser, rememberedName, signOutHere } from "@/lib/session";
+import { googleAccount, googleSignInOn } from "@/lib/googleAuth";
+import { withBase } from "@/lib/paths";
 import { HOME_MEAL, isHomeMeal, mealItem, MEALS, mealsIn, rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -523,6 +525,12 @@ function GoalsMenu() {
           <hr className={manga.menuRule} aria-hidden="true" />
           {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. */}
           <Link role="menuitem" href={`/health/${dq0}`}>Connect Apple Health</Link>
+          {/* Jan 1: with Google sign-in on, whoever is signed in can sign out here; it also clears what this browser kept. */}
+          {googleSignInOn() && googleAccount() && (
+            <button type="button" role="menuitem" onClick={() => { signOutHere(); window.location.assign(withBase("/signin/")); }}>
+              Sign out
+            </button>
+          )}
           {/* Jan 1 (his call): the ninja's "quick tour of the web page", again whenever they like. Demo only for now. */}
           {isDemo() && (
             <button type="button" role="menuitem" onClick={() => { setMenu(false); startTour(); }}>
