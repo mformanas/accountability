@@ -73,8 +73,9 @@ const STRENGTH: Record<string, Plan> = {
   core: { name: "Core", moves: CORE, pick: 4 },
 };
 
-// A usual week, Sunday first: rest, push, run, pull, core, legs, long run.
-const WEEK = ["rest", "push", "run", "pull", "core", "legs", "long"];
+// A usual week, Sunday first. Jan 1 (second look): it follows the demo's own strength plan in Set goals (legs Monday
+// and Thursday, push Tuesday, pull Friday), so a planned day and the workout logged that day agree.
+const WEEK = ["core", "legs", "push", "run", "legs", "pull", "long"];
 
 /** Breaks: a trip, a summer holiday, a cold. Month numbers are 1-12. */
 const BREAKS: [number, number, number, number][] = [
@@ -332,11 +333,17 @@ export function buildDemoData(today = todayISO()): MemoryData {
     if (!resting && r() < 0.42) data.weights.push({ userId: uid, date, lb: Math.round(weightLb * 10) / 10, updatedAt: at(date, 7, 30) });
   }
 
-  // Today, so Goal progress shows wins and a slip: a morning push day (push-ups past the goal) and a big step count.
-  if (!data.logs.some((l) => l.date === today && l.name === "Push day")) {
-    const items = PUSH.slice(0, 4).map((m) => strengthItem(m, 1, 1, r));
-    items.push(withSets({ exerciseId: "pushup" } as WorkoutItem, [{ reps: 25 }, { reps: 22 }, { reps: 18 }]));
-    addLog(today, "Push day", items, 42, 6, true);
+  // Today, so Goal progress shows wins and a slip: a morning workout of the day's planned split (push-ups past the goal)
+  // and a big step count. Jan 1 (second look): the split follows the plan, so the dashboard and Log a goal agree.
+  const todayPlan = STRENGTH[WEEK[fromISO(today).getDay()]] ?? STRENGTH.push;
+  const pushups = withSets({ exerciseId: "pushup" } as WorkoutItem, [{ reps: 25 }, { reps: 22 }, { reps: 18 }]);
+  const loopToday = data.logs.find((l) => l.date === today && l.name === todayPlan.name);
+  if (loopToday) {
+    if (!loopToday.items.some((i) => i.exerciseId === "pushup")) loopToday.items.push(pushups);
+  } else {
+    const items = todayPlan.moves.slice(0, 4).map((m) => strengthItem(m, 1, 1, r));
+    items.push(pushups);
+    addLog(today, todayPlan.name, items, 42, 6, true);
   }
   const stepsToday = data.checkIns.find((c) => c.date === today && c.categoryId === catId(STEPS_CATEGORY));
   if (stepsToday) Object.assign(stepsToday, { value: 9240, done: true });
@@ -384,9 +391,9 @@ export function buildDemoData(today = todayISO()): MemoryData {
   if (lastRun) lastRun.note = "Easy pace along the water. Left calf a bit tight near the end.";
   const lastLegs = recent((l) => l.name === STRENGTH.legs.name);
   if (lastLegs) lastLegs.note = "Felt strong on squats. Cut the last lunge set short.";
-  const todayPush = data.logs.find((l) => l.date === today && l.name === "Push day");
+  const todayPush = data.logs.find((l) => l.date === today && l.name === todayPlan.name);
   if (todayPush) {
-    todayPush.note = "Good energy this morning. Shoulder press felt heavy on the last set.";
+    todayPush.note = "Good energy this morning. The last set felt heavy.";
     const efforts = [6, 7, 8, 9];
     todayPush.items = todayPush.items.map((i, k) => (k > 1 ? i : withSets(i, (i.setList ?? []).map((st, n) => ({ ...st, effort: efforts[Math.min(n + k, 3)] })))));
   }

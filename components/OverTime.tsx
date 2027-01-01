@@ -165,7 +165,8 @@ type Choice = { key: string; label: string; words: string; series: Series; at: n
 function versus(now: number, other: number | null, label: string, format: (v: number) => string, lowerBetter = false) {
   if (other == null) return null;
   const d = now - other;
-  if (Math.abs(d) < 1e-9) return `level with ${label}`;
+  // Jan 1 (second look): a gap too small to show ("behind by 0") reads as level.
+  if (Math.abs(d) < 1e-9 || format(Math.abs(d)) === format(0)) return `level with ${label}`;
   if (lowerBetter) return `${d < 0 ? "faster than" : "slower than"} ${label} by ${format(Math.abs(d))}`;
   return `${d > 0 ? "ahead of" : "behind"} ${label} by ${format(Math.abs(d))}`;
 }

@@ -200,10 +200,8 @@ function LiveProgress() {
     const out: Record<string, { done: number; set: number }> = {};
     if (from > realToday) return out;
     const days = await loadDayRows(from, last, realToday);
-    for (const [d, rows] of Object.entries(days)) {
-      const set = rows.filter((r) => r.target);
-      out[d] = { done: set.filter(goalMet).length, set: set.length };
-    }
+    // Jan 1 (second look): the same count as the dashboard's own, weigh-in included, so the two always agree.
+    for (const [d, rows] of Object.entries(days)) out[d] = dayScore(rows, weightView(loaded.weightGoal, loaded.weights, d));
     monthCache.current.set(month, out);
     return out;
   };
@@ -399,6 +397,11 @@ const dq = () => (isDemo() ? `&demo=${demoParam()}` : "");
 const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.kind === "homemeal" ? "homemeal" : d.id)}`}&day=${date}${dq()}`;
 
 type Counts = (month: string) => Promise<Record<string, { done: number; set: number }>>;
+/** How many goals a day has and how many were done: every goal with a target, and the weigh-in when a weight goal is set. */
+function dayScore(rows: Row[], weight?: WeightView) {
+  const set = rows.filter((r) => r.target);
+  return { done: set.filter(goalMet).length + (weight?.now !== undefined ? 1 : 0), set: set.length + (weight ? 1 : 0) };
+}
 function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -417,9 +420,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
 
   const pairs = day.map((d, i) => ({ d, w: week[i] }));
   // The day's count takes in every goal the banners count, limits and the weigh-in too, so the two always agree.
-  const set = day.filter((r) => r.target);
-  const done = set.filter(goalMet).length + (weight?.now !== undefined ? 1 : 0);
-  const setCount = set.length + (weight ? 1 : 0);
+  const { done, set: setCount } = dayScore(day, weight);
   // Jan 1: a goal counts as set however it is kept: for the day, for the week, a weigh-in or a record.
   const nothing = !day.some((r) => r.target || r.meals) && !week.some((r) => r.target) && !weight;
   // Dec 31 (his call): "When I click on any of the detail on dashboard to go into the detail page, I don't like the

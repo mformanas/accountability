@@ -758,7 +758,9 @@ export function SetGoalsCalendar() {
             "weight",
             "weight goal",
             <>
-              <b>{savedCurrent ? `${fmt(savedCurrent)} lb` : "Current weight not set"}</b>
+              {/* Jan 1 (second look): the saved weight is the one the goal started from, so it says so; the dashboard's
+                  weigh-in shows the latest. */}
+              <b>{savedCurrent ? `Started at ${fmt(savedCurrent)} lb` : "Starting weight not set"}</b>
               <span> → goal {fmt(weight.target!)} lb</span>
               <span> · by {fromISO(weight.date!).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
             </>,
