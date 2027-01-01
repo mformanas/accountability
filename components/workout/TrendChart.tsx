@@ -336,14 +336,6 @@ export function TrendChart({
           ))}
         </div>
       )}
-      <p className="stat-summary">{summary}</p>
-      {showLegend && (
-        <p className="tc-chart-legend" aria-hidden="true">
-          <span className={`tc-legend-key is-${kind === "columns" ? "column" : kind === "dots" ? "dot" : "line"}`} /> {seriesLabel}
-          <span className="tc-legend-key is-average" /> {averageLabel}
-          {legendNote && <span className="tc-legend-note">{legendNote}</span>}
-        </p>
-      )}
       {stack && points.length > 1 && (
         <div className="range-switch tc-view-switch" role="group" aria-label="Chart type">
           {(["stacked", "grouped", "line"] as StackView[]).map((v) => (
@@ -352,6 +344,14 @@ export function TrendChart({
             </button>
           ))}
         </div>
+      )}
+      <p className="stat-summary">{summary}</p>
+      {showLegend && (
+        <p className="tc-chart-legend" aria-hidden="true">
+          <span className={`tc-legend-key is-${kind === "columns" ? "column" : kind === "dots" ? "dot" : "line"}`} /> {seriesLabel}
+          <span className="tc-legend-key is-average" /> {averageLabel}
+          {legendNote && <span className="tc-legend-note">{legendNote}</span>}
+        </p>
       )}
       {stack && (
         <p className="tc-chart-legend tc-stack-legend" aria-hidden="true">
