@@ -294,7 +294,8 @@ function CompareChart({
 
   return (
     <section className="card stat-card stat-chart over-time-chart" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
+      {/* Jan 1 (second look): with no measure switch beside it, the heading names what it compares ("Calories week over week"). */}
+      <h2 id={id}>{toggle ? title : `${what.split(",")[0]} ${title.toLowerCase()}`}</h2>
       {/* Dec 30 (his call): Show and Against sit at the right, above the words. */}
       <div className="ot-picks">
         {/* Dec 30 (his call): Distance or Pace sits inside each chart, beside Show and Against. */}

@@ -435,7 +435,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
         { label: "Total", value: `${num(total, row.fine)} ${u}` },
         // Jan 1: average a day over the days that have a number, as on Steps (a day with nothing logged isn't a zero).
         { label: "Daily average", value: `${num(total / Math.max(1, withData.length), row.fine)} ${u}`, sub: `over ${withData.length} ${withData.length === 1 ? "day" : "days"} logged` },
-        { label: row.limit ? "Within the limit" : "Goal met", value: `${hit} of ${goalDays.length}`, sub: goalDays.length === 1 ? "day" : "days" },
+        { label: row.limit ? "Within the limit" : "Done", value: `${hit} of ${goalDays.length}`, sub: goalDays.length === 1 ? "day" : "days" },
         ...(best && best.done > 0 ? [{ label: "Best day", value: `${num(best.done, row.fine)} ${u}`, sub: short(best.day) }] : []),
       ];
   const buckets = bucketsFor(w, day);
@@ -457,7 +457,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
       {show("chart") && pts.length > 0 && total > 0 && (
         <TrendChart
           title={grouped ? `Daily average ${row.label.toLowerCase()}` : row.label}
-          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}.`}
+          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Done"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}.`}
           kind="columns"
           points={buckets.map((b) => {
             const inB = pts.filter((p) => p.day >= b.start && p.day <= b.end);
@@ -473,7 +473,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
                 rows: [
                   ...(grouped ? [{ label: "Total", value: `${num(done, row.fine)} ${u}` }, { label: "Days logged", value: String(inB.filter((p) => p.done > 0).length) }] : []),
                   ...(tgt ? [{ label: row.limit ? "Limit" : "Goal", value: `${num(grouped ? tgt / Math.max(1, inB.filter((p) => p.target).length) : tgt, row.fine)} ${days && tgt === 1 ? "day" : u}${grouped ? " a day" : ""}` }] : []),
-                  ...(inB.length > 1 && !days ? [{ label: row.limit ? "Days within the limit" : "Days goal met", value: `${met} of ${inB.filter((p) => p.target).length}` }] : []),
+                  ...(inB.length > 1 && !days ? [{ label: row.limit ? "Days within the limit" : "Days done", value: `${met} of ${inB.filter((p) => p.target).length}` }] : []),
                 ],
               },
             };

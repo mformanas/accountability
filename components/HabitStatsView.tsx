@@ -1164,9 +1164,10 @@ export function AmountStats({
             { label: "Total", value: words.total(t.total) },
             { label: `Daily average ${words.what}`, value: words.show(t.average), sub: `over ${plural(t.logged, "day")} logged` },
           ]),
-          { label: "Days at your minimum", value: `${whole(t.atMin)} of ${whole(w.days)}`, sub: `Minimum ${words.show(min)} a day` },
-          ...(t.best ? [{ label: "Best day", value: words.show(t.best.value), sub: dayDate(t.best.date) }] : []),
-          { label: "Streak at minimum", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
+          // Jan 1 (second look): on Nutrition these are about protein, so they say so.
+          { label: food.length ? "Days at your protein minimum" : "Days at your minimum", value: `${whole(t.atMin)} of ${whole(w.days)}`, sub: `Minimum ${words.show(min)} a day` },
+          ...(t.best ? [{ label: food.length ? "Best protein day" : "Best day", value: words.show(t.best.value), sub: dayDate(t.best.date) }] : []),
+          { label: food.length ? "Protein streak at minimum" : "Streak at minimum", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
           ...(walk != null ? [{ label: "Walking and running", value: `${one(walk / 1609.344)} mi` }] : []),
           ...(flights != null ? [{ label: "Flights climbed", value: whole(flights) }] : []),
         ]}

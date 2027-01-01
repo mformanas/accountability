@@ -41,6 +41,11 @@ const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
 const isSport = (i: WorkoutItem) => !!getExercise(i.exerciseId)?.sport;
 const nameOf = (id: string) => getExercise(id)?.name ?? id;
 
+/** The unit a checklist amount is kept in: his own goal's unit, else grams for protein, carbs and fat, kcal for calories. */
+function foodUnit(name: string) {
+  return /calorie/i.test(name) ? "kcal" : /protein|carb|fat/i.test(name) ? "g" : "";
+}
+
 export function DayHistory({
   day,
   today,
@@ -178,8 +183,9 @@ export function DayHistory({
         key: `c-${c.categoryId}`,
         time: timeFor("goal", name, c.updatedAt),
         label: name,
-        detail: `${fmt(c.value)} ${units?.[name.trim().toLowerCase()] ?? ""}`.trim(),
-        fields: [{ k: "v", label: name, unit: units?.[name.trim().toLowerCase()] || undefined, value: String(c.value) }],
+        // Jan 1 (second look): a food goal keeps its unit ("141 g"), the one the goal is kept in.
+        detail: `${fmt(c.value)} ${units?.[name.trim().toLowerCase()] || foodUnit(name)}`.trim(),
+        fields: [{ k: "v", label: name, unit: units?.[name.trim().toLowerCase()] || foodUnit(name) || undefined, value: String(c.value) }],
         save: (v) => api.setAmount(day, c.categoryId, num(v.v)),
         remove: () => api.setAmount(day, c.categoryId, 0),
       });
