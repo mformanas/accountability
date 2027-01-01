@@ -1,6 +1,5 @@
 "use client";
 
-import { isDemo } from "@/lib/demo";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { fromISO } from "@/lib/dates";
@@ -217,7 +216,7 @@ export function DayHistory({
       label: loose ? "Daily moves" : log.name,
       detail: log.items.map((i) => (log.items.length > 1 || loose ? `${nameOf(i.exerciseId)} ${describeItem(i)}` : sport ? describeItem(i) : `${nameOf(i.exerciseId)} ${describeItem(i)}`)).join(" · "),
       remove: () => workoutApi.removeLog(log, workoutCat?.id ?? ""),
-      ...(log.note && !loose && isDemo() ? { note: log.note } : {}),
+      ...(log.note && !loose ? { note: log.note } : {}),
     };
     if (!sport) {
       // Weight before reps (his call); a bodyweight or timed set shows only what it has.
@@ -236,7 +235,7 @@ export function DayHistory({
       base.fields = [
         { k: "d", label: "Distance", unit: sport.unit, value: sport.distance ? String(sport.distance) : "" },
         { k: "m", label: "Time", unit: "min", value: sport.minutes ? String(sport.minutes) : log.minutes ? String(log.minutes) : "" },
-        ...(isDemo() ? [{ k: "note", label: "Note", value: log.note ?? "", text: true }] : []),
+        { k: "note", label: "Note", value: log.note ?? "", text: true },
       ];
       base.save = (v) => {
         const d = num(v.d);
@@ -244,7 +243,7 @@ export function DayHistory({
         const next = { ...sport, ...(d > 0 ? { distance: d } : {}), ...(m > 0 ? { minutes: m } : {}) };
         if (!(d > 0)) delete next.distance;
         if (!(m > 0)) delete next.minutes;
-        return workoutApi.saveWorkout(log, { name: log.name, items: log.items.map((i) => (i === sport ? next : i)), minutes: m > 0 ? m : null, open: false, ...(isDemo() ? { note: v.note ?? "" } : {}) });
+        return workoutApi.saveWorkout(log, { name: log.name, items: log.items.map((i) => (i === sport ? next : i)), minutes: m > 0 ? m : null, open: false, note: v.note ?? "" });
       };
     } else if (loose) {
       base.fields = log.items.map((i, n) => {

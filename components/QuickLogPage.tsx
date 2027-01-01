@@ -128,8 +128,8 @@ function QuickLog() {
     setWWarn(false);
   };
   const closeWorkoutEdit = () => (wDirty && !wWarn ? setWWarn(true) : endEdit());
-  // Jan 1 (the switch to his real data): water, meals and workout notes are kept only on the demo for now (the
-  // Sheet has no place for them yet), so the real page leaves them out instead of looking saved.
+  // Jan 1 (the switch to his real data): hand-logged water and meals are kept only on the demo until the Sheet's
+  // script can hold them, so the real page leaves them out instead of looking saved. Workout notes save everywhere.
   const [demo] = useState(() => isDemo());
   const tabs = demo ? TABS : TABS.filter(([k]) => k !== "meal");
   const ctx = { demo, day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
@@ -204,7 +204,7 @@ function QuickLog() {
 }
 
 type Ctx = {
-  /** The demo: water, meals and workout notes can be logged (kept in this tab only). */
+  /** The demo: water and meals can be logged (kept in this tab only). */
   demo: boolean;
   day: string;
   today: string;
@@ -601,7 +601,7 @@ function CardioForm({ demo, day, workoutCat, done, fail, refreshLogs }: Ctx) {
         <Field label="Avg heart rate" value={hr} onChange={setHr} unit="bpm" step="1" />
         <Field label="Calories" value={cal} onChange={setCal} unit="kcal" step="1" />
       </div>
-      {demo && <NoteField id="cardio-note" value={note} onChange={setNote} />}
+      <NoteField id="cardio-note" value={note} onChange={setNote} />
       <button type="button" className="primary-button" disabled={!ok} onClick={save}>
         Log {sp.label.toLowerCase()}
       </button>
@@ -1133,7 +1133,7 @@ function StrengthForm({ demo, day, today, logs, workoutCat, done, fail, refreshL
             </button>
           </div>
         )}
-        {picked.length > 0 && editLog && demo && <NoteField id="edit-workout-note" value={note} onChange={setNote} />}
+        {picked.length > 0 && editLog && <NoteField id="edit-workout-note" value={note} onChange={setNote} />}
         {picked.length > 0 && (
           <div className={s.saveRow}>
             {/* Dec 31 (his call): "put log workout and save to my favorites on the right aligned." */}
@@ -1193,7 +1193,7 @@ function StrengthForm({ demo, day, today, logs, workoutCat, done, fail, refreshL
                 warn={!ticked ? "No set marked done" : unticked ? `${unticked === 1 ? "A set is" : "Sets are"} not marked done` : undefined}
                 yes={!ticked ? "" : unticked ? "Ignore and save" : "Log workout"}
                 no={!ticked || unticked ? "Go back" : "Keep going"}
-                extra={ticked && demo ? <NoteField id="end-workout-note" value={note} onChange={setNote} /> : undefined}
+                extra={ticked ? <NoteField id="end-workout-note" value={note} onChange={setNote} /> : undefined}
                 onNo={() => setAsk(false)}
                 onYes={async () => {
                   if (saving.current) return;

@@ -6,7 +6,6 @@ import { createContext, type CSSProperties, type ReactNode, useContext, useEffec
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { PeriodCal } from "@/components/PeriodCal";
-import { isDemo } from "@/lib/demo";
 import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
 import { EARLIEST } from "@/lib/firstEntry";
@@ -408,7 +407,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
     if (extras.length) rows.push({ label: "Also recorded", value: extras.join(", ") });
     if (i.note) rows.push({ label: "Note", value: i.note });
     // Dec 31 (his call): the run, ride or swim's own quick note.
-    if (o.logNote && isDemo()) rows.push({ label: "Your note", value: o.logNote });
+    if (o.logNote) rows.push({ label: "Your note", value: o.logNote });
     const splits = i.splits ?? [];
     const fastest = splits.length ? Math.min(...splits) : 0;
     return {
@@ -725,7 +724,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
           title={`${cap(names.plural)} ${w.within}, newest first`}
           empty={`No ${names.plural} ${w.within}.`}
           row={(o) => {
-            const src = isDemo() ? o.src : undefined;
+            const src = o.src;
             return {
               title: `${o.distance ? distText(sport, o.distance) : names.title}, ${dayDate(o.date)}`,
               meta: [o.minutes ? raceTime(o.minutes) : "", o.pace ? paceText(sport, o.pace) : "", o.hr ? `${o.hr} bpm` : "", o.climb >= 1 ? `${whole(o.climb)} ft climb` : ""].filter(Boolean).join(" · "),
@@ -896,7 +895,7 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
         ...(cal ? [{ label: "Active calories", value: `${whole(cal)} kcal` }] : []),
         ...(hr ? [{ label: "Avg heart rate", value: `${hr} bpm` }] : []),
         // Dec 31 (his call): the workout's quick note.
-        ...(l.note && isDemo() ? [{ label: "Your note", value: l.note }] : []),
+        ...(l.note ? [{ label: "Your note", value: l.note }] : []),
       ],
       listTitle: "What you did",
       // Dec 31 (his call): each set reads on its own with its effort out of 10, like "45 lb × 12, effort 8/10".
@@ -994,7 +993,7 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
           title={`Workouts ${w.within}, newest first`}
           empty={`No workouts ${w.within}.`}
           row={(l) => {
-            const src = isDemo() ? logSource(l) : undefined;
+            const src = logSource(l);
             return {
               title: `${l.name}, ${dayDate(l.date)}`,
               meta: [workoutKind(l), workoutMinutes(l) ? hoursMinutes(workoutMinutes(l)!) : "", workoutCalories(l) ? `${whole(workoutCalories(l))} kcal` : ""].filter(Boolean).join(" · "),
@@ -1244,7 +1243,7 @@ export function AmountStats({
           title={`${cap(words.noun)} each day ${w.within}, newest first`}
           empty={`Nothing logged ${w.within}.`}
           row={([d, v]) => {
-            const src = isDemo() ? sourceOf(d) : undefined;
+            const src = sourceOf(d);
             return {
               title: `${words.show(v)}, ${dayDate(d)}`,
               meta: v >= min ? "✅ Reached your minimum" : `${words.show(min - v)} under your minimum`,
