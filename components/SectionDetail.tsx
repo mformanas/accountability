@@ -12,7 +12,7 @@ import { InkLoader } from "@/components/InkLoader";
 import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
-import { demoParam, isDemo } from "@/lib/demo";
+import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
@@ -146,7 +146,9 @@ function Section({ id, day }: { id: string; day: string }) {
         s.points.push({ day: d, done: r.done, target: r.target });
         byId.set(r.id, s);
       }
-    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
+    // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Run, bike and swim
+    // always get their pages, goal or not; someone new sees only what they set up.
+    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && !isNewDemo()) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
   }, [rows, sec]);
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
   const { data } = useData(true, 0);
