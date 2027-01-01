@@ -15,7 +15,7 @@ const NUMBER_SELECTOR =
 const SIMPLE_NUMBER = /^([\d,]*\d)(\.\d+)?(\D*)$/;
 const COUNT_MS = 650;
 
-type Count = { written: string; frame: number };
+type Count = { written: string; frame: number; timer: number };
 
 const motionOn = () => currentTheme() === "manga" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -52,6 +52,15 @@ export function MangaMotion() {
 
     const counts = new WeakMap<Element, Count>();
     const settled = new WeakMap<Element, string>();
+    // Jan 1 (second look): the real number must never wait on the roll. A roll starts from the number shown before
+    // (not from 0), a timer puts the real text back even when frames stall, and when the app writes a new value
+    // mid-roll the new value shows at once instead of the roll starting over from 0.
+    const parse = (text: string) => {
+      const m = SIMPLE_NUMBER.exec(text);
+      if (!m) return null;
+      const n = Number(m[1].replace(/,/g, "") + (m[2] ?? ""));
+      return Number.isFinite(n) ? { m, n } : null;
+    };
 
     const countUp = (el: Element) => {
       if (el.childNodes.length !== 1 || el.firstChild?.nodeType !== Node.TEXT_NODE) return;
@@ -62,44 +71,57 @@ export function MangaMotion() {
       const running = counts.get(el);
       if (running && running.written === el.textContent) return; // our own write
       if (!running && settled.get(el) === text) return; // already shown, unchanged
-      const m = SIMPLE_NUMBER.exec(text);
-      if (!m) return;
-      const whole = m[1];
-      const decimals = m[2] ? m[2].length - 1 : 0;
-      const grouped = whole.includes(",");
-      const target = Number(whole.replace(/,/g, "") + (m[2] ?? ""));
-      if (!Number.isFinite(target) || target === 0) {
+      if (running) {
+        // The app changed the value mid-roll: show it as it is.
+        cancelAnimationFrame(running.frame);
+        clearTimeout(running.timer);
+        counts.delete(el);
         settled.set(el, text);
         return;
       }
+      const parsed = parse(text);
+      if (!parsed || parsed.n === 0) {
+        settled.set(el, text);
+        return;
+      }
+      const { m, n: target } = parsed;
+      const before = settled.get(el);
+      const from = before != null ? parse(before)?.n ?? 0 : 0;
+      settled.set(el, text);
+      if (from === target) return;
+      const whole = m[1];
+      const decimals = m[2] ? m[2].length - 1 : 0;
+      const grouped = whole.includes(",");
       const suffix = m[3];
       const node = el.firstChild as Text;
       const format = (v: number) =>
         (grouped
           ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
           : v.toFixed(decimals)) + suffix;
-      if (running) cancelAnimationFrame(running.frame);
       const start = performance.now();
-      const state: Count = { written: "", frame: 0 };
+      const state: Count = { written: "", frame: 0, timer: 0 };
       counts.set(el, state);
+      const finish = () => {
+        cancelAnimationFrame(state.frame);
+        clearTimeout(state.timer);
+        if (counts.get(el) !== state) return;
+        counts.delete(el);
+        if (node.nodeValue === state.written) node.nodeValue = original;
+      };
+      state.timer = window.setTimeout(finish, COUNT_MS + 120);
       const step = (now: number) => {
         // Someone else (the app) changed the text: let it win.
         if (state.written && node.nodeValue !== state.written) {
+          clearTimeout(state.timer);
           counts.delete(el);
-          countUp(el);
           return;
         }
         const t = Math.max(0, Math.min(1, (now - start) / COUNT_MS));
+        if (t >= 1) return finish();
         const eased = 1 - Math.pow(1 - t, 3);
-        const value = t < 1 ? target * eased : target;
-        state.written = t < 1 ? format(value) : original;
+        state.written = format(from + (target - from) * eased);
         node.nodeValue = state.written;
-        if (t < 1) {
-          state.frame = requestAnimationFrame(step);
-        } else {
-          counts.delete(el);
-          settled.set(el, text);
-        }
+        state.frame = requestAnimationFrame(step);
       };
       state.frame = requestAnimationFrame(step);
     };
