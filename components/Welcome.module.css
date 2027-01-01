@@ -64,6 +64,6 @@
 .ideas button { min-height: 44px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
 .own > div { border: 1.5px solid var(--gs-line); border-left-width: 6px; background: transparent !important; }
 .own + p { margin-top: -6px; }
-.card.card :global(.primary-button) { font-size: 1rem; }
+.card.card :global(.primary-button) { font-size: 1rem !important; }
 /* Lists, dates and boxes side by side are one height. */
-.card :is(input, select) { height: 44px; min-height: 0; box-sizing: border-box; }
+.card :is(input, select) { font-size: 1rem !important; font-weight: 600 !important; height: 44px; min-height: 0; box-sizing: border-box; }

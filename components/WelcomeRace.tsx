@@ -60,7 +60,7 @@ export function RaceChoice({ race, add, next, skip, remove }: { race?: RaceEntry
   );
 }
 
-export function RaceDetails({ race, next }: { race?: RaceEntry; next: (r: RaceEntry) => Promise<void> }) {
+export function RaceDetails({ race, next, skip }: { skip: () => Promise<void>; race?: RaceEntry; next: (r: RaceEntry) => Promise<void> }) {
   const today = todayISO();
   const str = (n?: number) => (n === undefined ? "" : String(n));
   const [kind, setKind] = useState<string>(race?.kind ?? "");
@@ -83,7 +83,7 @@ export function RaceDetails({ race, next }: { race?: RaceEntry; next: (r: RaceEn
     return () => next(raceFrom({ kind: kind as RaceKind, name, date, now }, race, today));
   };
   return (
-    <Step title="Your race" line="Which race is it, when is it, and how much do you train now?" read={read} next="Suggest a plan">
+    <Step title="Your race" line="Which race is it, when is it, and how much do you train now?" read={read} skip={skip} next="Suggest a plan">
       {(ids) => (
         <>
           <div className={css.three}>

@@ -238,6 +238,7 @@ export function Welcome() {
         {on === "race-details" && (
           <RaceDetails
             race={race ?? mine}
+            skip={() => keep(null, { races: (plan?.races ?? []).slice(1), askedRace: true })}
             next={async (r) => {
               setRace(r);
               await go("race-plan");
@@ -255,6 +256,7 @@ export function Welcome() {
           <FoodQuestions
             answers={{ ...answers, current: answers.current ?? plan?.weight?.current }}
             weight={plan?.weight}
+            skip={() => keep(withGoals(goals, NO_FOOD), null)}
             next={async (a) => {
               setAnswers(a);
               setEstimate(foodEstimate(a, plan?.weight));
@@ -446,7 +448,7 @@ function FoodChoice({ goals, hasGoal, pick, skip }: { goals: Goals; hasGoal: boo
 }
 
 /** What the estimate needs, asked only of people who want one. */
-function FoodQuestions({ answers, weight, next }: { answers: Partial<FoodAnswers>; weight: SavedPlan["weight"]; next: (a: FoodAnswers) => Promise<void> }) {
+function FoodQuestions({ answers, weight, next, skip }: { skip: () => Promise<void>; answers: Partial<FoodAnswers>; weight: SavedPlan["weight"]; next: (a: FoodAnswers) => Promise<void> }) {
   const str = (n?: number) => (n ? String(n) : "");
   const [v, setV] = useState({ current: str(answers.current), ft: answers.heightIn ? String(Math.floor(answers.heightIn / 12)) : "", inch: answers.heightIn ? String(answers.heightIn % 12) : "", age: str(answers.age), sex: answers.sex ?? "", activity: answers.activity ?? "" });
   const put = (k: keyof typeof v) => (x: string) => setV((p) => ({ ...p, [k]: x }));
@@ -459,7 +461,7 @@ function FoodQuestions({ answers, weight, next }: { answers: Partial<FoodAnswers
     return () => next({ current, heightIn: ft * 12 + inch, age, sex: v.sex as FoodAnswers["sex"], activity: v.activity as Activity });
   };
   return (
-    <Step title="Your estimate" line={weight?.target && weight.date ? `For your goal of ${weight.target} lb by ${longDate(weight.date)}.` : "You haven't set a weight goal, so this is for staying at your weight."} read={read} next="Get my estimate">
+    <Step title="Your estimate" line={weight?.target && weight.date ? `For your goal of ${weight.target} lb by ${longDate(weight.date)}.` : "You haven't set a weight goal, so this is for staying at your weight."} read={read} skip={skip} next="Get my estimate">
       {(ids) => (
         <>
           <div className={css.ask}>
