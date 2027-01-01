@@ -290,13 +290,17 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       const cy = br.top + br.height / 2 - hr.top;
       // Spread over the face, never in the bull: each throw turns a golden angle from the last, at one of two rings.
       const a = (thrown * 2.39996 + 0.6) % (Math.PI * 2);
-      const r = thrown % 2 ? 0.62 : 0.4;
+      const r = thrown % 2 ? 0.55 : 0.34;
       thrown++;
-      const x = Math.min(hr.width - 20, cx + Math.cos(a) * r * (br.width / 2));
+      let x = cx + Math.cos(a) * r * (br.width / 2);
       let dy = Math.sin(a) * r * (br.height / 2);
       if (cy + dy < hr.height * 0.22) dy = Math.abs(dy); // the board's top is cut by the banner, so keep to its visible face
-      const y = Math.min(hr.height - 14, Math.max(hr.height * 0.22, cy + dy));
-      const w = br.height * 0.58;
+      // Stay above the cloud in the bottom corner and inside the banner.
+      const y = Math.min(hr.height * 0.74, Math.max(hr.height * 0.22, cy + dy));
+      // The whole dart stays inside the banner: move the spot left first, then shorten the dart a little if it still runs out.
+      const w0 = br.height * 0.58;
+      if (x + w0 > hr.width - 6) x = Math.max(hr.width - 6 - w0, cx - (br.width / 2) * 0.45);
+      const w = Math.max(w0 * 0.7, Math.min(w0, hr.width - 6 - x));
       const h = (w * 64) / 180;
       // Level, from the right, tip pointing left into the face (his call: the board faces right).
       const rot = Math.random() * 6 - 3;
