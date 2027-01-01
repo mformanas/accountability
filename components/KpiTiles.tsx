@@ -17,7 +17,8 @@ export function KpiTiles({ tiles: all, label }: { tiles: Kpi[]; label: string })
         {tiles.map((t) => (
           <div key={t.label}>
             <dt>{t.label}</dt>
-            <dd>{t.value}</dd>
+            {/* Jan 1 (second look): the value's length sizes it, so a long one ("696,226 kcal") stays on one line. */}
+            <dd style={{ "--kpi-len": t.value.length } as React.CSSProperties}>{t.value}</dd>
             {t.sub && <dd className="stat-sub">{t.sub}</dd>}
           </div>
         ))}
