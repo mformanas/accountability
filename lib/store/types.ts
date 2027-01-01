@@ -52,6 +52,8 @@ export type User = {
  * Every data method takes the signed-in user's id and only ever reads or
  * writes that user's rows, so each person's data stays separate.
  */
+import type { LogEntry } from "../quickLog";
+
 export interface Store {
   getUser(id: string): Promise<User | null>;
   /** Creates the user and their default categories. */
@@ -95,6 +97,16 @@ export interface Store {
   listHealthRows(userId: string, from: string, to: string): Promise<HealthRows>;
   /** The oldest date Health Sync sent anything for, or null. Optional: a store without it is asked for every row. */
   firstHealthDate?(userId: string): Promise<string | null>;
+  // Water and meals logged by hand on Log a goal (lib/handLogs.ts). Optional: a store without them keeps the entries
+  // in the browser tab (lib/quickLog.ts), as the demo does.
+  /** This person's hand entries dated from..to, newest first (removed ones left out). */
+  listHandLogs?(userId: string, from: string, to: string): Promise<LogEntry[]>;
+  /** Whether hand entries can be saved (the Sheet's script has the quick_logs tab). */
+  canSaveHandLogs?(): Promise<boolean>;
+  /** Adds a hand entry, or replaces the one with the same id. */
+  saveHandLog?(userId: string, entry: LogEntry): Promise<void>;
+  /** Marks a hand entry removed (its row stays, marked). */
+  removeHandLog?(userId: string, id: string): Promise<void>;
 
   // People this person added to watch on their calendar. Each person keeps their own list.
   /** The people this person added, oldest first. */

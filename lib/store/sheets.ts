@@ -11,9 +11,11 @@ import {
   isStepsCategory,
   WEIGHT_ITEM_NAME,
 } from "./types";
-import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "../workouts";
+import { NOTE_MAX, type FavoriteWorkout, type WorkoutItem, type WorkoutLog } from "../workouts";
 import { HEALTH_WORKOUT_COLUMNS, planHealthImport } from "../healthImport";
 import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../healthLink";
+import { handRows } from "../handLogs";
+import type { LogEntry } from "../quickLog";
 import { cleanMinutes } from "../duration";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
@@ -69,6 +71,9 @@ export const SCHEMA = {
     "user_id", "night", "start", "end", "in_bed_min", "asleep_min", "core_min", "deep_min", "rem_min",
     "awake_min", "source", "updated_at", "created_at",
   ],
+  // Water and meals logged by hand on Log a goal (lib/quickLog.ts, lib/handLogs.ts). Added Jan 1: a script deployed
+  // before it answers "Unknown tab: quick_logs", and the app then keeps those entries off the real page.
+  quick_logs: ["id", "user_id", "date", "kind", "label", "detail", "health_json", "removed", "created_at", "updated_at"],
 } as const;
 
 type Tab = keyof typeof SCHEMA;
@@ -159,6 +164,46 @@ async function readTab(tab: Tab): Promise<Row[]> {
     cells: Array.from({ length: width }, (_, j) => String(cells?.[j] ?? "")),
   }));
 }
+
+/** Set once the script answered that it has no quick_logs tab (deployed before it), so it isn't asked again until a refresh. */
+let noQuickLogs = false;
+
+async function quickLogRows(): Promise<Row[]> {
+  if (noQuickLogs) throw new Error("Unknown tab: quick_logs");
+  try {
+    return await readTab("quick_logs");
+  } catch (e) {
+    if (/Unknown tab/i.test(String(e))) noQuickLogs = true;
+    throw e;
+  }
+}
+
+/** This person's hand entries (not removed), as the app keeps them. Empty when the script predates quick_logs. */
+async function handEntries(userId: string): Promise<LogEntry[]> {
+  try {
+    const out: LogEntry[] = [];
+    for (const { cells } of await quickLogRows()) {
+      const [id, rowUser, date, kind, label, detail, healthJson, removed, createdAt] = cells;
+      if (rowUser.toLowerCase() !== userId || bool(removed) || !id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      let health: LogEntry["health"];
+      try {
+        const v = JSON.parse(healthJson || "[]");
+        if (Array.isArray(v))
+          health = v
+            .filter((h) => h && typeof h.metric === "string" && Number.isFinite(Number(h.value)))
+            .map((h) => ({ metric: String(h.metric), value: Number(h.value), unit: String(h.unit ?? "") }));
+      } catch {}
+      out.push({ id, at: createdAt, date, kind: kind as LogEntry["kind"], label, detail, ...(health?.length ? { health } : {}) });
+    }
+    return out.sort((a, b) => b.at.localeCompare(a.at));
+  } catch {
+    return [];
+  }
+}
+
+const handRow = (userId: string, e: LogEntry, removed: boolean): Cell[] => [
+  e.id, userId, e.date, e.kind, e.label.slice(0, 60), e.detail.slice(0, 200), JSON.stringify(e.health ?? []), removed ? "TRUE" : "FALSE", e.at, nowIso(),
+];
 
 /*
  * Apple Health tabs grow by years once Health Sync has sent a whole history, so they aren't read whole. A page asks
@@ -425,7 +470,10 @@ const logRow = (userId: string, l: WorkoutLog, updatedAt: string): Cell[] => [
   l.id, userId, l.date, l.name, l.mode, logCell(l.items, l.minutes, l), l.createdAt, updatedAt,
 ];
 
-type LogMeta = { open?: boolean; startedAt?: string; reopenedAt?: string; loose?: boolean; healthLinks?: string[]; healthOff?: string[] };
+type LogMeta = { open?: boolean; startedAt?: string; reopenedAt?: string; loose?: boolean; healthLinks?: string[]; healthOff?: string[]; note?: string };
+
+/** A workout's quick note as kept in its items_json cell (trimmed, at most NOTE_MAX characters, none when empty). */
+const noteOf = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, NOTE_MAX) : undefined);
 
 const idList = (v: unknown) =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && x.length > 0))] : [];
@@ -440,7 +488,8 @@ const logCell = (items: WorkoutItem[], minutes?: number, meta: LogMeta = {}) => 
   const m = cleanMinutes(minutes);
   const links = idList(meta.healthLinks);
   const off = idList(meta.healthOff);
-  if (!m && !meta.open && !meta.startedAt && !meta.loose && !links.length && !off.length) return JSON.stringify(items);
+  const note = noteOf(meta.note);
+  if (!m && !meta.open && !meta.startedAt && !meta.loose && !links.length && !off.length && !note) return JSON.stringify(items);
   // reopenedAt only means something while the workout is open again.
   const reopenedAt = meta.open ? meta.reopenedAt : undefined;
   return JSON.stringify({
@@ -452,6 +501,7 @@ const logCell = (items: WorkoutItem[], minutes?: number, meta: LogMeta = {}) => 
     ...(meta.loose ? { loose: true } : {}),
     ...(links.length ? { healthLinks: links } : {}),
     ...(off.length ? { healthOff: off } : {}),
+    ...(note ? { note } : {}),
   });
 };
 
@@ -471,6 +521,7 @@ function readLogCell(s: string): { items: WorkoutItem[]; minutes?: number } & Lo
         ...(v.loose === true ? { loose: true } : {}),
         ...(idList(v.healthLinks).length ? { healthLinks: idList(v.healthLinks) } : {}),
         ...(idList(v.healthOff).length ? { healthOff: idList(v.healthOff) } : {}),
+        ...(noteOf(v.note) ? { note: noteOf(v.note) } : {}),
       };
     }
   } catch {}
@@ -671,8 +722,31 @@ export const sheetsStore: Store = {
         return [];
       }
     };
-    const [daily, workouts, sleep] = await Promise.all([read("health_daily"), read("health_workouts"), read("health_sleep")]);
-    return { daily, workouts, sleep };
+    const [daily, workouts, sleep, hand] = await Promise.all([read("health_daily"), read("health_workouts"), read("health_sleep"), handEntries(userId)]);
+    // Water and meals typed on Log a goal add to the day, a meal matched with an Apple Health meal once (handLogs.ts).
+    return { daily: [...daily, ...handRows(hand, daily, from, to)], workouts, sleep };
+  },
+
+  async listHandLogs(userId, from, to) {
+    return (await handEntries(userId)).filter((e) => e.date >= from && e.date <= to);
+  },
+
+  async canSaveHandLogs() {
+    try {
+      await quickLogRows();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  async saveHandLog(userId, e) {
+    await upsertRow("quick_logs", [0, 1], handRow(userId, e, false));
+  },
+
+  async removeHandLog(userId, id) {
+    const e = (await handEntries(userId)).find((x) => x.id === id);
+    if (e) await upsertRow("quick_logs", [0, 1], handRow(userId, e, true));
   },
 
   async firstHealthDate(userId) {

@@ -3,6 +3,9 @@
 import { cleanDisplayName, nameProblem, nameToId } from "./auth";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
+import { withSources, type HandEntry } from "./handLogs";
+import { newId } from "./id";
+import { addLog, readLog, removeLog, updateLog, type LogEntry } from "./quickLog";
 import { parseWeight, type WeightEntry } from "./weight";
 import { STEPS_CATEGORY, categoryName, isRetiredCategory, isWeightName, type Category, type CheckIn, type Finisher, type User } from "./store/types";
 
@@ -146,6 +149,51 @@ export const api = {
     const h = await store.listHealthRows(id, "2000-01-01", new Date().toISOString().slice(0, 10));
     const dates = [...h.daily.map((r) => r.date), ...h.workouts.map((r) => r.date), ...h.sleep.map((r) => r.night)];
     return dates.filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d ?? "")).sort()[0]?.slice(0, 10) ?? null;
+  },
+
+  // Water and meals logged by hand on Log a goal. On the Sheet they're kept in its quick_logs tab; in the demo, in
+  // the browser tab (lib/quickLog.ts). Either way they add to the day's Apple Health rows by lib/handLogs.ts.
+
+  /** Whether hand entries are kept for this person (false on the real page until the script has quick_logs). */
+  async canSaveHandLogs(): Promise<boolean> {
+    const store = getStore();
+    return store.canSaveHandLogs ? store.canSaveHandLogs() : true;
+  },
+
+  /** Hand entries dated from..to, newest first, each with src: "both" when matched with an Apple Health meal. */
+  async handLogs(from: string, to: string): Promise<HandEntry[]> {
+    if (!isDate(from) || !isDate(to)) throw new Error("Dates must be YYYY-MM-DD.");
+    const store = getStore();
+    const id = requireUser().id;
+    const entries = store.listHandLogs ? await store.listHandLogs(id, from, to) : readLog().filter((e) => e.date >= from && e.date <= to);
+    const { daily } = await store.listHealthRows(id, from, to);
+    return withSources(entries, daily);
+  },
+
+  /** Adds a hand entry (water or a meal), stamped with the time it was logged. */
+  async addHandLog(e: Omit<LogEntry, "id" | "at">): Promise<LogEntry> {
+    if (!isDate(e.date)) throw new Error("date must be YYYY-MM-DD.");
+    const store = getStore();
+    if (!store.saveHandLog) return addLog(e);
+    const entry: LogEntry = { ...e, id: newId(), at: new Date().toISOString() };
+    await store.saveHandLog(requireUser().id, entry);
+    return entry;
+  },
+
+  /** Changes a hand entry's label, detail or amounts, keeping its day and when it was logged. */
+  async updateHandLog(id: string, patch: Partial<Pick<LogEntry, "label" | "detail" | "health">>): Promise<void> {
+    const store = getStore();
+    if (!store.saveHandLog || !store.listHandLogs) return updateLog(id, patch);
+    const uid = requireUser().id;
+    const e = (await store.listHandLogs(uid, "2000-01-01", "2999-12-31")).find((x) => x.id === id);
+    if (e) await store.saveHandLog(uid, { ...e, ...patch });
+  },
+
+  /** Removes a hand entry. */
+  async removeHandLog(id: string): Promise<void> {
+    const store = getStore();
+    if (!store.removeHandLog) return removeLog(id);
+    await store.removeHandLog(requireUser().id, id);
   },
 
   /** Saves the day's step count. null clears it. */

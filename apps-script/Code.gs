@@ -47,6 +47,9 @@ var SCHEMA = {
     "avg_cadence", "avg_speed_mps", "laps", "strokes", "pool_length_m", "source", "details_json",
     "updated_at", "created_at",
   ],
+  // Water and meals logged by hand on Log a goal: one row per entry. health_json holds the amounts it adds, in Health
+  // Sync's row shape, e.g. [{"metric":"water","value":500,"unit":"mL"}]. removed is TRUE once deleted.
+  quick_logs: ["id", "user_id", "date", "kind", "label", "detail", "health_json", "removed", "created_at", "updated_at"],
   // One row per person and night (the date the night ends on). Minutes.
   health_sleep: [
     "user_id", "night", "start", "end", "in_bed_min", "asleep_min", "core_min", "deep_min", "rem_min",
