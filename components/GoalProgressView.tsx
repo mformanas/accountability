@@ -337,15 +337,13 @@ const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday
 export function DayPicker({ date, today, onPick, counts }: { date: string; today: string; onPick: (d: string) => void; counts?: Counts }) {
   return (
     <span className={`${styles.picker} day-picker`}>
-      {/* Always in place, only hidden on today, so the arrows and date never shift (his Dec 29 call). Jan 1 (second
-          look): it sits before the arrows, so on today the picker still ends flush right. */}
+      {/* Only on an earlier day. Jan 1 (second look): it sits before the arrows, so the arrows and date never shift
+          (his Dec 29 call) and on today the picker ends flush right with no empty space. */}
       <button
         type="button"
         className={styles.todayBtn}
         onClick={() => onPick(today)}
-        style={date === today ? { visibility: "hidden" } : undefined}
-        aria-hidden={date === today || undefined}
-        tabIndex={date === today ? -1 : undefined}
+        hidden={date === today}
       >
         Today
       </button>

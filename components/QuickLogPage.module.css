@@ -17,6 +17,7 @@
 .stack { display: grid; gap: 14px; }
 .card { display: grid; gap: 10px; padding: 14px 16px; position: relative; }
 .card h2 { margin: 0 0 2px; font-size: 1rem; text-transform: uppercase; }
+.grid > .card > :global(.primary-button), .grid > .card > button { align-self: flex-end; }
 .pair button { justify-self: start; padding: 8px 16px; font-weight: 700; cursor: pointer; }
 /* Jan 1 (second look): his rule, main actions sit on the right. Every Log button in a card or a daily move does. */
 .card :global(.primary-button), .card > button, .move button { justify-self: end; padding: 8px 16px; font-weight: 700; cursor: pointer; }
