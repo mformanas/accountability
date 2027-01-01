@@ -1,0 +1,40 @@
+# Google sign-in
+
+Off until switched on. With it on, the real page asks people to continue with Google, every call to the Sheet
+script carries their Google ID token, and the script checks it itself (`verifyIdToken_` in `apps-script/Code.gs`),
+so each person reads and changes only their own rows. The demo (`?demo=1`, `?demo=new`) never asks to sign in.
+
+Health Sync doesn't sign in. Its sync link carries a private code, made by the script the first time the signed-in
+person opens Connect Apple Health, and handed only to them. The page shows only a Copy link button. Health Sync
+keeps the code in the iPhone's Keychain and sends it with every sync; those calls can save that person's health
+data and read nothing. A link made before codes keeps working until the first sync with the new link, then stops.
+
+## 1. Get a client ID (free, once, in Google Cloud)
+
+1. Open https://console.cloud.google.com/auth/clients and create a project (any name) or pick one.
+2. If it asks to set up the Google Auth Platform first: app name (e.g. Accountability), support email, audience
+   **External**, contact email, agree, Create.
+3. **Create client**: type **Web application**, any name.
+4. **Authorized JavaScript origins**: add `https://mformanas.github.io` (no path). Leave redirect URIs empty.
+5. Create, and copy the **Client ID** (ends in `.apps.googleusercontent.com`). No secret is needed.
+
+Sign in with Google asks only for name, email and profile picture, so no Google review is needed and it works
+while the app is still in Testing, without adding test users.
+
+## 2. Switch it on (same time, both)
+
+1. Script: set `var GOOGLE_CLIENT_ID = "<client ID>";` in `apps-script/Code.gs`, paste it into the Sheet's
+   Apps Script, save, run **authorizeSignIn** once from the editor and allow the new permission ("Connect to an
+   external service", used to fetch Google's sign-in keys), then Deploy > Manage deployments > edit > New version.
+2. Web: in the repo, Settings > Secrets and variables > Actions > Variables, add `GOOGLE_CLIENT_ID` with the same
+   client ID, then re-run the Pages workflow.
+
+Until both are done the current page keeps working: the script ignores the token while its client ID is empty.
+
+## 3. Existing people
+
+A new Google account always gets a new random user id, never one picked from a name. To tie an existing person
+(e.g. `manas`) to their Google account, the Sheet's owner adds one row to the `accounts` tab before they sign in:
+`google_sub` empty, `user_id` = the existing id, `email` = their Google address. The first sign-in with that
+verified address fills in `google_sub`; after that only that Google account is that person. The app itself can't
+read or write the `accounts` or `sync_codes` tabs.

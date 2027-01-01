@@ -6,6 +6,7 @@ import { useLive } from "./live";
 import { DEMO_USER, isDemo, isNewDemo, newDemoName, setNewDemoName } from "./demo";
 import { withBase } from "./paths";
 import { getStore } from "./store";
+import { googleAccount, googleSignInOn } from "./googleAuth";
 
 export type CurrentUser = { id: string; name: string };
 
@@ -18,6 +19,11 @@ export function getCurrentUser(): CurrentUser | null {
   if (isNewDemo()) return newDemoName() ? { id: DEMO_USER.id, name: newDemoName() } : null;
   // The demo shows its made-up person; whoever uses this browser stays remembered for after it.
   if (isDemo()) return { ...DEMO_USER };
+  // With Google sign-in on, the person is whoever the script says this Google account is (never a typed name).
+  if (googleSignInOn()) {
+    const a = googleAccount();
+    return a ? { id: a.id, name: a.name } : null;
+  }
   try {
     const v = JSON.parse(localStorage.getItem(WHO_KEY) ?? "null");
     if (v && typeof v.typed === "string") {

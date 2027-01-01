@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { demoParam, isDemo } from "@/lib/demo";
 import { useCurrentUser } from "@/lib/session";
 import { RequireUser } from "@/components/RequireUser";
+import { googleSignInOn } from "@/lib/googleAuth";
+import { googleSyncCode } from "@/lib/store/sheets";
 import s from "./QuickLogPage.module.css";
 
 /** Connect Apple Health, with only the link and the steps (his Dec 31 words). */
@@ -54,10 +56,19 @@ export function ConnectHealthSteps() {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     // Health Sync reads the script link and user id from this; it adds count and date itself (apps-script/Code.gs doGet).
     // The demo shows a made-up link, so no real step counts go to the Sheet under the demo's name.
+    const base = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
+    const make = (id: string, code: string) =>
+      `${base}?action=steps&user=${encodeURIComponent(id)}${code ? `&code=${encodeURIComponent(code)}` : ""}&tz=${encodeURIComponent(tz)}&count=`;
     if (isDemo()) setLink(EXAMPLE_LINK);
-    else if (user && process.env.NEXT_PUBLIC_APPS_SCRIPT_URL && tz)
-      setLink(`${process.env.NEXT_PUBLIC_APPS_SCRIPT_URL}?action=steps&user=${encodeURIComponent(user.id)}&tz=${encodeURIComponent(tz)}&count=`);
-    else setLink("");
+    else if (!user || !base || !tz) setLink(user === undefined ? null : "");
+    // Signed in with Google: the link carries the person's private code, which only the script hands out, and only
+    // to them. Health Sync keeps it hidden; nobody types or sees it.
+    else if (googleSignInOn())
+      googleSyncCode().then(
+        (r) => setLink(r.code && r.id ? make(r.id, r.code) : ""),
+        () => setLink(""),
+      );
+    else setLink(make(user.id, ""));
   }, [user]);
   const demo = link === EXAMPLE_LINK;
   return (
@@ -67,7 +78,7 @@ export function ConnectHealthSteps() {
         {demo && <p className={s.connectNote}>Example link for the demo. The real page shows your own link.</p>}
         {link ? (
           <>
-            <code className={s.connectLink}>{link}</code>
+            <p className={s.connectNote}>{demo ? "Copy it to try the steps." : "It's private to you, so paste it only into your own phone."}</p>
             <div className={s.connectCopy}>
               <CopyButton value={link} label="Copy link" />
             </div>

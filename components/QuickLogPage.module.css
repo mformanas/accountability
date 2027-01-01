@@ -180,7 +180,6 @@
 .wrap[data-tab="health"] { --title-hue: #ff7f9e; }
 .connectLead { margin: 0; font-size: 1.05rem; line-height: 1.5; font-weight: 600; }
 .connectNote { margin: 0; font-size: 0.85rem; font-weight: 700; opacity: 0.8; }
-.connectLink { display: block; padding: 10px 12px; border: 1.5px dashed currentColor; overflow-wrap: anywhere; font-family: ui-monospace, monospace !important; font-size: 0.85rem; line-height: 1.4; }
 .connectCopy { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap-reverse; }
 .connectCopy > :not(button):not(:empty) { margin-left: 10px; }
 .card > h2[tabindex]:focus { outline: none; }

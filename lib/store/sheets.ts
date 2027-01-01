@@ -17,6 +17,8 @@ import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../he
 import { handRows } from "../handLogs";
 import type { LogEntry } from "../quickLog";
 import { cleanMinutes } from "../duration";
+import { dropToken, googleSignInOn, idToken } from "../googleAuth";
+import { withBase } from "../paths";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
 
@@ -90,6 +92,15 @@ type Caller = (body: Record<string, unknown>) => Promise<Record<string, unknown>
 async function callScript(body: Record<string, unknown>) {
   const url = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
   if (!url) throw new Error("NEXT_PUBLIC_APPS_SCRIPT_URL must be set.");
+  // With Google sign-in on, every call carries the person's Google ID token; the script checks it itself.
+  if (googleSignInOn()) {
+    const token = await idToken();
+    if (!token) {
+      window.location.assign(withBase("/signin/"));
+      throw new Error("Sign in with Google to continue.");
+    }
+    body = { ...body, idToken: token };
+  }
   // Apps Script answers a POST with a redirect to the result; fetch follows it. The body is JSON,
   // but it's sent as text/plain so the browser makes a "simple" request that Apps Script accepts
   // (it can't answer the extra CORS check a JSON content type would trigger).
@@ -109,11 +120,30 @@ async function callScript(body: Record<string, unknown>) {
       `The Sheet script didn't answer with data (HTTP ${res.status}). Check that the script address is the web app URL ending in /exec and that the deployment's access is "Anyone".`,
     );
   }
-  if (!data.ok) throw new Error(`The Sheet script said: ${String(data.error ?? "unknown error")}`);
+  if (!data.ok) {
+    if (googleSignInOn() && data.error === "Sign in again.") {
+      dropToken();
+      window.location.assign(withBase("/signin/"));
+      throw new Error("Sign in with Google to continue.");
+    }
+    throw new Error(`The Sheet script said: ${String(data.error ?? "unknown error")}`);
+  }
   return data;
 }
 
 const call: Caller = callScript;
+
+/** Who the script says the signed-in Google account is (sign-in on only). */
+export async function googleWhoAmI(): Promise<{ id: string; name: string; email: string }> {
+  const r = await callScript({ action: "whoami" });
+  return { id: String(r.user_id ?? ""), name: String(r.name ?? ""), email: String(r.email ?? "") };
+}
+
+/** The signed-in person's private Apple Health code, made by the script the first time (sign-in on only). */
+export async function googleSyncCode(): Promise<{ id: string; code: string }> {
+  const r = await callScript({ action: "syncCode" });
+  return { id: String(r.user_id ?? ""), code: String(r.code ?? "") };
+}
 
 /*
  * Reads of a tab are shared and kept. The script handles one call at a time (it locks the Sheet for each),
