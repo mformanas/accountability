@@ -267,7 +267,7 @@ export function TrendChart({
         : PAD.left + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
 
   // Axis labels: about one every 70px, always the last. On a time axis, at the start of months (or weeks).
-  const figRows = figures && banded && !timeAxis && n > 1 && band >= 26 ? figures : [];
+  const figRows = figures && banded && !timeAxis && n > 1 && band >= 26 ? figures.filter((r) => r.values.some((v) => v != null)) : [];
   const every = figRows.length ? 1 : Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 70))));
   const labelIdx = timeAxis ? [] : points.map((_, i) => i).filter((i) => (n - 1 - i) % every === 0);
   const FIG_ROW = 18;

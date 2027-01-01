@@ -452,7 +452,9 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
   return (
     <>
       {show("tiles") && <KpiTiles tiles={tiles} label={`${row.label} ${w.within}`} />}
-      {show("chart") && pts.length > 0 && (
+      {/* Jan 1: a goal with no numbers in the period (stand hours before Health Sync sends them) shows a line, not an empty chart. */}
+      {show("chart") && pts.length > 0 && total === 0 && <p className="hint">Nothing logged {w.within}. Pick a longer range above.</p>}
+      {show("chart") && pts.length > 0 && total > 0 && (
         <TrendChart
           title={grouped ? `Daily average ${row.label.toLowerCase()}` : row.label}
           summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}.`}
