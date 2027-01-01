@@ -608,7 +608,7 @@ export function SetGoalsCalendar() {
   const custom = store.custom ?? [];
   const dailyLine = [
     ...DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`),
-    ...custom.filter((c) => c.name.trim() && c.target).map((c) => `${c.name.trim()} ${fmt(c.target!)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}`),
+    ...custom.filter((c) => c.name.trim() && (c.target || goalKind(c) === "check") && !isHomeMeal(c.name)).map((c) => (c.target ? `${c.name.trim()} ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : c.name.trim())),
   ];
   const editCount = Object.keys(store.edits).length;
   const pickedDay: PlanDay | undefined = picked ? plan.day(picked) : undefined;

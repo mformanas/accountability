@@ -419,7 +419,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
     : [
         { label: "Total", value: `${num(total, row.fine)} ${u}` },
         { label: "Daily average", value: `${num(total / Math.max(1, pts.length), row.fine)} ${u}` },
-        { label: row.limit ? "Within the limit" : "Goal met", value: `${hit} of ${goalDays.length}`, sub: "days" },
+        { label: row.limit ? "Within the limit" : "Goal met", value: `${hit} of ${goalDays.length}`, sub: goalDays.length === 1 ? "day" : "days" },
         ...(best && best.done > 0 ? [{ label: "Best day", value: `${num(best.done, row.fine)} ${u}`, sub: short(best.day) }] : []),
       ];
   const buckets = bucketsFor(w, day);
@@ -430,7 +430,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
       {show("chart") && pts.length > 0 && (
         <TrendChart
           title={row.label}
-          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} days.`}
+          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}.`}
           kind="columns"
           points={buckets.map((b) => {
             const inB = pts.filter((p) => p.day >= b.start && p.day <= b.end);
