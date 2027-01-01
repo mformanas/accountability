@@ -116,6 +116,8 @@ const GAP = 12;
 export function GuidedTour() {
   const router = useRouter();
   const pathname = clean(usePathname() ?? "/");
+  const path = useRef(pathname);
+  path.current = pathname;
   const [spot, setSpot] = useState<TourSpot | null>(null);
   const [ring, setRing] = useState<Rect | null>(null);
   const [ninja, setNinja] = useState<Ninja>("wait");
@@ -149,11 +151,20 @@ export function GuidedTour() {
       // A refresh closes the menu, so a step inside it starts again from the three dots.
       while (STEPS[s.at].menu) s.at--;
       if (s.was !== undefined && !STEPS[s.was]) s.was = undefined;
-      waits.current = STEPS[s.at].path;
+      // Another address typed midway: the tour goes on from the page that's here, and doesn't wait for the one it was on.
+      // A page it doesn't visit ends it.
+      const here = first && STEPS[s.at].path !== path.current ? path.current : null;
+      if (here && !STEPS.some((x) => x.path === here)) {
+        keepTour(null);
+        document.documentElement.removeAttribute("data-tour-box");
+        return;
+      }
+      if (here) s.was = undefined;
+      waits.current = here ? null : STEPS[s.at].path;
       setRing(null);
       // On a page that has just loaded he's already there, running on the spot (lib/firstPaint.ts).
       setNinja(calm() ? "stand" : first ? "wait" : "away");
-      setOpening(called(STEPS[s.at].path, s));
+      setOpening(called(here ?? STEPS[s.at].path, s));
       put(s);
     };
     begin(true);
