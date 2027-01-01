@@ -1,6 +1,6 @@
 /* The ninja's tour: a dimmed page, a ring on the part he's talking about, and his box, always at the bottom of the
-   screen. Inks come from the look (--gs-*, app/demo-styles.css), so Poster and Woodblock both apply. Only he moves: off
-   one page and onto the next. */
+   screen. Inks come from the look (--gs-*, app/demo-styles.css), so Poster and Woodblock both apply. He runs on the spot
+   while a page opens. */
 .tour { position: fixed; inset: 0; z-index: 200; overflow: hidden; }
 .ring { position: absolute; pointer-events: none; box-sizing: border-box; border: 3px solid #ffa04a; outline: 2px solid #111114; border-radius: 4px; box-shadow: 0 0 0 200vmax rgba(17, 17, 20, 0.5); }
 /* The real thing to tap: a thicker ring, and the whole of it can be tapped. */
@@ -26,12 +26,10 @@
 .tour .ninja { width: 100%; }
 .mark[data-run="away"] { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .mark[data-run="out"] { animation: off 0.52s cubic-bezier(0.5, 0, 0.9, 0.7) forwards; }
   .mark[data-run="in"] { animation: on 0.52s cubic-bezier(0.2, 0.5, 0.4, 1) backwards; }
-  .mark:is([data-run="out"], [data-run="in"], [data-run="wait"]) :global(.art-legA) { animation: legA 0.18s steps(1) infinite; }
-  .mark:is([data-run="out"], [data-run="in"], [data-run="wait"]) :global(.art-legB) { animation: legB 0.18s steps(1) infinite; }
+  .mark:is([data-run="go"], [data-run="in"], [data-run="wait"]) :global(.art-legA) { animation: legA 0.18s steps(1) infinite; }
+  .mark:is([data-run="go"], [data-run="in"], [data-run="wait"]) :global(.art-legB) { animation: legB 0.18s steps(1) infinite; }
 }
-@keyframes off { to { transform: translateX(100vw); } }
 @keyframes on { from { transform: translateX(-100vw); } }
 @keyframes legA { 0% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes legB { 0% { opacity: 0; } 50% { opacity: 1; } }

@@ -15,10 +15,11 @@ import { NinjaMark } from "./NinjaGuide";
  *   - (`go`) the ring is on the very thing they'd tap to get to the next page, menu or tab, and the words say what it
  *     opens. It opens when they tap it, or the button in the box that says the same ("Open Steps"). Both press the real
  *     control on the page.
- * On the way to another page the ninja runs off, and once it's up he runs in and says which page this is. A page that's
- * slow to come shows the app's loader, with him running on the spot, until it's there (components/FirstPaint.tsx). A
- * page that the browser has to fetch whole starts out with the same picture, so something is always on screen. His box stays at the bottom of the screen the whole time. Only he moves; the page doesn't. The page
- * behind takes no taps or typing, so nothing gets logged by accident. Skip and Esc end it on the page that's up.
+ * While another page opens the ninja runs on the spot and the count stays as it was. Once the page is up he stops, the
+ * count moves on and he says which page this is. A page that's slow to come shows the app's loader until it's there
+ * (components/FirstPaint.tsx). A page that the browser has to fetch whole starts out with the same picture, so something
+ * is always on screen. His box stays at the bottom of the screen the whole time. The page behind takes no taps or
+ * typing, so nothing gets logged by accident. Skip and Esc end it on the page that's up.
  */
 type Ctx = { bare: boolean; goal: string };
 type Say = string | ((c: Ctx) => string);
@@ -41,6 +42,10 @@ type Step = {
   goal?: boolean;
   /** About the whole page, so nothing is ringed. */
   whole?: boolean;
+  /** Left out when the page has no such part, like a chart before anything is logged. */
+  ifThere?: boolean;
+  /** Too tall to show whole above his box: the ring closes after the last of these that fits. */
+  rows?: string;
 };
 
 const MENU = '[aria-haspopup="menu"][aria-label="More"]';
@@ -52,7 +57,8 @@ const STEPS: Step[] = [
   { path: "/", stop: 1, top: true, whole: true, target: ['[data-tour="dashboard"] [data-look="banner"]', '[data-tour="dashboard"] section'], title: "This is your dashboard", line: (c) => (c.bare ? "Your goals will show here once you set one, and fill up as you log." : "Your goals show here, and each one fills up as you log.") },
   { path: "/", stop: 1, goal: true, target: [ROW], title: "A page for each goal", line: (c) => `Tap ${goalName(c)} here and its page opens.`, go: (c) => `Open ${goalName(c)}` },
   { path: "/progress/section", stop: 2, goal: true, top: true, target: [".habit-stats .habit-hero"], title: (c) => (c.goal ? `This is the ${c.goal} page` : "This is the goal's page"), line: "Everything on it is about this one goal." },
-  { path: "/progress/section", stop: 2, goal: true, target: [".habit-stats .stats-empty", ".habit-stats [data-block]"], title: "Your totals and charts", line: "They build up here as you log. Each one can show a week, a month or a year." },
+  { path: "/progress/section", stop: 2, goal: true, target: [".habit-stats .stats-empty", ".habit-stats [data-block]"], title: () => ($(".habit-stats .stats-empty") ? "Your totals and charts" : "Your totals"), line: "They build up here as you log." },
+  { path: "/progress/section", stop: 2, goal: true, ifThere: true, target: ['.habit-stats [data-block] section:has([aria-label="Chart type"])'], title: "Your charts", line: "Each one can show a week, a month or a year." },
   { path: "/progress/section", stop: 2, goal: true, top: true, target: [BACK], title: "Going back", line: "On every page, this arrow takes you back to the dashboard.", go: "Back to dashboard" },
   { path: "/", stop: 3, top: true, target: [MENU], title: (c) => (c.bare ? "The menu" : "Back on the dashboard"), line: "These three dots open the menu. The rest of the app is in there.", go: "Open the menu" },
   { path: "/", stop: 3, top: true, menu: true, target: ['[role="menu"]'], title: "This is the menu", line: "Log a goal, set goals, connect Apple Health or change the style." },
@@ -65,7 +71,7 @@ const STEPS: Step[] = [
   { path: "/goals", stop: 5, top: true, tab: "#tab-setup", target: ["#tab-setup"], title: "This is Set goals", line: "You're on Setup, where your goals are listed." },
   { path: "/goals", stop: 5, tab: "#tab-setup", target: ['#goals-setup [aria-labelledby="daily-title"]'], title: "Your goals for every day", line: "Change a goal with its pencil, or add one here. Weekly goals are below." },
   { path: "/goals", stop: 5, top: true, tab: "#tab-setup", target: ["#tab-calendar"], title: "Next to it, the calendar", line: "This tab shows your plan day by day.", go: "Open Calendar" },
-  { path: "/goals", stop: 6, tab: "#tab-calendar", target: ["#goals-calendar [role=grid]", "#goals-calendar section"], title: "This is your calendar", line: () => ($("#goals-calendar [role=grid]") ? "It shows what's planned for each day. Tap a day to change it." : "Your plan shows here once you set a race or your workout days.") },
+  { path: "/goals", stop: 6, top: true, tab: "#tab-calendar", target: ["#goals-calendar [role=grid]", "#goals-calendar section"], rows: "[role=gridcell]", title: "This is your calendar", line: () => ($("#goals-calendar [role=grid]") ? "It shows what's planned for each day. Tap a day to change it." : "Your plan shows here once you set a race or your workout days.") },
   { path: "/goals", stop: 6, top: true, tab: "#tab-calendar", target: [BACK], title: "That's the last page", line: "The arrow takes you back to the dashboard once more.", go: "Back to dashboard" },
   { path: "/", stop: 6, top: true, target: [MENU], title: "That's the tour", line: "To see it again, open this menu and tap Take the tour." },
 ];
@@ -79,6 +85,8 @@ const countOf = (spot: TourSpot) => {
   return `${spot.bare && n > 2 ? n - 1 : n} of ${spot.bare ? 5 : 6}`;
 };
 
+/** The count that's up: while a page opens, still that of the page they're leaving. */
+const shownCount = (spot: TourSpot) => countOf(spot.was !== undefined && STEPS[spot.was] ? { ...spot, at: spot.was } : spot);
 const say = (s: Say, c: Ctx) => (typeof s === "string" ? s : s(c));
 const clean = (p: string) => p.replace(/\/+$/, "") || "/";
 const isOn = (el: Element | null) => !!el && (el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-expanded") === "true");
@@ -90,17 +98,17 @@ const find = (s: Step) => {
   return null;
 };
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** The step after or before this one, leaving out what this person has no page for. */
+/** The step after or before this one, leaving out what this person has no page for or the page has no part for. */
 const step = (from: number, by: 1 | -1, bare: boolean) => {
   let n = from + by;
-  while (STEPS[n]?.goal && bare) n += by;
+  while ((STEPS[n]?.goal && bare) || (STEPS[n]?.ifThere && !find(STEPS[n]))) n += by;
   return n;
 };
 
 type Rect = { left: number; top: number; width: number; height: number };
-/** Where he is: standing on the box, running off to the next page, off the screen while it opens, running in, or running
- *  on the spot while it takes long. */
-type Ninja = "stand" | "out" | "away" | "in" | "wait";
+/** What he's doing: standing on the box, about to open the next page (running on the spot, like "wait"), not there yet,
+ *  running in at the start, or running on the spot while a page opens. */
+type Ninja = "stand" | "go" | "away" | "in" | "wait";
 const RUN = 520;
 const GAP = 12;
 
@@ -124,7 +132,7 @@ export function GuidedTour() {
   const on = at !== null;
 
   const put = useCallback((s: TourSpot) => {
-    keepTour(s, { to: called(STEPS[s.at].path, s), count: countOf(s) });
+    keepTour(s, { to: called(STEPS[s.at].path, s), count: shownCount(s) });
     setSpot(s);
   }, []);
   const stopTimers = () => {
@@ -139,6 +147,7 @@ export function GuidedTour() {
       if (!s || s.at >= STEPS.length) return;
       // A refresh closes the menu, so a step inside it starts again from the three dots.
       while (STEPS[s.at].menu) s.at--;
+      if (s.was !== undefined && !STEPS[s.was]) s.was = undefined;
       waits.current = STEPS[s.at].path;
       setRing(null);
       // On a page that has just loaded he's already there, running on the spot (lib/firstPaint.ts).
@@ -186,20 +195,21 @@ export function GuidedTour() {
     if (n < 0) n = STEPS.findIndex((_, i) => i > spot.at && fits(i));
     if (n < 0) return end();
     setRing(null);
-    put({ ...spot, at: n });
+    put({ ...spot, at: n, was: undefined });
   }, [pathname, spot, router, end, put]);
 
-  /** Runs him off the screen, then opens the page. The step changes at once, so a refresh on the way carries on there. */
+  /** Says what's opening, with him running on the spot, then opens it. The step changes at once, so a refresh on the way
+   *  carries on there. */
   const travel = (n: number, name: string, open: () => void) => {
     if (!spot) return;
     waits.current = STEPS[n].path;
     setRing(null);
     setOpening(name);
-    setNinja(calm() ? "stand" : "out");
+    setNinja(calm() ? "stand" : "go");
     const leave = () => {
       timers.current = [];
-      if (!calm()) setNinja("away");
-      put({ ...spot, at: n });
+      if (!calm()) setNinja("wait");
+      put({ ...spot, at: n, was: spot.at });
       open();
     };
     if (calm()) leave();
@@ -270,7 +280,7 @@ export function GuidedTour() {
 
   // A page that takes a while: the old one gives way to the app's loader and he comes back to run on the spot, until the
   // new page has its part to show.
-  const late = on && !!opening && ninja !== "out";
+  const late = on && !!opening && ninja !== "go";
   useEffect(() => {
     if (!late) return;
     const t = [
@@ -300,7 +310,7 @@ export function GuidedTour() {
 
   // Wait for the step's part to really show, bring it up above his box, and keep the ring on it.
   useLayoutEffect(() => {
-    if (!spot || STEPS[spot.at].path !== pathname || ninja === "out") return;
+    if (!spot || STEPS[spot.at].path !== pathname || ninja === "go") return;
     const s = STEPS[spot.at];
     const began = performance.now();
     let raf = 0;
@@ -321,7 +331,7 @@ export function GuidedTour() {
       // No goals yet: the dashboard has one card that says so, and no goal page to open.
       const bare = spot.at < 2 && s.path === "/" ? !!$("#no-goals") : spot.bare;
       const goal = (spot.at < 2 && $(ROW)?.dataset.row) || spot.goal;
-      if (bare !== spot.bare || goal !== spot.goal) return put({ at: bare && s.goal ? 0 : spot.at, bare, goal });
+      if (bare !== spot.bare || goal !== spot.goal) return put({ ...spot, at: bare && s.goal ? 0 : spot.at, bare, goal });
       const el = find(s);
       if (!el) {
         // Still opening. If it never comes, his words stand on their own.
@@ -329,6 +339,7 @@ export function GuidedTour() {
           waits.current = null;
           setOpening(null);
           setNinja("stand");
+          if (spot.was !== undefined) put({ ...spot, was: undefined });
         }
         return;
       }
@@ -336,8 +347,9 @@ export function GuidedTour() {
         seen = now;
         waits.current = null;
         if (opening) {
-          // The page is up: he runs in and says where this is, then shows the first part.
+          // The page is up: now the count moves on, and he says where this is and shows the first part.
           setOpening(null);
+          if (spot.was !== undefined) put({ ...spot, was: undefined });
           if (calm() || ninja !== "away") setNinja((n) => (n === "in" ? n : "stand"));
           else setNinja("in");
           if (!calm() && ninja !== "wait") timers.current.push(window.setTimeout(() => { timers.current = []; setNinja("stand"); }, RUN));
@@ -351,7 +363,13 @@ export function GuidedTour() {
       if (where !== spotOn) {
         spotOn = where;
         const tall = r.height > floor - GAP * 2;
-        const top = s.top ? 0 : window.scrollY + r.top - (tall ? GAP * 2 : (floor - r.height) / 2);
+        // On a phone the page moves up as far as its title allows, to fit one whole row. Only on a very short screen,
+        // where no row would show, does the title go too.
+        const row = s.rows && el.querySelector(s.rows);
+        const head = row ? ($(BACK)?.getBoundingClientRect().top ?? 0) + window.scrollY - 8 : 0;
+        const need = row ? row.getBoundingClientRect().bottom + window.scrollY + 8 - floor : 0;
+        const lift = need > head + 8 ? need : Math.min(head, need);
+        const top = s.top ? Math.max(0, lift) : window.scrollY + r.top - (tall ? GAP * 2 : (floor - r.height) / 2);
         // Already in clear view: the page stays put.
         const clear = !s.top && r.top >= GAP * 2 && r.bottom <= floor - GAP;
         // A part near the page's end gets just enough room under it to come up above his box.
@@ -362,7 +380,11 @@ export function GuidedTour() {
       if (ninja !== "stand" || s.whole) return;
       const left = Math.max(4, r.left - 6);
       const up = Math.max(4, r.top - 6);
-      const down = Math.min(r.bottom + 6, floor);
+      let down = Math.min(r.bottom + 6, floor);
+      if (s.rows && r.bottom + 6 > floor) {
+        const ends = [...el.querySelectorAll(s.rows)].map((x) => x.getBoundingClientRect().bottom).filter((y) => y > up + 40 && y <= floor + 2);
+        if (ends.length) down = Math.max(...ends) + 6;
+      }
       const next: Rect | null = down - up < 12 ? null : { left, top: up, width: Math.min(W - 4, r.right + 6) - left, height: down - up };
       const k = JSON.stringify(next);
       if (k === drawn) return;
@@ -386,7 +408,7 @@ export function GuidedTour() {
           <NinjaMark className={css.ninja} />
         </div>
         <div className={css.words} aria-live="polite" aria-atomic="true">
-          <p className={css.count}>{countOf(spot)}</p>
+          <p className={css.count}>{shownCount(spot)}</p>
           <h2 id={`${id}-t`}>{opening ? `Opening ${opening}` : say(s.title, spot)}</h2>
           <p id={`${id}-l`} className={css.line}>
             {opening ? "One moment." : say(s.line, spot)}
