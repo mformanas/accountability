@@ -384,3 +384,10 @@
   .demo-banner.demo-banner { gap: 4px; padding-inline: 4px; }
   .demo-banner.demo-banner button { padding-inline: 0.4rem; font-size: min(0.75rem, 3.1vw); white-space: nowrap; }
 }
+
+/* Jan 1: Woodblock period and goal menus (the filter buttons and the lists they open) follow the Woodblock buttons and
+   its date picker pop-up, instead of Poster's hard black shadow. */
+:root[data-demo][data-dtheme="wood"] .period-toggle { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; font-family: var(--ds-font-display); font-size: 0.82rem; }
+:root[data-demo][data-dtheme="wood"] .period-list { background: var(--wood-paper-panel) !important; border: 2px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.2) !important; }
+:root[data-demo][data-dtheme="wood"] .period-list button { color: var(--wood-indigo) !important; font-family: var(--ds-font-display); font-size: 0.85rem; border-radius: var(--wood-radius-sm); }
+:root[data-demo][data-dtheme="wood"] .period-list button[aria-pressed="true"] { background: var(--wood-indigo) !important; color: var(--wood-paper-light) !important; }

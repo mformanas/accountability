@@ -73,3 +73,4 @@
 .day[data-on] .prog { background: rgba(255, 253, 247, 0.3); }
 /* Jan 1: the picker's jump-to-now button matches the Woodblock buttons too. */
 :global(:root[data-demo][data-dtheme="wood"]) .now { background: var(--wood-indigo) !important; color: var(--wood-paper-light, #f4ead2) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; }
+:global(:root[data-demo][data-dtheme="wood"]) .trigger { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
