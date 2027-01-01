@@ -5,7 +5,7 @@
  * month of the year or a year, past ones only. Used by each chart's own Day/Week/Month/Year filter and by the
  * week-over-week and month-over-month comparisons. No red outline anywhere, only an ink cue for the keyboard.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addDays, fromISO, toISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
 import css from "./PeriodCal.module.css";
@@ -53,6 +53,17 @@ export function PeriodCal({
   const v = fromISO(value);
   const [view, setView] = useState({ y: v.getFullYear(), m: v.getMonth() });
   const box = useRef<HTMLDivElement | null>(null);
+  const popRef = useRef<HTMLDivElement | null>(null);
+  // Jan 1: on a phone the picker opens from a button near the middle, so keep it inside the screen (8px margin).
+  useLayoutEffect(() => {
+    const el = popRef.current;
+    if (!open || !el) return;
+    el.style.translate = "";
+    const r = el.getBoundingClientRect();
+    const room = document.documentElement.clientWidth - 8;
+    const dx = r.left < 8 ? 8 - r.left : r.right > room ? room - r.right : 0;
+    if (dx) el.style.translate = `${Math.round(dx)}px 0`;
+  }, [open]);
   const [prog, setProg] = useState<Record<string, { done: number; set: number }>>({});
   useEffect(() => {
     if (!open || !progress || mode !== "day") return;
@@ -210,7 +221,7 @@ export function PeriodCal({
         </svg>
       </button>
       {open && (
-        <div className={css.pop} data-align={align} role="dialog" aria-label={name}>
+        <div ref={popRef} className={css.pop} data-align={align} role="dialog" aria-label={name}>
           {body}
           {sets && (
             <p className={css.legend}>

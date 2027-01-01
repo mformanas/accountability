@@ -270,7 +270,9 @@ export function buildDemoData(today = todayISO()): MemoryData {
         worked = true;
       } else if (kind === "run") {
         const miles = 3 + progress * 1.5 + r() * 1.5;
-        addLog(date, r() < 0.15 ? "Treadmill run" : "Run", [runItem(miles, progress, r, r() < 0.15)], 0, 7, false);
+        // Jan 1: one draw, so a "Treadmill run" is always an indoor run.
+        const indoor = r() < 0.15;
+        addLog(date, indoor ? "Treadmill run" : "Run", [runItem(miles, progress, r, indoor)], 0, 7, false);
         worked = true;
       } else if (kind === "long") {
         if (r() < 0.25) addLog(date, "Ride", [rideItem(r, progress)], 0, 9, false);

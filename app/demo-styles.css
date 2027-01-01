@@ -100,7 +100,8 @@
 :root[data-demo][data-dtheme="wood"] .tc-chart-col { stroke: none !important; mask: url(#brushV); filter: url(#inkRough) saturate(0.75); }
 
 /* Woodblock: titles sit on dark bars, so they get cream text, in every chart and in the side panel. */
-:root[data-demo][data-dtheme="wood"] :is(.card, .stat-card, .detail-panel) :is(h2, h3) { color: var(--wood-paper-light) !important; background-color: var(--wood-indigo) !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
+/* Jan 1: sub-headings (h3) are plain text in both looks, like Poster; only the titles (h2) get the ink band. */
+:root[data-demo][data-dtheme="wood"] :is(.card, .stat-card, .detail-panel) h2 { color: var(--wood-paper-light) !important; background-color: var(--wood-indigo) !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
 /* Side panel and best tiles: the label is a tag above the number, so a long label wraps without covering it. */
 :root[data-demo] :is(.detail-rows div, .record-list li) { padding-top: 0 !important; }
 :root[data-demo] :is(.detail-rows dt, .record-list li > span:first-child) { position: static !important; display: table !important; max-width: calc(100% + 12px); margin: 0 0 6px -12px !important; white-space: normal; }

@@ -34,3 +34,5 @@
 .block:has([aria-expanded="true"]) > .blockFilter { z-index: 61; }
 /* Stacked columns (Dec 31, Home meal): each part keeps its own colour, with the ink edge of every bar. */
 .dotted :global(.tc-chart-seg) { fill: var(--seg) !important; }
+/* Jan 1: in Woodblock the jump-to-now button is drawn like the other Woodblock buttons, not Poster yellow. */
+:global(:root[data-demo][data-dtheme="wood"]) .navNow { background: var(--wood-indigo) !important; color: var(--wood-paper-light, #f4ead2) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
