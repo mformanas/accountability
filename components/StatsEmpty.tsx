@@ -15,7 +15,7 @@ export function StatsEmpty({ how, title = "Nothing logged yet" }: { how: string;
 
 /** The words for a period with nothing in it, shared by every block (and by the block fallback in BlockStats). */
 export function periodEmptyText(within: string, range: StatsRange) {
-  return range === "all" ? "Nothing logged yet. Log one from Log a goal and it shows here." : `Nothing logged ${within}. Pick a longer range above.`;
+  return range === "all" ? "Nothing logged yet. Log one from Log a goal and it shows here." : `Nothing logged ${within}. Try another period above.`;
 }
 
 /** Logged before, but nothing in this period: one line under the block's own filter. */
