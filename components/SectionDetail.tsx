@@ -712,7 +712,7 @@ function HomeMealStats({ checkIns, day: dayProp, range }: { checkIns: { date: st
     color: MEAL_COLOR[m],
     values: buckets.map((b) => (b.future ? null : count(inW.filter((r) => r.date >= b.start && r.date <= b.end), m))),
   }));
-  const meals = (v: number) => `${num(v)} ${v === 1 ? "meal" : "meals"}`;
+  const meals = (v: number) => `${num(v)} ${Math.round(v) === 1 ? "meal" : "meals"}`;
   return (
     <>
       {show("tiles") && <KpiTiles tiles={tiles} label={`Home meals ${w.within}`} />}
