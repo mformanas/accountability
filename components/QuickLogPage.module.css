@@ -223,13 +223,12 @@
 .favRowActions { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .favRowActions > button:not(:global(.icon-action)) { min-height: 44px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
 .favRenameField { flex: 1 1 260px; margin: 0; }
-/* Jan 1 (last list): Breakfast, Lunch and Dinner stay on one line in the narrow Home meal card. */
-.grid > .card > .pair:has(> .meal) { align-self: stretch; display: flex; flex-wrap: nowrap; gap: 6px; }
-.pair > .meal { flex: 1 1 0; justify-content: center; padding: 6px 8px !important; min-width: 0; }
-/* Jan 1 (his call): the text always stays inside the button. A logged meal stacks its name over Done; a name that still
-   can't fit breaks rather than running out of the button. */
-.pair > button.meal { flex-direction: column; gap: 0; text-align: center; line-height: 1.15 !important; overflow-wrap: anywhere; }
-.pair > button.meal > span { max-width: 100%; }
+/* Jan 1 (last list): Breakfast, Lunch and Dinner stay on one line in the narrow Home meal card. Jan 1 (his call): the
+   text always stays inside the button, so a button is never narrower than its word; where the three can't fit on one
+   line, the last one moves to the next line instead. A logged meal stacks its name over Done. */
+.grid > .card > .pair:has(> .meal) { align-self: stretch; display: flex; flex-wrap: wrap; gap: 6px; }
+.pair > .meal { flex: 1 1 auto; justify-content: center; padding: 6px 10px !important; min-width: max-content; white-space: nowrap; }
+.pair > button.meal { flex-direction: column; gap: 0; text-align: center; line-height: 1.15 !important; }
 /* Jan 1 (last list): the exercise picker is one white box with its arrow inside, like every other list field (FieldPop).
    The wrapper carries the one border; the text box and the arrow inside it carry none, so no seam shows. */
 :global(:root[data-demo][data-dtheme]) .picker.picker > .input.input { gap: 0 !important; background: #fff; border: 1.5px solid var(--gs-line); border-radius: var(--gs-radius); overflow: hidden; }
