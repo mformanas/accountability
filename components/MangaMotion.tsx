@@ -86,6 +86,12 @@ export function MangaMotion() {
       }
       const { m, n: target } = parsed;
       const before = settled.get(el);
+      // Jan 1 (last list): a side panel or pop-up shows its numbers as they are the moment it opens. A roll from 0
+      // there read as "0 mi, 0 bpm" on a run that had both. Numbers in a panel still roll when they change in place.
+      if (before == null && el.closest('dialog, [role="dialog"], [role="complementary"]')) {
+        settled.set(el, text);
+        return;
+      }
       const from = before != null ? parse(before)?.n ?? 0 : 0;
       settled.set(el, text);
       if (from === target) return;
