@@ -269,6 +269,43 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
     let thrown = 0;
     let falling = false;
     let layer: HTMLDivElement | null = null;
+    // Jan 1 (his call): the board's face turns slowly, and each thrown dart stays on the spot it hit. A dart keeps its
+    // tip's place on the flat, unturned face; each frame it is turned by the face's angle and put back on screen.
+    type Stuck = { el: HTMLElement; lx: number; ly: number; w0: number; h: number };
+    const stuck: Stuck[] = [];
+    let frame = 0;
+    const spinOf = (art: SVGSVGElement) => art.querySelector<SVGGElement>(".dart-spin");
+    const angleOf = (spin: SVGGElement | null) => {
+      const a = spin?.getAnimations()[0];
+      const t = a ? Number(a.currentTime ?? 0) : 0;
+      return ((t % 60000) / 60000) * Math.PI * 2;
+    };
+    const follow = () => {
+      frame = 0;
+      for (let i = stuck.length - 1; i >= 0; i--) if (!stuck[i].el.isConnected) stuck.splice(i, 1);
+      if (!stuck.length || !layer) return;
+      const hero = layer.parentElement;
+      const art = hero?.querySelector<SVGSVGElement>("svg.habit-art");
+      const board = art?.querySelector<SVGGElement>(".dart-board");
+      const m = board?.getScreenCTM();
+      if (hero && art && m && !falling) {
+        const hr = hero.getBoundingClientRect();
+        const a = angleOf(spinOf(art));
+        const [c, s] = [Math.cos(a), Math.sin(a)];
+        for (const d of stuck) {
+          const p = new DOMPoint(d.lx * c - d.ly * s, d.lx * s + d.ly * c).matrixTransform(m);
+          const x = p.x - hr.left;
+          // The whole dart stays inside the banner: near the right edge it is drawn a little shorter.
+          const w = Math.max(d.w0 * 0.6, Math.min(d.w0, hr.width - 6 - x));
+          const h = (d.h * w) / d.w0;
+          d.el.style.left = `${x.toFixed(1)}px`;
+          d.el.style.top = `${(p.y - hr.top - h / 2).toFixed(1)}px`;
+          d.el.style.width = `${w.toFixed(1)}px`;
+          d.el.style.height = `${h.toFixed(1)}px`;
+        }
+      }
+      frame = requestAnimationFrame(follow);
+    };
     const onClick = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest('[data-title="Daily goals"] [data-kind="daily"]')) return;
       const card = (e.target as HTMLElement).closest<HTMLElement>('[data-title="Daily goals"]');
@@ -313,6 +350,14 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       d.style.cssText = `position:absolute;left:${x.toFixed(1)}px;top:${(y - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform-origin:0% 50%;transform:rotate(${rot.toFixed(1)}deg)`;
       d.innerHTML = DART_SVG.replace('style="display:block;overflow:visible"', 'style="display:block;overflow:visible;transform:scaleX(-1)"');
       layer.appendChild(d);
+      // Where the tip went in, on the flat face before it turned: the dart keeps that spot as the face turns.
+      const bm = board.getScreenCTM();
+      if (bm && !still) {
+        const a = angleOf(spinOf(art));
+        const q = new DOMPoint(x + hr.left, y + hr.top).matrixTransform(bm.inverse());
+        stuck.push({ el: d, lx: q.x * Math.cos(-a) - q.y * Math.sin(-a), ly: q.x * Math.sin(-a) + q.y * Math.cos(-a), w0: w, h });
+        if (!frame) frame = requestAnimationFrame(follow);
+      }
       if (!still) {
         d.animate(
           [
@@ -361,11 +406,15 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
           { transform: "scale(1, 1)", offset: 1 },
         ];
         const timing = { duration: 2600, delay: 160 };
+        // The face stops turning while the board is down and carries on from there once it stands again.
+        const spin = spinOf(art);
+        spin?.getAnimations().forEach((x) => x.pause());
         const a = stand.animate(frames, timing);
         box.animate(frames, timing);
         // The thrown darts go while the board lies flat, so it stands back up with only its own dart.
         window.setTimeout(() => box.replaceChildren(), 160 + 2600 * 0.6);
         a.onfinish = () => {
+          spin?.getAnimations().forEach((x) => x.play());
           stand.style.transformOrigin = "";
           box.style.transformOrigin = "";
           reset();
@@ -383,6 +432,7 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
     return () => {
       el.removeEventListener("click", onClick);
       window.clearTimeout(idle);
+      cancelAnimationFrame(frame);
       layer?.remove();
     };
   }, [root]);

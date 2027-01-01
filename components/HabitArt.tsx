@@ -395,9 +395,13 @@ function Daily({ ids }: { ids: Ids }) {
         <g transform={BOARD} className="dart-board">
           <circle r="104" fill={INK} />
           <circle r="100" fill="none" stroke={PAPER} strokeWidth="2" opacity="0.6" />
-          {wedges}
-          <circle r="13" fill="var(--tc)" stroke={INK} strokeWidth="2" />
-          <circle r="6" fill={INK} />
+          {/* Jan 1 (his call): on the dashboard the face turns very slowly round the bull, inside the board's tilt; the
+              rim, the light and the shadow stay put (demo-styles.css, .dart-spin). */}
+          <g className="dart-spin">
+            {wedges}
+            <circle r="13" fill="var(--tc)" stroke={INK} strokeWidth="2" />
+            <circle r="6" fill={INK} />
+          </g>
           {/* a hard highlight on the rim and a tone shadow on the lower right, for depth */}
           <path d="M-74,-74 A105,105 0 0 1 30,-100" fill="none" stroke={PAPER} strokeWidth="6" strokeLinecap="round" />
           <path d="M98,30 A104,104 0 0 1 20,102" fill="none" stroke={`url(#${ids.tone})`} strokeWidth="14" />

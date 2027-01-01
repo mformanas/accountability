@@ -332,6 +332,14 @@
 @media (prefers-reduced-motion: no-preference) {
   :root[data-demo] .egg-hero .egg-spin { animation: egg-turn 14s linear infinite !important; }
 }
+/* Jan 1 (his call): "the dart board should rotate. Very slowly. Around its center of axis." On the dashboard's Daily
+   goals banner the board's face (wedges and bull) turns clockwise round the bull, one turn a minute, inside the board's
+   tilt; rim, light, shadow and the dart in the bull stay put. Thrown darts ride along (IndiaDash useDarts). Still when
+   reduced motion is on. */
+@keyframes dart-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-demo] [data-title="Daily goals"] .habit-hero[data-kind="daily"] .dart-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: dart-spin 60s linear infinite !important; }
+}
 /* Detail page banners: the egg and the thrown veggies keep their own colours, above the banner's colour wash and out
    of its grey filter, as on the dashboard. Woodblock keeps its rough ink edge on the egg. */
 :root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-hero svg.egg-hero { filter: none !important; mix-blend-mode: normal !important; z-index: 3; }
