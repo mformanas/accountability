@@ -251,6 +251,10 @@
 :root[data-demo][data-dtheme="poster"] .icon-action { background: #fff8e1; color: #141414; border: 2px solid #141414; border-radius: 0; }
 :root[data-demo][data-dtheme="poster"] .icon-action.is-remove { color: #141414; }
 :root[data-demo][data-dtheme="wood"] .icon-action { background: var(--wood-paper-panel, #f2e8d2); color: var(--wood-indigo-deep, #1f3a5f); border: 1.5px solid var(--wood-indigo-deep, #1f3a5f); }
+/* Jan 1: an entry's edit icon looks the same in every list (Steps, Home meal, workouts), not whatever the list's own
+   button rule gives it. */
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .icon-action.entry-edit { background: #fff8e1 !important; color: #141414 !important; border: 2px solid #141414 !important; border-radius: 0 !important; box-shadow: none !important; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .icon-action.entry-edit { background: var(--wood-paper-panel, #f2e8d2) !important; color: var(--wood-indigo-deep, #1f3a5f) !important; border: 1.5px solid var(--wood-indigo-deep, #1f3a5f) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
 
 /* Dec 31 (his call): "the icons for edit and delete, on hovering, the color should change." Colour only, no movement;
    keyboard focus gets the same colours; touch screens have no hover, so a tap never leaves them coloured. */

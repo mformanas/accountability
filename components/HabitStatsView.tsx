@@ -611,23 +611,25 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
             { label: "2,500 m and up", min: 2500, max: Infinity },
           ],
         };
+        // Jan 1: each best time is a whole session in that distance range, so it is named by the range. "5K 42:00"
+        // for a 4.9 mile run read as a 5K race time.
         const BESTS: Record<Sport, { label: string; min: number; max: number }[]> = {
           run: [
-            { label: "5K", min: 3, max: 5 },
-            { label: "10K", min: 5, max: 9 },
-            { label: "Half marathon", min: 9, max: 20 },
-            { label: "Marathon", min: 20, max: Infinity },
+            { label: "3 to 5 mi", min: 3, max: 5 },
+            { label: "5 to 9 mi", min: 5, max: 9 },
+            { label: "9 to 20 mi", min: 9, max: 20 },
+            { label: "20 mi and up", min: 20, max: Infinity },
           ],
           ride: [
-            { label: "10 mi", min: 10, max: 25 },
-            { label: "25 mi", min: 25, max: 50 },
-            { label: "50 mi", min: 50, max: 100 },
-            { label: "Century", min: 100, max: Infinity },
+            { label: "10 to 25 mi", min: 10, max: 25 },
+            { label: "25 to 50 mi", min: 25, max: 50 },
+            { label: "50 to 100 mi", min: 50, max: 100 },
+            { label: "100 mi and up", min: 100, max: Infinity },
           ],
           swim: [
-            { label: "500 m", min: 500, max: 1000 },
-            { label: "1,000 m", min: 1000, max: 1500 },
-            { label: "1,500 m", min: 1500, max: 2500 },
+            { label: "500 to 1,000 m", min: 500, max: 1000 },
+            { label: "1,000 to 1,500 m", min: 1000, max: 1500 },
+            { label: "1,500 to 2,500 m", min: 1500, max: 2500 },
             { label: "2,500 m and up", min: 2500, max: Infinity },
           ],
         };
@@ -1157,8 +1159,11 @@ export function AmountStats({
       <Tiles
         label={`${cap(name)} ${w.within}`}
         tiles={[
-          { label: "Total", value: words.total(t.total) },
-          { label: `Daily average ${words.what}`, value: words.show(t.average), sub: `over ${plural(t.logged, "day")} logged` },
+          // Jan 1: on Nutrition the Protein tile above already gives the total and the amount a day.
+          ...(food.length ? [] : [
+            { label: "Total", value: words.total(t.total) },
+            { label: `Daily average ${words.what}`, value: words.show(t.average), sub: `over ${plural(t.logged, "day")} logged` },
+          ]),
           { label: "Days at your minimum", value: `${whole(t.atMin)} of ${whole(w.days)}`, sub: `Minimum ${words.show(min)} a day` },
           ...(t.best ? [{ label: "Best day", value: words.show(t.best.value), sub: dayDate(t.best.date) }] : []),
           { label: "Streak at minimum", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
@@ -1166,7 +1171,7 @@ export function AmountStats({
           ...(flights != null ? [{ label: "Flights climbed", value: whole(flights) }] : []),
         ]}
       />
-      {before && <Compare w={w} now={t.total} before={before.total} show={words.total} what={`total ${words.noun}`} />}
+      {before && <Compare w={w} now={t.total} before={before.total} show={words.total} what={food.length ? "total protein" : `total ${words.noun}`} />}
       </Part>
       <Part k="overtime">
       {nutrients && kcalDays.size > 0 ? (

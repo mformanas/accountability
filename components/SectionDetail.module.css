@@ -52,14 +52,15 @@
 /* A grid item keeps its content's width unless told otherwise; on a phone the Home meal chart then pushed the page wider than the screen. */
 .meals > * { min-width: 0; }
 .mealDays { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.mealDays li { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: rgba(255, 248, 225, 0.85); border: 1.5px solid #141414; }
+.mealDays li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+.mealRow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: rgba(255, 248, 225, 0.85); border: 1.5px solid #141414; }
 .mealMarks { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .mealMarks em { font-size: 0.8rem; font-style: normal; opacity: 0.75; }
 .mealMark { padding: 2px 8px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; opacity: 0.4; }
 .mealMark[data-had] { opacity: 1; background: #141414; color: #fff8e1; border-color: #141414; }
-:global(:root[data-demo][data-dtheme="wood"]) .mealDays li { background: transparent; border-color: var(--wood-indigo); color: var(--wood-indigo); }
+:global(:root[data-demo][data-dtheme="wood"]) .mealRow { background: transparent; border-color: var(--wood-indigo); color: var(--wood-indigo); }
 :global(:root[data-demo][data-dtheme="wood"]) .mealMark[data-had] { background: var(--wood-indigo); color: var(--wood-paper); border-color: var(--wood-indigo); }
 /* Dec 31: a logged home meal day ends with its source tag and edit icon. */
-.mealDays li .mealMarks { margin-left: auto; }
+.mealRow .mealMarks { margin-left: auto; }
 .mealSrc { display: inline-flex; align-items: center; gap: 8px; }
 

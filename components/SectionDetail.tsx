@@ -350,7 +350,8 @@ function Section({ id, day }: { id: string; day: string }) {
           {pick === "rings" && <RingsKpis day={day} />}
           {goals.map((g) => (
             <section key={g.key} className={css.goal} aria-label={g.label}>
-              {goals.length > 1 && <h2 className={css.chapter}>{g.label}</h2>}
+              {/* Jan 1: on Move, Exercise, Stand each chart's own title already names it, so no second heading. */}
+              {goals.length > 1 && pick !== "rings" && <h2 className={css.chapter}>{g.label}</h2>}
               {g.body}
             </section>
           ))}
@@ -605,12 +606,13 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
   const H = 210;
   const rawLo = Math.min(...vals);
   const rawHi = Math.max(...vals);
-  const step = rawHi - rawLo > 20 ? 5 : rawHi - rawLo > 8 ? 2 : 1;
-  const lo = Math.floor((rawLo - 0.5) / step) * step;
-  const hi = Math.ceil((rawHi + 0.5) / step) * step;
+  // Jan 1: evenly spaced ticks, six at most. Dropping ticks from the low end left a gap (166, then 174 to 182).
+  const steps = [1, 2, 5, 10, 20, 25, 50];
+  const fit = (st: number) => [Math.floor((rawLo - 0.5) / st) * st, Math.ceil((rawHi + 0.5) / st) * st];
+  const step = steps.find((st) => { const [a, b] = fit(st); return (b - a) / st + 1 <= 6; }) ?? 50;
+  const [lo, hi] = fit(step);
   const ticks: number[] = [];
   for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v);
-  while (ticks.length > 6) ticks.splice(1, 1);
   const t0 = fromISO(first.date).getTime();
   const span = Math.max(1, fromISO(last.date).getTime() - t0);
   const X = (d: string) => (pts.length === 1 ? (pad.l + w - pad.r) / 2 : pad.l + ((fromISO(d).getTime() - t0) / span) * (w - pad.l - pad.r));
@@ -783,22 +785,25 @@ function HomeMealDays({ catId, checkIns, day }: { catId: string; checkIns: { dat
           const had = mealsIn(r?.value);
           return (
             <li key={d}>
-              <span>{new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
-              <span className={css.mealMarks}>
-                {MEALS.map((m) => (
-                  <span key={m} className={css.mealMark} data-had={had.includes(m) || undefined}>
-                    {m}
-                  </span>
-                ))}
-                {r && !had.length && <em>Meal not noted</em>}
-              </span>
-              {/* Dec 31 (his call): where it came from (home meals are always typed), with its edit icon. */}
-              {r && (
-                <span className={css.mealSrc}>
-                  <SourceTag src="manual" />
-                  <EditEntry href={editHref(d, "daily", had.length ? `c-${catId}-${had[0]}` : `c-${catId}`)} label={`Edit home meal on ${d}`} />
+              <div className={css.mealRow}>
+                <span>{new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+                <span className={css.mealMarks}>
+                  {MEALS.map((m) => (
+                    <span key={m} className={css.mealMark} data-had={had.includes(m) || undefined}>
+                      {m}
+                    </span>
+                  ))}
+                  {r && !had.length && <em>Meal not noted</em>}
                 </span>
-              )}
+                {/* Dec 31 (his call): where it came from (home meals are always typed). */}
+                {r && (
+                  <span className={css.mealSrc}>
+                    <SourceTag src="manual" />
+                  </span>
+                )}
+              </div>
+              {/* Jan 1: the edit icon sits in its own column at the right, like every other entry list. */}
+              <span className="entry-edit-slot">{r && <EditEntry href={editHref(d, "daily", had.length ? `c-${catId}-${had[0]}` : `c-${catId}`)} label={`Edit home meal on ${d}`} />}</span>
             </li>
           );
         })}
