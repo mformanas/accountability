@@ -65,6 +65,9 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
   const name = c.name.trim();
   const unit = c.unit.trim();
   const inRange = (d: string) => d >= from && d <= today;
+  // A goal counts only from the day it was made, so a new goal is not short on the days before it existed.
+  const start = c.since && c.since > from ? c.since : from;
+  const live = start > today ? 0 : Math.round((fromISO(today).getTime() - fromISO(start).getTime()) / 86_400_000) + 1;
   const cat = isHomeMeal(name) ? data.categories.find((x) => isCookingName(x.name)) : data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
   let done = 0;
   let tracked = !!cat;
@@ -93,12 +96,12 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
     if (check && cat) done = data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date) && r.done).length;
     return {
       id: `custom-${c.id}`, kind: "custom", group: "daily", label: name, unit: check ? "days" : unit,
-      done, target: check ? days : (c.target ?? 1) * days, fine: !check && (!!c.target && c.target % 1 !== 0 || /^l/i.test(unit)),
+      done, target: !live ? null : check ? live : (c.target ?? 1) * live, fine: !check && (!!c.target && c.target % 1 !== 0 || /^l/i.test(unit)),
     };
   }
   return {
     id: `custom-${c.id}`, kind: "custom", group: "daily", label: name, unit: c.target ? unit : "days",
-    done, target: tracked ? (c.target ?? 1) * days : null, fine: !!c.target && c.target % 1 !== 0 || /^l/i.test(unit),
+    done, target: tracked && live ? (c.target ?? 1) * live : null, fine: !!c.target && c.target % 1 !== 0 || /^l/i.test(unit),
   };
 }
 

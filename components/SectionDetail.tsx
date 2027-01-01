@@ -444,7 +444,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
               value: b.future ? null : Math.round(done * 10) / 10,
               detail: {
                 rows: [
-                  ...(tgt ? [{ label: row.limit ? "Limit" : "Goal", value: `${num(tgt, row.fine)} ${u}` }] : []),
+                  ...(tgt ? [{ label: row.limit ? "Limit" : "Goal", value: `${num(tgt, row.fine)} ${days && tgt === 1 ? "day" : u}` }] : []),
                   ...(inB.length > 1 && !days ? [{ label: row.limit ? "Days within the limit" : "Days goal met", value: `${met} of ${inB.filter((p) => p.target).length}` }] : []),
                 ],
               },
@@ -456,7 +456,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
               : undefined
           }
           averageLabel={row.kind === "ring" ? "Goal" : undefined}
-          format={(v) => `${num(v, row.fine)} ${u}`}
+          format={(v) => `${num(v, row.fine)} ${days && v === 1 ? "day" : u}`}
           axisFormat={(v) => num(v, row.fine)}
           columnLabel={per === "month" ? "Month" : "Day"}
           valueLabel={u}

@@ -38,7 +38,7 @@ import {
   type Sport,
 } from "@/lib/racePlan";
 import { loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/lib/goals";
-import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
+import { addDays, toISO, todayISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
 import { InkLoader } from "@/components/InkLoader";
 import { api } from "@/lib/api";
 import { EARLIEST } from "@/lib/firstEntry";
@@ -586,7 +586,7 @@ export function SetGoalsCalendar() {
           customEdit.isNew ? "Save goal" : "Save changes",
           () => {
             const clean: CustomGoal = { ...g, name: g.name.trim(), unit: check ? "" : g.unit.trim(), ...(typed ? { kind, target: check ? undefined : g.target } : {}) };
-            patch({ custom: customEdit.isNew ? [...custom, clean] : custom.map((x) => (x.id === g.id ? clean : x)) });
+            patch({ custom: customEdit.isNew ? [...custom, { ...clean, since: todayISO() }] : custom.map((x) => (x.id === g.id ? clean : x)) });
             setCustomEdit(null);
           },
           () => setCustomEdit(null),

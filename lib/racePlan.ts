@@ -58,7 +58,7 @@ export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<
 /** His own daily goals (Dec 29), like "Water 3 L". */
 /** One of his own Every day goals. kind (Jan 1, his call): "track" counts a number toward a daily target, "check" is a
  *  yes or no for the day ("I did this today"). Goals saved before it have none; goalKind reads it from the target. */
-export type CustomGoal = { id: string; name: string; target?: number; unit: string; kind?: "track" | "check" };
+export type CustomGoal = { id: string; name: string; target?: number; unit: string; kind?: "track" | "check"; since?: string };
 export const goalKind = (c: CustomGoal): "track" | "check" => c.kind ?? (c.target ? "track" : "check");
 export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[]; swimUnit?: "m" };
 /** Weekdays (Monday 0) for each strength and cardio day. */
