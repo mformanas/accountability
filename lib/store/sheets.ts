@@ -659,6 +659,11 @@ export const sheetsStore: Store = {
     return { id, name, createdAt: now };
   },
 
+  async setUserName(id, name) {
+    const row = await findUserRow(id);
+    await upsertRow("users", [0], [id, name, row?.cells[2] || nowIso()]);
+  },
+
   async listCategories(userId) {
     return (await userCategories(userId))
       .filter((c) => !c.archived)

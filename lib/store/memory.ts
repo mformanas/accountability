@@ -103,6 +103,11 @@ export function browserStore(keep: Keep): Store {
     return user;
   },
 
+  async setUserName(id, name) {
+    const u = db().users.get(id);
+    if (u) u.name = name;
+  },
+
   async listCategories(userId) {
     return db().categories
       .filter((c) => c.userId === userId && !c.archived)

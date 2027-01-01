@@ -14,7 +14,7 @@ import { PageLoader } from "@/components/PageLoader";
 import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
-import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
+import { demoParam, isDemo } from "@/lib/demo";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
@@ -34,6 +34,7 @@ import { withoutSports } from "@/lib/workouts";
 import { OtherWorkouts, SplitBlocks } from "@/components/SplitExercises";
 import { splitsOf } from "@/lib/goals";
 import { HOME_MEAL, isCookingName, isMealGoal, mealItem, MEALS, mealsIn } from "@/lib/activity";
+import { isNewPerson } from "@/lib/session";
 import css from "./SectionDetail.module.css";
 
 /**
@@ -207,7 +208,7 @@ function Section({ id, day }: { id: string; day: string }) {
       }
     // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Run, bike and swim
     // always get their pages, goal or not; someone new sees only what they set up.
-    return [...byId.values()].filter((s) => !off.includes(s.row.id)).filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && (!isNewDemo() || cardio.includes(s.row.id))) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
+    return [...byId.values()].filter((s) => !off.includes(s.row.id)).filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && (!isNewPerson() || cardio.includes(s.row.id))) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
   }, [rows, sec, cardio, off]);
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
   const { data } = useData(true, 0);
@@ -225,7 +226,7 @@ function Section({ id, day }: { id: string; day: string }) {
     if (id === "daily") list.push({ id: "weight", label: "Weight" });
     // Dec 31 (his call): Home meal is a record, not a goal, so it has no target row; it still gets its page.
     // Someone new has it only when they picked it, as on their dashboard.
-    const meal = id === "daily" && own && (!isNewDemo() || own.some(isMealGoal)) ? mealItem(data.categories ?? [], own) : undefined;
+    const meal = id === "daily" && own && (!isNewPerson() || own.some(isMealGoal)) ? mealItem(data.categories ?? [], own) : undefined;
     if (meal) list.push({ id: "homemeal", label: HOME_MEAL });
     if (others.length) list.push({ id: "others", label: "Others" });
     return list;

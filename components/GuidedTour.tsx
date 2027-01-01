@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { demoParam, isDemo } from "@/lib/demo";
+import { tourHere } from "@/lib/setupOn";
 import { keepInStep } from "@/lib/firstPaint";
 import { keepTour, onTourStart, tourSpot, type TourSpot } from "@/lib/guidedTour";
 import css from "./GuidedTour.module.css";
@@ -113,6 +114,9 @@ type Ninja = "stand" | "go" | "away" | "in" | "wait";
 const RUN = 520;
 const GAP = 12;
 
+/** A page's address, in the demo when this is the demo. */
+const pageAt = (path: string) => `${path === "/" ? "/" : `${path}/`}${isDemo() ? `?demo=${demoParam()}` : ""}`;
+
 export function GuidedTour() {
   const router = useRouter();
   const pathname = clean(usePathname() ?? "/");
@@ -198,7 +202,7 @@ export function GuidedTour() {
   useEffect(() => {
     if (!spot || STEPS[spot.at].path === pathname) return;
     if (waits.current) {
-      if (spot.at === 0 && !timers.current.length) router.push(`/?demo=${demoParam()}`);
+      if (spot.at === 0 && !timers.current.length) router.push(pageAt("/"));
       return;
     }
     const fits = (i: number) => STEPS[i].path === pathname && !STEPS[i].menu && !(STEPS[i].goal && spot.bare);
@@ -242,7 +246,7 @@ export function GuidedTour() {
     }
     travel(n, called(STEPS[n].path, spot), () => {
       if (el?.isConnected) el.click();
-      else router.push(STEPS[n].path === "/" ? `/?demo=${demoParam()}` : `${STEPS[n].path}/?demo=${demoParam()}`);
+      else router.push(pageAt(STEPS[n].path));
     });
   };
 
@@ -261,7 +265,7 @@ export function GuidedTour() {
         const p = STEPS[before.n].path;
         // A goal's page opens from its row, like it did the first time.
         if (p === "/progress/section") document.querySelector<HTMLElement>(ROW)?.click();
-        else router.push(`${p === "/" ? "/" : `${p}/`}?demo=${demoParam()}`);
+        else router.push(pageAt(p));
       });
     if (!STEPS[before.n].menu && isOn($(MENU))) $(MENU)?.click();
     put({ ...spot, at: before.n });
@@ -408,7 +412,7 @@ export function GuidedTour() {
     return () => cancelAnimationFrame(raf);
   }, [spot, pathname, ninja, opening, put]);
 
-  if (!spot || !isDemo()) return null;
+  if (!spot || !tourHere()) return null;
   const s = STEPS[spot.at];
   const last = spot.at === STEPS.length - 1;
   const go = s.go && say(s.go, spot);

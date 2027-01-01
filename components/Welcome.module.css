@@ -81,3 +81,6 @@
 .card.card :global(.primary-button) { font-size: 1rem !important; }
 /* Lists, dates and boxes side by side are one height. */
 .card input { font-size: 1rem !important; font-weight: 600 !important; height: 44px; min-height: 0; box-sizing: border-box; }
+
+/* Google draws its own button in here (40px high); the room is kept so the card doesn't grow when it comes. */
+.google { min-height: 44px; min-width: 200px; display: flex; justify-content: flex-end; align-items: center; }

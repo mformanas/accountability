@@ -7,7 +7,7 @@ import { DEMO_USER, isDemo, isNewDemo, newDemoName, setNewDemoName, strengthDraf
 import { withBase } from "./paths";
 import { getStore } from "./store";
 import { clearPicks } from "./sessionPick";
-import { googleAccount, googleSignInOn, signOut } from "./googleAuth";
+import { googleAccount, googleSignInOn, keepAccount, signOut } from "./googleAuth";
 
 export type CurrentUser = { id: string; name: string };
 
@@ -40,6 +40,9 @@ export function getCurrentUser(): CurrentUser | null {
 /** The name of the person who uses this browser, even while the demo is on (the demo's Goal progress page shows it). */
 export function rememberedName(): string {
   if (isNewDemo()) return newDemoName();
+  // Signed in with Google, a name typed here before (or by someone else on this device) no longer counts.
+  const g = googleAccount();
+  if (googleSignInOn() || (isDemo() && g)) return g?.name ?? "";
   try {
     const v = JSON.parse(localStorage.getItem(WHO_KEY) ?? "null");
     if (v && typeof v.typed === "string") return typeof v.shown === "string" && v.shown ? v.shown : v.typed;
@@ -70,6 +73,31 @@ export async function enterName(raw: string): Promise<CurrentUser> {
     throw new Error("This browser won't let the app remember you. Allow site data and try again.");
   }
   return { id, name };
+}
+
+/** The id the script gives a Google account it hasn't seen (apps-script/Code.gs, claimAccount_). Someone from before
+ *  Google sign-in keeps the id made from their name, also once their Google account is tied to it. */
+const NEW_ACCOUNT = /^u-[0-9a-f]{12}$/;
+
+/** Whether the person here came in as a new Google account, with nothing from before it. */
+export function isNewAccount(): boolean {
+  return googleSignInOn() && NEW_ACCOUNT.test(googleAccount()?.id ?? "");
+}
+
+/** Someone who sees only what they set up themselves: the demo's new person, or a new Google account. */
+export const isNewPerson = (): boolean => isNewDemo() || isNewAccount();
+
+/** The setup's name screen: the name came from Google, and this keeps the one they'd rather go by. */
+export async function setMyName(raw: string): Promise<void> {
+  if (isNewDemo()) return void (await enterName(raw));
+  const name = cleanDisplayName(raw);
+  const problem = nameProblem(name);
+  if (problem) throw new Error(problem);
+  const me = googleAccount();
+  if (!me) throw new Error("Sign in with Google to continue.");
+  if (name === me.name) return;
+  await getStore().setUserName(me.id, name);
+  keepAccount({ ...me, name });
 }
 
 /** Start of every key that holds a copy of someone's data on this device (see lib/localCache.ts). */

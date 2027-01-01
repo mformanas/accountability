@@ -4,7 +4,7 @@ What someone sees the first time they open the app (his calls, Dec 31 and Jan 1)
 goals one habit at a time, goals of their own, Apple Health if they want it, then a short tour that ends on their
 dashboard. **Demo only** until he says to move it over.
 
-Order: name, race, run, bike, swim, steps, strength days, daily moves, weight, food, own goals, Apple Health, tour.
+Order: sign in with Google, name, race, run, bike, swim, steps, strength days, daily moves, weight, food, own goals, Apple Health, tour.
 
 Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside the sample's in the same tab, so
 **Sample data** goes back to the sample as it was. **Start over** begins again from the name.
@@ -12,6 +12,7 @@ Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside
 | Piece | Where |
 | --- | --- |
 | The screens | `components/Welcome.tsx`, at `/welcome/`; their shared card, boxes and lists in `components/WelcomeStep.tsx` |
+| The first screen: one button to continue with Google | `components/SignInCard.tsx`, used by the demo's setup and by the real sign-in page (`components/GoogleSignIn.tsx`) |
 | The ninja helper and his speech bubble, on every screen | `components/NinjaGuide.tsx` (the figure is the Cardio banner's, `NinjaFigure` in `components/RunArt.tsx`); his lines are `SAY` in `Welcome.tsx` |
 | Race: details, suggested plan | `components/WelcomeRace.tsx`, `lib/raceSetup.ts`; the plan itself is `lib/racePlan.ts` |
 | Food targets worked out from the weight goal | `lib/foodTargets.ts`, on the sum in `lib/weightGoal.ts` |
@@ -25,7 +26,9 @@ Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside
 
 Rules it keeps:
 
-- Typing the name is the sign-in, so it is asked once.
+- It starts with Google (docs/google-sign-in.md), and there is no password or code. The name comes from the Google account;
+  the name screen only checks it, and a change is saved (`setMyName` in `lib/session.ts`). On the demo nobody signs in and
+  nothing is asked of Google: the button carries on with a made-up account.
 - Skip takes that habit's goal out; Back and the browser's Back keep what was typed and saved.
 - No suggested numbers unless they ask for a race plan or a food estimate, or say yes to a daily move. All can be changed
   before they're kept.
@@ -74,3 +77,15 @@ Before the real page gets it:
 - The sign-in has no password: typing a name that exists opens that person's goals and log.
 - Health Sync isn't in the App Store, so each person needs a Mac with Xcode to install it.
 - `runWeek`, `rideWeek` and `swimWeek` may hold old numbers in the Sheet (the swim in yards, from Dec 28).
+
+## On the real page
+
+Built and **off**. One switch turns it on: `SETUP_ON_REAL` in `lib/setupOn.ts`. Google sign-in has to be on too.
+
+| Who signs in | What opens |
+| --- | --- |
+| A new Google account (the script gives it an id like `u-0123456789ab`) | The setup, then the tour. Leaving midway carries on from there. |
+| A new Google account that already has goals or anything logged | Their dashboard; the setup is marked done. |
+| Anyone from before Google sign-in, tied to their account in the Sheet | Their dashboard, with no extra look-ups. |
+
+With sign-in on and this switch still off, a new Google account lands on its dashboard: its name and the "No goals yet" card.

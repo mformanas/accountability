@@ -9,10 +9,10 @@ import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
 import { foodEstimate, type FoodAnswers, type FoodEstimate } from "@/lib/foodTargets";
 import { startTour } from "@/lib/guidedTour";
 import { cleanGoals, GOAL_FIELDS, loadGoals, saveGoals, type GoalKey, type Goals } from "@/lib/goals";
-import { FOOD_STEPS, GOAL_STEPS, loadWelcome, RACE_STEPS, saveWelcome, WELCOME_STEPS, type FoodStep as FoodScreen, type GoalStep, type RaceStep, type WelcomeStep } from "@/lib/onboarding";
+import { FOOD_STEPS, GOAL_STEPS, loadWelcome, needsWelcome, RACE_STEPS, saveWelcome, setupIsFor, WELCOME_STEPS, type FoodStep as FoodScreen, type GoalStep, type RaceStep, type WelcomeStep } from "@/lib/onboarding";
 import { loadRacePlan, RACES, saveRacePlan, type CustomGoal, type RaceEntry, type SavedPlan, type SplitDays } from "@/lib/racePlan";
 import { coveredByRaces, lookAt } from "@/lib/raceSetup";
-import { enterName, getCurrentUser } from "@/lib/session";
+import { getCurrentUser, setMyName } from "@/lib/session";
 import { ACTIVITY, type Activity } from "@/lib/weightGoal";
 import { NinjaGuide } from "./NinjaGuide";
 import { DateField } from "./DateField";
@@ -20,6 +20,7 @@ import log from "./QuickLogPage.module.css";
 import { RaceChoice, RaceDetails, RacePlanStep } from "./WelcomeRace";
 import { OwnGoals } from "./WelcomeOwn";
 import { MovesStep } from "./WelcomeMoves";
+import { SignInCard, WelcomeNinja } from "./SignInCard";
 import { Box, described, Pick, Step } from "./WelcomeStep";
 import goalsCss from "./SetGoalsCalendar.module.css";
 import css from "./Welcome.module.css";
@@ -38,15 +39,19 @@ import css from "./Welcome.module.css";
  * that they wanna track and give example of meditation, home cooking etc." (components/WelcomeOwn.tsx) /
  * "the Daily moves should also get suggested during the onboarding" (components/WelcomeMoves.tsx) / "once the setup is done, the ninja should give a quick tour" (components/GuidedTour.tsx).
  *
+ * Then: "i want google sign in" / "user should not be required to enter any code as google sign in is there": it starts
+ * with Google (components/SignInCard.tsx), and the name comes from there.
+ *
  * Every screen is one card in the Set goals page's look (.goals-page, app/demo-styles.css) with the shared fields and
  * buttons of Log a goal, so Poster and Woodblock both apply. Each answer is saved as they go on.
  */
 const HUE: Record<WelcomeStep, string> = {
-  name: "#ffa04a", race: "#ff7f66", "race-details": "#ff7f66", "race-plan": "#ff7f66", own: "#b79bf0", steps: "#ffa04a", run: "#ff7f66", ride: "#8fd48f", swim: "#7fd0ea", strength: "#f28cc6", moves: "#f28cc6", weight: "#7cc7c7", food: "#8fd48f", "food-type": "#8fd48f", "food-generate": "#8fd48f", "food-check": "#8fd48f", health: "#ff7f9e", "health-steps": "#ff7f9e",
+  signin: "#ffa04a", name: "#ffa04a", race: "#ff7f66", "race-details": "#ff7f66", "race-plan": "#ff7f66", own: "#b79bf0", steps: "#ffa04a", run: "#ff7f66", ride: "#8fd48f", swim: "#7fd0ea", strength: "#f28cc6", moves: "#f28cc6", weight: "#7cc7c7", food: "#8fd48f", "food-type": "#8fd48f", "food-generate": "#8fd48f", "food-check": "#8fd48f", health: "#ff7f9e", "health-steps": "#ff7f9e",
 };
 const TITLE: Record<GoalStep, string> = { race: "Race", own: "Your own goals", steps: "Steps", run: "Running", ride: "Biking", swim: "Swimming", strength: "Strength days", moves: "Daily moves", weight: "Weight", food: "Food" };
 /** What the ninja says on each screen: what the step is for, in one line. */
-const SAY: Record<Exclude<WelcomeStep, "name">, string> = {
+const SAY: Record<Exclude<WelcomeStep, "signin">, string> = {
+  name: "Nice to meet you! Check your name, and then we'll set your goals one at a time.",
   race: "Is a race coming up? Tell me about it and I'll suggest a training plan that builds up to it.",
   "race-details": "First the race. Then tell me what you do in a normal week now, and your plan starts from there. 0 is fine.",
   "race-plan": "Here's a plan that builds up to race day. Change anything that doesn't fit your week.",
@@ -111,22 +116,23 @@ export function Welcome() {
   };
 
   useEffect(() => {
-    if (!isNewDemo()) {
+    if (!setupIsFor()) {
       home();
       return;
     }
     (async () => {
+      if (!(await needsWelcome())) return home();
       const state = await loadWelcome();
-      if (state?.done) return home();
       if (getCurrentUser()) await load();
-      const start = state?.at ?? "name";
+      // On the real page they come here already signed in with Google (components/GoogleSignIn.tsx).
+      const start = state?.at ?? (getCurrentUser() ? "name" : "signin");
       window.history.replaceState(null, "", `#${start}`);
       setAt(start);
     })();
     // The browser's own Back and Forward move between the screens too.
     const onPop = () => {
       const s = WELCOME_STEPS.find((x) => x === window.location.hash.slice(1));
-      if (s && (s === "name" || getCurrentUser())) setAt(s);
+      if (s && (s === "signin" ? isNewDemo() : s === "name" || getCurrentUser())) setAt(s);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -143,7 +149,7 @@ export function Welcome() {
   if (!at) return <PageLoader label="Opening the app" />;
 
   const go = async (s: WelcomeStep) => {
-    if (s !== "name") await saveWelcome({ at: goalOf(s) ?? s, done: false });
+    if (s !== "name" && s !== "signin") await saveWelcome({ at: goalOf(s) ?? s, done: false });
     window.history.pushState(null, "", `#${s}`);
     setAt(s);
   };
@@ -177,13 +183,13 @@ export function Welcome() {
   const covered = coveredByRaces(plan?.races ?? []);
   // Said once, on the screen after the race: why the next question isn't about running.
   const done = covered.length && steps[1] === on ? `Your race plan covers ${covered.length > 1 ? "running, biking and swimming" : "your running"}, so that's set. ` : "";
-  const title = at === "name" ? "Welcome" : n ? "Set your goals" : "Connect Apple Health";
-  const say = on === "name" ? null : on === "food-check" && estimate && !estimate.ok ? "I can't suggest numbers for this one, and that's okay. You still have a good way to go on." : on === "race-plan" && race && lookAt(race).short ? "There isn't much time, so I kept this plan gentle. Change anything that doesn't fit." : done + SAY[on];
+  const title = at === "name" || at === "signin" ? "Welcome" : n ? "Set your goals" : "Connect Apple Health";
+  const say = on === "signin" ? null : on === "food-check" && estimate && !estimate.ok ? "I can't suggest numbers for this one, and that's okay. You still have a good way to go on." : on === "race-plan" && race && lookAt(race).short ? "There isn't much time, so I kept this plan gentle. Change anything that doesn't fit." : done + SAY[on];
   return (
     <div className={`goals-page ${css.page}`} ref={page}>
       <div className={css.column}>
-      <div className={`goals-page-head ${on === "name" ? "visually-hidden" : ""}`}>
-        {at !== "name" && (
+      <div className={`goals-page-head ${on === "name" || on === "signin" ? "visually-hidden" : ""}`}>
+        {at !== "name" && at !== "signin" && (
           <button type="button" className={`back-icon ${css.back}`} aria-label="Back to the step before" onClick={() => go(before(on, steps))}>
             <span aria-hidden="true">←</span>
           </button>
@@ -206,22 +212,24 @@ export function Welcome() {
             </div>
           </div>
         )}
-        <NinjaGuide arrive={on === "name"} hue={HUE[on]}>
-          {say ? (
+        {say ? (
+          <NinjaGuide hue={HUE[on]}>
             <p>{say}</p>
-          ) : (
-            <>
-              <p>
-                <strong>Welcome!</strong>
-              </p>
-              <p>Let&apos;s crush your goals. Log a little every day, stay consistent, and it adds up.</p>
-            </>
-          )}
-        </NinjaGuide>
+          </NinjaGuide>
+        ) : (
+          <WelcomeNinja hue={HUE[on]} />
+        )}
+        {at === "signin" && (
+          <SignInCard note={<p className={css.small}>On the demo nobody signs in, so this carries on with a made-up account.</p>}>
+            <button type="button" className="primary-button" onClick={() => go("name")}>
+              Continue with Google
+            </button>
+          </SignInCard>
+        )}
         {at === "name" && (
           <NameStep
             onNext={async (name) => {
-              await enterName(name);
+              await setMyName(name);
               await load();
               await go(GOAL_STEPS[0]);
             }}
@@ -310,10 +318,14 @@ const withGoals = (g: Goals, change: Partial<Record<GoalKey, number | undefined>
   return next;
 };
 
+/** The made-up Google account's name on the demo. */
+const DEMO_GOOGLE_NAME = "Leah Park";
+
+/** Jan 1 (his call): with Google sign-in the name comes from there, so it's only checked, or changed, here. */
 function NameStep({ onNext }: { onNext: (name: string) => Promise<void> }) {
-  const [name, setName] = useState(() => getCurrentUser()?.name ?? "");
+  const [name, setName] = useState(() => (getCurrentUser()?.name ?? DEMO_GOOGLE_NAME).slice(0, 40));
   return (
-    <Step title="Your name" line="Your goals and everything you log are kept under this name. Type the same one next time to come back to them." read={() => (name.trim() ? () => onNext(name) : "Type your name to continue.")}>
+    <Step title="Your name" line="This comes from your Google account. Change it if you go by something else." read={() => (name.trim() ? () => onNext(name) : "Type your name to continue.")}>
       {(ids) => <Box type="text" label="Name" value={name} onChange={setName} by={described(ids)} bad={!!ids.error} maxLength={40} />}
     </Step>
   );

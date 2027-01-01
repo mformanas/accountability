@@ -3,7 +3,8 @@
 // The ninja's tour of the app (Jan 1, his call): "once the setup is done, the ninja should give a quick tour of the web
 // page, settings, detail page, logging options, and goal setup with calendar." Demo only for now. Where it is stays in
 // this tab, so a refresh midway carries on. The screens are in components/GuidedTour.tsx.
-import { demoSessionStorage, isDemo, TOUR_KEY } from "./demo";
+import { demoSessionStorage, TOUR_KEY } from "./demo";
+import { tourHere } from "./setupOn";
 
 const EVENT = "guided-tour";
 
@@ -14,7 +15,7 @@ export type TourSpot = { at: number; bare: boolean; goal: string; was?: number }
 
 /** Where the tour is, or null when it isn't on. */
 export function tourSpot(): TourSpot | null {
-  if (!isDemo()) return null;
+  if (!tourHere()) return null;
   try {
     const v = JSON.parse(demoSessionStorage()?.getItem(TOUR_KEY) ?? "null");
     if (!v || !Number.isInteger(v.at) || v.at < 0) return null;

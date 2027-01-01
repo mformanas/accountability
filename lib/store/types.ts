@@ -58,6 +58,8 @@ export interface Store {
   getUser(id: string): Promise<User | null>;
   /** Creates the user and their default categories. */
   createUser(id: string, name: string): Promise<User>;
+  /** Changes the name shown for someone; their id and everything kept under it stay as they are. */
+  setUserName(id: string, name: string): Promise<void>;
   listCategories(userId: string): Promise<Category[]>;
   getCategory(userId: string, id: string): Promise<Category | null>;
   addCategory(userId: string, name: string, counts: boolean): Promise<Category>;

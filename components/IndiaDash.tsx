@@ -7,11 +7,11 @@
 import { demoStyle } from "@/lib/demoStyle";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { goalMet, type Row } from "./GoalProgressView";
-import { isNewDemo } from "@/lib/demo";
 import s from "./IndiaDash.module.css";
 import { isDemo } from "@/lib/demo";
 import { HabitHero } from "./HabitScene";
 import { MEALS, mealsIn } from "@/lib/activity";
+import { isNewPerson } from "@/lib/session";
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 type W = { now?: number; start: number; target: number };
@@ -596,7 +596,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
   // Home meal has no target (view only, his Dec 31 call) but still shows in Daily goals.
   // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Cardio always shows
   // its three, with the week's distance where no goal or plan sets one; someone new sees only what they set up.
-  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "homemeal" || (d.show && d.done > 0) || (d.group === "cardio" && (w?.target || !isNewDemo()))));
+  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "homemeal" || (d.show && d.done > 0) || (d.group === "cardio" && (w?.target || !isNewPerson()))));
   const g = (gs: string[]) => (gs.some((x) => hide.includes(x === "workouts" ? "strength" : x === "calories" || x === "macros" ? "nutrition" : x)) ? [] : g0(gs));
   const daily = g(["daily"]);
   const cardio = g(["cardio"]);

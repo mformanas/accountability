@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { drawButton, keepAccount, scriptSignInGone, signOut } from "@/lib/googleAuth";
 import { withBase } from "@/lib/paths";
 import { googleWhoAmI } from "@/lib/store/sheets";
-import s from "./QuickLogPage.module.css";
+import { SignInCard, WelcomeNinja } from "./SignInCard";
+import log from "./QuickLogPage.module.css";
+import css from "./Welcome.module.css";
+
+const HUE = "#ffa04a";
 
 /**
- * The sign-in page when Google sign-in is on: one plain card with Google's own button, in the app's page layout
- * (the same title row and card as Connect Apple Health). No name to type and no code: the Google account decides
- * whose data this is, and the Sheet script checks it on every call.
+ * The sign-in page when Google sign-in is on: the first-time setup's welcome, with Google's own button. No name to type
+ * and no code: the Google account decides whose data this is, and the Sheet script checks it on every call. A new
+ * account then goes to the setup (RequireUser), anyone else to their dashboard.
  */
 export function GoogleSignIn() {
   const box = useRef<HTMLDivElement>(null);
@@ -41,22 +45,29 @@ export function GoogleSignIn() {
   }, []);
 
   return (
-    <div className="goals-page">
-      <div className="goals-page-head">
-        <h1 className="goals-page-title">Sign in</h1>
-      </div>
-      <div className={s.wrap}>
-        <section className={s.card} aria-labelledby="signin-google">
-          <h2 id="signin-google">Continue with Google</h2>
-          <p className={s.connectNote}>Your goals and Apple Health data stay with your Google account.</p>
-          <div ref={box} aria-busy={busy} />
-          {busy && <p className={s.connectNote} role="status">Signing you in…</p>}
-          {error && (
-            <p ref={errorRef} tabIndex={-1} className={s.connectNote} role="alert">
-              {error}
-            </p>
-          )}
-        </section>
+    <div className={`goals-page ${css.page}`}>
+      <div className={css.column}>
+        <div className="goals-page-head visually-hidden">
+          <h1 className="goals-page-title">Welcome</h1>
+        </div>
+        <div className={`${log.wrap} ${css.wrap}`} style={{ "--title-hue": HUE } as CSSProperties}>
+          <WelcomeNinja hue={HUE} />
+          <SignInCard
+            note={
+              busy ? (
+                <p className={log.connectNote} role="status">
+                  Signing you in…
+                </p>
+              ) : error ? (
+                <p ref={errorRef} tabIndex={-1} className={`${log.err} ${css.err}`} role="alert">
+                  {error}
+                </p>
+              ) : null
+            }
+          >
+            <div ref={box} className={css.google} aria-busy={busy} />
+          </SignInCard>
+        </div>
       </div>
     </div>
   );

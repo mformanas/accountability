@@ -5,7 +5,7 @@
 // nutrients (calories, protein, carbs, fat). Saved per person in the settings tab under "goals" (JSON), beside the
 // older "minimums", which stay as they are.
 import { getStore } from "./store";
-import { requireUser } from "./session";
+import { isNewPerson, requireUser } from "./session";
 import { bumpData } from "./changes";
 import type { MoveKey } from "./racePlan";
 import { distanceTotals } from "./workoutStats";
@@ -57,7 +57,7 @@ export const DAILY_MOVES: { key: MoveKey; exercise: string; label: string; unit:
   { key: "hangMin", exercise: "dead-hang", label: "Dead hang", unit: "min", suggest: 1 },
 ];
 
-/** The weekly workout days start at what he asked for: two leg days, one push day, one pull day. */
+/** The weekly workout days start at what he asked for: two leg days, one push day, one pull day. Someone new has none. */
 export const GOAL_DEFAULTS: Goals = { legsWeek: 2, pushWeek: 1, pullWeek: 1 };
 
 export function cleanGoals(v: unknown): Goals {
@@ -78,7 +78,7 @@ export function cleanGoals(v: unknown): Goals {
 
 export async function loadGoals(): Promise<{ goals: Goals; saved: boolean }> {
   const raw = await getStore().getSetting(requireUser().id, "goals");
-  return raw ? { goals: cleanGoals(raw), saved: true } : { goals: { ...GOAL_DEFAULTS }, saved: false };
+  return raw ? { goals: cleanGoals(raw), saved: true } : { goals: isNewPerson() ? {} : { ...GOAL_DEFAULTS }, saved: false };
 }
 
 export async function saveGoals(g: Goals): Promise<void> {

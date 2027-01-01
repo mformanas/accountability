@@ -13,9 +13,10 @@ import { demoParam, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { startTour } from "@/lib/guidedTour";
 import { PeriodCal } from "./PeriodCal";
-import { getCurrentUser, rememberedName, signOutHere } from "@/lib/session";
+import { getCurrentUser, isNewPerson, rememberedName, signOutHere } from "@/lib/session";
 import { googleAccount, googleSignInOn } from "@/lib/googleAuth";
 import { withBase } from "@/lib/paths";
+import { tourHere } from "@/lib/setupOn";
 import { HOME_MEAL, isHomeMeal, mealItem, MEALS, mealsIn, rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -296,7 +297,7 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   // Jan 1 (the switch): his Home meal is logged on his Cooking item from Log a goal; it shows in Daily goals even
   // with no Home meal goal in Set goals. Someone new sees only what they set up.
   const homeMeal: Row[] =
-    !isNewDemo() && !loaded.custom.some((c) => isHomeMeal(c.name)) && mealItem(loaded.data.categories, loaded.custom)
+    !isNewPerson() && !loaded.custom.some((c) => isHomeMeal(c.name)) && mealItem(loaded.data.categories, loaded.custom)
       ? [customRow({ id: "homemeal", name: HOME_MEAL, unit: "" }, from, end, days, loaded.data, loaded.custom)]
       : [];
   // Water with no goal shows once Apple Health sends some, as the amount with no number to reach.
@@ -470,6 +471,7 @@ function NoGoalsYet() {
   const router = useRouter();
   // The look sits on the block as it does on the dashboard, so the page keeps its Poster or Woodblock ground.
   const [look, setLook] = useState<"poster" | "wood">("poster");
+  const dq0 = isDemo() ? `?demo=${demoParam()}` : "";
   useEffect(() => {
     setLook(demoStyle());
     const on = (e: Event) => setLook((e as CustomEvent<"poster" | "wood">).detail);
@@ -484,10 +486,10 @@ function NoGoalsYet() {
         <h2 id="no-goals">No goals yet</h2>
         <p className={quick.connectLead}>Set a goal and it shows here, with how far along you are.</p>
         <div className={quick.saveRow}>
-          <button type="button" onClick={() => router.push(`/log/?demo=${demoParam()}`)}>
+          <button type="button" onClick={() => router.push(`/log/${dq0}`)}>
             Log a goal
           </button>
-          <button type="button" className="primary-button" onClick={() => router.push(`/goals/?demo=${demoParam()}`)}>
+          <button type="button" className="primary-button" onClick={() => router.push(`/goals/${dq0}`)}>
             Set goals
           </button>
         </div>
@@ -532,7 +534,7 @@ function GoalsMenu() {
             </button>
           )}
           {/* Jan 1 (his call): the ninja's "quick tour of the web page", again whenever they like. Demo only for now. */}
-          {isDemo() && (
+          {tourHere() && (
             <button type="button" role="menuitem" onClick={() => { setMenu(false); startTour(); }}>
               Take the tour
             </button>
