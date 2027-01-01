@@ -15,9 +15,10 @@
  * Every value is stored as plain text, never as a formula.
  *
  * Apple Health steps (from the Health Sync iPhone app) use a plain link instead:
- *   GET ?action=steps&user=<user_id>&tz=<IANA time zone>&count=<steps>[&date=YYYY-MM-DD]
+ *   GET ?action=steps&user=<user_id>&tz=<IANA time zone>&count=<steps>[&date=YYYY-MM-DD][&code=<private code>]
  * It saves that day's count in checkins (category_id "steps"); with no date, today in tz is used.
- * The rest of Apple Health comes as one POST: { action: "health", user, daily, workouts, sleep }
+ * The rest of Apple Health comes as one POST: { action: "health", user, code, daily, workouts, sleep }
+ * code is the person's private code from their sync link (see checkSyncCode_).
  * (see saveHealth_), into the health_daily, health_workouts and health_sleep tabs.
  *
  * Times: the script stamps them itself, in UTC (ISO 8601, e.g. 2026-12-01T19:10:00.000Z).
@@ -57,6 +58,15 @@ var SCHEMA = {
   ],
 };
 
+/**
+ * Private codes for the Apple Health link, one per person. Kept out of SCHEMA on purpose: the app's read, append,
+ * update and upsert calls can't reach this tab, so no code is ever sent back by them.
+ *   required  TRUE once a sync has arrived with the right code. From then on that person's Health Sync calls
+ *             must carry it. Until then an install set up from an older link (no code) keeps working.
+ */
+var CODES_TAB = "sync_codes";
+var CODES_HEADER = ["user_id", "code", "required", "created_at", "updated_at"];
+
 /** Key columns per Health tab: rows with the same keys are replaced, not added again. */
 var HEALTH_KEYS = { health_daily: [0, 1, 2], health_workouts: [0, 1], health_sleep: [0, 1] };
 
@@ -81,6 +91,7 @@ function doGet(e) {
 function saveSteps_(p) {
   var user = String(p.user || "").trim().replace(/\s+/g, " ").toLowerCase();
   if (!user) throw new Error("Missing user.");
+  checkSyncCode_(user, p.code);
   // Shortcuts may send "8,123", "8123.0" or "8123 count"; a list of days keeps the last line (today).
   var lines = String(p.count || "").split(/[\r\n]+/).filter(function (l) { return l.trim(); });
   var m = /^\s*(\d[\d,]*(\.\d+)?)/.exec(lines.length ? lines[lines.length - 1] : "");
@@ -266,6 +277,7 @@ function handle_(req) {
 function saveHealth_(req) {
   var user = String(req.user || "").trim().replace(/\s+/g, " ").toLowerCase();
   if (!user) throw new Error("Missing user.");
+  checkSyncCode_(user, req.code);
   var now = nowIso_();
   var out = { ok: true };
   var parts = { daily: "health_daily", workouts: "health_workouts", sleep: "health_sleep" };
@@ -278,6 +290,40 @@ function saveHealth_(req) {
     }), now);
   }
   return out;
+}
+
+/**
+ * Checks the private code on a Health Sync call (steps or health), under the lock. Throws when it doesn't fit:
+ *   a code is sent but isn't this person's, or this person's code is required and none is sent.
+ * The right code marks it required, so an older link stops working once the person has moved to the new one.
+ * A person with no code yet, sending none, is let through as before.
+ */
+function checkSyncCode_(user, sent) {
+  var code = String(sent || "").trim();
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CODES_TAB);
+  var rows = sheet ? readRows_(sheet, CODES_HEADER.length) : [];
+  var at = -1;
+  for (var i = 0; i < rows.length && at < 0; i++) if (rows[i][0].toLowerCase() === user) at = i;
+  var mine = at >= 0 ? rows[at] : null;
+  if (!code) {
+    if (mine && mine[2] === "TRUE") throw new Error("This sync link is out of date. Copy your sync link again.");
+    return;
+  }
+  if (!mine || !mine[1] || !sameText_(mine[1], code)) throw new Error("This sync link doesn't match. Copy your sync link again.");
+  if (mine[2] !== "TRUE") {
+    var row = mine.slice();
+    row[2] = "TRUE";
+    row[4] = nowIso_();
+    writeRows_(sheet, at + 2, [row]);
+  }
+}
+
+/** Compares two texts without stopping at the first difference. */
+function sameText_(a, b) {
+  if (a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 /** Upserts many rows in one read and one write. Returns how many rows were added or changed. */

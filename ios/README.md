@@ -77,6 +77,9 @@ and settings carry over.
 
 1. First time only: on the iPhone, open the accountability app in Safari, go to **Apple Health** and
    tap **Copy my sync link**. In Health Sync, tap the gear, paste it, tap **Use this link**.
+   A newer link carries a private code (code=…). Health Sync keeps it in the iPhone's Keychain, never shows it,
+   and sends it with every sync; the script then turns away syncs for that person without it. A link with no
+   code keeps working as before.
 2. Open **Health Sync**. When Apple Health asks, tap **Turn On All**, then **Allow**.
 3. Tap **Sync now**.
 4. To fill in older days, open Settings and tap **Send all my history** (keep the app open and the
@@ -112,7 +115,7 @@ With no birthday in Health, zones are left out.
 Steps, per day:
 
 ```
-GET <script link>?action=steps&user=<user id>&tz=<phone time zone>&count=<steps>&date=YYYY-MM-DD
+GET <script link>?action=steps&user=<user id>&tz=<phone time zone>&count=<steps>&date=YYYY-MM-DD[&code=<private code>]
 ```
 
 Everything else, in requests of up to 1,500 rows:

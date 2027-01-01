@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import UIKit
 
 /// Sends Apple Health to the accountability app's Google Sheet, through the Sheet's Apps Script link:
@@ -25,6 +26,9 @@ final class HealthSyncService: ObservableObject {
 
     @Published var scriptURL: String { didSet { defaults.set(scriptURL, forKey: Keys.scriptURL) } }
     @Published var userID: String { didSet { defaults.set(userID, forKey: Keys.userID) } }
+    /// The person's private code from the sync link (code=…). Kept in the Keychain, not in settings. Empty for a link
+    /// made before codes existed: then nothing is sent, and the script works as it did.
+    @Published private(set) var syncCode: String { didSet { SyncCodeStore.save(syncCode) } }
     @Published var categories: Set<HealthCategory> {
         didSet { defaults.set(categories.map(\.rawValue).sorted(), forKey: Keys.categories) }
     }
@@ -58,6 +62,7 @@ final class HealthSyncService: ObservableObject {
         let saved = UserDefaults.standard
         scriptURL = saved.string(forKey: Keys.scriptURL) ?? ""
         userID = saved.string(forKey: Keys.userID) ?? ""
+        syncCode = SyncCodeStore.load()
         sentSteps = (saved.dictionary(forKey: Keys.sent) as? [String: Int]) ?? [:]
         lastSync = saved.object(forKey: Keys.lastSync) as? Date
         allHistoryResume = saved.object(forKey: Keys.allHistoryResume) as? Date
@@ -72,6 +77,11 @@ final class HealthSyncService: ObservableObject {
 
     private var trimmedUser: String { userID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
 
+    private var trimmedCode: String { syncCode.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// True once the link in use carries a private code.
+    var hasSyncCode: Bool { !trimmedCode.isEmpty }
+
     private var endpoint: URL? {
         let text = scriptURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: text), url.scheme == "https", url.host != nil else { return nil }
@@ -79,18 +89,21 @@ final class HealthSyncService: ObservableObject {
     }
 
     /// Fills the script link and user id from the "sync link" that the web app's Apple Health page copies,
-    /// e.g. https://script.google.com/macros/s/…/exec?action=steps&user=manas&tz=…&count=
+    /// e.g. https://script.google.com/macros/s/…/exec?action=steps&user=manas&code=…&tz=…&count=
+    /// The link replaces the whole setup, so a link with no code also clears an earlier code.
     @discardableResult
     func applySyncLink(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard var parts = URLComponents(string: trimmed), parts.scheme == "https", parts.host != nil,
               let user = parts.queryItems?.first(where: { $0.name == "user" })?.value, !user.isEmpty
         else { return false }
+        let code = parts.queryItems?.first(where: { $0.name == "code" })?.value ?? ""
         parts.query = nil
         parts.fragment = nil
         guard let base = parts.string else { return false }
         scriptURL = base
         userID = user
+        syncCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
         return true
     }
 
@@ -303,13 +316,14 @@ final class HealthSyncService: ObservableObject {
     // MARK: Requests
 
     private func sendSteps(_ day: DaySteps, to endpoint: URL) async throws {
-        let query = [
+        let fields = [
             ("action", "steps"),
             ("user", trimmedUser),
             ("tz", TimeZone.current.identifier),
             ("count", String(day.steps)),
             ("date", day.date),
-        ].map { "\($0.0)=\(Self.encode($0.1))" }.joined(separator: "&")
+        ] + (hasSyncCode ? [("code", trimmedCode)] : [])
+        let query = fields.map { "\($0.0)=\(Self.encode($0.1))" }.joined(separator: "&")
 
         guard var parts = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else { throw SyncError.badLink }
         parts.percentEncodedQuery = query
@@ -322,13 +336,14 @@ final class HealthSyncService: ObservableObject {
     /// Returns how many rows the script added or changed.
     private func sendHealth(_ batch: HealthBatch, to endpoint: URL) async throws -> Int {
         if batch.isEmpty { return 0 }
-        let body: [String: Any] = [
+        var body: [String: Any] = [
             "action": "health",
             "user": trimmedUser,
             "daily": batch.daily,
             "workouts": batch.workouts,
             "sleep": batch.sleep,
         ]
+        if hasSyncCode { body["code"] = trimmedCode }
         var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 120)
         request.httpMethod = "POST"
         // Same as the web app: JSON sent as plain text. Apps Script answers with a redirect that URLSession follows.
@@ -383,5 +398,39 @@ enum SyncError: LocalizedError {
         case .script(let text): return "The script said: \(text)"
         case .scriptNeedsUpdate: return "Steps were sent, but the Sheet's script needs its Health Sync update before the rest can be saved. The steps are in ios/README.md."
         }
+    }
+}
+
+
+/// Keeps the private code from the sync link in the Keychain. It is readable after the phone's first unlock, so
+/// background syncs can send it, and it stays on this phone (not in backups to other devices).
+enum SyncCodeStore {
+    private static let service = "HealthSync.syncCode"
+    private static let account = "default"
+
+    private static var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: service,
+         kSecAttrAccount as String: account]
+    }
+
+    static func load() -> String {
+        var q = query
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess,
+              let data = item as? Data, let text = String(data: data, encoding: .utf8) else { return "" }
+        return text
+    }
+
+    static func save(_ code: String) {
+        SecItemDelete(query as CFDictionary)
+        let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let data = trimmed.data(using: .utf8) else { return }
+        var q = query
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(q as CFDictionary, nil)
     }
 }

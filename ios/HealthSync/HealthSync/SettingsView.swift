@@ -37,6 +37,10 @@ struct SettingsView: View {
                         .autocorrectionDisabled()
                 } header: {
                     Text("Script link and user id")
+                } footer: {
+                    Text(verbatim: sync.hasSyncCode
+                         ? "This link is private to you. Only paste it into your own phone."
+                         : "This is an older link. Copy your sync link again from the accountability app when it asks you to.")
                 }
 
                 Section {
