@@ -237,7 +237,7 @@ function Rings({ rows, open }: { rows: Row[]; open: Open }) {
  * Dec 31 (his call): "When I click multiple times on the goal banner, multiple darts should hit the board." Each click
  * on the Daily goals banner throws one dart: it flies in level from the right, tip to the left, and sticks at once in a
  * different spot on the board's face, at a slightly different angle, drawn like the resting dart with the same white
- * edge. Up to eight stay (the oldest goes as a new one lands); three seconds after the last click they fade, and the
+ * edge. Up to six stay (the oldest goes as a new one lands); three seconds after the last click they fade, and the
  * resting dart in the bull stays. Reduced motion: the dart appears in place without flying. No words, no shake.
  */
 const DART_SVG = (() => {
@@ -339,32 +339,34 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
           window.setTimeout(reset, 400);
           return;
         }
-        const tip = (node: HTMLElement | SVGElement) => {
-          const p = (deg: number) => `perspective(700px) rotateX(${deg}deg)`;
-          return node.animate(
-            [
-              { transform: p(0), offset: 0, easing: "cubic-bezier(.55,0,1,.45)" },
-              { transform: p(82), offset: 0.38, easing: "ease-out" },
-              { transform: p(70), offset: 0.46, easing: "ease-in" },
-              { transform: p(82), offset: 0.54 },
-              { transform: p(82), offset: 0.78, easing: "cubic-bezier(.2,.7,.3,1)" },
-              { transform: p(0), offset: 1 },
-            ],
-            { duration: 2600, delay: 220 },
-          );
-        };
-        const origin = (node: HTMLElement | SVGElement) => {
-          const r = node.getBoundingClientRect();
-          node.style.transformOrigin = `${(br.left + br.width / 2 - r.left).toFixed(1)}px ${(br.bottom - r.top).toFixed(1)}px`;
-        };
-        origin(art);
-        origin(box);
-        const a = tip(art);
-        tip(box);
+        // The board's bottom edge, in the drawing's own units (BOARD in HabitArt: centre 345,172, radius 104 x 0.6).
+        const stand = art.querySelector<SVGGElement>(".dart-stand");
+        const m = art.getScreenCTM();
+        if (!stand || !m) {
+          reset();
+          return;
+        }
+        const foot = new DOMPoint(345, 234).matrixTransform(m);
+        stand.style.transformBox = "view-box";
+        stand.style.transformOrigin = "345px 234px";
+        box.style.transformOrigin = `${(foot.x - hr.left).toFixed(1)}px ${(foot.y - hr.top).toFixed(1)}px`;
+        // Tipping back about the bottom edge reads, face on, as the face shrinking down onto that edge: slow at first,
+        // faster as it goes, a small bounce where it lands, a moment lying flat, then it stands back up.
+        const frames: Keyframe[] = [
+          { transform: "scale(1, 1)", offset: 0, easing: "cubic-bezier(.6,0,1,.6)" },
+          { transform: "scale(1, 0.1)", offset: 0.3, easing: "ease-out" },
+          { transform: "scale(1, 0.2)", offset: 0.36, easing: "ease-in" },
+          { transform: "scale(1, 0.1)", offset: 0.42 },
+          { transform: "scale(1, 0.1)", offset: 0.72, easing: "cubic-bezier(.2,.7,.3,1)" },
+          { transform: "scale(1, 1)", offset: 1 },
+        ];
+        const timing = { duration: 2600, delay: 160 };
+        const a = stand.animate(frames, timing);
+        box.animate(frames, timing);
         // The thrown darts go while the board lies flat, so it stands back up with only its own dart.
-        window.setTimeout(() => box.replaceChildren(), 220 + 2600 * 0.7);
+        window.setTimeout(() => box.replaceChildren(), 160 + 2600 * 0.6);
         a.onfinish = () => {
-          art.style.transformOrigin = "";
+          stand.style.transformOrigin = "";
           box.style.transformOrigin = "";
           reset();
         };

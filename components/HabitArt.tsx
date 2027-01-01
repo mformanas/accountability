@@ -386,6 +386,8 @@ function Daily({ ids }: { ids: Ids }) {
         ))}
       </g>
       <g className="art-figure art-dart-set">
+        {/* dart-stand: the board and its own dart, which tip over together when the board is knocked down */}
+        <g className="dart-stand">
         {/* the board's side edge, seen because it is turned away, then its face */}
         <g transform={`translate(-10 3)`}>
           <ellipse transform={BOARD} rx="104" ry="104" fill={INK} />
@@ -419,6 +421,7 @@ function Daily({ ids }: { ids: Ids }) {
           <path d={`M${pt(124)} L${pt(140, -28)} L${pt(172, -32)} L${pt(154)} Z`} fill="var(--tc)" stroke={INK} strokeWidth="3" />
           <path d={`M${pt(124)} L${pt(138, 22)} L${pt(166, 30)} L${pt(154)} Z`} fill="var(--tc)" stroke={INK} strokeWidth="3" />
           <path d={`M${pt(130, -4)} L${pt(160, -24)}`} stroke={PAPER} strokeWidth="2" opacity="0.85" />
+        </g>
         </g>
         </g>
       </g>
