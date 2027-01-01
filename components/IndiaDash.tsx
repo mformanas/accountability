@@ -296,7 +296,7 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       let dy = Math.sin(a) * r * (br.height / 2);
       if (cy + dy < hr.height * 0.22) dy = Math.abs(dy); // the board's top is cut by the banner, so keep to its visible face
       const y = Math.min(hr.height - 14, Math.max(hr.height * 0.22, cy + dy));
-      const w = br.height * 0.7;
+      const w = br.height * 0.58;
       const h = (w * 64) / 180;
       // Level, from the right, tip pointing left into the face (his call: the board faces right).
       const rot = Math.random() * 6 - 3;

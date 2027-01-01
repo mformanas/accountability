@@ -339,7 +339,7 @@ function Daily({ ids }: { ids: Ids }) {
   // The board is drawn flat round (0, 0) at radius 100 and squashed by BOARD into place.
   const [BX, BY] = [345, 172];
   const BOARD = `translate(${BX} ${BY}) rotate(-14) scale(0.37 0.6)`;
-  const DART = 0.52; // the dart's size against the board
+  const DART = 0.42; // the dart's size against the board
   const wedges = Array.from({ length: 20 }, (_, i) => {
     const a0 = i * 18 - 9;
     const a1 = a0 + 18;
