@@ -1,6 +1,7 @@
 // Numbers for one habit's own stats page (tap a card under Your habits on Home). Pure functions, no loading.
 import { logSource, type EntrySource } from "./entrySource";
 import { addDays, fromISO, toISO, todayISO } from "./dates";
+import { isDemo } from "./demo";
 import { convert, paceOf, weekStart, workoutMinutes } from "./workoutStats";
 import { elevationUnit, getExercise, type Sport, UNITS, unitOf, type WorkoutItem, type WorkoutLog } from "./workouts";
 
@@ -34,6 +35,27 @@ export type Window = {
   days: number;
 };
 
+/**
+ * Dec 31 (his answer): Year means the last 12 months, ending today, not the calendar year. Demo first, until he says
+ * to move the real page over. The 12 months are whole months: this month so far and the 11 before it, one bar each.
+ */
+export const rollingYear = () => isDemo();
+const monthName = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+/** The first day of the 12 months that end in d's month. */
+export function yearStart(d: string) {
+  const t = fromISO(d);
+  return toISO(new Date(t.getFullYear(), t.getMonth() - 11, 1));
+}
+/** The same date a year before (Feb 29 becomes Feb 28). */
+function yearBefore(d: string) {
+  const t = fromISO(d);
+  return toISO(new Date(t.getFullYear() - 1, t.getMonth(), Math.min(t.getDate(), new Date(t.getFullYear() - 1, t.getMonth() + 1, 0).getDate())));
+}
+/** "Last 12 months", or "Feb 2025 to Jan 2026" for an earlier stretch. */
+export function yearLabel(d: string, today: string) {
+  return d.slice(0, 7) === today.slice(0, 7) ? "Last 12 months" : `${monthName(yearStart(d))} to ${monthName(d)}`;
+}
+
 const daysBetween = (a: string, b: string) => Math.round((fromISO(b).getTime() - fromISO(a).getTime()) / 86_400_000);
 
 export function windowFor(range: StatsRange, today: string, first: string): Window {
@@ -60,6 +82,18 @@ export function windowFor(range: StatsRange, today: string, first: string): Wind
     const prevLast = new Date(t.getFullYear(), t.getMonth(), 0);
     const prevEnd = toISO(new Date(prevLast.getFullYear(), prevLast.getMonth(), Math.min(t.getDate(), prevLast.getDate())));
     return { range, start, end: today, within: todayISO().slice(0, 7) === start.slice(0, 7) ? "this month" : `in ${t.toLocaleDateString(undefined, { month: "long", year: "numeric" })}`, prev: { start: prevStart, end: prevEnd, words: "the same days last month" }, days: t.getDate() };
+  }
+  if (range === "year" && rollingYear()) {
+    const start = yearStart(today);
+    const prevEnd = yearBefore(today);
+    return {
+      range,
+      start,
+      end: today,
+      within: todayISO().slice(0, 7) === today.slice(0, 7) ? "in the last 12 months" : `in the 12 months to ${monthName(today)}`,
+      prev: { start: yearStart(prevEnd), end: prevEnd, words: "the 12 months before" },
+      days: daysBetween(start, today) + 1,
+    };
   }
   if (range === "year") {
     const start = toISO(new Date(t.getFullYear(), 0, 1));
@@ -133,7 +167,7 @@ export function bucketsFor(w: Window, today: string, coarse = false): Bucket[] {
     const last = toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0));
     return coarse ? weeks(w.start, last, today) : days(w.start, last, today);
   }
-  if (w.range === "year") return months(w.start, toISO(new Date(t.getFullYear(), 11, 31)), today);
+  if (w.range === "year") return months(w.start, toISO(new Date(t.getFullYear(), rollingYear() ? t.getMonth() + 1 : 12, 0)), today);
   const all = months(w.start, today, today);
   if (all.length <= 36) return all;
   const out: Bucket[] = [];

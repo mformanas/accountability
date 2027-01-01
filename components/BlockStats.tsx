@@ -6,7 +6,7 @@ import { PeriodCal } from "@/components/PeriodCal";
 import { addDays, fromISO, toISO, todayISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
 import { PeriodPicker } from "@/components/PeriodPicker";
-import { STATS_RANGES, type StatsRange } from "@/lib/habitStats";
+import { rollingYear, STATS_RANGES, type StatsRange, yearLabel } from "@/lib/habitStats";
 import { getPick, pickScope, useKept } from "@/lib/sessionPick";
 import type { WorkoutLog } from "@/lib/workouts";
 import css from "./BlockStats.module.css";
@@ -81,11 +81,12 @@ export function PerBlock({ kind, blocks, children }: { kind: string; blocks: Blo
 
 /** One block with its own period switch (it folds into a filter button on phones). */
 const NOW: Record<StatsRange, string> = { day: "Today", week: "This week", month: "This month", year: "This year", all: "Now" };
+const nowLabel = (r: StatsRange) => (r === "year" && rollingYear() ? "Last 12 months" : NOW[r]);
 
 /** The last day of the period that holds `d`, never after today. */
 function periodEnd(r: StatsRange, d: string, today: string) {
   const t = fromISO(d);
-  const end = r === "day" ? d : r === "week" ? addDays(weekStart(d), 6) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0)) : `${t.getFullYear()}-12-31`;
+  const end = r === "day" ? d : r === "week" ? addDays(weekStart(d), 6) : r === "month" || (r === "year" && rollingYear()) ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0)) : `${t.getFullYear()}-12-31`;
   return end > today ? today : end;
 }
 function periodLabel(r: StatsRange, d: string, today: string) {
@@ -96,6 +97,7 @@ function periodLabel(r: StatsRange, d: string, today: string) {
     return s === weekStart(today) ? "This week" : `Week of ${fromISO(s).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
   }
   if (r === "month") return d.slice(0, 7) === today.slice(0, 7) ? "This month" : t.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  if (rollingYear()) return yearLabel(d, today);
   return d.slice(0, 4) === today.slice(0, 4) ? "This year" : String(t.getFullYear());
 }
 
@@ -126,8 +128,8 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
   };
   const onNow = periodEnd(r, base, today) === periodEnd(r, today, today);
   const t = fromISO(base);
-  const prevDay = r === "day" ? addDays(base, -1) : r === "week" ? addDays(weekStart(base), -1) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth(), 0)) : `${t.getFullYear() - 1}-12-31`;
-  const nextStart = r === "day" ? addDays(base, 1) : r === "week" ? addDays(weekStart(base), 7) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 1)) : `${t.getFullYear() + 1}-01-01`;
+  const prevDay = r === "day" ? addDays(base, -1) : r === "week" ? addDays(weekStart(base), -1) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth(), 0)) : rollingYear() ? toISO(new Date(t.getFullYear() - 1, t.getMonth() + 1, 0)) : `${t.getFullYear() - 1}-12-31`;
+  const nextStart = r === "day" ? addDays(base, 1) : r === "week" ? addDays(weekStart(base), 7) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 1)) : rollingYear() ? toISO(new Date(t.getFullYear() + 1, t.getMonth(), 1)) : `${t.getFullYear() + 1}-01-01`;
   return (
     <div className={css.block} data-block={kind}>
       {filter && (
@@ -137,14 +139,15 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
             <button type="button" className={css.navArrow} onClick={() => go(prevDay)} aria-label="Earlier">
               ‹
             </button>
-            <PeriodCal mode={r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={NOW[r]} marked={marked} />
+            {/* Last 12 months: the calendar picks the month the 12 months end in. */}
+            <PeriodCal mode={r === "year" && rollingYear() ? "month" : r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name={r === "year" && rollingYear() ? "Month the 12 months end in" : "Period to show"} nowLabel={nowLabel(r)} marked={marked} />
             <button type="button" className={css.navArrow} onClick={() => go(nextStart)} disabled={nextStart > today} aria-label="Later">
               ›
             </button>
             {/* Dec 30 (his call): one tap back to the current day, week, month or year. Hidden when already there. */}
             {!onNow && (
               <button type="button" className={css.navNow} onClick={() => go(today)}>
-                {NOW[r]}
+                {nowLabel(r)}
               </button>
             )}
           </span>
