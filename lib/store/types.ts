@@ -107,6 +107,8 @@ export interface Store {
   removeFavorite(userId: string, id: string): Promise<boolean>;
   /** Saves new exercises and numbers for a favorite. For a starred guided routine they replace the routine's own. */
   updateFavoriteItems(userId: string, id: string, items: FavoriteWorkout["items"]): Promise<boolean>;
+  /** Dec 31 (his call): change a favorite's name only; its exercises stay. */
+  renameFavorite(userId: string, id: string, name: string): Promise<boolean>;
   /** Undo for removeFavorite: brings the same favorite back (same id), adding it again if it's gone. */
   restoreFavorite(userId: string, fav: FavoriteWorkout): Promise<void>;
   /** Newest first. */

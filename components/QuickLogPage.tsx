@@ -2,7 +2,6 @@
 
 import { WarningBox } from "./WarningBox";
 import Link from "next/link";
-import { flushSync } from "react-dom";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/demo";
@@ -586,6 +585,14 @@ type StrengthDraft = { day: string; picked: Picked[]; custom: string | null; fav
 /** Dec 31 (his call): "when I start to log a workout, I should get an option start log a new workout or choose from favorite." */
 type StartMode = "new" | "fav" | null;
 const draftKey = () => `accountability:strength-draft:${isDemo() ? "demo" : "real"}`;
+const workoutTabKey = () => `accountability:workout-tab:${isDemo() ? "demo" : "real"}`;
+function readWorkoutTab(): "new" | "fav" {
+  try {
+    return localStorage.getItem(workoutTabKey()) === "fav" ? "fav" : "new";
+  } catch {
+    return "new";
+  }
+}
 export function readStrengthDraft(): StrengthDraft | null {
   try {
     const d = JSON.parse(localStorage.getItem(draftKey()) ?? "null") as StrengthDraft | null;
@@ -610,10 +617,26 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
   // Dec 31 (his call): the workout's quick note, typed in the pop-up that ends it (or in the edit panel). Kept with the
   // unfinished workout through a refresh and a "Go back".
   const [note, setNote] = useState(draft?.note ?? "");
-  const [mode, setMode] = useState<StartMode>(draft ? (draft.mode ?? "new") : null);
-  const showForm = !!inPanel || !!editLog || mode === "new" || picked.length > 0;
-  const showStart = !showForm && mode === null;
-  const showFavs = !showForm && mode === "fav";
+  // Dec 31 (his calls): "Log a new workout and choose from favorites should be tabs." / "whatever is the last chosen one,
+  // just remember that. as a setting." The tab he last used is kept in this browser (demo and real apart) like the Style
+  // pick; the first visit opens on Log a new workout, and an unfinished workout always opens on the workout itself.
+  const [mode, setModeState] = useState<"new" | "fav">(() => (draft ? "new" : readWorkoutTab()));
+  const setMode = (m: "new" | "fav") => {
+    setModeState(m);
+    try {
+      localStorage.setItem(workoutTabKey(), m);
+    } catch {
+      /* private mode: kept until the page closes */
+    }
+  };
+  const showForm = !!inPanel || !!editLog || mode === "new";
+  const showFavs = !inPanel && !editLog && mode === "fav";
+  // Dec 31 (his call): "there should be a way to change the name of the workout" (a favorite). One at a time.
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameTo, setRenameTo] = useState("");
+  const [renameErr, setRenameErr] = useState("");
+  // Starting from a favorite while a workout is under way asks first, so nothing typed is lost by accident.
+  const [askSwap, setAskSwap] = useState<FavoriteWorkout | null>(null);
   // Dec 31 (his call): "If I make any changes in my selected favorite workout, it should give me option to save to
   // favorite. But if it's the same workout as it is, then that option should not be shown." The workout as the favorite
   // filled it in is kept; ticking a set off isn't a change.
@@ -774,6 +797,25 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
       setFavMsg((e as Error).message);
     }
   };
+  const saveRename = async (f: FavoriteWorkout) => {
+    if (!renameTo.trim()) return setRenameErr("Type a name for this favorite.");
+    try {
+      const name = await workoutApi.renameFavorite(f.id, renameTo);
+      setFavs((l) => l.map((x) => (x.id === f.id ? { ...x, name } : x)));
+      if (favId === f.id) setFavName(name);
+      setRenaming(null);
+      setRenameErr("");
+      setFavMsg(`Renamed "${f.name}" to "${name}".`);
+    } catch (e) {
+      const m = (e as Error).message;
+      setRenameErr(m === "taken" ? "You already have a favorite with this name. Pick another name." : m);
+    }
+  };
+  const startFav = (f: FavoriteWorkout) => {
+    if (picked.length && favId !== f.id) return setAskSwap(f);
+    if (favId !== f.id || !picked.length) loadFav(f);
+    setMode("new");
+  };
   const edit = (i: number, j: number, k: keyof SetRow, v: string) =>
     setPicked((p) => p.map((x, a) => (a !== i ? x : { ...x, sets: x.sets.map((r, b) => (b !== j ? r : { ...r, [k]: k === "effort" ? effortOf(v) : v, auto: false })) })));
   // Dec 31 (his calls): "There should be a way to say that this set is done." / "that set should show as a row". A tick
@@ -798,7 +840,6 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     setWName("");
     setFavName(null);
     setNameLocked(false);
-    setMode(null);
     setFavBase(null);
     setFavId(null);
     setNote("");
@@ -842,41 +883,109 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
     <div className={s.stack}>
       <section className={inPanel ? s.panelForm : s.card}>
         {!inPanel && <h2>Log a workout</h2>}
-        {showStart && (
-          <div className={s.startRow}>
-            <button
-              type="button"
-              onClick={() => {
-                // Dec 31 (his call): "leave the cursor at the workout name so that it's obvious that I can edit it."
-                // Rendered and focused inside the tap itself, so a phone shows its keyboard; the default name stays,
-                // with the cursor at its end, and the page doesn't scroll.
-                flushSync(() => setMode("new"));
-                const el = nameRef.current;
-                if (el) {
-                  el.focus({ preventScroll: true });
-                  el.setSelectionRange(el.value.length, el.value.length);
-                }
-              }}
-            >
+        {!inPanel && !editLog && (
+          <div role="tablist" aria-label="Start a workout" className={`${s.tabs} ${s.workoutTabs}`}>
+            <button type="button" role="tab" aria-selected={mode === "new"} onClick={() => setMode("new")}>
               Log a new workout
             </button>
-            <button type="button" onClick={() => setMode("fav")}>
-              Choose from favorites
+            <button type="button" role="tab" aria-selected={mode === "fav"} onClick={() => setMode("fav")}>
+              My favorites
             </button>
           </div>
         )}
         {showFavs && (
-          <div className={s.favs} role="group" aria-label="My favorites">
-            <span className={s.favsLabel}>My favorites</span>
+          <div className={s.favList} role="tabpanel" aria-label="My favorites">
+            {favMsg && (
+              <p className={s.note} role="status">
+                {favMsg}
+              </p>
+            )}
             {favs.length === 0 && <p className={s.ask}>No favorites yet. Save a workout to My favorites and it shows here.</p>}
-            {favs.map((f) => (
-              <span key={f.id} className={s.fav}>
-                <button type="button" onClick={() => { loadFav(f); setMode("new"); }} aria-label={`Load ${f.name}: ${f.items.length} exercises`}>
-                  {f.name}
-                </button>
-                <IconAction kind="remove" label={`Remove ${f.name} from My favorites`} className={s.iconSm} onClick={() => dropFav(f)} />
-              </span>
-            ))}
+            {favs.map((f) =>
+              renaming === f.id ? (
+                <form
+                  key={f.id}
+                  className={s.favRow}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveRename(f);
+                  }}
+                >
+                  <label className={`${s.field} ${s.favRenameField}`}>
+                    <span>New name for {f.name}</span>
+                    <span className={s.input}>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={renameTo}
+                        autoFocus
+                        aria-invalid={!!renameErr || undefined}
+                        aria-describedby={renameErr ? `fav-rename-err-${f.id}` : undefined}
+                        onChange={(e) => {
+                          setRenameTo(e.target.value);
+                          setRenameErr("");
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            setRenaming(null);
+                            setRenameErr("");
+                          }
+                        }}
+                      />
+                    </span>
+                    {renameErr && (
+                      <span id={`fav-rename-err-${f.id}`} className={s.err} role="alert">
+                        {renameErr}
+                      </span>
+                    )}
+                  </label>
+                  <span className={s.favRowActions}>
+                    <button type="button" onClick={() => { setRenaming(null); setRenameErr(""); }}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="primary-button">
+                      Save name
+                    </button>
+                  </span>
+                </form>
+              ) : (
+                <div key={f.id} className={s.favRow}>
+                  <button type="button" className={s.favName} onClick={() => startFav(f)} aria-label={`Start ${f.name}: ${f.items.length} exercises`}>
+                    <strong>{f.name}</strong>
+                    <span>{f.items.length} {f.items.length === 1 ? "exercise" : "exercises"}</span>
+                  </button>
+                  <span className={s.favRowActions}>
+                    <IconAction
+                      kind="edit"
+                      label={`Rename ${f.name}`}
+                      className={s.iconSm}
+                      onClick={() => {
+                        setRenaming(f.id);
+                        setRenameTo(f.name);
+                        setRenameErr("");
+                      }}
+                    />
+                    <IconAction kind="remove" label={`Remove ${f.name} from My favorites`} className={s.iconSm} onClick={() => dropFav(f)} />
+                  </span>
+                </div>
+              ),
+            )}
+            <ConfirmPop
+              open={!!askSwap}
+              text={`Start "${askSwap?.name ?? ""}" in place of the workout you started? What you entered there is thrown away.`}
+              yes={`Start ${askSwap?.name ?? "favorite"}`}
+              no="Keep my workout"
+              onNo={() => setAskSwap(null)}
+              onYes={() => {
+                const f = askSwap;
+                setAskSwap(null);
+                if (f) {
+                  loadFav(f);
+                  setMode("new");
+                }
+              }}
+            />
           </div>
         )}
         {showForm && (<>

@@ -54,6 +54,17 @@ export const workoutApi = {
     return items;
   },
 
+  /** Dec 31 (his call): "there should be a way to change the name of the workout." Names are unique, any case. */
+  async renameFavorite(id: string, rawName: string): Promise<string> {
+    const name = cleanName(rawName);
+    if (!name) throw new Error("Give the workout a name of up to 60 characters.");
+    const key = (n: string) => n.trim().replace(/\s+/g, " ").toLowerCase();
+    const all = await getStore().listFavorites(requireUser().id);
+    if (all.some((f) => f.id !== id && key(f.name) === key(name))) throw new Error("taken");
+    if (!(await getStore().renameFavorite(requireUser().id, id, name))) throw new Error("Favorite not found.");
+    return name;
+  },
+
   /** Undo a removal. */
   restoreFavorite: (fav: FavoriteWorkout): Promise<void> => getStore().restoreFavorite(requireUser().id, fav),
 

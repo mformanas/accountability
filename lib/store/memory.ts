@@ -290,6 +290,14 @@ export function browserStore(keep: Keep): Store {
     return true;
   },
 
+  async renameFavorite(userId, id, name) {
+    const f = db().favorites.find((x) => x.userId === userId && x.id === id);
+    if (!f) return false;
+    f.name = name;
+    save();
+    return true;
+  },
+
   async restoreFavorite(userId, fav) {
     if (db().favorites.some((f) => f.userId === userId && f.id === fav.id)) return;
     db().favorites.push({ ...fav, userId });
