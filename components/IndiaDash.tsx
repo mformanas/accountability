@@ -267,6 +267,7 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let idle = 0;
     let thrown = 0;
+    let falling = false;
     let layer: HTMLDivElement | null = null;
     const onClick = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest('[data-title="Daily goals"] [data-kind="daily"]')) return;
@@ -275,6 +276,7 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       const art = hero?.querySelector<SVGSVGElement>("svg.habit-art");
       const board = art?.querySelector<SVGGElement>(".dart-board");
       if (!hero || !art || !board) return;
+      if (falling) return; // his Dec 31 call: clicks while the board is down do nothing
       if (!layer || !hero.contains(layer)) {
         layer = document.createElement("div");
         layer.className = "dart-layer";
@@ -323,6 +325,51 @@ function useDarts(root: React.RefObject<HTMLDivElement | null>) {
       while (layer.children.length > 6) layer.firstElementChild?.remove();
       window.clearTimeout(idle);
       const box = layer;
+      // Dec 31 (his call): "When I click multiple times on the daily goal banner... the dartboard should fell on the
+      // backside." The sixth dart knocks the board over backwards about its bottom edge, darts and all; it lands with a
+      // small bounce, lies there a moment, then stands back up with only its own dart. Reduced motion: it just resets.
+      if (box.children.length >= 6) {
+        falling = true;
+        thrown = 0;
+        const reset = () => {
+          box.replaceChildren();
+          falling = false;
+        };
+        if (still) {
+          window.setTimeout(reset, 400);
+          return;
+        }
+        const tip = (node: HTMLElement | SVGElement) => {
+          const p = (deg: number) => `perspective(700px) rotateX(${deg}deg)`;
+          return node.animate(
+            [
+              { transform: p(0), offset: 0, easing: "cubic-bezier(.55,0,1,.45)" },
+              { transform: p(82), offset: 0.38, easing: "ease-out" },
+              { transform: p(70), offset: 0.46, easing: "ease-in" },
+              { transform: p(82), offset: 0.54 },
+              { transform: p(82), offset: 0.78, easing: "cubic-bezier(.2,.7,.3,1)" },
+              { transform: p(0), offset: 1 },
+            ],
+            { duration: 2600, delay: 220 },
+          );
+        };
+        const origin = (node: HTMLElement | SVGElement) => {
+          const r = node.getBoundingClientRect();
+          node.style.transformOrigin = `${(br.left + br.width / 2 - r.left).toFixed(1)}px ${(br.bottom - r.top).toFixed(1)}px`;
+        };
+        origin(art);
+        origin(box);
+        const a = tip(art);
+        tip(box);
+        // The thrown darts go while the board lies flat, so it stands back up with only its own dart.
+        window.setTimeout(() => box.replaceChildren(), 220 + 2600 * 0.7);
+        a.onfinish = () => {
+          art.style.transformOrigin = "";
+          box.style.transformOrigin = "";
+          reset();
+        };
+        return;
+      }
       idle = window.setTimeout(() => {
         for (const n of Array.from(box.children) as HTMLElement[]) {
           if (still) n.remove();
