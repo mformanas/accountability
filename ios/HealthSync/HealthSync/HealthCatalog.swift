@@ -21,7 +21,7 @@ enum HealthCategory: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .activity: return "Steps, distance, flights, active and resting calories, exercise and stand minutes"
+        case .activity: return "Steps, distance, flights, active and resting calories, exercise minutes, stand minutes and stand hours"
         case .workouts: return "Every workout type, with time, distance, calories, heart rate and zones, pace and splits, elevation, power, cadence, stride, swim laps and strokes, route"
         case .heart: return "Heart rate, resting and walking heart rate, HRV, VO2 max, blood oxygen, breathing rate"
         case .sleep: return "Each night's time in bed, asleep, and core, deep and REM sleep"
@@ -140,6 +140,8 @@ enum HealthCatalog {
             // Age, for heart rate zones (220 minus age).
             types.insert(HKCharacteristicType(.dateOfBirth))
         }
+        // Stand hours (the Stand ring): each hour the Apple Watch saw you stand.
+        if categories.contains(.activity) { types.insert(HKCategoryType(.appleStandHour)) }
         if categories.contains(.sleep) { types.insert(HKCategoryType(.sleepAnalysis)) }
         if categories.contains(.mindfulness) { types.insert(HKCategoryType(.mindfulSession)) }
         return types

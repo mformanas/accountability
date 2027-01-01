@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// Sends Apple Health to the accountability app's Google Sheet, through the Sheet's Apps Script link:
 ///  - Daily steps with GET ?action=steps&user=…&tz=…&count=…&date=YYYY-MM-DD, which ticks the app's 7k steps item
@@ -34,6 +35,10 @@ final class HealthSyncService: ObservableObject {
     @Published private(set) var isError = false
     @Published private(set) var isSyncing = false
     @Published private(set) var progress: String?
+    /// True while a history send runs (it can be stopped).
+    @Published private(set) var isSendingHistory = false
+    /// Where "Send all my history" picks up: the start of the next 30 days it hasn't sent. Nil when it isn't partway.
+    @Published private(set) var allHistoryResume: Date?
 
     private let defaults = UserDefaults.standard
     private var sentSteps: [String: Int]
@@ -44,7 +49,10 @@ final class HealthSyncService: ObservableObject {
         static let sent = "sentSteps"
         static let lastSync = "lastSync"
         static let categories = "categories"
+        static let allHistoryResume = "allHistoryResume"
     }
+
+    private var historyTask: Task<Void, Never>?
 
     private init() {
         let saved = UserDefaults.standard
@@ -52,6 +60,7 @@ final class HealthSyncService: ObservableObject {
         userID = saved.string(forKey: Keys.userID) ?? ""
         sentSteps = (saved.dictionary(forKey: Keys.sent) as? [String: Int]) ?? [:]
         lastSync = saved.object(forKey: Keys.lastSync) as? Date
+        allHistoryResume = saved.object(forKey: Keys.allHistoryResume) as? Date
         if let list = saved.stringArray(forKey: Keys.categories) {
             categories = Set(list.compactMap(HealthCategory.init(rawValue:)))
         } else {
@@ -93,21 +102,78 @@ final class HealthSyncService: ObservableObject {
         await run(from: start, reason: reason, history: false)
     }
 
-    /// Sends older data once, e.g. the last year, a month at a time (oldest first), so each request stays small
-    /// and what's sent is kept even if the app is closed partway. Waits for a sync that's already running.
-    func sendHistory(days: Int) async {
+    /// Starts sending older data, e.g. the last year, in the background of the screen (it can be stopped).
+    func startHistory(days: Int) {
+        startHistoryTask { service in
+            await service.waitForRunningSync()
+            let today = Calendar.current.startOfDay(for: Date())
+            let start = Calendar.current.date(byAdding: .day, value: -(days - 1), to: today) ?? today
+            await service.run(from: start, reason: .manual, history: true)
+        }
+    }
+
+    /// Sends everything Apple Health holds, from its oldest sample up to now, 30 days at a time (oldest first).
+    /// After each 30 days it remembers where it got to, so a stop, a closed app or a lost connection carries on
+    /// from there next time. Days sent twice replace their rows in the Sheet, so nothing doubles.
+    func startAllHistory(fromScratch: Bool = false) {
+        if fromScratch { setAllHistoryResume(nil) }
+        startHistoryTask { service in
+            await service.waitForRunningSync()
+            var found = service.allHistoryResume
+            if found == nil {
+                service.progress = "Finding your oldest Apple Health data…"
+                do {
+                    try await HealthReader.shared.requestAccess(for: service.categories)
+                    found = try await HealthReader.shared.oldestSampleDate(for: service.categories)
+                } catch {
+                    service.progress = nil
+                    service.setMessage(error.localizedDescription, error: true)
+                    return
+                }
+                service.progress = nil
+            }
+            guard let start = found else {
+                service.setMessage("Apple Health has nothing this app can read yet.", error: true)
+                return
+            }
+            await service.run(from: start, reason: .manual, history: true, resumable: true)
+        }
+    }
+
+    /// Stops a history send after the request that's under way. What was sent stays sent.
+    func stopHistory() {
+        historyTask?.cancel()
+    }
+
+    private func startHistoryTask(_ work: @escaping @MainActor (HealthSyncService) async -> Void) {
+        guard !isSendingHistory else { return }
+        isSendingHistory = true
+        historyTask = Task { [weak self] in
+            guard let self else { return }
+            // Health can't be read while the iPhone is locked, so keep the screen on until it's done.
+            UIApplication.shared.isIdleTimerDisabled = true
+            await work(self)
+            UIApplication.shared.isIdleTimerDisabled = false
+            self.isSendingHistory = false
+            self.historyTask = nil
+        }
+    }
+
+    private func waitForRunningSync() async {
         var waited = 0
-        while isSyncing && waited < 240 {
+        while isSyncing && waited < 240 && !Task.isCancelled {
             progress = "Waiting for the current sync to finish…"
             try? await Task.sleep(nanoseconds: 500_000_000)
             waited += 1
         }
-        let today = Calendar.current.startOfDay(for: Date())
-        let start = Calendar.current.date(byAdding: .day, value: -(days - 1), to: today) ?? today
-        await run(from: start, reason: .manual, history: true)
     }
 
-    private func run(from start: Date, reason: Reason, history: Bool) async {
+    private func setAllHistoryResume(_ date: Date?) {
+        allHistoryResume = date
+        if let date { defaults.set(date, forKey: Keys.allHistoryResume) } else { defaults.removeObject(forKey: Keys.allHistoryResume) }
+    }
+
+    private func run(from start: Date, reason: Reason, history: Bool, resumable: Bool = false) async {
         guard !isSyncing else {
             if reason == .manual { setMessage("A sync is already running. Try again in a moment.", error: true) }
             return
@@ -143,7 +209,12 @@ final class HealthSyncService: ObservableObject {
             var changed = 0
             var totals = (daily: 0, workouts: 0, sleep: 0)
             let windows = history ? Self.windows(from: start, days: 30) : [(start, Date())]
+            var stoppedAt: Date?
             for (w, window) in windows.enumerated() {
+                if history && Task.isCancelled {
+                    stoppedAt = window.0
+                    break
+                }
                 if history {
                     let label = window.0.formatted(.dateTime.month(.abbreviated).day().year())
                     progress = "Sending from \(label) (\(w + 1) of \(windows.count))…"
@@ -156,17 +227,27 @@ final class HealthSyncService: ObservableObject {
                 for chunk in Self.chunks(batch) {
                     changed += try await sendHealth(chunk, to: endpoint)
                 }
+                if resumable { setAllHistoryResume(window.1) }
             }
 
             lastSync = Date()
             defaults.set(lastSync, forKey: Keys.lastSync)
-            if history {
+            if let stoppedAt {
+                let label = stoppedAt.formatted(.dateTime.month(.abbreviated).day().year())
+                setMessage(resumable
+                           ? "Stopped. Everything before \(label) is sent; Carry on picks up from there."
+                           : "Stopped. Everything before \(label) is sent.", error: false)
+            } else if history {
+                if resumable { setAllHistoryResume(nil) }
                 setMessage("Done: \(totals.daily) daily values, \(totals.workouts) workouts and \(totals.sleep) nights read from Apple Health; \(changed) rows were new or changed in your Sheet.", error: false)
             } else {
                 setMessage(changed == 0 ? "Up to date." : "Sent \(changed) new or changed rows.", error: false)
             }
         } catch HealthReaderError.locked {
             setMessage(HealthReaderError.locked.errorDescription, error: reason == .manual)
+        } catch let error where Task.isCancelled || (error as? URLError)?.code == .cancelled || error is CancellationError {
+            // Stopped in the middle of a request. The 30 days under way are sent again next time.
+            setMessage(resumable ? "Stopped. Carry on picks up where it left off." : "Stopped.", error: false)
         } catch {
             setMessage(error.localizedDescription, error: true)
         }

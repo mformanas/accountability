@@ -84,6 +84,15 @@ final class HealthReader {
                 // One type failing (say, not offered on this iPhone) doesn't stop the rest.
             }
         }
+        if categories.contains(.activity) {
+            do {
+                batch.daily += try await standHours(from: start, to: end)
+            } catch HealthReaderError.locked {
+                throw HealthReaderError.locked
+            } catch {
+                // No Apple Watch, or stand hours turned off in Health: the rest still goes.
+            }
+        }
         if categories.contains(.mindfulness) {
             batch.daily += try await mindfulMinutes(from: start, to: end)
         }
@@ -276,6 +285,55 @@ final class HealthReader {
             rows.append([day, "meals_json", json, "json"])
         }
         return rows
+    }
+
+    // MARK: Stand hours
+
+    /// Rows [date, "stand_hours", hours, "count"]: how many hours of the day the Apple Watch counted as stood
+    /// (the Stand ring). Each hour counts once, even when more than one watch recorded it. A day the watch was
+    /// worn but no hour was stood sends 0; a day with no watch data sends nothing.
+    private func standHours(from start: Date, to end: Date) async throws -> [[String]] {
+        let from = Calendar.current.startOfDay(for: start)
+        let samples = try await categorySamples(.appleStandHour, from: from, to: end)
+        let stood = HKCategoryValueAppleStandHour.stood.rawValue
+        var hours: [String: Set<Int>] = [:]   // day -> hour starts stood
+        var seen = Set<String>()              // days with any stand-hour sample
+        for s in samples where s.startDate >= from && s.startDate < end {
+            let day = Self.dayString(s.startDate)
+            seen.insert(day)
+            if s.value == stood {
+                hours[day, default: []].insert(Int(s.startDate.timeIntervalSince1970 / 3600))
+            }
+        }
+        return seen.sorted().map { [$0, "stand_hours", String(hours[$0]?.count ?? 0), "count"] }
+    }
+
+    // MARK: Oldest data
+
+    /// The start of the oldest sample of any type the enabled categories read, for sending all history.
+    /// Nil when Health holds nothing the app may read.
+    func oldestSampleDate(for categories: Set<HealthCategory>) async throws -> Date? {
+        var oldest: Date?
+        let floor = store.earliestPermittedSampleDate()
+        for object in HealthCatalog.readTypes(for: categories) {
+            guard let type = object as? HKSampleType, !(object is HKSeriesType) else { continue }
+            let predicate = HKQuery.predicateForSamples(withStart: floor, end: oldest ?? Date(), options: [])
+            let query = HKSampleQueryDescriptor(
+                predicates: [.sample(type: type, predicate: predicate)],
+                sortDescriptors: [SortDescriptor(\.startDate, order: .forward)],
+                limit: 1
+            )
+            do {
+                if let first = try await query.result(for: store).first, first.startDate < (oldest ?? .distantFuture) {
+                    oldest = first.startDate
+                }
+            } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+                throw HealthReaderError.locked
+            } catch {
+                continue
+            }
+        }
+        return oldest
     }
 
     // MARK: Mindful minutes

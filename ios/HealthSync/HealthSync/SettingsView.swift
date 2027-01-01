@@ -57,9 +57,27 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Button("Send the last 30 days") { Task { await sync.sendHistory(days: 30) } }
-                    Button("Send the last 90 days") { Task { await sync.sendHistory(days: 90) } }
-                    Button("Send the last year") { Task { await sync.sendHistory(days: 365) } }
+                    Group {
+                        Button("Send the last 30 days") { sync.startHistory(days: 30) }
+                        Button("Send the last 90 days") { sync.startHistory(days: 90) }
+                        Button("Send the last year") { sync.startHistory(days: 365) }
+                    }
+                    .disabled(busy)
+                    if let resume = sync.allHistoryResume {
+                        Button("Carry on sending all my history") { sync.startAllHistory() }
+                            .disabled(busy)
+                        Text(verbatim: "Sent up to \(resume.formatted(.dateTime.month(.abbreviated).day().year())).")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Button("Start all my history again") { sync.startAllHistory(fromScratch: true) }
+                            .disabled(busy)
+                    } else {
+                        Button("Send all my history") { sync.startAllHistory() }
+                            .disabled(busy)
+                    }
+                    if sync.isSendingHistory {
+                        Button("Stop", role: .destructive) { sync.stopHistory() }
+                    }
                     if let progress = sync.progress {
                         Text(progress).font(.footnote).foregroundStyle(.secondary)
                     } else if let message = sync.message {
@@ -70,9 +88,8 @@ struct SettingsView: View {
                 } header: {
                     Text("History")
                 } footer: {
-                    Text("Every sync sends the last 7 days. Use these once to fill in older days. A year can take a few minutes; keep the app open until it's done.")
+                    Text("Every sync sends the last 7 days. Use these once to fill in older days. Send all my history starts at your oldest Apple Health data and sends 30 days at a time, so it can take a long while: keep the app open and the iPhone plugged in. You can stop and carry on later, and days sent twice are replaced, never doubled.")
                 }
-                .disabled(sync.isSyncing || !sync.isConfigured)
 
                 Section {
                     Text("The app syncs each time you open it. In the background, iOS decides when it runs, usually a few times a day, and only while Background App Refresh is on and the app hasn't been swiped away. Health can't be read while the iPhone is locked.")
@@ -91,6 +108,8 @@ struct SettingsView: View {
             }
         }
     }
+
+    private var busy: Bool { sync.isSyncing || sync.isSendingHistory || !sync.isConfigured }
 
     private func binding(for category: HealthCategory) -> Binding<Bool> {
         Binding(

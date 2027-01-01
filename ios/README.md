@@ -6,8 +6,8 @@ Sheet, so you decide how to use and show it. It only reads Health; it never writ
 What it sends (each group can be switched off in its Settings):
 
 - **Activity and Fitness rings:** steps, walking and running distance, cycling and swimming distance,
-  swim strokes, flights climbed, active and resting calories, exercise and stand minutes, walking
-  speed and step length.
+  swim strokes, flights climbed, active and resting calories, exercise and stand minutes, stand hours
+  (the Stand ring, from an Apple Watch; metric `stand_hours`), walking speed and step length.
 - **Workouts:** every workout type, with start and end, duration, distance, active and total calories,
   average and max heart rate, time in heart rate zones, pace and mile splits, elevation gain, power,
   cadence, running stride, ground contact time and vertical oscillation, swim laps, strokes and pool
@@ -34,7 +34,10 @@ Where it goes:
 
 It syncs every time you open it, when you tap **Sync now** or pull down, and in the background when
 iOS allows. Each sync sends the last 7 days. **Settings > History** sends older data once (30 days,
-90 days or a year).
+90 days or a year), or **Send all my history**: everything from your oldest Apple Health sample up to
+now, 30 days at a time. It remembers where it got to after each 30 days, so **Stop**, a closed app or
+a lost connection picks up again with **Carry on sending all my history**. It keeps the screen on while
+it runs, because Health can't be read while the iPhone is locked.
 
 The script link and your user id are typed into the app's Settings, never written into the code.
 
@@ -76,8 +79,10 @@ and settings carry over.
    tap **Copy my sync link**. In Health Sync, tap the gear, paste it, tap **Use this link**.
 2. Open **Health Sync**. When Apple Health asks, tap **Turn On All**, then **Allow**.
 3. Tap **Sync now**.
-4. To fill in older days, open Settings and tap **Send the last year** (keep the app open until it
-   says it's done).
+4. To fill in older days, open Settings and tap **Send all my history** (keep the app open and the
+   iPhone plugged in until it says it's done; if it stops, tap **Carry on sending all my history**).
+   After an update that reads a new kind of data (such as stand hours), Apple Health asks again: tap
+   **Turn On All**, then **Allow**.
 5. For background syncs, keep **Settings > General > Background App Refresh** on, and on for
    Health Sync.
 
