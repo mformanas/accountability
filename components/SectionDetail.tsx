@@ -101,8 +101,12 @@ const howToLog = (row: Row) =>
   row.kind === "ring"
     ? "Move, Exercise and Stand show up here once Health Sync sends them from your Apple Watch."
     : row.group === "workouts"
-      ? `Log ${row.label.toLowerCase()} from Log a goal and your totals and best days show up here.`
-      : `Log ${row.label.toLowerCase()} from Log a goal and your totals, averages and best days show up here.`;
+      ? row.unit === "days"
+        ? `Log a ${row.label.toLowerCase().replace(/s$/, "")} workout from Log a goal and your days show up here.`
+        : `Log ${row.label.toLowerCase()} from Log a goal and your totals and best days show up here.`
+      : row.unit === "days"
+        ? `Mark ${row.label} done in Log a goal and your days and streaks show up here.`
+        : `Log ${row.label.toLowerCase()} from Log a goal and your totals, averages and best days show up here.`;
 
 /** Dec 31 (his call): "the detail page should have all three together." Move, Exercise and Stand share one page. */
 const RING_IDS = ["move", "exercise", "stand"];

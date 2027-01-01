@@ -6,7 +6,7 @@ import { PeriodCal } from "@/components/PeriodCal";
 import { addDays, fromISO, toISO, todayISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
 import { PeriodPicker } from "@/components/PeriodPicker";
-import { STATS_RANGES, type StatsRange, windowFor, yearLabel } from "@/lib/habitStats";
+import { outings, STATS_RANGES, type StatsRange, windowFor, yearLabel } from "@/lib/habitStats";
 import { useFirstEntry } from "@/lib/firstEntry";
 import { periodEmptyText } from "@/components/StatsEmpty";
 import { getPick, pickScope, useKept } from "@/lib/sessionPick";
@@ -177,7 +177,8 @@ export function SportBlocks({ sport, logs, today }: { sport: "run" | "ride" | "s
   }, [sport]);
   return (
     <>
-      {sport !== "swim" && (
+      {/* Jan 1 (his call): with nothing logged yet, the page is one card, with no switch above it. */}
+      {sport !== "swim" && outings(logs, sport).length > 0 && (
         <div className="range-switch place-switch" role="group" aria-label="Indoor or outdoor">
           {PLACES.map((p) => (
             <button key={p.id} type="button" aria-pressed={place === p.id} onClick={() => setPlace(p.id)}>

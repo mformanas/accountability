@@ -50,7 +50,12 @@ export function SplitBlocks({ split, logs, day }: { split: Split; logs: WorkoutL
 function HealthSessions({ split, logs, day }: { split: Split; logs: WorkoutLog[]; day: string }) {
   const sessions = logs.filter((l) => l.items.some((i) => i.exerciseId === "strength-session"));
   // Jan 1 (his call): nothing at all yet is the one card Steps shows.
-  if (!sessions.length) return <div className="split-empty"><StatsEmpty how={`Log a ${SPLIT_WORD[split]} workout from Log a goal, or let Health Sync bring your strength workouts in from your Apple Watch, and your sessions, sets and reps show up here.`} /></div>;
+  if (!sessions.length)
+    return (
+      <PerBlock kind="workouts" blocks={[{ key: "tiles", filter: false }]}>
+        {() => <StatsEmpty how={`Log a ${SPLIT_WORD[split]} workout from Log a goal, or let Health Sync bring your strength workouts in from your Apple Watch, and your sessions, sets and reps show up here.`} />}
+      </PerBlock>
+    );
   return (
     <>
       <p className="hint">Exercises show here once you log them in Log a goal. Until then, these are your strength workouts from Apple Health.</p>
