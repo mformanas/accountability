@@ -226,10 +226,6 @@ function buildBlock(s: RaceSettings, carry: boolean): Block {
   const weeks = Math.max(1, weeksBetween(startMon, raceMon) + 1);
   const taper = weeks <= 2 ? 1 : weeks >= race.recWeeks ? race.taper : Math.max(1, race.taper - 1);
   const before = weeks - taper;
-  const rampWeeks = Math.min(before, Math.max(1, race.recWeeks - race.taper));
-  const holdWeeks = before - rampWeeks;
-  const peakWeeks = Math.min(3, Math.max(rampWeeks > 2 ? 1 : 0, Math.round(rampWeeks * 0.2)));
-  const buildWeeks = Math.min(6, Math.round(rampWeeks * 0.35));
 
   const lv = LEVEL_I[s.level];
   const share = carry ? Math.max(0.7, START_SHARE[s.level]) : START_SHARE[s.level];
@@ -241,10 +237,17 @@ function buildBlock(s: RaceSettings, carry: boolean): Block {
     ride: race.ride ? from(race.ride[lv], now?.ride, 5) : 0,
     swim: race.swim ? from(race.swim[lv], now?.swim, 200) : 0,
   };
+  // From what they do now, the build-up gets the weeks it needs when there's time, and the first week is where they are.
+  const needs = now ? 1 + Math.ceil(Math.max((race.run[lv] - start.run) / STEP.run, ((race.ride?.[lv] ?? 0) - start.ride) / STEP.ride, ((race.swim?.[lv] ?? 0) - start.swim) / STEP.swim)) : 0;
+  const rampWeeks = Math.min(before, Math.max(1, race.recWeeks - race.taper, needs));
+  const holdWeeks = before - rampWeeks;
+  const peakWeeks = Math.min(3, Math.max(rampWeeks > 2 ? 1 : 0, Math.round(rampWeeks * 0.2)));
+  const buildWeeks = Math.min(6, Math.round(rampWeeks * 0.35));
+  const steps = now ? rampWeeks - 1 : rampWeeks;
   const peak = {
-    run: Math.min(race.run[lv], (now ? start.run : race.run[lv] * share) + STEP.run * rampWeeks),
-    ride: race.ride ? Math.min(race.ride[lv], start.ride + STEP.ride * rampWeeks) : 0,
-    swim: race.swim ? Math.min(race.swim[lv], start.swim + STEP.swim * rampWeeks) : 0,
+    run: Math.min(race.run[lv], (now ? start.run : race.run[lv] * share) + STEP.run * steps),
+    ride: race.ride ? Math.min(race.ride[lv], start.ride + STEP.ride * steps) : 0,
+    swim: race.swim ? Math.min(race.swim[lv], start.swim + STEP.swim * steps) : 0,
   };
 
   const shapes: WeekShape[] = [];
@@ -271,6 +274,7 @@ function buildBlock(s: RaceSettings, carry: boolean): Block {
     const lerp = (a: number, b: number) => (a + (b - a) * sh.ramp) * sh.share;
     const vol = { run: lerp(start.run, peak.run), ride: lerp(start.ride, peak.ride), swim: lerp(start.swim, peak.swim) };
     const week = race.tri ? triWeek(s, sh.phase, vol) : runWeek(s, sh.phase, vol);
+    if (now && !s.now!.run && (sh.phase === "Base" || weeks < race.minWeeks)) week.forEach((day, d) => (week[d] = day.map(runWalk)));
     if (sh.phase === "Race week") raceWeek(week, weekdayOf(s.date), race, s.kind);
     const last = phases[phases.length - 1];
     if (last && last.phase === sh.phase) last.to = addDays(mon, 6);
@@ -284,6 +288,9 @@ function buildBlock(s: RaceSettings, carry: boolean): Block {
   else if (weeks < race.recWeeks) warning = `${weeks} weeks works, though ${race.recWeeks} gives more room, so the base is shorter.`;
   return { days, phases, weeks, warning };
 }
+
+/** The first weeks for someone who doesn't run yet: nothing quick, and walking is part of it. */
+const runWalk = (x: Session): Session => (x.sport === "run" ? { ...x, title: x.title === "Easy run + strides" ? "Easy run" : x.title, note: "Easy. Mix running and walking as you need." } : x);
 
 /** Easy weeks after a main race: the same week shape at 60% of the start level, nothing hard, no long sessions. */
 function recoveryWeek(s: RaceSettings): Session[][] {

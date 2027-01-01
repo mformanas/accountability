@@ -31,6 +31,8 @@ Rules it keeps:
 - Only the welcome moves (the ninja runs in), and not for someone who asked for less motion.
 - A race leaves out the cardio screens it trains for (a run: running; a triathlon: all three), and the progress bar
   counts the screens that are left.
+- The race step asks for the race, then, apart from it, "What you do in a normal week now". 0 or an empty box both mean not
+  started: the plan then begins at about 2 miles, 5 by bike and 200 m, with walking in the runs and nothing quick.
 - A race plan starts from what they do in a week now (`now` on the race), this week, and adds at most a mile a week to the
   long run. With too little time it says so and offers the longest race there is time for. Picking another level on Set
   goals drops `now`.

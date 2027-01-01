@@ -46,7 +46,7 @@ const TITLE: Record<GoalStep, string> = { race: "Race", own: "Your own goals", s
 /** What the ninja says on each screen: what the step is for, in one line. */
 const SAY: Record<Exclude<WelcomeStep, "name">, string> = {
   race: "Is a race coming up? Tell me about it and I'll suggest a training plan that builds up to it.",
-  "race-details": "Just the basics. I'll start the plan from what you do now, so it never jumps too far.",
+  "race-details": "First the race. Then tell me what you do in a normal week now, and your plan starts from there. 0 is fine.",
   "race-plan": "Here's a plan that builds up to race day. Change anything that doesn't fit your week.",
   own: "Anything else you want to do every day? Pick one of these, or make your own.",
   steps: "Steps are a goal for every day, so they're an easy one to keep up.",

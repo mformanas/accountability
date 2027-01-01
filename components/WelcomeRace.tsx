@@ -70,21 +70,22 @@ export function RaceDetails({ race, next, skip }: { skip: () => Promise<void>; r
   const [run, setRun] = useState(str(race?.now?.run));
   const [ride, setRide] = useState(str(race?.now?.ride));
   const [swim, setSwim] = useState(str(race?.now?.swim));
+  const week = useId();
   const tri = !!kind && RACES[kind as RaceKind].tri;
   const read = () => {
     if (!kind) return "Pick which race it is.";
     if (!date) return "Pick the day of the race.";
     if (date <= today) return "Pick a day after today.";
     if (date > addDays(today, 730)) return "Pick a day in the next two years.";
+    // An empty box counts as 0, as the line above the boxes says.
     const now = { run: Number(run || 0), ride: tri ? Number(ride || 0) : 0, swim: tri ? Number(swim || 0) : 0 };
-    if (!run.trim()) return "Type how far you run in a usual week. 0 is fine.";
     if (!(now.run >= 0 && now.run <= 200)) return "Type your weekly running from 0 to 200 miles.";
     if (!(now.ride >= 0 && now.ride <= 1000)) return "Type your weekly biking from 0 to 1,000 miles.";
     if (!(now.swim >= 0 && now.swim <= 50000)) return "Type your weekly swimming from 0 to 50,000 meters.";
     return () => next(raceFrom({ kind: kind as RaceKind, name, date, now }, race, today));
   };
   return (
-    <Step title="Your race" line="Which race is it, when is it, and how much do you train now?" read={read} skip={skip} next="Suggest a plan">
+    <Step title="Your race" line="Which race is it, and when?" read={read} skip={skip} next="Suggest a plan">
       {(ids) => (
         <>
           <div className={css.three}>
@@ -92,10 +93,20 @@ export function RaceDetails({ race, next, skip }: { skip: () => Promise<void>; r
             <DateField className={log.field} label="Race day" min={addDays(today, 1)} value={date} onChange={setDate} by={described(ids)} />
             <Box type="text" label="Name (optional)" value={name} onChange={setName} maxLength={60} />
           </div>
-          <div className={css.three} role="group" aria-label="In a usual week now">
-            <Box label="Miles you run a week" value={run} onChange={setRun} by={described(ids)} />
-            {tri && <Box label="Miles you bike a week" value={ride} onChange={setRide} by={described(ids)} />}
-            {tri && <Box label="Meters you swim a week" value={swim} onChange={setSwim} by={described(ids)} />}
+          <div className={css.now} role="group" aria-labelledby={`${week}-t`} aria-describedby={`${week}-l`}>
+            <div>
+              <h3 id={`${week}-t`} className={css.weekTitle}>
+                What you do in a normal week now
+              </h3>
+              <p id={`${week}-l`} className={css.line}>
+                Your plan starts from here. 0 is fine if you haven&apos;t started yet.
+              </p>
+            </div>
+            <div className={css.three}>
+              <Box label="Running now" unit="miles a week" placeholder="0" value={run} onChange={setRun} by={described({ line: `${week}-l`, error: ids.error })} />
+              {tri && <Box label="Biking now" unit="miles a week" placeholder="0" value={ride} onChange={setRide} by={described({ line: `${week}-l`, error: ids.error })} />}
+              {tri && <Box label="Swimming now" unit="meters a week" placeholder="0" value={swim} onChange={setSwim} by={described({ line: `${week}-l`, error: ids.error })} />}
+            </div>
           </div>
         </>
       )}
@@ -117,6 +128,14 @@ export function RacePlanStep({ race, change, save, skip }: { race: RaceEntry; ch
     ...(look.weeks > 1 ? (r.tri ? [["First week", amounts(look.first)], ["Biggest week", amounts(look.biggest)]] : [["Each week", `${fmt(look.first.run)} miles at first, ${fmt(look.biggest.run)} at most`]]) as [string, string][] : []),
   ];
   const short = look.short;
+  const less = (join: string) =>
+    short && short.reaches < short.needs
+      ? `This easier plan adds about a mile a week to your long run${join} gets to ${fmt(short.reaches)} ${short.reaches === 1 ? "mile" : "miles"}, not ${fmt(short.needs)}.`
+      : "This plan stays easy, so you'll have less practice than usual before the day.";
+  // Said for what starts from 0, so short first weeks make sense.
+  const none = race.now ? [!race.now.run && "running", r.tri && !race.now.ride && "biking", r.tri && !race.now.swim && "swimming"].filter((x): x is string => !!x) : [];
+  const walk = none.includes("running") ? " Mix walking into your runs whenever you need to." : "";
+  const fromZero = !none.length ? null : none.length === (r.tri ? 3 : 1) ? `You're starting from 0, so the first weeks are short and easy.${walk}` : `Your ${none.join(" and ")} ${none.length > 1 ? "start" : "starts"} from 0, so ${none.length > 1 ? "they begin" : "it begins"} short and easy.${walk}`;
   const thisWeek = look.week[0].date === mondayOf(today);
   return (
     <Step title="Your plan" line={`For ${forRace(race)} on ${dayOf(race.date)}.`} read={() => save} skip={skip} next="Use this plan">
@@ -129,8 +148,8 @@ export function RacePlanStep({ race, change, save, skip }: { race: RaceEntry; ch
                 {look.weeks <= 1
                   ? `There's no time left to build up to ${a(r.label)}, so this is only an easy week before the race. Take it slow on the day, and walk when you need to.`
                   : look.weeks < short.usual
-                    ? `A safe build-up to ${a(r.label)} takes ${short.usual} weeks or more, and you have ${look.weeks}. This easier plan adds no more than a mile a week to your long run, so it gets to ${fmt(short.reaches)} miles, not ${fmt(short.needs)}. Take it slow on the day, and walk when you need to.`
-                    : `From where you are now, ${look.weeks} weeks isn't quite enough to build up to ${a(r.label)} safely. This easier plan gets your long run to ${fmt(short.reaches)} miles, not ${fmt(short.needs)}. Take it slow on the day, and walk when you need to.`}
+                    ? `A safe build-up to ${a(r.label)} takes ${short.usual} weeks or more, and you have ${look.weeks}. ${less(", so it")} Take it slow on the day, and walk when you need to.`
+                    : `From where you are now, ${look.weeks} weeks isn't quite enough to build up to ${a(r.label)} safely. ${less(" and")} Take it slow on the day, and walk when you need to.`}
               </p>
               {short.instead && (
                 <button type="button" onClick={() => change(raceFrom({ kind: short.instead!, name: race.name, date: race.date, now: race.now! }, race, today))}>
@@ -139,6 +158,7 @@ export function RacePlanStep({ race, change, save, skip }: { race: RaceEntry; ch
               )}
             </div>
           )}
+          {fromZero && !short && <p className={css.line}>{fromZero}</p>}
           <dl className={css.facts} aria-live="polite">
             {facts.map(([k, v]) => (
               <div key={k}>
