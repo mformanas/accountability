@@ -403,3 +403,6 @@
 .dash[data-theme="poster"] .ringsBtn:hover { background: rgba(255, 255, 255, 0.35); }
 .dash[data-theme="wood"] .ringsBtn:hover { background: rgba(34, 49, 77, 0.05); }
 .ringsBtn:focus-visible { outline: 3px solid var(--hue, #141414); outline-offset: 2px; }
+/* Jan 1: Woodblock's hand-drawn frame is stretched with its card, so on a wide card (one or two sections) its inner line
+   moves in and ran through the first letters. The words keep clear of it at every width (his rule: a line never cuts). */
+.dash[data-theme="wood"] .rows { padding-inline: max(18px, 5.2%); }
