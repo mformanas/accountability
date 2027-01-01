@@ -515,7 +515,8 @@ async function demoHealthRows(from: string, to: string) {
       const fixed: Record<string, number> = { dietary_energy: 1980, protein: 146, carbs: 268, fat: 52, water: 3200 };
       for (const row of rows) if (row[0] in fixed) row[1] = fixed[row[0]];
     }
-    const stamp = `${date}T21:00:00.000Z`;
+    // Today's day totals are stamped no later than now, so Log a goal never shows a time still to come.
+    const stamp = isToday ? new Date(Math.min(Date.now(), Date.parse(`${date}T21:00:00.000Z`))).toISOString() : `${date}T21:00:00.000Z`;
     for (const [metric, value, unit] of rows) {
       if (!value && metric !== "steps") continue;
       daily.push({ date, metric, value: String(value), unit, updated_at: stamp, created_at: stamp });
