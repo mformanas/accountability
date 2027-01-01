@@ -359,3 +359,13 @@
 :root[data-demo] .tc-stack-key-line { vertical-align: middle; }
 :root[data-demo] .tc-stack-edge { fill: none; stroke: var(--poster-ink, #141414); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
 :root[data-demo][data-dtheme="wood"] .tc-stack-edge { stroke: var(--wood-indigo, #22314d); stroke-width: 4.5; opacity: 0.8; }
+
+/* Dec 31 (his call): the shared warning box. Poster: mustard plate, thick ink edge, flat offset shadow, ink sign.
+   Woodblock: seal-red edge on pale paper, red sign, hand-cut corners. */
+:root[data-demo][data-dtheme="poster"] .warn-box { background: var(--poster-mustard); border: 2px solid var(--poster-ink); box-shadow: 3px 3px 0 var(--poster-ink); border-radius: 0; color: var(--poster-ink); }
+:root[data-demo][data-dtheme="poster"] .warn-box-sign { fill: var(--poster-ink); stroke: var(--poster-ink); }
+:root[data-demo][data-dtheme="poster"] .warn-box-mark { fill: var(--poster-mustard); }
+:root[data-demo][data-dtheme="wood"] .warn-box { background: rgba(168, 50, 31, 0.08); border: 2px solid var(--wood-seal); box-shadow: none; border-radius: var(--wood-radius-sm); color: var(--wood-indigo); }
+:root[data-demo][data-dtheme="wood"] .warn-box-title { color: var(--wood-seal); }
+:root[data-demo][data-dtheme="wood"] .warn-box-sign { fill: var(--wood-seal); stroke: var(--wood-seal); }
+:root[data-demo][data-dtheme="wood"] .warn-box-mark { fill: var(--wood-paper); }

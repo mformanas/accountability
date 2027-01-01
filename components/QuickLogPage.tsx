@@ -1,5 +1,6 @@
 "use client";
 
+import { WarningBox } from "./WarningBox";
 import Link from "next/link";
 import { flushSync } from "react-dom";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -1025,6 +1026,8 @@ function StrengthForm({ day, today, logs, workoutCat, done, fail, refreshLogs, s
                       ? `${unticked} ${unticked === 1 ? "set isn't" : "sets aren't"} marked done and won't be saved. Saving ends your workout and logs it for ${logDay}.`
                       : `This ends your workout and saves it for ${logDay}.`
                 }
+                /* Dec 31 (his call): a set left unmarked gets the shared warning box, not a plain sentence. */
+                warn={!ticked ? "No set marked done" : unticked ? `${unticked === 1 ? "A set is" : "Sets are"} not marked done` : undefined}
                 yes={!ticked ? "" : unticked ? "Ignore and save" : "Log workout"}
                 no={!ticked || unticked ? "Go back" : "Keep going"}
                 extra={ticked ? <NoteField id="end-workout-note" value={note} onChange={setNote} /> : undefined}
@@ -1207,7 +1210,7 @@ function ExerciseBlock({ picked, logs, onEdit, onToggle, onAddSet, onRemoveSet, 
 }
 
 /** A small yes/no pop-up (his Dec 31 call), in the same dialog style as the side panel; a click outside or Escape is no. */
-function ConfirmPop({ open, text, yes, no, onYes, onNo, alt, onAlt, extra }: { open: boolean; text: string; yes: string; no: string; onYes: () => void; onNo: () => void; alt?: string; onAlt?: () => void; extra?: ReactNode }) {
+function ConfirmPop({ open, text, warn, yes, no, onYes, onNo, alt, onAlt, extra }: { open: boolean; text: string; warn?: string; yes: string; no: string; onYes: () => void; onNo: () => void; alt?: string; onAlt?: () => void; extra?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -1228,7 +1231,7 @@ function ConfirmPop({ open, text, yes, no, onYes, onNo, alt, onAlt, extra }: { o
     >
       {open && (
         <div className="detail-panel-body">
-          <p className={s.confirmText}>{text}</p>
+          {warn ? <WarningBox title={warn}>{text}</WarningBox> : <p className={s.confirmText}>{text}</p>}
           {extra}
           <div className="confirm-pop-row">
             <button type="button" onClick={onNo} autoFocus>
