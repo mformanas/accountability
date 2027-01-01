@@ -18,7 +18,7 @@ import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
 import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
 import { useFirstEntry } from "@/lib/firstEntry";
-import { TrendChart } from "@/components/workout/TrendChart";
+import { monthFigures, TrendChart } from "@/components/workout/TrendChart";
 import { OverTime } from "@/components/OverTime";
 import { amountOf } from "@/lib/minimums";
 import { categoryName, isStepsCategory } from "@/lib/store/types";
@@ -418,6 +418,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
   if (!pts) return <InkLoader label="Adding it up" />;
   const show = (k: string) => !only || only.includes(k);
   const total = pts.reduce((a, p) => a + p.done, 0);
+  const withData = pts.filter((p) => p.done > 0);
   const goalDays = pts.filter((p) => p.target);
   const hit = goalDays.filter((p) => (row.limit ? p.done > 0 && p.done <= p.target! : p.done >= p.target!)).length;
   const best = pts.reduce((b, p) => (p.done > b.done ? p : b), pts[0]);
@@ -432,18 +433,28 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
       ]
     : [
         { label: "Total", value: `${num(total, row.fine)} ${u}` },
-        { label: "Daily average", value: `${num(total / Math.max(1, pts.length), row.fine)} ${u}` },
+        // Jan 1: average a day over the days that have a number, as on Steps (a day with nothing logged isn't a zero).
+        { label: "Daily average", value: `${num(total / Math.max(1, withData.length), row.fine)} ${u}`, sub: `over ${withData.length} ${withData.length === 1 ? "day" : "days"} logged` },
         { label: row.limit ? "Within the limit" : "Goal met", value: `${hit} of ${goalDays.length}`, sub: goalDays.length === 1 ? "day" : "days" },
         ...(best && best.done > 0 ? [{ label: "Best day", value: `${num(best.done, row.fine)} ${u}`, sub: short(best.day) }] : []),
       ];
   const buckets = bucketsFor(w, day);
   const per = range === "year" || range === "all" ? "month" : "day";
+  // Jan 1 (his call, "show both"): grouped by month, each column is the average a day (like Steps), with the month's
+  // average a day and total printed under it. Day goals (push days) keep their count.
+  const grouped = !days && !!buckets[0] && buckets[0].start !== buckets[0].end;
+  const inBucket = (b: { start: string; end: string }) => pts.filter((p) => p.day >= b.start && p.day <= b.end);
+  const monthOf = (b: { start: string; end: string }) => {
+    const d = inBucket(b).filter((p) => p.done > 0);
+    const sum = d.reduce((a, p) => a + p.done, 0);
+    return d.length ? { day: sum / d.length, total: sum } : null;
+  };
   return (
     <>
       {show("tiles") && <KpiTiles tiles={tiles} label={`${row.label} ${w.within}`} />}
       {show("chart") && pts.length > 0 && (
         <TrendChart
-          title={row.label}
+          title={grouped ? `Daily average ${row.label.toLowerCase()}` : row.label}
           summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Goal met"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}.`}
           kind="columns"
           points={buckets.map((b) => {
@@ -454,11 +465,12 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
             return {
               key: b.start,
               label: b.label,
-              fullLabel: b.full,
-              value: b.future ? null : Math.round(done * 10) / 10,
+              fullLabel: grouped ? `${b.full}, average a day` : b.full,
+              value: b.future ? null : grouped ? Math.round((monthOf(b)?.day ?? 0) * 10) / 10 : Math.round(done * 10) / 10,
               detail: {
                 rows: [
-                  ...(tgt ? [{ label: row.limit ? "Limit" : "Goal", value: `${num(tgt, row.fine)} ${days && tgt === 1 ? "day" : u}` }] : []),
+                  ...(grouped ? [{ label: "Total", value: `${num(done, row.fine)} ${u}` }, { label: "Days logged", value: String(inB.filter((p) => p.done > 0).length) }] : []),
+                  ...(tgt ? [{ label: row.limit ? "Limit" : "Goal", value: `${num(grouped ? tgt / Math.max(1, inB.filter((p) => p.target).length) : tgt, row.fine)} ${days && tgt === 1 ? "day" : u}${grouped ? " a day" : ""}` }] : []),
                   ...(inB.length > 1 && !days ? [{ label: row.limit ? "Days within the limit" : "Days goal met", value: `${met} of ${inB.filter((p) => p.target).length}` }] : []),
                 ],
               },
@@ -466,7 +478,12 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
           })}
           average={
             row.kind === "ring"
-              ? buckets.map((b) => (b.future ? null : pts.filter((p) => p.day >= b.start && p.day <= b.end).reduce((a, p) => a + (p.target ?? 0), 0) || null))
+              ? buckets.map((b) => {
+                  if (b.future) return null;
+                  const t = inBucket(b).filter((p) => p.target);
+                  const sum = t.reduce((a, p) => a + (p.target ?? 0), 0);
+                  return (grouped ? (t.length ? sum / t.length : 0) : sum) || null;
+                })
               : undefined
           }
           averageLabel={row.kind === "ring" ? "Goal" : undefined}
@@ -475,6 +492,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
           columnLabel={per === "month" ? "Month" : "Day"}
           valueLabel={u}
           wholeNumbers={days || u === "reps"}
+          figures={grouped ? monthFigures(buckets.map((b) => (b.future ? null : monthOf(b))), row.fine) : undefined}
         />
       )}
     </>
@@ -538,7 +556,8 @@ function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange })
   const names = live.length === 3 ? "All three" : live.map((id) => RING_NAME[id]).join(" and ");
   const one = range === "day";
   const avg = (id: string) => {
-    const xs = inW.map((d) => d.rings.find((y) => y.id === id)).filter((x): x is Row => !!x && !!x.target);
+    // Jan 1: the same rule as every average a day: only days with a number count.
+    const xs = inW.map((d) => d.rings.find((y) => y.id === id)).filter((x): x is Row => !!x && !!x.target && x.done > 0);
     if (!xs.length) return null;
     return { done: xs.reduce((a, x) => a + x.done, 0) / xs.length, goal: xs.reduce((a, x) => a + (x.target ?? 0), 0) / xs.length, unit: xs[0].unit };
   };

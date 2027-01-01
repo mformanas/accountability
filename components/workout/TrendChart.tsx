@@ -19,6 +19,28 @@ export type ChartPoint = {
   detail?: Omit<ChartDetail, "title"> & { title?: string };
 };
 
+/** A short figure for a narrow column: 948, 8.5k, 264k, 1.2M (one decimal under 10 when `fine`). */
+export function compactNum(n: number, fine = false) {
+  const a = Math.abs(n);
+  if (a >= 1e6) return `${(n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, "")}M`;
+  if (a >= 1e4) return `${Math.round(n / 1e3)}k`;
+  if (a >= 1e3) return `${(n / 1e3).toFixed(1).replace(/\.0$/, "")}k`;
+  if (fine && a < 10) return String(Math.round(n * 10) / 10);
+  return String(Math.round(n));
+}
+
+/**
+ * Jan 1 (his call, "show both"): the two figure rows under a chart grouped by month. Average a day counts only the
+ * days that have a number (a day with nothing logged or synced is left out, not counted as zero), the same on every
+ * page; a month with no days shows neither figure.
+ */
+export function monthFigures(months: ({ day: number; total: number } | null)[], fine = false) {
+  return [
+    { label: "a day", values: months.map((m) => (m ? compactNum(m.day, fine) : null)) },
+    { label: "total", values: months.map((m) => (m ? compactNum(m.total, fine) : null)) },
+  ];
+}
+
 export type ChartKind = "columns" | "line" | "area" | "dots";
 /** Stacked columns (Dec 31, Home meal): each bar split into parts, bottom first; `color` is any CSS color or variable. */
 export type ChartStack = { label: string; color: string; values: (number | null)[] }[];
@@ -136,6 +158,7 @@ export function TrendChart({
   legendNote,
   wholeNumbers,
   stack,
+  figures,
 }: {
   title: string;
   summary: string;
@@ -165,6 +188,11 @@ export function TrendChart({
   wholeNumbers?: boolean;
   /** Split each column into parts that add up to its value, with a legend naming each part. Columns only. */
   stack?: ChartStack;
+  /**
+   * Jan 1 (his call, "show both"): short figures printed under each column, one row each (e.g. "a day" and "total"),
+   * so a month's average a day and its total both read without a tap. Shown when the columns are wide enough.
+   */
+  figures?: { label: string; values: (string | null)[] }[];
 }) {
   const headingId = useId();
   const viewKey = `${valueLabel}|${columnLabel}|${givenKind === "dots" ? "d" : "t"}`;
@@ -237,8 +265,12 @@ export function TrendChart({
         : PAD.left + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
 
   // Axis labels: about one every 70px, always the last. On a time axis, at the start of months (or weeks).
-  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 70))));
+  const gap = kind === "columns" ? band : plotW / Math.max(1, n - 1);
+  const figRows = figures && !timeAxis && n > 1 && gap >= 26 ? figures : [];
+  const every = figRows.length ? 1 : Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 70))));
   const labelIdx = timeAxis ? [] : points.map((_, i) => i).filter((i) => (n - 1 - i) % every === 0);
+  const FIG_ROW = 16;
+  const svgH = HEIGHT + (figRows.length ? figRows.length * FIG_ROW + 6 : 0);
   const timeTicks: { x: number; label: string }[] = [];
   if (timeAxis) {
     const span = d1 - d0;
@@ -385,7 +417,7 @@ export function TrendChart({
           }
         }}
       >
-        <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="presentation" className={hover != null ? "has-hover" : undefined}>
+        <svg width={width} height={svgH} viewBox={`0 0 ${width} ${svgH}`} role="presentation" className={hover != null ? "has-hover" : undefined}>
           {ticks.map((t) => (
             <g key={t}>
               <line className="tc-chart-grid" x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />
@@ -403,6 +435,20 @@ export function TrendChart({
             <text key={points[i].key} className="tc-chart-axis" x={x(i)} y={HEIGHT - 6} textAnchor={i === n - 1 && kind !== "columns" ? "end" : "middle"}>
               {points[i].label}
             </text>
+          ))}
+          {figRows.map((row, k) => (
+            <g key={row.label} className="tc-chart-figs">
+              <text className="tc-chart-axis tc-chart-fig-label" x={PAD.left - 6} y={HEIGHT + 10 + k * FIG_ROW} textAnchor="end">
+                {row.label}
+              </text>
+              {row.values.map((v, i) =>
+                v == null ? null : (
+                  <text key={points[i]?.key ?? i} className={`tc-chart-axis tc-chart-fig${hover === i ? " is-on" : ""}`} x={x(i)} y={HEIGHT + 10 + k * FIG_ROW} textAnchor={kind === "columns" ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>
+                    {v}
+                  </text>
+                ),
+              )}
+            </g>
           ))}
           {hover != null && <line className="tc-chart-cross" x1={tipX} x2={tipX} y1={PAD.top} y2={PAD.top + plotH} />}
 

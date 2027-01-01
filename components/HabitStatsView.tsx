@@ -4,7 +4,7 @@ import { heatOf } from "@/lib/heat";
 import Link from "next/link";
 import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useId, useMemo, useState } from "react";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
-import { TrendChart } from "@/components/workout/TrendChart";
+import { monthFigures, TrendChart } from "@/components/workout/TrendChart";
 import { PeriodCal } from "@/components/PeriodCal";
 import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
@@ -1196,6 +1196,7 @@ export function AmountStats({
           axisFormat={words.axis}
           columnLabel={daily ? "Day" : cap(per)}
           valueLabel={cap(words.noun)}
+          figures={daily ? undefined : monthFigures(buckets.map((b) => amountTotals(values, b.start, b.end, min)).map((x) => (x.logged ? { day: x.average, total: x.total } : null)))}
         />
       )}
       </Part>
@@ -1428,6 +1429,16 @@ export function MacroTrend({ health, metric, limit, today: todayProp, range }: {
           axisFormat={(v) => whole(v)}
           columnLabel={daily ? "Day" : cap(per)}
           valueLabel="Grams"
+          figures={
+            daily
+              ? undefined
+              : monthFigures(
+                  buckets.map((b) => {
+                    const d = inW.filter(([x]) => x >= b.start && x <= b.end);
+                    return d.length ? { day: d.reduce((a, [, v]) => a + v, 0) / d.length, total: d.reduce((a, [, v]) => a + v, 0) } : null;
+                  }),
+                )
+          }
         />
       )}
     </div>
