@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { mondayOf, RACE_ORDER, RACES, sessionLine, type RaceEntry, type RaceGoal, type RaceKind } from "@/lib/racePlan";
 import { lookAt, raceFrom } from "@/lib/raceSetup";
+import { DateField } from "./DateField";
 import log from "./QuickLogPage.module.css";
 import css from "./Welcome.module.css";
 import { Box, described, Pick, Step } from "./WelcomeStep";
@@ -88,7 +89,7 @@ export function RaceDetails({ race, next, skip }: { skip: () => Promise<void>; r
         <>
           <div className={css.three}>
             <div className={css.full}><Pick label="Race" value={kind} onChange={setKind} by={described(ids)} options={RACE_ORDER.map((k) => [k, RACES[k].label])} /></div>
-            <Box type="date" label="Race day" min={today} value={date} onChange={setDate} by={described(ids)} />
+            <DateField className={log.field} label="Race day" min={addDays(today, 1)} value={date} onChange={setDate} by={described(ids)} />
             <Box type="text" label="Name (optional)" value={name} onChange={setName} maxLength={60} />
           </div>
           <div className={css.three} role="group" aria-label="In a usual week now">
@@ -147,9 +148,9 @@ export function RacePlanStep({ race, change, save, skip }: { race: RaceEntry; ch
             ))}
           </dl>
           <div className={css.three}>
-            <Pick label="Training days" value={String(race.days)} onChange={(v) => v && change({ ...race, days: Number(v) })} options={[3, 4, 5, 6].filter((n) => n >= (r.tri ? 4 : 3)).map((n) => [String(n), `${n} days a week`])} set />
-            <Pick label="Long day" value={String(race.longDay)} onChange={(v) => v && change({ ...race, longDay: Number(v) })} options={DAYS.map((d, i) => [String(i), d])} set />
-            <div className={css.full}><Pick label="Goal" value={race.goal} onChange={(v) => v && change({ ...race, goal: v as RaceGoal })} options={[["finish", "Finish feeling good"], ["time", "Chase a time"]]} set /></div>
+            <Pick label="Training days" value={String(race.days)} onChange={(v) => v && change({ ...race, days: Number(v) })} options={[3, 4, 5, 6].filter((n) => n >= (r.tri ? 4 : 3)).map((n) => [String(n), `${n} days a week`])} />
+            <Pick label="Long day" value={String(race.longDay)} onChange={(v) => v && change({ ...race, longDay: Number(v) })} options={DAYS.map((d, i) => [String(i), d])} />
+            <div className={css.full}><Pick label="Goal" value={race.goal} onChange={(v) => v && change({ ...race, goal: v as RaceGoal })} options={[["finish", "Finish feeling good"], ["time", "Chase a time"]]} /></div>
           </div>
           <div>
             <h3 className={css.weekTitle}>{thisWeek ? "This week" : `Week of ${shortDay(look.week[0].date)}`}</h3>

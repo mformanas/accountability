@@ -43,6 +43,8 @@ import { InkLoader } from "@/components/InkLoader";
 import { api } from "@/lib/api";
 import { EARLIEST } from "@/lib/firstEntry";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
+import { DateField } from "./DateField";
+import { SelectField } from "./SelectField";
 import styles from "./SetGoalsCalendar.module.css";
 import { IconAction } from "@/components/workout/IconAction";
 import { OwnGoalForm } from "@/components/OwnGoalForm";
@@ -227,7 +229,8 @@ export function SetGoalsCalendar() {
       setPicked(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // An open list or calendar took this Escape for itself.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       if (pending) setPending(null);
       else setPicked(null);
     };
@@ -688,77 +691,18 @@ export function SetGoalsCalendar() {
                 return (
                   <li key={r.id} className={styles.raceCard} data-priority={r.priority}>
                     <div className={styles.inputs}>
-                      <label>
-                        <span>Race</span>
-                        <select value={r.kind} onChange={(e) => setRace(r.id, { kind: e.target.value as RaceEntry["kind"] })}>
-                          {RACE_ORDER.map((k) => (
-                            <option key={k} value={k}>
-                              {RACES[k].label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <SelectField className={styles.boxed} label="Race" value={r.kind} onChange={(v) => setRace(r.id, { kind: v as RaceEntry["kind"] })} options={RACE_ORDER.map((k) => [k, RACES[k].label])} />
                       <label>
                         <span>Name</span>
                         <input type="text" value={r.name} placeholder="Optional" maxLength={60} onChange={(e) => setRace(r.id, { name: e.target.value })} />
                       </label>
-                      <label>
-                        <span>Race day</span>
-                        <input type="date" value={r.date} onChange={(e) => e.target.value && setRace(r.id, { date: e.target.value })} />
-                      </label>
-                      <label>
-                        <span>Priority</span>
-                        <select value={r.priority} onChange={(e) => setRace(r.id, { priority: e.target.value as Priority })}>
-                          {(["A", "B", "C"] as Priority[]).map((p) => (
-                            <option key={p} value={p}>
-                              {PRIORITY_LABEL[p]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        <span>Goal</span>
-                        <select value={r.goal} onChange={(e) => setRace(r.id, { goal: e.target.value as RaceEntry["goal"] })}>
-                          <option value="finish">Finish feeling good</option>
-                          <option value="time">Chase a time</option>
-                        </select>
-                      </label>
-                      <label>
-                        <span>Plan starts</span>
-                        <input type="date" value={own.start} onChange={(e) => e.target.value && setRace(r.id, { start: e.target.value })} />
-                      </label>
-                      <label>
-                        <span>Run, bike, swim days a week</span>
-                        <select value={own.days} onChange={(e) => setRace(r.id, { days: Number(e.target.value) })}>
-                          {[3, 4, 5, 6]
-                            .filter((n) => n >= (RACES[r.kind].tri ? minDays("sprint") : 3))
-                            .map((n) => (
-                              <option key={n} value={n}>
-                                {n} days
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                      <label>
-                        <span>Level</span>
-                        <select value={own.level} onChange={(e) => setRace(r.id, { level: e.target.value as Shared["level"] })}>
-                          {LEVELS.map((l) => (
-                            <option key={l.key} value={l.key}>
-                              {l.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        <span>Long day</span>
-                        <select value={own.longDay} onChange={(e) => setRace(r.id, { longDay: Number(e.target.value) })}>
-                          {WEEKDAY_NAMES.map((n, i) => (
-                            <option key={n} value={i}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <DateField className={styles.boxed} label="Race day" min={r.date && r.date < today ? r.date : today} value={r.date} onChange={(d) => setRace(r.id, { date: d })} />
+                      <SelectField className={styles.boxed} label="Priority" value={r.priority} onChange={(v) => setRace(r.id, { priority: v as Priority })} options={(["A", "B", "C"] as Priority[]).map((p) => [p, PRIORITY_LABEL[p]])} />
+                      <SelectField className={styles.boxed} label="Goal" value={r.goal} onChange={(v) => setRace(r.id, { goal: v as RaceEntry["goal"] })} options={[["finish", "Finish feeling good"], ["time", "Chase a time"]]} />
+                      <DateField className={styles.boxed} label="Plan starts" max={r.date || undefined} value={own.start} onChange={(d) => setRace(r.id, { start: d })} />
+                      <SelectField className={styles.boxed} label="Run, bike, swim days a week" value={String(own.days)} onChange={(v) => setRace(r.id, { days: Number(v) })} options={[3, 4, 5, 6].filter((n) => n >= (RACES[r.kind].tri ? minDays("sprint") : 3)).map((n) => [String(n), `${n} days`])} />
+                      <SelectField className={styles.boxed} label="Level" value={own.level} onChange={(v) => setRace(r.id, { level: v as Shared["level"] })} options={LEVELS.map((l) => [l.key, l.label])} />
+                      <SelectField className={styles.boxed} label="Long day" value={String(own.longDay)} onChange={(v) => setRace(r.id, { longDay: Number(v) })} options={WEEKDAY_NAMES.map((n, i) => [String(i), n])} />
                     </div>
                     <div className={styles.raceFoot}>
                       <span className={styles.note}>{roleNote}</span>
@@ -831,10 +775,7 @@ export function SetGoalsCalendar() {
         <div className={styles.inputs}>
           {numField("Current weight", "lb", wv.current ?? healthWeight?.lb, (v) => editWeight({ current: v }))}
           {numField("Target weight", "lb", wv.target, (v) => editWeight({ target: v }))}
-          <label>
-            <span>By</span>
-            <input type="date" value={wv.date ?? ""} min={today} onChange={(e) => editWeight({ date: e.target.value || undefined })} />
-          </label>
+          <DateField className={styles.boxed} label="By" min={today} value={wv.date ?? ""} onChange={(d) => editWeight({ date: d })} onClear={() => editWeight({ date: undefined })} />
           <label>
             <span>Height</span>
             <span className={styles.pair}>
@@ -865,25 +806,8 @@ export function SetGoalsCalendar() {
             </span>
           </label>
           {numField("Age", "years", wv.age, (v) => editWeight({ age: v }))}
-          <label>
-            <span>Sex (for the estimate)</span>
-            <select value={wv.sex ?? ""} onChange={(e) => editWeight({ sex: (e.target.value || undefined) as WeightGoal["sex"] })}>
-              <option value="">Pick one</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-          </label>
-          <label>
-            <span>Activity</span>
-            <select value={wv.activity ?? ""} onChange={(e) => editWeight({ activity: (e.target.value || undefined) as WeightGoal["activity"] })}>
-              <option value="">Pick one</option>
-              {ACTIVITY.map((a) => (
-                <option key={a.key} value={a.key}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField className={styles.boxed} label="Sex (for the estimate)" value={wv.sex ?? ""} onChange={(v) => editWeight({ sex: v as WeightGoal["sex"] })} options={[["male", "Male"], ["female", "Female"]]} />
+          <SelectField className={styles.boxed} label="Activity" value={wv.activity ?? ""} onChange={(v) => editWeight({ activity: v as WeightGoal["activity"] })} options={ACTIVITY.map((a) => [a.key, a.label])} />
         </div>
         {body !== undefined && (
           <p className={styles.note}>
@@ -1463,23 +1387,17 @@ function DayEditor({
       {!list.length && <p className={styles.note}>Rest day. Add a session to train this day.</p>}
       {list.map((x, i) => (
         <div key={i} className={styles.session} data-sport={x.sport}>
-          <label>
-            <span>Type</span>
-            <select
-              value={x.sport}
-              onChange={(e) => {
-                const sport = e.target.value as Sport;
-                // A new unit (miles vs meters) makes the old number wrong, so it is cleared.
-                update(i, unitOf(sport) === unitOf(x.sport) ? { sport } : { sport, distance: undefined });
-              }}
-            >
-              {SPORTS.filter((sp) => sp !== "rest").map((sp) => (
-                <option key={sp} value={sp}>
-                  {SPORT_LABEL[sp]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            className={styles.boxed}
+            label="Type"
+            value={x.sport}
+            onChange={(v) => {
+              const sport = v as Sport;
+              // A new unit (miles vs meters) makes the old number wrong, so it is cleared.
+              update(i, unitOf(sport) === unitOf(x.sport) ? { sport } : { sport, distance: undefined });
+            }}
+            options={SPORTS.filter((sp) => sp !== "rest").map((sp) => [sp, SPORT_LABEL[sp]])}
+          />
           <label className={styles.wide}>
             <span>Workout</span>
             <input type="text" value={x.title} maxLength={80} onChange={(e) => update(i, { title: e.target.value })} />
@@ -1523,10 +1441,7 @@ function DayEditor({
         </button>
         {list.length > 0 && (
           <span className={styles.move}>
-            <label>
-              <span>Move to</span>
-              <input type="date" value={moveTo} onChange={(e) => setMoveTo(e.target.value)} />
-            </label>
+            <DateField className={styles.boxed} label="Move to" value={moveTo} onChange={setMoveTo} />
             <button type="button" className="text-button" disabled={!moveTo || moveTo === day.date} onClick={() => onMove(moveTo)}>
               Move
             </button>

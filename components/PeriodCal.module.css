@@ -12,6 +12,9 @@
 .pop[data-align="right"] { right: 0; }
 .pop[data-align="left"] { left: 0; }
 .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 0.95rem; }
+.title { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; font: inherit; font-weight: 700; color: inherit; background: none; border: 0; cursor: pointer; }
+.title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.title:focus-visible { outline: none; box-shadow: inset 0 0 0 2px currentColor; }
 .arrow { width: 30px; height: 30px; background: none; border: 2px solid #141414; font-weight: 900; font-size: 1.1rem; line-height: 1; border-radius: 0; }
 .arrow:disabled { opacity: 0.3; cursor: default; }
 .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
@@ -74,3 +77,8 @@
 /* Jan 1: the picker's jump-to-now button matches the Woodblock buttons too. */
 :global(:root[data-demo][data-dtheme="wood"]) .now { background: var(--wood-indigo) !important; color: var(--wood-paper-light, #f4ead2) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; }
 :global(:root[data-demo][data-dtheme="wood"]) .trigger { background: var(--wood-paper-light) !important; color: var(--wood-indigo) !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; box-shadow: none !important; }
+/* Jan 1: the month and year arrows and the months of a year are drawn in the Woodblock line too, not in Poster's black squares. */
+:global(:root[data-demo][data-dtheme="wood"]) .pop :is(.arrow, .cell) { color: var(--wood-indigo); border: 1.5px solid var(--wood-indigo); border-radius: var(--wood-radius-sm); }
+:global(:root[data-demo][data-dtheme="poster"]) .pop :is(.arrow, .cell) { border-width: 1.5px; }
+/* The month, the day letters and the months of a year keep the calendar's own letters on Set goals and the setup screens too. */
+:global(:root[data-demo][data-dtheme]) .pop :is(.head, .title, .dow, .cell) { font-family: var(--ds-font-display) !important; }

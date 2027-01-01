@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
+import { SelectField } from "./SelectField";
 import log from "./QuickLogPage.module.css";
 import css from "./Welcome.module.css";
 
@@ -32,7 +33,7 @@ export function Step({ title, line, children, read, skip, next = "Next" }: { tit
     const r = read();
     if (typeof r !== "string") return void run(r);
     setError(r);
-    form.current?.querySelector<HTMLElement>("input")?.focus();
+    form.current?.querySelector<HTMLElement>("input, .field-box > button, .field-box [aria-haspopup]")?.focus();
   };
   return (
     <form ref={form} onSubmit={submit} noValidate>
@@ -70,7 +71,7 @@ export function Box({ label, unit, value, onChange, by, bad, type = "number", ..
     <label className={log.field}>
       <span>{label}</span>
       <span className={log.input}>
-        <input type={type} {...(type === "number" ? { inputMode: "decimal" as const, min: 0, step: "any" } : {})} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={by} aria-invalid={bad || undefined} {...rest} />
+        <input type={type} autoComplete="off" {...(type === "number" ? { inputMode: "decimal" as const, min: 0, step: "any" } : {})} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={by} aria-invalid={bad || undefined} {...rest} />
         {unit && <em>{unit}</em>}
       </span>
     </label>
@@ -78,21 +79,7 @@ export function Box({ label, unit, value, onChange, by, bad, type = "number", ..
 }
 
 export const described = (ids: { line: string; error?: string }) => [ids.line, ids.error].filter(Boolean).join(" ");
-/** A labelled list to pick from, drawn like the boxes. `set`: it always holds a choice, so there is no empty one. */
-export function Pick({ label, value, onChange, options, by, set }: { set?: boolean; label: string; value: string; onChange: (v: string) => void; options: (readonly [string, string])[]; by?: string }) {
-  return (
-    <label className={log.field}>
-      <span>{label}</span>
-      <span className={log.input}>
-        <select value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={by}>
-          {!set && <option value="">Pick one</option>}
-          {options.map(([k, name]) => (
-            <option key={k} value={k}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </span>
-    </label>
-  );
+/** A labelled list to pick from, drawn like the boxes. */
+export function Pick(p: { label: string; value: string; onChange: (v: string) => void; options: (readonly [string, string])[]; by?: string }) {
+  return <SelectField {...p} className={log.field} />;
 }

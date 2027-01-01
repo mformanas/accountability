@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { ConnectHealthSteps } from "@/components/HealthRoute";
 import { InkLoader } from "@/components/InkLoader";
-import { fromISO, todayISO } from "@/lib/dates";
+import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
 import { foodEstimate, type FoodAnswers, type FoodEstimate } from "@/lib/foodTargets";
 import { startTour } from "@/lib/guidedTour";
@@ -15,6 +15,7 @@ import { coveredByRaces, lookAt } from "@/lib/raceSetup";
 import { enterName, getCurrentUser } from "@/lib/session";
 import { ACTIVITY, type Activity } from "@/lib/weightGoal";
 import { NinjaGuide } from "./NinjaGuide";
+import { DateField } from "./DateField";
 import log from "./QuickLogPage.module.css";
 import { RaceChoice, RaceDetails, RacePlanStep } from "./WelcomeRace";
 import { OwnGoals } from "./WelcomeOwn";
@@ -309,7 +310,7 @@ function NameStep({ onNext }: { onNext: (name: string) => Promise<void> }) {
   const [name, setName] = useState(() => getCurrentUser()?.name ?? "");
   return (
     <Step title="Your name" line="Your goals and everything you log are kept under this name. Type the same one next time to come back to them." read={() => (name.trim() ? () => onNext(name) : "Type your name to continue.")}>
-      {(ids) => <Box type="text" label="Name" value={name} onChange={setName} by={described(ids)} bad={!!ids.error} autoComplete="given-name" maxLength={40} />}
+      {(ids) => <Box type="text" label="Name" value={name} onChange={setName} by={described(ids)} bad={!!ids.error} maxLength={40} />}
     </Step>
   );
 }
@@ -554,7 +555,7 @@ function WeightStep({ weight, save }: { weight: SavedPlan["weight"]; save: (w: S
         <div className={log.row4}>
           <Box label="Weight now" unit="lb" value={now} onChange={setNow} by={described(ids)} />
           <Box label="Goal weight" unit="lb" value={target} onChange={setTarget} by={described(ids)} />
-          <Box type="date" label="By" min={today} value={date} onChange={setDate} by={described(ids)} />
+          <DateField className={log.field} label="By" min={addDays(today, 1)} value={date} onChange={setDate} by={described(ids)} />
         </div>
       )}
     </Step>

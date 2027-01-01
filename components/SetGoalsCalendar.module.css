@@ -36,7 +36,7 @@
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px 12px;
 }
-.inputs label, .session label { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; min-width: 0; }
+.inputs label, .session label, .boxed { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; min-width: 0; }
 .inputs :is(input, select), .session :is(input, select), .move input { width: 100%; min-width: 0; font: inherit; font-weight: 400; font-size: 1rem; }
 
 .summary { display: grid; gap: 6px; }
@@ -145,7 +145,7 @@
 .session > :global(.text-button) { grid-column: 1 / -1; justify-self: start; }
 .editorActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .move { display: inline-flex; gap: 8px; align-items: end; }
-.move label { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; }
+.move .boxed { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
 .actions :global(.quick-note) { margin-right: auto; }
@@ -389,10 +389,18 @@
    Log a goal and the detail pages; no more pill sitting on the frame. */
 :global(:root[data-demo][data-dtheme]) .panel > .title { margin: 0 0 0 -16px !important; transform: none !important; letter-spacing: 0.04em; }
 /* Dec 31: a choice whose words are longer than one field (Activity) takes two columns, so nothing is cut off. */
-.inputs label:has(select) { grid-column: span 2; }
-@media (max-width: 400px) { .inputs label:has(select) { grid-column: 1 / -1; } }
+.inputs .boxed:has([role="combobox"]) { grid-column: span 2; }
+@media (max-width: 400px) { .inputs .boxed:has([role="combobox"]) { grid-column: 1 / -1; } }
 /* The clash list is one of the page's rows (red left edge, like the race rows' coloured edge), not a separate box. */
 :global(:root[data-demo][data-dtheme]) :is(:global(dialog[aria-label="Goals"]), :global(.goals-page)) .clashBox[role="note"] { border: 2px solid var(--ink) !important; border-left: 6px solid #e0412b !important; border-radius: 6px !important; box-shadow: none !important; }
 
 /* Demo: main actions sit on the right with the primary button last (design system rule, Dec 31). */
 :global(:root[data-demo][data-dtheme]) .saveRow { flex-direction: row-reverse; justify-content: flex-start; margin-left: auto; }
+/* Typed boxes are drawn like the lists and dates next to them (FieldPop.module.css). */
+:global(:root[data-demo][data-dtheme]) :is(.inputs, .session, .move, .customRow) input { height: 44px; padding: 8px 12px !important; font: 600 1rem/1.3 var(--ds-font-body) !important; box-sizing: border-box; }
+/* Jan 1: the day panel stays on the page's right edge in Woodblock too; the line above that places the cards moved it to the end of the page. */
+:global(:root[data-demo][data-dtheme="wood"]) .drawer { position: fixed; }
+/* The day panel sits outside the page's own box, so its boxes and buttons get the page's look here. */
+:global(:root[data-demo][data-dtheme]) .drawer .session input { background: #fff !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
+:global(:root[data-demo][data-dtheme]) .drawer button:is(:global(.text-button), :global(.secondary-button)) { background: var(--gs-card) !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
+:global(:root[data-demo][data-dtheme]) .drawer :is(div, p, span, label, button) { font-family: var(--ds-font-body); }

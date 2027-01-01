@@ -201,3 +201,11 @@ Detail cards use a plain edge border (the hand-drawn double frame inside cards w
 ## First-time setup (Jan 1)
 - One card per screen in the Set goals look, at most 760px wide, with the slanted title in the habit's colour, the back arrow at top left, Skip then Next at the right. See docs/ONBOARDING.md.
 - **Progress bar:** one part per goal screen, drawn like the dashboard's bars (Poster: cream track, ink edge; Woodblock: indigo wash, hand-cut corners), filled with the habit's colour.
+
+## Fields that open
+
+- `components/SelectField.tsx` is the one dropdown and `components/DateField.tsx` the one date field. Use them instead of `<select>` and `<input type="date">`, whose opened state is drawn by the browser.
+- `DateField` opens the same calendar as the dashboard (`PeriodCal`). In a field it also takes days ahead, and tapping the month's name shows the year's months, so a date months away is a few taps.
+- `lib/useFloat.ts` places what opens: in the top layer, under its field or above it, always on the screen.
+- Both work from the keyboard. Esc closes the list or calendar and nothing else.
+- `FieldPop.module.css` holds the closed field and the open list in both styles. Typed boxes next to them match it.
