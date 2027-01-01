@@ -13,7 +13,7 @@ import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { PeriodCal } from "./PeriodCal";
 import { getCurrentUser, rememberedName } from "@/lib/session";
-import { isHomeMeal, MEALS, mealsIn, rangeStart } from "@/lib/activity";
+import { HOME_MEAL, isCookingName, isHomeMeal, MEALS, mealsIn, rangeStart } from "@/lib/activity";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
@@ -38,8 +38,17 @@ type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** limit: a ceiling, not a target (calories, carbs, fat: his Dec 29 call). Going over is a warning, never a win. */
 export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean; note?: string; meals?: { mask: number; unnamed: boolean; counts?: number[] };
   /** On a week's row: a weekly distance they set themselves (first-time setup), not one from a race plan. */
-  own?: boolean };
+  own?: boolean;
+  /** Shown with no target: an amount to see, with no number to reach (water with no goal). */
+  show?: boolean };
 type Loaded = { day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+
+/**
+ * Jan 1 (his Dec 29 rule, and the switch check): a goal is done when it reaches its target; a limit (calories, carbs,
+ * fat) is kept only once something was logged and it stays under, so an empty day counts 0, the same in the day's
+ * count, the banners and the charts.
+ */
+export const goalMet = (r: Row) => !!r.target && (r.limit ? r.done > 0 && r.done <= r.target : r.done >= r.target);
 
 export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
@@ -56,7 +65,7 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
   const name = c.name.trim();
   const unit = c.unit.trim();
   const inRange = (d: string) => d >= from && d <= today;
-  const cat = data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+  const cat = isHomeMeal(name) ? data.categories.find((x) => isCookingName(x.name)) : data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
   let done = 0;
   let tracked = !!cat;
   if (cat) {
@@ -175,8 +184,8 @@ function LiveProgress() {
     if (from > realToday) return out;
     const days = await loadDayRows(from, last, realToday);
     for (const [d, rows] of Object.entries(days)) {
-      const set = rows.filter((r) => r.target && !r.limit);
-      out[d] = { done: set.filter((r) => r.done >= r.target!).length, set: set.length };
+      const set = rows.filter((r) => r.target);
+      out[d] = { done: set.filter(goalMet).length, set: set.length };
     }
     monthCache.current.set(month, out);
     return out;
@@ -262,6 +271,18 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   // Jan 1: a weekly run, bike or swim distance from the first-time setup. A race plan's own distances come first.
   const weekly = (k: "runWeek" | "rideWeek" | "swimWeek", v: number): { target: number | null; own?: boolean } =>
     v > 0 ? { target: v } : isDemo() && span === "week" && g[k] ? { target: g[k]!, own: true } : { target: null };
+  // Jan 1 (the switch): his Home meal is logged on his Cooking item from Log a goal; it shows in Daily goals even
+  // with no Home meal goal in Set goals. Someone new sees only what they set up.
+  const homeMeal: Row[] =
+    !isNewDemo() && !loaded.custom.some((c) => isHomeMeal(c.name)) && loaded.data.categories.some((c) => isCookingName(c.name))
+      ? [customRow({ id: "homemeal", name: HOME_MEAL, unit: "" }, from, end, days, loaded.data)]
+      : [];
+  // Water with no goal shows once Apple Health sends some, as the amount with no number to reach.
+  const waterMl = health("water");
+  const water: Row[] =
+    !loaded.custom.some((c) => /water/i.test(c.name)) && waterMl > 0
+      ? [{ id: "water", group: "daily", kind: "custom", label: "Water", unit: "L", done: waterMl / 1000, target: null, fine: true, show: true }]
+      : [];
   const rings: Row[] = hasRings
     ? [
         { id: "move", group: "daily", kind: "ring", label: "Move", unit: "kcal", done: health("active_energy"), target: 600 * days },
@@ -272,6 +293,8 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   return [
     { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
     ...loaded.custom.map((c) => customRow(c, from, end, days, loaded.data)),
+    ...homeMeal,
+    ...water,
     ...rings,
     { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), ...weekly("runWeek", p.run), fine: true },
     { id: "ride", group: "cardio", kind: "ride", label: "Bike", unit: "mi", done: dist("ride"), ...weekly("rideWeek", p.ride), fine: true },
@@ -336,11 +359,12 @@ export function DayPicker({ date, today, onPick, counts }: { date: string; today
 type WeightView = { now?: number; prev?: WeightEntry; last?: WeightEntry; start: number; target: number; by?: string };
 
 function weightView(goal: WeightGoal | undefined, list: WeightEntry[], day: string): WeightView | undefined {
-  if (!goal?.target || !goal.current) return undefined;
+  // Jan 1: his weight goal has a target and a date but no starting weight; the weigh-in tile needs only the target.
+  if (!goal?.target) return undefined;
   const upTo = list.filter((w) => w.date <= day).sort((a, b) => a.date.localeCompare(b.date));
   const todays = upTo.find((w) => w.date === day);
   const before = upTo.filter((w) => w.date < day);
-  return { now: todays?.lb, prev: before[before.length - 1], last: todays ? undefined : before[before.length - 1], start: goal.current, target: goal.target, by: goal.date };
+  return { now: todays?.lb, prev: before[before.length - 1], last: todays ? undefined : before[before.length - 1], start: goal.current ?? upTo[0]?.lb ?? goal.target, target: goal.target, by: goal.date };
 }
 
 
@@ -373,8 +397,10 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
   }, []);
 
   const pairs = day.map((d, i) => ({ d, w: week[i] }));
-  const set = day.filter((r) => r.target && !r.limit);
-  const done = set.filter((r) => r.done >= r.target!).length;
+  // The day's count takes in every goal the banners count, limits and the weigh-in too, so the two always agree.
+  const set = day.filter((r) => r.target);
+  const done = set.filter(goalMet).length + (weight?.now !== undefined ? 1 : 0);
+  const setCount = set.length + (weight ? 1 : 0);
   // Jan 1: a goal counts as set however it is kept: for the day, for the week, a weigh-in or a record.
   const nothing = !day.some((r) => r.target || r.meals) && !week.some((r) => r.target) && !weight;
   // Dec 31 (his call): "When I click on any of the detail on dashboard to go into the detail page, I don't like the
@@ -387,7 +413,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
       <div className={manga.head}>
         <h1 className={`app-tabs-name ${manga.name}`}>{name || "You"}!</h1>
         <span className={manga.day}>
-          {date === today ? "Today" : dayLabel(date)} <small>{done}/{set.length} done</small>
+          {date === today ? "Today" : dayLabel(date)} <small>{done}/{setCount} done</small>
         </span>
         <DayPicker date={date} today={today} onPick={onPick} counts={counts} />
         {/* Dec 30 (his call): a three-dot menu at top right. */}

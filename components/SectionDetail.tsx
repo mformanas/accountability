@@ -28,7 +28,7 @@ import { loadRacePlan } from "@/lib/racePlan";
 import { withoutSports } from "@/lib/workouts";
 import { OtherWorkouts, SplitBlocks } from "@/components/SplitExercises";
 import { splitsOf } from "@/lib/goals";
-import { HOME_MEAL, isCookingName, isHomeMeal, MEALS, mealsIn } from "@/lib/activity";
+import { HOME_MEAL, isCookingName, MEALS, mealsIn } from "@/lib/activity";
 import css from "./SectionDetail.module.css";
 
 /**
@@ -146,7 +146,7 @@ function Section({ id, day }: { id: string; day: string }) {
         s.points.push({ day: d, done: r.done, target: r.target });
         byId.set(r.id, s);
       }
-    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && s.points.some((p) => p.done > 0)));
+    return [...byId.values()].filter((s) => s.points.some((p) => p.target) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
   }, [rows, sec]);
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
   const { data } = useData(true, 0);
@@ -163,7 +163,7 @@ function Section({ id, day }: { id: string; day: string }) {
     }
     if (id === "daily") list.push({ id: "weight", label: "Weight" });
     // Dec 31 (his call): Home meal is a record, not a goal, so it has no target row; it still gets its page.
-    const meal = id === "daily" ? data.categories?.find((c) => isHomeMeal(c.name)) : undefined;
+    const meal = id === "daily" ? data.categories?.find((c) => isCookingName(c.name)) : undefined;
     if (meal) list.push({ id: "homemeal", label: HOME_MEAL });
     if (others.length) list.push({ id: "others", label: "Others" });
     return list;
@@ -276,7 +276,7 @@ function Section({ id, day }: { id: string; day: string }) {
         });
     }
     if (id === "daily" && pick === "homemeal") {
-      const c = cats.find((x) => isHomeMeal(x.name));
+      const c = cats.find((x) => isCookingName(x.name));
       if (c) out.push({ key: "homemeal", label: HOME_MEAL, body: <HomeMealHistory catId={c.id} checkIns={data.checkIns!.filter((r) => r.categoryId === c.id && r.done)} day={day} /> });
     }
     if (id === "nutrition") {

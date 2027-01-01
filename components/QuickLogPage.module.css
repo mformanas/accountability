@@ -12,6 +12,8 @@
 .grid > .card > * { align-self: flex-start; }
 .grid > .card > :is(label, .ask, div:not(.pair)) { align-self: stretch; }
 .grid > .card > :last-child { margin-top: auto; }
+/* A card that holds only a line of text keeps it under its title, not at the bottom of the box (Jan 1). */
+.grid > .card > .lead:last-child { margin-top: 0; }
 .stack { display: grid; gap: 14px; }
 .card { display: grid; gap: 10px; padding: 14px 16px; position: relative; }
 .card h2 { margin: 0 0 2px; font-size: 1rem; text-transform: uppercase; }

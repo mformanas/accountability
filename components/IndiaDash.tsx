@@ -6,7 +6,8 @@
  */
 import { demoStyle } from "@/lib/demoStyle";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { Row } from "./GoalProgressView";
+import { goalMet, type Row } from "./GoalProgressView";
+import { isNewDemo } from "@/lib/demo";
 import s from "./IndiaDash.module.css";
 import { isDemo } from "@/lib/demo";
 import { HabitHero } from "./HabitScene";
@@ -79,6 +80,8 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
   const under = wk !== null && tag;
   // Jan 1: a weekly distance with no race plan has no number for the day, so the row shows the week itself.
   if (!t && week?.own && week.target) return <WeekRow d={week} day={d} color={color} open={open} />;
+  // Jan 1: no goal and no plan for the week: the week's distance so far, with no number to reach.
+  if (!t && week && !week.target && d.group === "cardio") return <WeekRow d={week} day={d} color={color} open={open} />;
   const text = t && !yesno ? (
     <>
       <b><Slot v={num(d.done, d.fine)} /></b> / <Slot v={num(t, d.fine)} /> {u} {!quiet && <i>· {note}</i>}
@@ -107,6 +110,17 @@ function GoalRow({ d, color, open, week }: { d: Row; color: string; open: Open; 
 /** A weekly distance they set themselves: the week's miles or meters against it, with the same bar and Done stamp. */
 function WeekRow({ d, day, color, open }: { d: Row; day: Row; color: string; open: Open }) {
   const t = d.target ?? 0;
+  if (!t)
+    return (
+      <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, day)}>
+        <span className={s.rowTop}>
+          <span className={s.label}>{d.label}</span>
+        </span>
+        <span className={s.value}>
+          <b><Slot v={num(d.done, d.fine)} /></b> {unitOf(d)} this week
+        </span>
+      </button>
+    );
   const u = unitOf(d);
   return (
     <button type="button" className={s.row} style={{ "--ink": color } as CSSProperties} onClick={(e) => open(e.currentTarget, day)} data-met={met(d) || undefined}>
@@ -570,7 +584,9 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
   // Demo only: ?hide=cardio,strength hides sections, for checking the layout with fewer columns.
   const hide = typeof window !== "undefined" && isDemo() ? (new URLSearchParams(window.location.search).get("hide") ?? "").split(",") : [];
   // Home meal has no target (view only, his Dec 31 call) but still shows in Daily goals.
-  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "homemeal" || (d.group === "cardio" && w?.target)));
+  // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Cardio always shows
+  // its three, with the week's distance where no goal or plan sets one; someone new sees only what they set up.
+  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "homemeal" || (d.show && d.done > 0) || (d.group === "cardio" && (w?.target || !isNewDemo()))));
   const g = (gs: string[]) => (gs.some((x) => hide.includes(x === "workouts" ? "strength" : x === "calories" || x === "macros" ? "nutrition" : x)) ? [] : g0(gs));
   const daily = g(["daily"]);
   const cardio = g(["cardio"]);
@@ -580,13 +596,13 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
   const reps = str.filter(({ d }) => !["legs", "push", "pull"].includes(d.id));
   const scoreOf = (rows: { d: Row }[]) => {
     const t = rows.filter(({ d }) => d.target);
-    const ok = t.filter(({ d }) => (d.limit ? !over(d) : met(d))).length;
+    const ok = t.filter(({ d }) => goalMet(d)).length;
     return t.length ? `${ok}/${t.length}` : "Rest";
   };
   /** Weight counts as one more daily goal, done once today's weight is logged. */
   const dailyWithWeight = () => {
     const t = daily.filter(({ d }) => d.target);
-    const ok = t.filter(({ d }) => (d.limit ? !over(d) : met(d))).length + (weight?.now !== undefined ? 1 : 0);
+    const ok = t.filter(({ d }) => goalMet(d)).length + (weight?.now !== undefined ? 1 : 0);
     return `${ok}/${t.length + 1}`;
   };
   const cardioAvg = cardio.filter(({ w }) => w?.target).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));

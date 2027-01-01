@@ -364,7 +364,7 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
         </button>
           </>
         ) : (
-          <p className={s.ask}>Water comes in from Apple Health.</p>
+          <p className={`${s.ask} ${s.lead}`}>Water comes in from Apple Health.</p>
         )}
       </section>
       <section className={s.card}>
