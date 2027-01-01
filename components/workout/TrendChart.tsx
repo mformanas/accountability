@@ -434,6 +434,8 @@ export function TrendChart({
             stack &&
             stack.map((part, k) => (
               <g key={part.label}>
+                {/* An ink edge under each line keeps the light colours readable on Poster's yellow. */}
+                <path className="tc-stack-edge" d={path(part.values)} style={{ strokeDasharray: STACK_DASH[k] || undefined }} />
                 <path className="tc-stack-line" d={path(part.values)} style={{ stroke: part.color, strokeDasharray: STACK_DASH[k] || undefined }} />
                 {n <= 31 &&
                   part.values.map((v, i) =>

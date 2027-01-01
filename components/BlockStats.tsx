@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useEffect, useId, useState } from "react";
+import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useId, useState } from "react";
 import { BlockDates, BlockDay, OnlyBlocks, type Place, PLACES, SportStats } from "@/components/HabitStatsView";
 import { PeriodCal } from "@/components/PeriodCal";
 import { addDays, fromISO, toISO, todayISO } from "@/lib/dates";
@@ -99,6 +99,12 @@ function periodLabel(r: StatsRange, d: string, today: string) {
   return d.slice(0, 4) === today.slice(0, 4) ? "This year" : String(t.getFullYear());
 }
 
+/**
+ * The day a detail page was opened for (the dashboard's picked day). Each block starts on the period that holds it, so
+ * the period's name and what the block adds up always agree, also after midnight. Pages without one start on today.
+ */
+export const PageDay = createContext<string | null>(null);
+
 export function Block({ kind, filter, noDay, children }: { kind: string; filter: boolean; noDay?: boolean; children: (r: StatsRange) => ReactNode }) {
   const ranges = noDay ? RANGES.filter((x) => x.id !== "day") : RANGES;
   // Dec 30 (his call): every chart opens on Year, and whatever he changes stays until a browser refresh.
@@ -110,12 +116,15 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
   const setAt = (d: string | null) => setAtKept(d ?? "");
   const [marked, setMarked] = useState<Set<string> | null>(null);
   const today = todayISO();
-  const base = at ?? today;
+  const page = useContext(PageDay);
+  const start = page && page < today ? page : today;
+  const base = at ?? start;
   const go = (d: string | null, range = r) => {
     if (!d) return setAt(null);
     const end = periodEnd(range, d, today);
-    setAt(end === today ? null : end);
+    setAt(end === periodEnd(range, start, today) ? null : end);
   };
+  const onNow = periodEnd(r, base, today) === periodEnd(r, today, today);
   const t = fromISO(base);
   const prevDay = r === "day" ? addDays(base, -1) : r === "week" ? addDays(weekStart(base), -1) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth(), 0)) : `${t.getFullYear() - 1}-12-31`;
   const nextStart = r === "day" ? addDays(base, 1) : r === "week" ? addDays(weekStart(base), 7) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 1)) : `${t.getFullYear() + 1}-01-01`;
@@ -133,8 +142,8 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
               ›
             </button>
             {/* Dec 30 (his call): one tap back to the current day, week, month or year. Hidden when already there. */}
-            {at && (
-              <button type="button" className={css.navNow} onClick={() => go(null)}>
+            {!onNow && (
+              <button type="button" className={css.navNow} onClick={() => go(today)}>
                 {NOW[r]}
               </button>
             )}
@@ -144,7 +153,7 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
         </div>
       )}
       <BlockDates.Provider value={setMarked}>
-        <BlockDay.Provider value={at}>
+        <BlockDay.Provider value={at ?? (start === today ? null : start)}>
           <div className={css.blockBody}>{children(r)}</div>
         </BlockDay.Provider>
       </BlockDates.Provider>

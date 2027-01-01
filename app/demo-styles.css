@@ -357,3 +357,5 @@
 :root[data-demo] .tc-stack-pt { stroke: var(--poster-ink, #141414); stroke-width: 1.2; }
 :root[data-demo][data-dtheme="wood"] .tc-stack-pt { stroke: var(--wood-indigo, #22314d); }
 :root[data-demo] .tc-stack-key-line { vertical-align: middle; }
+:root[data-demo] .tc-stack-edge { fill: none; stroke: var(--poster-ink, #141414); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+:root[data-demo][data-dtheme="wood"] .tc-stack-edge { stroke: var(--wood-indigo, #22314d); stroke-width: 4.5; opacity: 0.8; }

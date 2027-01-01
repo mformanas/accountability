@@ -4,10 +4,10 @@ import { EditEntry, SourceTag } from "@/components/SourceTag";
 import { editHref } from "@/lib/entrySource";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
+import { Block, BLOCKS, PageDay, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, BlockDay, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, BlockDay, Card as StatCard, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
 import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
@@ -55,6 +55,23 @@ const BANNER: Record<string, { kind: string; kinds?: string[] }> = {
 type Item = { id: string; label: string };
 const SPORT_TITLE = { run: "Running", ride: "Biking", swim: "Swimming" } as const;
 type Point = { day: string; done: number; target: number | null };
+/**
+ * Dec 31 (his call): "When I'm clicking on water or move exercise stand filter, there seems to be a lag." Those pages
+ * add up a whole year of goals for every block (Water twice, Move, Exercise and Stand four times), each from scratch.
+ * The same stretch is now added up once and kept until the browser is refreshed, as his Dec 27 rule asks ("once the
+ * page is loaded, it should not keep fetching new data").
+ */
+const DAY_ROWS = new Map<string, Promise<Record<string, Row[]>>>();
+function dayRows(from: string, last: string, today: string) {
+  const key = `${from}|${last}|${today}`;
+  let p = DAY_ROWS.get(key);
+  if (!p) {
+    p = loadDayRows(from, last, today);
+    p.catch(() => DAY_ROWS.delete(key));
+    DAY_ROWS.set(key, p);
+  }
+  return p;
+}
 /** Dec 31 (his call): "the detail page should have all three together." Move, Exercise and Stand share one page. */
 const RING_IDS = ["move", "exercise", "stand"];
 const RING_NAME: Record<string, string> = { move: "Move", exercise: "Exercise", stand: "Stand" };
@@ -96,7 +113,7 @@ function Section({ id, day }: { id: string; day: string }) {
   const win = windowFor("week", day, day);
   useEffect(() => {
     let live = true;
-    loadDayRows(win.start, win.end, realToday).then((r) => live && setRows(r));
+    dayRows(win.start, win.end, realToday).then((r) => live && setRows(r));
     return () => {
       live = false;
     };
@@ -322,6 +339,7 @@ function Section({ id, day }: { id: string; day: string }) {
         </div>
       )}
       {ready && (
+        <PageDay.Provider value={day}>
         <div ref={setPage} className={`habit-stats ${revealed ? "" : css.laying}`} data-kind={bannerKind} aria-hidden={revealed ? undefined : true}>
           {/* One goal picked: its own banner, as on its habit page. */}
           <HabitHero key={`${id}-${pick}`} kind={bannerKind} kinds={bannerKinds} noNumber />
@@ -343,6 +361,7 @@ function Section({ id, day }: { id: string; day: string }) {
           {id === "daily" && (pick === "all" || pick === "weight") && <WeightBlock day={day} titled={pick === "all"} />}
           {!goals.length && pick !== "weight" && <p className={css.empty}>No goals here yet.</p>}
         </div>
+        </PageDay.Provider>
       )}
     </div>
   );
@@ -367,7 +386,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
   useEffect(() => {
     let live = true;
     setPts(null);
-    loadDayRows(w.start, w.end, todayISO()).then((r) => {
+    dayRows(w.start, w.end, todayISO()).then((r) => {
       if (!live) return;
       setPts(
         Object.keys(r)
@@ -470,7 +489,7 @@ function RingsTiles({ day: dayProp, range }: { day: string; range: StatsRange })
   useEffect(() => {
     let live = true;
     setDays(null);
-    loadDayRows(from, w.end, todayISO()).then((r) => {
+    dayRows(from, w.end, todayISO()).then((r) => {
       if (!live) return;
       setDays(Object.keys(r).sort().map((d) => ({ day: d, rings: r[d].filter((x) => x.kind === "ring") })));
     });
@@ -749,9 +768,9 @@ function HomeMealDays({ catId, checkIns, day }: { catId: string; checkIns: { dat
     d.setDate(d.getDate() - i);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   });
+  // Dec 31: the list sits in the shared card with its heading, like the lists on every other detail page.
   return (
-    <>
-      <h2>Last two weeks</h2>
+    <StatCard title="Last two weeks" id="home-meal-days">
       <ul className={css.mealDays}>
         {days.map((d) => {
           const r = byDay.get(d);
@@ -778,6 +797,6 @@ function HomeMealDays({ catId, checkIns, day }: { catId: string; checkIns: { dat
           );
         })}
       </ul>
-    </>
+    </StatCard>
   );
 }
