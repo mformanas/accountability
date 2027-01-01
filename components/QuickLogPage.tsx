@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { demoParam, isDemo, strengthDraftKey, workoutTabKey } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
-import { HOME_MEAL, isMealGoal, mealBit, mealItem, MEALS, mealsIn } from "@/lib/activity";
+import { HOME_MEAL, isMealGoal, mealBit, mealItem, MEALS } from "@/lib/activity";
 import { buildCalendar, loadRacePlan, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
 import { bumpData } from "@/lib/changes";
 import { DAILY_MOVES } from "@/lib/goals";
@@ -282,10 +282,10 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
   const toMl = (v: number) => (/^l/i.test(waterUnit) ? v * 1000 : /oz/i.test(waterUnit) ? v * 29.5735 : /cup/i.test(waterUnit) ? v * 236.6 : v);
 
   // Dec 31 (his calls): "When I'm selecting home meal... there is no feedback that it's been logged." / "each meal I
-  // should able to log only once." The day's meals are read from the store; a tapped meal fills at once with a tick and
-  // its time, a logged one can't be logged again, and one save at a time goes out.
-  const [meals, setMeals] = useState<{ mask: number; at?: string } | null>(null);
-  const [mealTimes, setMealTimes] = useState<Record<string, string>>({});
+  // should able to log only once." The day's meals are read from the store; a tapped meal fills at once and says Done
+  // (Jan 1, his call: "it should not show time on the buttons!... just mark done there"), a logged one can't be logged
+  // again, and one save at a time goes out.
+  const [meals, setMeals] = useState<{ mask: number } | null>(null);
   const mealSaving = useRef(false);
   useEffect(() => {
     if (!cookCat) return;
@@ -293,7 +293,7 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
       api.checkIns(day, day).then(
         (rows) => {
           const r = rows.find((x) => x.categoryId === cookCat.id && x.done);
-          setMeals({ mask: r?.value ?? 0, at: r?.updatedAt });
+          setMeals({ mask: r?.value ?? 0 });
         },
         () => setMeals({ mask: 0 }),
       );
@@ -307,9 +307,7 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
     const before = meals?.mask ?? 0;
     if (before & bit) return;
     mealSaving.current = true;
-    const at = new Date().toISOString();
-    setMeals((p) => ({ mask: (p?.mask ?? 0) | bit, at }));
-    setMealTimes((p) => ({ ...p, [m]: timeOf(at) }));
+    setMeals((p) => ({ mask: (p?.mask ?? 0) | bit }));
     try {
       const item = cookCat ?? (await api.addCategory(HOME_MEAL));
       if (!cookCat) addCat(item);
@@ -317,11 +315,7 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
       if (!(now & bit)) await api.setAmount(day, item.id, now | bit, true);
       done(addLog({ date: day, kind: "cooking", label: `${HOME_MEAL}: ${m}`, detail: m }));
     } catch (e) {
-      setMeals((p) => ({ mask: (p?.mask ?? 0) & ~bit, at: p?.at }));
-      setMealTimes((p) => {
-        const { [m]: _, ...rest } = p;
-        return rest;
-      });
+      setMeals((p) => ({ mask: (p?.mask ?? 0) & ~bit }));
       fail(e);
     } finally {
       mealSaving.current = false;
@@ -409,16 +403,10 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
           <div className={s.pair}>
             {MEALS.map((m) => {
               const had = !!((meals?.mask ?? 0) & mealBit(m));
-              const when = mealTimes[m] ?? (had && mealsIn(meals?.mask).length === 1 && meals?.at ? timeOf(meals.at) : undefined);
               return (
-                <button key={m} type="button" className={had ? `${s.meal} ${s.mealHad} meal-had` : s.meal} aria-pressed={had} aria-disabled={had || undefined} onClick={() => logMeal(m)}>
-                  {had && (
-                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                      <path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
-                  {m}
-                  {had && when && <small className={s.mealWhen}>{when}</small>}
+                <button key={m} type="button" className={had ? `${s.meal} ${s.mealHad} meal-had` : s.meal} aria-pressed={had} aria-disabled={had || undefined} aria-label={had ? `${m} done` : m} onClick={() => logMeal(m)}>
+                  <span>{m}</span>
+                  {had && <small className={s.mealWhen}>Done</small>}
                 </button>
               );
             })}
@@ -472,7 +460,6 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
                       <path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                     Done
-                    {checked[cat.id] && <small className={s.mealWhen}>{timeOf(checked[cat.id]!)}</small>}
                   </span>
                 ) : (
                   <button
