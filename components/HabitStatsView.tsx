@@ -1214,7 +1214,8 @@ export function AmountStats({
       )}
 
       <Part k="weekdays">
-      {t.logged > 2 && (
+      {/* Jan 1: shown from the first logged day; with none, the block says nothing was logged. */}
+      {t.logged > 0 && (
         <Card title="By day of the week" id="habit-weekdays">
           <p className="stat-summary">Your average on each day of the week, {w.within}.</p>
           <Bars caption={`Average ${words.noun} by weekday`} rows={WEEKDAYS.map((d, k) => ({ label: d, value: wd[k], shown: wd[k] ? words.show(Math.round(wd[k] * 10) / 10) : "None" }))} />
