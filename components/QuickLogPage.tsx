@@ -1499,7 +1499,7 @@ function ExercisePicker({ options, doneBefore, taken, onPick }: { options: typeo
   return (
     <div className={`${s.field} ${s.wide} ${s.picker}`} ref={boxRef}>
       <label htmlFor="exercise-picker">Add an exercise</label>
-      <span className={s.input}>
+      <span className={`${s.input} field-box`}>
         <input
           id="exercise-picker"
           type="text"

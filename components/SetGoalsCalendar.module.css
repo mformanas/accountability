@@ -411,3 +411,6 @@
 :global(:root[data-demo][data-dtheme]) .drawer .editor { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
 :global(:root[data-demo][data-dtheme="wood"]) .cell[data-picked] { box-shadow: inset 0 0 0 2.5px var(--wood-indigo) !important; }
 :global(:root[data-demo][data-dtheme="wood"]) .cell[data-today] .num { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
+/* Jan 1 (last list): on a phone the panels have 10px of side padding, so the slanted titles move in by the same amount and
+   meet the panel's left border instead of sticking out past it. */
+@media (max-width: 640px) { :global(:root[data-demo][data-dtheme]) .panel > .title { margin-left: -10px !important; } }
