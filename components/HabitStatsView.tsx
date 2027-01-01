@@ -1246,7 +1246,7 @@ export function AmountStats({
             const src = sourceOf(d);
             return {
               title: `${words.show(v)}, ${dayDate(d)}`,
-              meta: v >= min ? "✅ Reached your minimum" : `${words.show(min - v)} under your minimum`,
+              meta: v >= min ? "Reached your minimum" : `${words.show(min - v)} under your minimum`,
               src,
               edit: src && src !== "health" ? editHref(d, nutrients ? "meal" : "daily", `c-${category.id}`) : undefined,
             };

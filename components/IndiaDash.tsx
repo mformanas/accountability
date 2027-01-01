@@ -523,7 +523,10 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       const runT = run ? getComputedStyle(run).transform : "";
       const heros = [...el.querySelectorAll<HTMLElement>(".habit-hero")];
       const i = heros.indexOf(hero);
-      const order = [hero, ...heros.slice(i + 1), ...heros.slice(0, i)];
+      // Jan 1 (his words, phones): "the ninja should just go away and come back in the same banner." Whenever the
+      // banners are stacked in one column, he runs off the right of the Cardio banner and back in from its left.
+      const stacked = heros.every((h) => h === hero || Math.abs(h.getBoundingClientRect().top - hr.top) > 4);
+      const order = stacked ? [hero] : [hero, ...heros.slice(i + 1), ...heros.slice(0, i)];
       // Each stop on the track: its banner and where that banner starts on the track. Cardio comes again at the end.
       let at = 0;
       const stops = order.map((h) => {
@@ -569,10 +572,14 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
       if (list.some((m) => m.target instanceof HTMLElement && m.target.matches('.habit-hero[data-kind="run"]') && m.target.getAttribute("data-tap") === "3")) tour();
     });
     mo.observe(el, { attributes: true, attributeFilter: ["data-tap"], subtree: true });
+    // Turning the phone or resizing mid-run: he is back on his own spot at once, never stuck between banners.
+    const onResize = () => busy && clear();
+    window.addEventListener("resize", onResize);
     // Demo only, like ?hide=: ?tour=1 plays the run once, two seconds after load, for checking it on screen.
     if (isDemo() && new URLSearchParams(window.location.search).get("tour") === "1") timers.push(window.setTimeout(tour, 2000));
     return () => {
       mo.disconnect();
+      window.removeEventListener("resize", onResize);
       timers.forEach((x) => window.clearTimeout(x));
       clear();
     };
