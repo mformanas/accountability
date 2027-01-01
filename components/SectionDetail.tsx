@@ -632,7 +632,7 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
     ...(target != null ? [{ label: "Goal", value: `${num(target, true)} lb`, sub: goal?.date ? `by ${short(goal.date)}` : undefined }] : []),
     ...(range !== "day" && pts.length > 1 ? [{ label: diff <= 0 ? "Down" : "Up", value: `${num(Math.abs(diff), true)} lb`, sub: `since ${short(first.date)}` }] : []),
     ...(target != null ? [reached ? { label: "Goal reached", value: short(reached.date), sub: `${num(target, true)} lb` } : { label: "To your goal", value: `${num(Math.abs(last.lb - target), true)} lb` }] : []),
-    ...(range !== "day" ? [{ label: "Weigh-ins", value: String(pts.length) }] : []),
+    ...(range !== "day" ? [{ label: "Weigh-ins", value: (pts.length).toLocaleString("en-US") }] : []),
   ];
   const showPart = (k: string) => !only || only.includes(k);
   return (
@@ -696,8 +696,8 @@ function HomeMealStats({ checkIns, day: dayProp, range }: { checkIns: { date: st
   const count = (list: typeof checkIns, m?: string) => list.reduce((n, r) => n + mealsIn(r.value).filter((x) => !m || x === m).length, 0);
   const total = count(inW);
   const tiles = [
-    { label: "Meals at home", value: String(total), sub: `${inW.length} ${inW.length === 1 ? "day" : "days"}` },
-    ...MEALS.map((m) => ({ label: m, value: String(count(inW, m)) })),
+    { label: "Meals at home", value: (total).toLocaleString("en-US"), sub: `${inW.length} ${inW.length === 1 ? "day" : "days"}` },
+    ...MEALS.map((m) => ({ label: m, value: (count(inW, m)).toLocaleString("en-US") })),
   ];
   const buckets = bucketsFor(w, day);
   const per = range === "year" || range === "all" ? "month" : "day";

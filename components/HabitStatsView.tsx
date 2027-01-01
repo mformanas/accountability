@@ -397,7 +397,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
       ...(i.cadence ? [{ label: "Cadence", value: `${whole(i.cadence)} ${sport === "ride" ? "rpm" : sport === "run" ? "spm" : ""}`.trim() }] : []),
       ...(i.powerAvg ? [{ label: "Avg power", value: `${whole(i.powerAvg)} W` }] : []),
       ...(i.strokeRate ? [{ label: "Stroke rate", value: `${one(i.strokeRate)} a min` }] : []),
-      ...(i.swolf ? [{ label: "SWOLF", value: String(i.swolf) }] : []),
+      ...(i.swolf ? [{ label: "SWOLF", value: (i.swolf).toLocaleString("en-US") }] : []),
     ];
     // Dec 30 (his call): the zone split as bars, and a quiet word for what this one didn't record.
     const zoneTotal = o.zones ? o.zones.reduce((a, b) => a + b, 0) : 0;
@@ -442,7 +442,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
       title,
       ownRows: true,
       rows: [
-        { label: cap(names.plural), value: String(list.length) },
+        { label: cap(names.plural), value: (list.length).toLocaleString("en-US") },
         { label: "Total distance", value: distText(sport, dist) },
         ...(timed.length ? [{ label: "Average time", value: raceTime(timed.reduce((a, o) => a + o.minutes!, 0) / timed.length) }] : []),
         ...(avgPace ? [{ label: speed ? "Average speed" : "Average pace", value: paceText(sport, avgPace) }] : []),

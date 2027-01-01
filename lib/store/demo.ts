@@ -393,7 +393,7 @@ export function buildDemoData(today = todayISO()): MemoryData {
   if (lastLegs) lastLegs.note = "Felt strong on squats. Cut the last lunge set short.";
   const todayPush = data.logs.find((l) => l.date === today && l.name === todayPlan.name);
   if (todayPush) {
-    todayPush.note = "Good energy this morning. The last set felt heavy.";
+    todayPush.note = "Good energy today. The last set felt heavy.";
     const efforts = [6, 7, 8, 9];
     todayPush.items = todayPush.items.map((i, k) => (k > 1 ? i : withSets(i, (i.setList ?? []).map((st, n) => ({ ...st, effort: efforts[Math.min(n + k, 3)] })))));
   }

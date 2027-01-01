@@ -84,8 +84,8 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
   const best = pick !== "all" ? sessions.map((s) => ({ date: s.date, set: topSet(s.sets) })).filter((b) => b.set).reduce<{ date: string; set: NonNullable<ReturnType<typeof topSet>> } | null>((m, b) => (!m || topSet([m.set, b.set!]) === b.set ? { date: b.date, set: b.set! } : m), null) : null;
   const short = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const tiles = [
-    { label: "Sessions", value: String(sessions.length) },
-    { label: "Sets", value: String(sets) },
+    { label: "Sessions", value: (sessions.length).toLocaleString("en-US") },
+    { label: "Sets", value: sets.toLocaleString("en-US") },
     { label: "Reps", value: repTotal.toLocaleString() },
     ...(best ? [{ label: "Best set", value: describeBest(pick, best.set), sub: short(best.date) }] : []),
     ...(!best && weighted ? [{ label: "Volume", value: `${Math.round(sessions.reduce((a, s) => a + volumeOf(s), 0)).toLocaleString()} lb` }] : []),
@@ -109,7 +109,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
       {show("chart") && sessions.length > 0 && (
         <TrendChart
           title={title}
-          summary={`${sessions.length} ${sessions.length === 1 ? "session" : "sessions"} ${w.within}, ${sets} sets.`}
+          summary={`${sessions.length} ${sessions.length === 1 ? "session" : "sessions"} ${w.within}, ${sets.toLocaleString("en-US")} sets.`}
           kind="columns"
           points={buckets.map((b) => {
             const inB = sessions.filter((s) => s.date >= b.start && s.date <= b.end);
@@ -122,7 +122,7 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
               detail:
                 inB.length === 1
                   ? detailOf(inB[0])
-                  : { rows: [{ label: measure, value: `${Math.round(v).toLocaleString()} ${unit}` }, { label: "Sessions", value: String(inB.length) }], items: inB.map((s) => ({ title: short(s.date), meta: `${Math.round(valueOf(s)).toLocaleString()} ${unit}`, detail: detailOf(s) })) },
+                  : { rows: [{ label: measure, value: `${Math.round(v).toLocaleString()} ${unit}` }, { label: "Sessions", value: (inB.length).toLocaleString("en-US") }], items: inB.map((s) => ({ title: short(s.date), meta: `${Math.round(valueOf(s)).toLocaleString()} ${unit}`, detail: detailOf(s) })) },
             };
           })}
           format={(v) => `${Math.round(v).toLocaleString()} ${unit}`}
