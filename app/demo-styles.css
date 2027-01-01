@@ -449,3 +449,15 @@
 @media (max-width: 640px) {
   :root[data-demo][data-dtheme] .habit-stats .habit-tiles:not([data-count="1"]) { --kpi-cols: 2 !important; }
 }
+
+/* Jan 1 (second look): panels keep their whole top border. The old slanted cut clipped it away across most of the width. */
+:root[data-demo][data-dtheme] .habit-stats .stat-card { clip-path: none !important; }
+
+/* Jan 1 (second look): the week or month it's compared against reads clearly in both looks: a dashed line in the
+   look's ink, drawn over the average, which steps back to a thin grey dotted line. */
+:root[data-demo][data-dtheme] .over-time-chart .ot-prev { stroke: var(--ot-ink) !important; stroke-width: 3 !important; stroke-dasharray: 10 6 !important; opacity: 0.85 !important; }
+:root[data-demo][data-dtheme] .over-time-chart .ot-key-prev { border-top: 3px dashed var(--ot-ink) !important; opacity: 0.85 !important; }
+:root[data-demo][data-dtheme] .over-time-chart .ot-avg { stroke: var(--ot-muted) !important; stroke-width: 2 !important; stroke-dasharray: 2 5 !important; opacity: 0.9 !important; }
+:root[data-demo][data-dtheme] .over-time-chart .ot-key-avg { border-top: 2px dotted var(--ot-muted) !important; opacity: 0.9 !important; }
+:root[data-demo][data-dtheme="poster"] .over-time-chart { --ot-ink: var(--poster-ink); --ot-muted: #6b6257; }
+:root[data-demo][data-dtheme="wood"] .over-time-chart { --ot-ink: var(--wood-indigo); --ot-muted: #8a8170; }

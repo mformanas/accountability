@@ -20,6 +20,8 @@
 /* Dec 30 (his call): Cardio blocks each carry their own period; charts are dotted bars in the sport's color. */
 
 .goal { margin-top: 26px; }
+/* Jan 1 (second look): Move, Exercise and Stand are one page, so their panels sit as close as any page's panels. */
+.goal[data-tight] { margin-top: 0; }
 .goal > .chapter { margin-bottom: 4px; }
 
 /* The banner starts the page, and the header row sits on top of it (his Dec 30 call). */
