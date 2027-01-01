@@ -1571,8 +1571,9 @@
 /* Dec 29 (call): on phones the period buttons fold into one filter button at the top right. */
 .period-menu { display: none; position: relative; }
 .period-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 2px solid var(--m-ink, currentColor); background: var(--m-paper, #fff); color: var(--m-ink, currentColor); box-shadow: 2px 2px 0 var(--m-ink, currentColor); font-family: var(--font-display), Impact, sans-serif; font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
-.period-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; list-style: none; margin: 0; padding: 6px; min-width: 130px; background: var(--m-paper, #fff); border: 2px solid var(--m-ink, currentColor); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
-.period-list button { display: block; width: 100%; text-align: left; padding: 8px 12px; min-height: 40px; border: 0; background: none; color: var(--m-ink, currentColor); font-family: var(--font-display), Impact, sans-serif; font-size: 1.1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.period-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; list-style: none; margin: 0; padding: 6px; min-width: 130px; width: max-content; max-width: calc(100vw - 32px); background: var(--m-paper, #fff); border: 2px solid var(--m-ink, currentColor); box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
+.period-list button { display: block; width: 100%; text-align: left; padding: 8px 12px; min-height: 40px; border: 0; background: none; color: var(--m-ink, currentColor); font-family: var(--font-display), Impact, sans-serif; font-size: 1.1rem; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+/* Jan 1: every picker list is as wide as its longest choice, so "Move, Exercise, Stand" stays on one line. */
 .period-list button[aria-pressed="true"] { background: var(--m-ink, #000); color: var(--m-page, #fff); }
 @media (max-width: 759px) {
   :root[data-theme="manga"] .period-row { display: none !important; }

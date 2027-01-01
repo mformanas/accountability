@@ -84,7 +84,8 @@
 :root[data-demo][data-dtheme="poster"] :is(.detail-rows dt, .record-list li > span:first-child) { position: absolute; top: 0; left: 0; padding: 3px 10px 2px; background: var(--poster-ink) !important; color: var(--poster-paper) !important; font: 700 0.72rem/1.2 "Exo 2", sans-serif !important; letter-spacing: 0.1em; text-transform: uppercase; box-shadow: inset 4px 0 0 var(--tc, var(--poster-mustard)); }
 :root[data-demo][data-dtheme="poster"] :is(.detail-rows dd, .record-list strong) { font-family: var(--ds-font-display) !important; font-weight: 800; color: var(--poster-ink) !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
 :root[data-demo][data-dtheme="poster"] .detail-list li { background: var(--poster-paper); border: 1px solid var(--poster-ink); border-radius: 0; }
-:root[data-demo][data-dtheme="poster"] .row-bars td { font-family: var(--ds-font-display); }
+/* Jan 1: Orbitron draws lowercase as capitals, so bar-list values use the body font, like the unit line under a KPI number ("133 g", not "133 G"). */
+:root[data-demo] .row-bars td { font-family: var(--ds-font-body); font-weight: 700; letter-spacing: 0; }
 /* Woodblock */
 :root[data-demo][data-dtheme="wood"] .detail-panel { background: var(--wood-paper-panel) !important; border: 2px solid var(--wood-indigo) !important; border-radius: 6px 0 0 14px !important; color: var(--wood-indigo); font-family: var(--ds-font-body); }
 :root[data-demo][data-dtheme="wood"] .detail-panel-head { background: var(--wood-paper-panel) !important; border-bottom: 1.5px solid rgba(34, 49, 77, 0.5); padding-bottom: 8px; }

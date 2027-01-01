@@ -56,7 +56,20 @@ export function yearLabel(d: string, today: string) {
 
 const daysBetween = (a: string, b: string) => Math.round((fromISO(b).getTime() - fromISO(a).getTime()) / 86_400_000);
 
+/**
+ * The stats window for a range. Jan 1: the window keeps its "before" period only when the records (from `first`)
+ * reach back to that period's start, give or take a tenth of it, so "up 908% on the 12 months before" never
+ * compares a full year against a few weeks of tracking.
+ */
 export function windowFor(range: StatsRange, today: string, first: string): Window {
+  const w = rawWindow(range, today, first);
+  if (!w.prev) return w;
+  const slack = Math.floor((daysBetween(w.prev.start, w.prev.end) + 1) / 10);
+  if (!first || daysBetween(w.prev.start, first) > slack) return { ...w, prev: undefined };
+  return w;
+}
+
+function rawWindow(range: StatsRange, today: string, first: string): Window {
   const t = fromISO(today);
   // Dec 29 (his call): one day. `today` is the day picked (the page can step back through days).
   if (range === "day") {
