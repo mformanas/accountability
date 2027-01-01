@@ -46,6 +46,7 @@ import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import styles from "./SetGoalsCalendar.module.css";
 import { IconAction } from "@/components/workout/IconAction";
 import { isDemo } from "@/lib/demo";
+import { isHomeMeal } from "@/lib/activity";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -535,7 +536,8 @@ export function SetGoalsCalendar() {
     // or no, basically. I did this today." The type comes first and decides the fields: tracking asks for a daily amount
     // and its unit, yes or no asks only for the name. A saved goal keeps its type, because older entries were logged
     // that way; to switch, delete it and add it again.
-    const typed = isDemo();
+    // Home meal is its own kind (breakfast, lunch, dinner, view only), so it has no type to pick.
+    const typed = isDemo() && !isHomeMeal(g.name);
     const kind = goalKind(g);
     const check = typed && kind === "check";
     const canSave = !!g.name.trim() && (!typed || check || !!g.target);
@@ -1062,7 +1064,9 @@ export function SetGoalsCalendar() {
                   c.name || "your goal",
                   <>
                     <b>{c.name || "Untitled goal"}</b>
-                    {isDemo() && goalKind(c) === "check" ? (
+                    {isDemo() && isHomeMeal(c.name) ? (
+                      <span> · breakfast, lunch and dinner</span>
+                    ) : isDemo() && goalKind(c) === "check" ? (
                       <span> · yes or no, each day</span>
                     ) : (
                       <span>{c.target ? ` · ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : ""} a day</span>

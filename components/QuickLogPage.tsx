@@ -166,6 +166,7 @@ function QuickLog() {
       {tab === "cardio" && <CardioForm {...ctx} />}
       {tab === "strength" && <StrengthForm {...ctx} />}
       <DayHistory
+        units={Object.fromEntries(custom.filter((c) => c.unit.trim()).map((c) => [c.name.trim().toLowerCase(), c.unit.trim()]))}
         day={day}
         today={today}
         tab={tab}
@@ -436,6 +437,8 @@ function DailyForm({ day, today, cats, custom, done, fail, addCat }: Ctx) {
             ) : (
               // Jan 1 (his call): a yes or no goal, "I did this today". One button marks the day done; once logged it
               // just says Done, like a home meal ("If I've already logged, it means it's done").
+              <>
+              <p className={s.ask}>{day === today ? "Done today?" : "Done that day?"}</p>
               <div className={s.pair}>
                 {cat && checked[cat.id] !== undefined ? (
                   <span className={`${s.meal} ${s.mealHad} meal-had`} aria-label={`${g.name} done`}>
@@ -465,6 +468,7 @@ function DailyForm({ day, today, cats, custom, done, fail, addCat }: Ctx) {
                   </button>
                 )}
               </div>
+              </>
             )}
           </section>
         );

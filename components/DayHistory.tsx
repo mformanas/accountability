@@ -54,6 +54,7 @@ export function DayHistory({
   onEditWorkout,
   editKey,
   onEditKeyUsed,
+  units,
 }: {
   day: string;
   today: string;
@@ -67,6 +68,8 @@ export function DayHistory({
   /** An entry to open for editing once the day has loaded (from a detail page's edit icon). */
   editKey?: string | null;
   onEditKeyUsed?: () => void;
+  /** His own tracked goals' units by goal name in lower case, so "Read 12" reads "12 pages". */
+  units?: Record<string, string>;
 }) {
   const [checks, setChecks] = useState<CheckIn[]>([]);
   const [weight, setWeight] = useState<WeightEntry | undefined>();
@@ -173,8 +176,8 @@ export function DayHistory({
         key: `c-${c.categoryId}`,
         time: timeFor("goal", name, c.updatedAt),
         label: name,
-        detail: fmt(c.value),
-        fields: [{ k: "v", label: name, value: String(c.value) }],
+        detail: `${fmt(c.value)} ${units?.[name.trim().toLowerCase()] ?? ""}`.trim(),
+        fields: [{ k: "v", label: name, unit: units?.[name.trim().toLowerCase()] || undefined, value: String(c.value) }],
         save: (v) => api.setAmount(day, c.categoryId, num(v.v)),
         remove: () => api.setAmount(day, c.categoryId, 0),
       });

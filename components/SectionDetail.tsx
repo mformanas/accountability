@@ -254,7 +254,9 @@ function Section({ id, day }: { id: string; day: string }) {
         out.push({
           key: s.row.id,
           label: s.row.id === "steps" ? "Steps" : c ? categoryName(c.name) : s.row.label,
-          body: c ? forCat(c, s.row.id === "steps" ? "steps" : habitKind(categoryEmoji(c.name))) : goalBody(s.row),
+          // Jan 1 (his call, demo for now): his own goals read from their own type, tracked or yes or no, not from a
+          // guess at the name, so they take the same blocks as the goals worked out from the day's rows.
+          body: c && !(isDemo() && s.row.kind === "custom") ? forCat(c, s.row.id === "steps" ? "steps" : habitKind(categoryEmoji(c.name))) : goalBody(s.row),
         });
       }
     if (id === "strength" && pick === "others" && others.length) {
