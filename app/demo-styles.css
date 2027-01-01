@@ -489,6 +489,6 @@
 
 /* Jan 1 (second look): the page title on a detail banner sits in front of the cloud and the drawing, so a long title
    ("Move, Exercise, Stand") is never cut on a phone. */
-:root[data-demo]:not([data-bannerdash]) .habit-hero-strip .habit-hero-label { position: relative; z-index: 3; }
+:root[data-demo]:not([data-bannerdash]) .habit-hero-strip .habit-hero-text { z-index: 3 !important; }
 /* Chart titles that wrap to two lines keep clear of the panel's top edge. */
 :root[data-demo][data-dtheme]:not([data-bannerdash]) .habit-stats .stat-card h2 { line-height: 1.25 !important; margin-top: 2px !important; }
