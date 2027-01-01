@@ -374,5 +374,6 @@ export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday",
 /** Dec 30 (his call): a KPI card with nothing in it for the chosen period doesn't show at all. */
 export function emptyTile(v: string | undefined | null): boolean {
   const t = (v ?? "").trim();
-  return !t || /^[–—-]$/.test(t) || /^0(\.0+)?( [a-z%/]+)?$/i.test(t) || /^0:00( [a-z/]+)?$/i.test(t) || /^(none|no data|n\/a)$/i.test(t);
+  // Jan 1: "0 of 0" (no days in the period to count) is an empty tile too, so an empty period shows one line.
+  return !t || /^[–—-]$/.test(t) || /^0 of 0$/.test(t) || /^0(\.0+)?( [a-z%/]+)?$/i.test(t) || /^0:00( [a-z/]+)?$/i.test(t) || /^(none|no data|n\/a)$/i.test(t);
 }
