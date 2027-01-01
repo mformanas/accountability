@@ -23,7 +23,7 @@ import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
 import { withoutSports } from "@/lib/workouts";
 import { mergedForStats } from "@/lib/healthLink";
-import { buildCalendar, loadRacePlan, plannedBetween, type CustomGoal } from "@/lib/racePlan";
+import { buildCalendar, loadRacePlan, plannedBetween, goalKind, type CustomGoal } from "@/lib/racePlan";
 import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
@@ -76,6 +76,17 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
     const ml = (data.healthDaily ?? []).filter((r) => r.metric === "water" && inRange(r.date)).reduce((n, r) => n + (Number(r.value) || 0), 0);
     done = /^l/i.test(unit) ? ml / 1000 : /oz/i.test(unit) ? ml / 29.5735 : /cup/i.test(unit) ? ml / 236.6 : ml;
     tracked = true;
+  }
+  // Jan 1 (his call, demo for now): two kinds of own goal. A tracked one shows its amount against the target from the
+  // first day, a yes or no one counts the days it was done; both show before anything is logged, so a new goal is
+  // on the dashboard at once.
+  if (isDemo() && !isHomeMeal(name)) {
+    const check = goalKind(c) === "check";
+    if (check && cat) done = data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date) && r.done).length;
+    return {
+      id: `custom-${c.id}`, kind: "custom", group: "daily", label: name, unit: check ? "days" : unit,
+      done, target: check ? days : (c.target ?? 1) * days, fine: !check && (!!c.target && c.target % 1 !== 0 || /^l/i.test(unit)),
+    };
   }
   return {
     id: `custom-${c.id}`, kind: "custom", group: "daily", label: name, unit: c.target ? unit : "days",

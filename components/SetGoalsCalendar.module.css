@@ -308,7 +308,10 @@
 .customRow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px 10px; align-items: end; }
 .customRow label { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; min-width: 0; }
 .customRow input { width: 100%; min-width: 0; font: inherit; font-weight: 400; font-size: 1rem; }
-@media (max-width: 640px) { .customRow { grid-template-columns: 1fr 1fr auto; } .customRow label:first-child { grid-column: 1 / -1; } }
+.customRow[data-kind="check"] { grid-template-columns: minmax(0, 1fr); }
+.kindTabs { display: flex; flex-wrap: wrap; gap: 8px; width: fit-content; }
+.kindTabs button { padding: 8px 14px; font-weight: 700; cursor: pointer; }
+@media (max-width: 640px) { .customRow { grid-template-columns: 1fr 1fr auto; } .customRow label:first-child { grid-column: 1 / -1; } .customRow[data-kind="check"] { grid-template-columns: 1fr; } }
 
 /* Weight goal saved as one line, like a race (Dec 29). */
 .raceRow[data-priority="W"] { border-left-color: var(--m-blue, #1a5fb4); }

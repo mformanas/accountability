@@ -31,6 +31,7 @@ import {
   type RaceEntry,
   type SavedPlan,
   type CustomGoal,
+  goalKind,
   type Session,
   type Shared,
   type SplitDays,
@@ -44,6 +45,7 @@ import { EARLIEST } from "@/lib/firstEntry";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import styles from "./SetGoalsCalendar.module.css";
 import { IconAction } from "@/components/workout/IconAction";
+import { isDemo } from "@/lib/demo";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -529,31 +531,56 @@ export function SetGoalsCalendar() {
     if (!customEdit) return null;
     const g = customEdit.goal;
     const setG = (p: Partial<CustomGoal>) => setCustomEdit({ ...customEdit, goal: { ...g, ...p } });
+    // Jan 1 (his call, demo for now): "there should be two type of goals. One is where it's tracking, or one is like yes
+    // or no, basically. I did this today." The type comes first and decides the fields: tracking asks for a daily amount
+    // and its unit, yes or no asks only for the name. A saved goal keeps its type, because older entries were logged
+    // that way; to switch, delete it and add it again.
+    const typed = isDemo();
+    const kind = goalKind(g);
+    const check = typed && kind === "check";
+    const canSave = !!g.name.trim() && (!typed || check || !!g.target);
     return (
       <div key={g.id} className={styles.editBox}>
-        <div className={styles.customRow} role="group" aria-label={g.name || "Your goal"}>
+        {typed &&
+          (customEdit.isNew ? (
+            <div role="tablist" aria-label="Kind of goal" className={styles.kindTabs}>
+              <button type="button" role="tab" aria-selected={kind === "track"} onClick={() => setG({ kind: "track" })}>
+                Track a number
+              </button>
+              <button type="button" role="tab" aria-selected={kind === "check"} onClick={() => setG({ kind: "check", target: undefined, unit: "" })}>
+                Yes or no
+              </button>
+            </div>
+          ) : (
+            <p className={styles.note}>{kind === "check" ? "Yes or no each day." : "Tracks a number each day."} To change the type, delete this goal and add a new one.</p>
+          ))}
+        <div className={styles.customRow} data-kind={check ? "check" : undefined} role="group" aria-label={g.name || "Your goal"}>
           <label>
             <span>Goal</span>
-            <input type="text" value={g.name} placeholder="Like Water or Read" maxLength={40} autoFocus onChange={(e) => setG({ name: e.target.value })} />
+            <input type="text" value={g.name} placeholder={check ? "Like Meditate or Floss" : "Like Water or Read"} maxLength={40} autoFocus onChange={(e) => setG({ name: e.target.value })} />
           </label>
-          <label>
-            <span>Target</span>
-            <input type="number" inputMode="decimal" min="0" value={g.target ?? ""} onChange={(e) => setG({ target: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
-          </label>
-          <label>
-            <span>Unit</span>
-            <input type="text" value={g.unit} placeholder="L, min, pages" maxLength={16} onChange={(e) => setG({ unit: e.target.value })} />
-          </label>
+          {!check && (
+            <>
+              <label>
+                <span>{typed ? "Daily amount" : "Target"}</span>
+                <input type="number" inputMode="decimal" min="0" value={g.target ?? ""} placeholder={typed ? "Like 20" : undefined} onChange={(e) => setG({ target: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} />
+              </label>
+              <label>
+                <span>Unit</span>
+                <input type="text" value={g.unit} placeholder="L, min, pages" maxLength={16} onChange={(e) => setG({ unit: e.target.value })} />
+              </label>
+            </>
+          )}
         </div>
         {saveButtons(
           customEdit.isNew ? "Save goal" : "Save changes",
           () => {
-            const clean = { ...g, name: g.name.trim(), unit: g.unit.trim() };
+            const clean: CustomGoal = { ...g, name: g.name.trim(), unit: check ? "" : g.unit.trim(), ...(typed ? { kind, target: check ? undefined : g.target } : {}) };
             patch({ custom: customEdit.isNew ? [...custom, clean] : custom.map((x) => (x.id === g.id ? clean : x)) });
             setCustomEdit(null);
           },
           () => setCustomEdit(null),
-          !!g.name.trim(),
+          canSave,
         )}
       </div>
     );
@@ -1035,7 +1062,11 @@ export function SetGoalsCalendar() {
                   c.name || "your goal",
                   <>
                     <b>{c.name || "Untitled goal"}</b>
-                    <span>{c.target ? ` · ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : ""} a day</span>
+                    {isDemo() && goalKind(c) === "check" ? (
+                      <span> · yes or no, each day</span>
+                    ) : (
+                      <span>{c.target ? ` · ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : ""} a day</span>
+                    )}
                   </>,
                   () => setCustomEdit({ goal: { ...c }, isNew: false }),
                   () => patch({ custom: custom.filter((x) => x.id !== c.id) }),
@@ -1043,7 +1074,7 @@ export function SetGoalsCalendar() {
           )}
           {customEdit?.isNew && customForm()}
           {!customEdit && (
-            <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "" }, isNew: true })}>
+            <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "", ...(isDemo() ? { kind: "track" as const } : {}) }, isNew: true })}>
               Add your own goal
             </button>
           )}

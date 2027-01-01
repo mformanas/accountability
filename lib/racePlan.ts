@@ -56,7 +56,10 @@ export type DayMove = { sport: Sport; from: number; to: number };
 export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<string, Session[]>; moves?: DayMove[] };
 /** What is saved: the races, his weekly days, his edits, and whether he has answered "training for a race?". */
 /** His own daily goals (Dec 29), like "Water 3 L". */
-export type CustomGoal = { id: string; name: string; target?: number; unit: string };
+/** One of his own Every day goals. kind (Jan 1, his call): "track" counts a number toward a daily target, "check" is a
+ *  yes or no for the day ("I did this today"). Goals saved before it have none; goalKind reads it from the target. */
+export type CustomGoal = { id: string; name: string; target?: number; unit: string; kind?: "track" | "check" };
+export const goalKind = (c: CustomGoal): "track" | "check" => c.kind ?? (c.target ? "track" : "check");
 export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[]; swimUnit?: "m" };
 /** Weekdays (Monday 0) for each strength and cardio day. */
 export type SplitDays = { legs: number[]; push: number[]; pull: number[]; cardio: number[] };
@@ -678,6 +681,7 @@ export function cleanStore(raw: unknown): SavedPlan {
         name: typeof c.name === "string" ? c.name.slice(0, 40) : "",
         target: typeof c.target === "number" && c.target > 0 && c.target < 1e6 ? c.target : undefined,
         unit: typeof c.unit === "string" ? c.unit.slice(0, 16) : "",
+        ...(c.kind === "track" || c.kind === "check" ? { kind: c.kind as "track" | "check" } : {}),
       }))
       .slice(0, 20);
   if (Array.isArray(rec.moves))

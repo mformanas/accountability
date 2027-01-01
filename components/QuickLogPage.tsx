@@ -8,7 +8,7 @@ import { isDemo } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
 import { HOME_MEAL, isCookingName, mealBit, MEALS, mealsIn } from "@/lib/activity";
-import { buildCalendar, loadRacePlan, type CustomGoal } from "@/lib/racePlan";
+import { buildCalendar, loadRacePlan, goalKind, type CustomGoal } from "@/lib/racePlan";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
 import { workoutApi } from "@/lib/workoutApi";
@@ -135,7 +135,7 @@ function QuickLog() {
     setWWarn(false);
   };
   const closeWorkoutEdit = () => (wDirty && !wWarn ? setWWarn(true) : endEdit());
-  const ctx = { day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit };
+  const ctx = { day, today, cats, custom, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
   const pick = (d: string) => {
     setDay(d > today ? today : d);
     setEditLog(null);
@@ -218,6 +218,7 @@ type Ctx = {
   say: (msg: string) => void;
   editLog: WorkoutLog | null;
   endEdit: () => void;
+  addCat: (c: Category) => void;
 };
 
 /** A labelled number box. */
@@ -249,7 +250,7 @@ function NoteField({ value, onChange, id }: { value: string; onChange: (v: strin
   );
 }
 
-function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
+function DailyForm({ day, today, cats, custom, done, fail, addCat }: Ctx) {
   const [steps, setSteps] = useState("");
   const [water, setWater] = useState("");
   const [weight, setWeight] = useState("");
@@ -305,6 +306,22 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
       mealSaving.current = false;
     }
   };
+
+  // Which yes or no goals are already done on this day, with the time each was logged.
+  const [checked, setChecked] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const ids = new Set(cats.filter((c) => others.some((g) => goalKind(g) === "check" && g.name.trim().toLowerCase() === c.name.trim().toLowerCase())).map((c) => c.id));
+    if (!ids.size) return setChecked({});
+    const read = () =>
+      api.checkIns(day, day).then(
+        (rows) => setChecked(Object.fromEntries(rows.filter((r) => ids.has(r.categoryId) && r.done).map((r) => [r.categoryId, r.updatedAt ?? ""]))),
+        () => {},
+      );
+    read();
+    window.addEventListener("quicklog-changed", read);
+    return () => window.removeEventListener("quicklog-changed", read);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day, cats, custom]);
 
   const run = async (work: () => Promise<unknown>, entry: Omit<LogEntry, "id" | "at">, clear: () => void) => {
     try {
@@ -385,11 +402,16 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
         const cat = cats.find((c) => c.name.trim().toLowerCase() === g.name.trim().toLowerCase());
         const v = vals[g.id] ?? "";
         const set = (x: string) => setVals((p) => ({ ...p, [g.id]: x }));
-        const ensure = async () => cat ?? (await api.addCategory(g.name));
+        const ensure = async () => {
+          if (cat) return cat;
+          const c = await api.addCategory(g.name);
+          addCat(c);
+          return c;
+        };
         return (
           <section key={g.id} className={s.card}>
             <h2>{g.name}</h2>
-            {g.target ? (
+            {goalKind(g) === "track" ? (
               <>
                 <Field label={`Add ${g.unit || "amount"}`} value={v} onChange={set} unit={g.unit} />
                 <button
@@ -412,13 +434,36 @@ function DailyForm({ day, today, cats, custom, done, fail }: Ctx) {
                 </button>
               </>
             ) : (
+              // Jan 1 (his call): a yes or no goal, "I did this today". One button marks the day done; once logged it
+              // just says Done, like a home meal ("If I've already logged, it means it's done").
               <div className={s.pair}>
-                <button type="button" className="primary-button" onClick={() => run(async () => api.setCheckIn(day, (await ensure()).id, true), { date: day, kind: "goal", label: g.name, detail: "Done" }, () => {})}>
-                  Done
-                </button>
-                <button type="button" onClick={() => run(async () => api.setCheckIn(day, (await ensure()).id, false), { date: day, kind: "goal", label: g.name, detail: "Not done" }, () => {})}>
-                  Not done
-                </button>
+                {cat && checked[cat.id] !== undefined ? (
+                  <span className={`${s.meal} ${s.mealHad} meal-had`} aria-label={`${g.name} done`}>
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Done
+                    {checked[cat.id] && <small className={s.mealWhen}>{timeOf(checked[cat.id]!)}</small>}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() =>
+                      run(
+                        async () => {
+                          const c = await ensure();
+                          await api.setCheckIn(day, c.id, true);
+                          setChecked((p) => ({ ...p, [c.id]: new Date().toISOString() }));
+                        },
+                        { date: day, kind: "goal", label: g.name, detail: "Done" },
+                        () => {},
+                      )
+                    }
+                  >
+                    Mark done
+                  </button>
+                )}
               </div>
             )}
           </section>
