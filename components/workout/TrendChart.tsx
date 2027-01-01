@@ -269,8 +269,8 @@ export function TrendChart({
   const figRows = figures && !timeAxis && n > 1 && gap >= 26 ? figures : [];
   const every = figRows.length ? 1 : Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 70))));
   const labelIdx = timeAxis ? [] : points.map((_, i) => i).filter((i) => (n - 1 - i) % every === 0);
-  const FIG_ROW = 16;
-  const svgH = HEIGHT + (figRows.length ? figRows.length * FIG_ROW + 6 : 0);
+  const FIG_ROW = 18;
+  const svgH = HEIGHT + (figRows.length ? figRows.length * FIG_ROW + 8 : 0);
   const timeTicks: { x: number; label: string }[] = [];
   if (timeAxis) {
     const span = d1 - d0;
@@ -437,13 +437,13 @@ export function TrendChart({
             </text>
           ))}
           {figRows.map((row, k) => (
-            <g key={row.label} className="tc-chart-figs">
-              <text className="tc-chart-axis tc-chart-fig-label" x={PAD.left - 6} y={HEIGHT + 10 + k * FIG_ROW} textAnchor="end">
+            <g key={row.label} className={`tc-chart-figs is-row-${k}`}>
+              <text className="tc-chart-axis tc-chart-fig-label" x={PAD.left - 6} y={HEIGHT + 14 + k * FIG_ROW} textAnchor="end">
                 {row.label}
               </text>
               {row.values.map((v, i) =>
                 v == null ? null : (
-                  <text key={points[i]?.key ?? i} className={`tc-chart-axis tc-chart-fig${hover === i ? " is-on" : ""}`} x={x(i)} y={HEIGHT + 10 + k * FIG_ROW} textAnchor={kind === "columns" ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>
+                  <text key={points[i]?.key ?? i} className={`tc-chart-axis tc-chart-fig${hover === i ? " is-on" : ""}`} x={x(i)} y={HEIGHT + 14 + k * FIG_ROW} textAnchor={kind === "columns" ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>
                     {v}
                   </text>
                 ),
