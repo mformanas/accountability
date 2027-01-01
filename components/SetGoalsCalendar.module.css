@@ -119,6 +119,7 @@
 .chip[data-clash] { outline: 2px solid var(--m-red, #c8102e); outline-offset: -2px; }
 .chip[data-clash]::before { content: "! "; color: var(--m-red, #c8102e); font-weight: 900; }
 .rest { font-size: 0.72em; opacity: 0.55; }
+[role="gridcell"]:not([aria-label^="Week of"]) > .rest { padding: 2px 4px; line-height: 1.25; }
 
 .editor {
   border: 2px solid var(--ink);
