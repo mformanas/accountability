@@ -7,7 +7,7 @@ import { type CSSProperties, type ReactNode, useContext, useEffect, useLayoutEff
 import { Block, BLOCKS, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, BlockDay, DayStats, OnlyBlocks, SessionList, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, BlockDay, Card as StatCard, DayStats, OnlyBlocks, SessionList, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
@@ -453,6 +453,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
         />
       )}
       {show("list") && row.kind === "ring" && (
+        <StatCard title={`Your ${row.label.toLowerCase()} ${w.within}`} id={`ring-list-${row.id}`}>
         <SessionList
           items={[...pts].filter((p) => p.day <= day && p.done > 0).reverse()}
           title={`${row.label} by day`}
@@ -460,6 +461,7 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
           row={(p) => ({ title: fromISO(p.day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), meta: `${num(p.done)} / ${num(p.target ?? 0)} ${u}`, src: "health" })}
           detail={(p) => ({ title: `${row.label}, ${short(p.day)}`, rows: [{ label: row.label, value: `${num(p.done)} ${u}` }, ...(p.target ? [{ label: "Goal", value: `${num(p.target)} ${u}` }] : [])] })}
         />
+        </StatCard>
       )}
     </>
   );

@@ -386,7 +386,7 @@ function Bars({ caption, rows }: { caption: string; rows: { label: string; value
   );
 }
 
-function Card({ title, children, id }: { title: string; children: ReactNode; id: string }) {
+export function Card({ title, children, id }: { title: string; children: ReactNode; id: string }) {
   return (
     <section className="card stat-card" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
