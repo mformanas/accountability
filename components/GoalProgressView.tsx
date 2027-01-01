@@ -337,6 +337,18 @@ const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday
 export function DayPicker({ date, today, onPick, counts }: { date: string; today: string; onPick: (d: string) => void; counts?: Counts }) {
   return (
     <span className={`${styles.picker} day-picker`}>
+      {/* Always in place, only hidden on today, so the arrows and date never shift (his Dec 29 call). Jan 1 (second
+          look): it sits before the arrows, so on today the picker still ends flush right. */}
+      <button
+        type="button"
+        className={styles.todayBtn}
+        onClick={() => onPick(today)}
+        style={date === today ? { visibility: "hidden" } : undefined}
+        aria-hidden={date === today || undefined}
+        tabIndex={date === today ? -1 : undefined}
+      >
+        Today
+      </button>
       <button type="button" aria-label="Day before" onClick={() => onPick(addDays(date, -1))}>
         ‹
       </button>
@@ -356,17 +368,6 @@ export function DayPicker({ date, today, onPick, counts }: { date: string; today
       </span>
       <button type="button" aria-label="Day after" disabled={date >= today} onClick={() => onPick(addDays(date, 1))}>
         ›
-      </button>
-      {/* Always in place, only hidden on today, so the arrows and date never shift (his Dec 29 call). */}
-      <button
-        type="button"
-        className={styles.todayBtn}
-        onClick={() => onPick(today)}
-        style={date === today ? { visibility: "hidden" } : undefined}
-        aria-hidden={date === today || undefined}
-        tabIndex={date === today ? -1 : undefined}
-      >
-        Today
       </button>
     </span>
   );
