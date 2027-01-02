@@ -35,14 +35,19 @@ There are two sites, built from two branches:
 | Set goals | `/goals/` | Two tabs. **Setup**: Races, Weight goal (with nutrition targets), Daily goals, Cardio, Strength. **Calendar**: the training plan day by day, editable. | `components/SetGoalsCalendar.tsx` |
 | Connect Apple Health | `/health/` | Only the private sync link and the steps. | `components/HealthRoute.tsx` |
 | First-time setup | `/welcome/` | For anyone with no goals and nothing logged: name, race, goals one at a time, Apple Health, then a tour led by the ninja. See [docs/ONBOARDING.md](docs/ONBOARDING.md). | `components/Welcome.tsx`, `components/GuidedTour.tsx` |
-| Sign in | `/signin/` | Continue with Google. | `components/GoogleSignIn.tsx` |
+| Sign in | `/signin/` | Continue with Google. | `components/SignInChoice.tsx`, `components/GoogleSignIn.tsx` |
 
 The three-dot menu holds, in order: Log a goal, Set goals, a divider, Connect Apple Health, Sign out (when signed in),
 Take the tour, and Style (Poster or Woodblock).
 
+Addresses also take `/?day=` (the dashboard on a past day), `/log/?edit=` (an entry open for editing) and
+`/goals/?preview=empty` (Set goals as someone new sees it, saving nothing). On a detail page `item` is a goal's row id, or
+`rings`, `weight`, `homemeal`, `nutrients`, `others` or `custom-<goal id>`.
+
 ### Words used in the code
 
-- **Demo** in code, comments and file names means the test site's sample data. Say "test", not "demo", to the owner.
+- **Demo** in the code mostly means the test site's sample data (`lib/demo.ts`, `isDemo()`). Say "test", not "demo", to
+  the owner. **The styles are the exception:** `app/demo-styles.css`, `lib/demoStyle.ts` and `data-demo` style both sites.
 - **Own goal** or `CustomGoal`: a goal a person made. It is a number (`track`), a yes or no (`check`) or a set of
   options (`options`, like Home meal: breakfast, lunch, dinner). It can sit in any of the four sections.
 - **Category** or checklist item: the older name for a thing logged once a day. Daily logs still hang on these rows.
@@ -70,9 +75,11 @@ person** (the first-time setup), **Empty** and **Refill**.
 Before you push, run both of these. There is no test suite and no linter, so these and your own eyes are the checks:
 
 ```bash
-npm run typecheck
 NEXT_PUBLIC_SITE=test npm run build    # writes the static site to out/
+npm run typecheck
 ```
+
+In a fresh clone, build (or start `npm run dev`) first. That makes `next-env.d.ts`, which the type check needs.
 
 - `npm run dev` with `NEXT_PUBLIC_SITE` unset and no script address keeps data in the browser only. That runs the real
   app's code path with an empty store, without the first-time setup.
@@ -93,6 +100,7 @@ NEXT_PUBLIC_SITE=test npm run build    # writes the static site to out/
 2. `pages.yml` always runs from `main`. It builds both branches and publishes them together to GitHub Pages.
 3. So every push to either branch rebuilds both sites, and a build error on either branch stops both from publishing.
    The real app then stays as it was. Check that the run is green after each push.
+4. An edit to `pages.yml` itself does nothing until it is on `main`.
 
 A browser can keep an old page for about ten minutes after an update. `lib/staleFiles.ts` handles the mismatch.
 
@@ -134,7 +142,7 @@ Files worth knowing early:
 | `lib/picked.ts`, `lib/onboarding.ts` | What someone new sees, and who gets the first-time setup |
 | `lib/healthImport.ts`, `lib/healthLink.ts` | Turning Apple Health workouts into logs, and joining them with typed ones |
 | `lib/handLogs.ts` | Typed water and meals, and how they add up with Apple Health |
-| `lib/unsent.ts`, `lib/localCache.ts`, `lib/sessionPick.ts` | What is kept on the device: unsent goal changes, copies of loaded data, filter picks |
+| `lib/unsent.ts`, `lib/sessionPick.ts` | What is kept on the device: unsent goal changes, and filter picks. (`lib/localCache.ts` is no longer written to.) |
 | `lib/site.ts` | `IS_TEST`: which site this build is |
 | `app/design-tokens.css` | The colors, fonts and corners of both design systems |
 
@@ -158,9 +166,9 @@ at the end of a tab.
 | Tab | One row per | Notes |
 | --- | --- | --- |
 | `users` | person | Name shown, and when they joined |
-| `categories` | checklist item | `archived` holds TRUE, COUNTS or NO |
+| `categories` | checklist item | `archived` holds TRUE, COUNTS or NO. WATCH and UNWATCH rows are left from the old friends feature. |
 | `checkins` | person, day and item | `done` is TRUE, FALSE or a whole number. Item `steps` holds Apple Health steps, item `weight` holds pounds, and an options goal holds its bits added up. |
-| `workout_logs` | workout | Sets and details in `items_json`. Ids starting `health-` came from Apple Health. A removed one keeps its row. |
+| `workout_logs` | workout | Sets and details in `items_json`. Ids starting `health-` came from Apple Health. A removed one keeps its row, with `REMOVED ` in front of its `mode`. |
 | `favorite_workouts` | saved workout | |
 | `quick_logs` | typed water or meal | |
 | `settings` | person and key | See below |
@@ -178,7 +186,9 @@ Keys in `settings`:
 | `racePlan` | Races, strength weekdays, own goals, the weight goal, hand edits to the calendar, and inactive daily moves (`lib/racePlan.ts`) |
 | `onboarding` | Where the person is in the first-time setup |
 | `health_from` | A start date: Apple Health rows before it don't count. Set by hand in the Sheet when someone starts over. |
-| `minimums` | Older per-item minimums. `goals` wins over it. |
+| `minimums` | Older per-item minimums. Only read now, and `goals` wins over it. |
+
+Older rows may hold `workout_tab`, `workout_tab_order` or `hidden_totals`. Nothing uses them.
 
 How the numbers work:
 
@@ -207,13 +217,17 @@ To change it:
 1. Edit the file here and push it, so the repository stays the source.
 2. The owner opens the Sheet, then **Extensions > Apps Script**, pastes the file over the one with the same name, and saves.
 3. The owner presses **Deploy > Manage deployments > pencil > New version > Deploy**. Use the same deployment every
-   time, so the address stays the same. A new deployment gets a new address and breaks the app and Health Sync.
+   time, so the address stays the same. A new deployment gets a new address and breaks the app and Health Sync. (The
+   note at the top of `Code.gs` says "New deployment". That is only for a brand-new copy of the app.)
 4. Afterwards, check on the real app, looking only.
 
 To go back, pick the earlier version in the same place. Version 9 is the live one as of Jan 2, 2027.
 
 > **Careful with `SignIn.gs`.** In this repository `GOOGLE_CLIENT_ID` is empty. Pasting the file as it is and deploying
 > would switch sign-in off and open everyone's rows. Keep the client ID line from the live copy.
+
+Deploying is for calls from the web app and Health Sync. Triggers, like the weekly one in `SheetSize.gs`, run the saved
+code, so they need no deploy.
 
 The web app must keep working while the live script is older than the code, because deploys are done by hand. New calls
 need a fallback: see `canSaveHandLogs` for an example.
@@ -224,11 +238,12 @@ send many rows with `upsertMany`.
 ## 7. Google sign-in
 
 On since Jan 2, 2027, on the real app only. The page goes to Google and back with no popup, and the browser sends
-Google's ID token with every call. The script checks the token itself, so the script's address alone opens nobody's data.
+Google's ID token with every call. The script checks the token itself, so nobody can read data with the script's address alone.
 
 - A new Google account becomes a new person with an empty place, and goes to the first-time setup.
 - Someone who already had data is tied to their Google address by a row in `accounts`, added before they sign in.
-- Health Sync doesn't sign in. Its link carries a private code that is never shown or typed.
+- Health Sync doesn't sign in. It can only send data, never read it. Its link carries a private code that is never shown or
+  typed, and the script checks it (`checkSyncCode_` in `Code.gs`).
 
 Setup, the redirect address and the way back are in [docs/google-sign-in.md](docs/google-sign-in.md).
 
@@ -249,7 +264,7 @@ a fixed rule on time and kind, and the person can link or unlink them by hand.
 
 ## 9. The owner's rules
 
-These are standing decisions. Follow them without being asked again. Repeating them has cost the owner a lot of time.
+These are standing decisions. Follow them without being asked again.
 
 ### How to work
 
@@ -293,7 +308,7 @@ These are standing decisions. Follow them without being asked again. Repeating t
 
 - Year is the default period. It means the last 12 months. **All** has no limit.
 - Charts come as bar, dot or line, picked with icons. No area charts. No "show as a table".
-- A pick stays until the browser is refreshed. The Style pick stays for good.
+- A pick stays until the browser is refreshed. The Style pick and the last used workout tab stay for good.
 - A KPI with nothing to show disappears.
 - Calories, carbs and fat are limits. Going over shows an **OVER** tag, never red. A day with nothing logged isn't "kept".
 - Yearly Steps, Water and Move, Exercise, Stand charts show the month's total and the average a day.
@@ -310,13 +325,13 @@ These are standing decisions. Follow them without being asked again. Repeating t
 - Home meal is one goal, done once any meal is logged. An own options goal can ask for any one or all.
 - Weight appears in Daily goals on the dashboard only when a weight goal is set. In Set goals it has its own section.
 - Move, Exercise and Stand rings show only once Apple Health has sent something.
-- Someone who set no goals sees **Set a goal**, and no logging.
+- Someone new who set no goals sees **Set a goal**, and no logging.
 - Strength: weight comes before reps, and each set has **Mark done**. Logging a workout asks first, and warns when sets
   aren't marked done. Those sets are left out.
 - A half-finished workout survives a refresh.
 - A favorite can't share a name with another one. Changing one offers to update it or save a new one.
 - Typed water adds to Apple Health's water. A typed meal that matches one from Apple Health counts once.
-- Each listed entry shows where it came from: Manual, Apple Health, or both.
+- Each entry listed on a detail page shows where it came from: Manual, Apple Health, or both.
 - **Every delete asks first**, in a pop-up. `IconAction` does this for you.
 
 ### Words on screen
@@ -334,7 +349,7 @@ Don't bring these back or offer them again unless the owner asks.
 | The iPhone Shortcut, then the Step Sync app | Health Sync |
 | The comic look and the earlier themes, fonts and color choices | Poster and Woodblock |
 | The calendar home page, checklist, Categories, Habit stats, Visual library and Workout pages | The dashboard, detail pages and Log a goal |
-| Friends board and following people | Removed with the old pages. Some unused code is left in `lib/store` (`listWatching`, `listFinishers`). |
+| Friends board and following people | Removed with the old pages. Some unused code is left in `lib/store` and `lib/api.ts` (`listWatching`, `othersFinished`). |
 | The Career item | Hidden. Old rows stay in the Sheet. |
 | `?demo=` links on the real app | The test site. Old links go there by themselves. |
 | Cardio day under Strength | Cardio has its own section |
@@ -343,7 +358,7 @@ Don't bring these back or offer them again unless the owner asks.
 | Typing a name to get in | Google sign-in. The name page stays only as the way back (`components/NameSignIn.tsx`). |
 | Google's sign-in popup | It left a white page on a phone. The whole page goes to Google instead. |
 | A separate "new goal" section in Set goals | **Add your own goal** sits in each section |
-| A reminder to reinstall Health Sync | The owner declined it |
+| A reminder to reinstall Health Sync | Not wanted |
 
 ## 11. How to make common changes
 
@@ -351,19 +366,32 @@ Don't bring these back or offer them again unless the owner asks.
 
 **Add a new built-in goal** (one everybody is offered, like Steps):
 
-1. `lib/goals.ts`: add the key to `GoalKey` and a line to `GOAL_FIELDS`, then add up what was done in `goalDone`.
-2. `components/GoalProgressView.tsx`: add its row in `buildRows`, with the section as `group`. The dashboard, detail
-   page and done count all read these rows.
-3. `components/SetGoalsCalendar.tsx`: let people set it (the `DAILY` or `WEEKLY` list and its panel).
-4. `components/QuickLogPage.tsx`: a card to log it, and `components/DayHistory.tsx` to list and edit it.
-5. `lib/picked.ts`, and if new people should be asked, `lib/onboarding.ts` and `components/Welcome.tsx`.
-6. `lib/store/demo.ts`: sample data, so it shows on the test site.
+First check whether an own goal already does the job. It needs none of this. If not:
 
-First check whether an own goal already does the job. It needs none of this.
+1. `lib/goals.ts`: add the key to `GoalKey` and a line to `GOAL_FIELDS`. Then add up what was done in `goalDone`, which
+   goes by `HabitGoalKind`, so add a kind there too.
+2. Decide where a day's number is saved. Most daily numbers are a `checkins` row on a checklist item found by its name,
+   like `isStepsCategory` in `lib/store/types.ts`. Make the item with `api.addCategory` the first time it's logged.
+3. `components/GoalProgressView.tsx`: add its row in `buildRows`, with the section as `group`, and a color in `INK`. The
+   dashboard and the done count read these rows.
+4. `components/SetGoalsCalendar.tsx`: let people set it. Don't just add it to the `DAILY` list: everything there except
+   steps is drawn in the nutrition targets. The Daily goals panel is written by hand, so add a line like the steps one.
+5. `components/QuickLogPage.tsx`: a card to log it. `components/DayHistory.tsx` lists it, but give it its unit there.
+6. Detail page: `components/SectionDetail.tsx` shows a goal on a checklist item with numbers only if `amountOf` in
+   `lib/minimums.ts` knows it. Otherwise it gets the yes or no page. Words for the unit are in `HabitStatsView.tsx`.
+7. `lib/picked.ts`, and if new people should be asked, `lib/onboarding.ts` and `components/Welcome.tsx`.
+8. `lib/store/demo.ts`: sample data. Raise the number in `DEMO_DATA_KEY` (`lib/demo.ts`), or open tabs keep the old sample.
 
 **Change a color in Woodblock.** Change the token in `app/design-tokens.css` (`--wood-…`) under `[data-theme="wood"]`.
-Then search for the old hex value. A few places can't read the token and spell it out: `lib/firstPaint.ts` (drawn
-before the styles load), `.ringTrack` in `components/IndiaDash.module.css`, and the fallbacks in `var(--wood-…, #…)`.
+The indigo ink is also written out in many other places, so search for every form of the old value. For `#22314d`:
+
+```bash
+grep -rnEi "22314d|34, ?49, ?77" app components lib
+```
+
+That finds fallbacks like `var(--wood-indigo, #22314d)`, shadows and lines written as `rgba(34, 49, 77, …)`, pictures in
+the CSS (`%2322314d`), and `lib/firstPaint.ts`, which is drawn before the styles load. The deeper indigo is `1f3a5f`, or
+`31, 58, 95`. The dashboard's own text color is a near shade, `#1f2a44`, in `components/IndiaDash.module.css`.
 Section and macro colors are in `components/IndiaDash.tsx` (`HUE`, `GOAL_INK`, `WATER`, `RING_INK`) and `INK` in
 `components/GoalProgressView.tsx`.
 
@@ -412,8 +440,7 @@ As of Jan 2, 2027. Remove a line when it's settled.
 
 Waiting on the owner:
 
-- Build Health Sync again from Xcode, then paste the new sync link into it once. The latest Swift code has not been
-  compiled by whoever wrote it. It adds stand hours, meals one by one, full history and the private code.
+- Build Health Sync again from Xcode. The latest Swift code has not been compiled by whoever wrote it. It adds stand hours, meals one by one, full history and the private code.
 - Turn on the 90% full email, once `SheetSize.gs` is pasted: run `setUpSheetSizeCheck` in the script editor and allow
   sending email.
 - Decide: should weeks start on Sunday or Monday everywhere?
@@ -424,11 +451,15 @@ Known gaps:
 - A meal typed here and also logged in a food app counts twice on days Health Sync sent no meal-by-meal list.
 - A typed 0.75 L of water shows as 0.8 L in the day's list. The total is right.
 - In dark mode, the Test box and the "Not found" page change color. The rest keeps its look.
+- In the first-time setup, **Remove it** on the race step removes the race without asking first
+  (`components/WelcomeRace.tsx`). By the rules it should be the shared trash icon.
+- The page description in `app/layout.tsx` still says "cheer on friends".
 - A missing page under `/test/` shows the real site's "Not found" page.
 - The calorie estimate, race plans and workout matching have no automated tests.
 
-Leftovers that nothing uses (safe to remove, on `test`): the `three` and `@types/three` packages, `public/anatomy/`,
-and `loadHidden` and `saveHidden` in `lib/minimums.ts`.
+Leftovers that nothing uses, to remove on `test` after a search confirms it: the `three` and `@types/three` packages,
+`public/anatomy/`, `loadHidden`, `saveHidden` and `saveMinimums` in `lib/minimums.ts`, the friends code, most of
+`lib/localCache.ts`, the area chart in `TrendChart.tsx`, and several functions in `lib/workoutStats.ts`.
 
 ## 15. Keeping this up to date
 

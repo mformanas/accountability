@@ -16,7 +16,8 @@ What it sends (each group can be switched off in its Settings):
   VO2 max, blood oxygen, breathing rate.
 - **Sleep:** each night's time in bed, asleep, and core, deep and REM sleep.
 - **Body:** weight, body fat, BMI, lean mass.
-- **Nutrition and water:** calories eaten, protein, carbs, fat, fiber, sugar, water, caffeine.
+- **Nutrition and water:** calories eaten, protein, carbs, fat, fiber, sugar, water, caffeine, and each meal of the day
+  on its own (metric `meals_json`), when the food app shares them.
 - **Mindful minutes.**
 
 Clinical records aren't read.
@@ -38,7 +39,7 @@ a lost connection picks up again with **Carry on sending all my history**. The w
 person's start date, if they have one (setting `health_from`). It keeps the screen on while
 it runs, because Health can't be read while the iPhone is locked.
 
-The script link and your user id are typed into the app's Settings, never written into the code.
+The script link and your user id come from the sync link you paste into the app's Settings. They are never in the code.
 
 ## The Sheet's script
 
