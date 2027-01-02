@@ -16,7 +16,7 @@ all here. Anything not in this table uses one of the first two.
 | --- | --- | --- |
 | Orbitron (`--ds-font-display`) | Titles on plates, KPI values, scores, stamps | Manas picked Game HUD (Dec 31) |
 | Exo 2 (`--ds-font-body`) | Body text, labels, buttons, tabs, fields, chart axes, dates | The same pick |
-| Bangers, with its digits from Luckiest Guy (`--ds-font-comic`, `"Comic Digits"`) | Only the dashboard's top row: the name, the day ("Today") and the done count | Manas wants them as they were: taken out with the old fonts, asked back on Jan 2. Bangers' own 1 and 7 look alike, so the digits come from Luckiest Guy. **Don't remove it as an unused or old font** |
+| Bangers, with its digits from Luckiest Guy (`--ds-font-comic`, `"Comic Digits"`) | The dashboard's top row: the name, the day ("Today") and the done count. On detail pages: in Poster the fold-out filter buttons and their lists (`.period-toggle`, `.period-list`), in Woodblock the titles of the KPI cards (`.habit-tiles dt`). Nowhere else | Manas wants them as they were: changed by mistake with the old fonts, asked back on Jan 2. Bangers' own 1 and 7 look alike, so the digits come from Luckiest Guy. **Don't remove it as an unused or old font** |
 | Roboto | Inside Google's own sign-in button | Google's rules for that button |
 | The device's own font | The × on a compare chip | It is a sign, not lettering |
 
@@ -60,7 +60,7 @@ All tokens live in **`app/design-tokens.css`**. They are defined both on `:root[
 | --- | --- | --- |
 | `--ds-font-display` | `"Orbitron", sans-serif` | Titles, numbers, labels on plates ("Game HUD") |
 | `--ds-font-body` | `"Exo 2", system-ui, sans-serif` | Body text |
-| `--ds-font-comic` | `"Comic Digits", "Bangers", Impact, …` | The dashboard's top row only (see Fonts) |
+| `--ds-font-comic` | `"Comic Digits", "Bangers", Impact, …` | The dashboard's top row, Poster's filter buttons and Woodblock's KPI titles on detail pages (see Fonts) |
 
 The dashboard also sets `--font-display: "Orbitron", sans-serif` and `--font-body: "Exo 2", …` on
 `.dash[data-font="hud"]` (`components/IndiaDash.module.css`).
