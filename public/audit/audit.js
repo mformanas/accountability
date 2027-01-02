@@ -2,7 +2,7 @@
    and whether anything looks different from the last saved walk. Taken out again when the clean-up is done. */
 (async () => {
   const B = location.pathname.replace(/\/audit\/.*$/, "");
-  const Q = new URLSearchParams(location.search), MODE = Q.get("save") ? "save:" + Q.get("save") : Q.get("cmp") ? "cmp:" + Q.get("cmp") : "cover";
+  const Q = new URLSearchParams(location.search), MODE = Q.get("save") ? "save:" + Q.get("save") : Q.get("cmp") ? "cmp:" + Q.get("cmp") : Q.get("swap") ? "swap" : "cover";
   const ONLY = Q.get("only"), CAP = +(Q.get("cap") || 40), LANES = +(Q.get("lanes") || 3);
   const out = document.getElementById("out"), log = (s) => (out.textContent += s + "\n");
   const sleep = (n) => new Promise((r) => setTimeout(r, n));
@@ -23,7 +23,40 @@
   const path = (el) => { const p = []; for (; el && el.parentElement; el = el.parentElement) p.push(el.localName + ([].indexOf.call(el.parentElement.children, el) + 1)); return p.reverse().join(">"); };
   const sig = (el) => `${el.localName}|${(el.getAttribute("aria-label") || el.textContent || "").replace(/\d+/g, "#").trim().slice(0, 50)}|${(el.getAttribute("class") || "").replace(/_[\w-]{5,8}__/g, "__").slice(0, 60)}`;
   const print = (win, el) => { const S = [["", el], ["::before", el], ["::after", el]], r = []; for (const [pe, e] of S) { const c = win.getComputedStyle(e, pe || null); if (pe && (c.content === "none" || c.content === "normal")) continue; r.push(pe + PROPS.map((p) => c.getPropertyValue(p)).join("\u0001")); } return r.join("\u0002"); };
-  const PEOK = (pe) => pe;
+  /* swap=new: in every state, the page as it is next to the same page with the styles of new.json put in its place.
+     Twice: at rest, and with every :hover, :focus and :active rule forced on. */
+  const NEW = Q.get("swap") ? await (await fetch(Q.get("swap") + ".json?" + Date.now())).json() : null;
+  const STS = /:(hover|active|focus-visible|focus-within|focus)(?![\w-])/g, force = (s) => s.replace(STS, ":not(.zz)");
+  const MODRE = /([A-Za-z]+)-module__([\w-]+?)__/;
+  function sheets(doc) {
+    const r = [];
+    for (const sh of doc.styleSheets) { const n = sh.ownerNode; if (!n || n.localName !== "link") continue; const txt = [...sh.cssRules].map((x) => x.cssText); r.push({ n, txt }); }
+    return r;
+  }
+  const HASH = {};
+  function swapPrint(win, list, kind, f) {
+    const doc = win.document, S = sheets(doc), made = [];
+    for (const s of S) for (const x of s.txt) for (const m of x.matchAll(/([A-Za-z]+)-module__([\w-]+?)__/g)) HASH[m[1]] = m[2];
+    if (kind !== "old" || f) for (const s of S) {
+      let text;
+      if (kind === "old") text = s.txt.join("\n");
+      else { const parts = [], had = new Set(); let g = false; for (const x of s.txt) { const m = MODRE.exec(x); if (m) { if (!had.has(m[1])) { had.add(m[1]); parts.push((NEW.m[m[1]] || "").replace(/@@(\w+)@@/g, (_, F) => `${F}-module__${HASH[F]}__`)); } } else if (/data-dtheme|data-demo|data-theme/.test(x) && !g) { g = true; } else if (/^@font-face/.test(x)) parts.push(x); } if (g) parts.unshift(NEW.g.join("\n")); text = parts.join("\n"); }
+      const e = doc.createElement("style"); e.textContent = f ? force(text) : text; s.n.after(e); made.push(e); s.n.disabled = true; s.n.sheet && (s.n.sheet.disabled = true);
+    }
+    win.getComputedStyle(doc.body).color; for (const a of doc.getAnimations()) try { a instanceof win.CSSTransition ? a.finish() : a.cancel(); } catch {}
+    const r = list.map((e) => print(win, e));
+    for (const s of S) { s.n.disabled = false; s.n.sheet && (s.n.sheet.disabled = false); } made.forEach((e) => e.remove());
+    win.getComputedStyle(doc.body).color; for (const a of doc.getAnimations()) try { a instanceof win.CSSTransition ? a.finish() : a.cancel(); } catch {}
+    return r;
+  }
+  function swapCompare(win, list, key) {
+    list = list.filter((e) => e.nodeType === 1 && !/^(script|style|link|defs|stop|pattern|br|linearGradient|radialGradient|clipPath|mask)$/.test(e.localName));
+    for (const f of [false, true]) {
+      const A = swapPrint(win, list, "old", f), Z = swapPrint(win, list, "new", f);
+      A.forEach((x, i) => { if (x === Z[i]) return; const a = x.split("\u0002"), b = Z[i].split("\u0002"), d = []; for (let k = 0; k < Math.max(a.length, b.length); k++) { const p = (a[k] || "").split("\u0001"), q = (b[k] || "").split("\u0001"); PROPS.forEach((n, j) => { if (p[j] !== q[j]) d.push(`${k ? "pe" + k + " " : ""}${n}: ${(p[j] || "-").slice(0, 70)} => ${(q[j] || "-").slice(0, 70)}`); }); }
+        nd++; const c = (f ? "[forced] " : "") + d.join("; ").slice(0, 400); if (!diffs.has(c)) diffs.set(c, [0, key, sig(list[i])]); diffs.get(c)[0]++; });
+    }
+  }
   function cover(win, doc, only) {
     const act = rules.filter((r) => r.at.every((a) => (a.startsWith("@media") ? win.matchMedia(a.slice(7)).matches : true)));
     const by = new Map();
@@ -58,7 +91,8 @@
       if (doc.documentElement.dataset.dtheme !== st) { doc.documentElement.setAttribute("data-dtheme", st); win.dispatchEvent(new win.CustomEvent("demo-style", { detail: st })); await sleep(60); }
       const before = new Set(only || []);
       cover(win, doc, only);
-      if (MODE !== "cover") {
+      if (MODE === "swap") swapCompare(win, only ? [...only].filter((e) => e.isConnected) : [doc.documentElement, doc.body, ...doc.body.querySelectorAll("*")], `${key}|${st}${w}`);
+      else if (MODE !== "cover") {
         for (const a of doc.getAnimations()) try { a.cancel(); } catch {}
         const P = (PRINTS[`${key}|${st}${w}`] = {});
         const list = only ? [...only].filter((e) => e.isConnected) : [doc.documentElement, doc.body, ...doc.body.querySelectorAll("*")];
@@ -118,6 +152,6 @@
   out.textContent += `DONE ${MODE} ${Math.round((Date.now() - t0) / 1000)}s ${states} states\nerrors ${[...errs].slice(0, 20).join(" ## ")}\nbad ${rules.filter((r) => r.bad).map((r) => r.i + ":" + r.bad).join(" ")}\n`;
   if (MODE === "cover" || Q.get("keep")) out.textContent += `need=${hex(ids.length, (i) => need.has(ids[i]))}\nseen=${hex(rules.length, (i) => seen.has(i))}\n`;
   if (Q.get("mods")) out.textContent += `MODS unseen\n${[...modAll].filter((x) => !modSeen.has(x)).join("\n")}\n`;
-  if (OLD) out.textContent += `${nd} different, ${missing} states with no old one\n` + [...diffs].sort((a, b) => b[1][0] - a[1][0]).slice(0, 60).map(([d, [n, k, s]]) => `${n}x ${k} ${s}\n    ${d}`).join("\n");
+  if (OLD || MODE === "swap") out.textContent += `${nd} different, ${missing} states with no old one\n` + [...diffs].sort((a, b) => b[1][0] - a[1][0]).slice(0, 60).map(([d, [n, k, s]]) => `${n}x ${k} ${s}\n    ${d}`).join("\n");
   document.title = "DONE";
 })();
