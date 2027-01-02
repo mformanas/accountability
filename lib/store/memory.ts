@@ -1,15 +1,5 @@
 import { newId as randomUUID } from "../id";
-import {
-  Category,
-  CheckIn,
-  DEFAULT_CATEGORIES,
-  Store,
-  User,
-  categoryName,
-  countsByDefault,
-  finishersFrom,
-  WEIGHT_ITEM_NAME,
-} from "./types";
+import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User, categoryName, countsByDefault, WEIGHT_ITEM_NAME } from "./types";
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
 import { WEIGHT_ROW_ID, type WeightEntry } from "../weight";
 
@@ -115,11 +105,6 @@ export function browserStore(keep: Keep): Store {
       .map(strip);
   },
 
-  async getCategory(userId, id) {
-    const c = db().categories.find((x) => x.userId === userId && x.id === id && !x.archived);
-    return c ? strip(c) : null;
-  },
-
   async addCategory(userId, name, counts) {
     const mine = db().categories.filter((c) => c.userId === userId);
     const c: StoredCategory = {
@@ -136,43 +121,10 @@ export function browserStore(keep: Keep): Store {
     return strip(c);
   },
 
-  async removeCategory(userId, id) {
-    const c = db().categories.find((x) => x.userId === userId && x.id === id && !x.archived);
-    if (!c) return false;
-    c.archived = true;
-    save();
-    return true;
-  },
-
-  async setCategoryCounts(userId, id, counts) {
-    const c = db().categories.find((x) => x.userId === userId && x.id === id && !x.archived);
-    if (!c) return false;
-    c.counts = counts;
-    save();
-    return true;
-  },
-
   async listCheckIns(userId, from, to) {
     return db().checkIns
       .filter((c) => c.userId === userId && c.date >= from && c.date <= to)
       .map(own);
-  },
-
-  async listFinishers(from, to) {
-    const counting = new Map<string, Set<string>>();
-    for (const c of db().categories) {
-      if (c.archived || !(c.counts ?? countsByDefault(c.name))) continue;
-      if (!counting.has(c.userId)) counting.set(c.userId, new Set());
-      counting.get(c.userId)!.add(c.id);
-    }
-    const doneRows = [
-      ...db().checkIns.filter((c) => c.done && c.date >= from && c.date <= to),
-      // A saved weight marks the Weight item done that day (only that, never the pounds).
-      ...db().weights
-        .filter((w) => w.date >= from && w.date <= to)
-        .map((w) => ({ userId: w.userId, date: w.date, categoryId: WEIGHT_ROW_ID })),
-    ];
-    return finishersFrom([...db().users.values()], counting, doneRows);
   },
 
   async setCheckIn(userId, date, categoryId, done, value) {
@@ -248,26 +200,6 @@ export function browserStore(keep: Keep): Store {
     return strip(c);
   },
 
-  async listWatching(userId) {
-    return db().watching
-      .filter((w) => w.userId === userId && db().users.has(w.otherId))
-      .map((w) => db().users.get(w.otherId)!);
-  },
-
-  async watch(userId, otherId) {
-    if (db().watching.some((w) => w.userId === userId && w.otherId === otherId)) return;
-    db().watching.push({ userId, otherId, createdAt: new Date().toISOString() });
-    save();
-  },
-
-  async unwatch(userId, otherId) {
-    const i = db().watching.findIndex((w) => w.userId === userId && w.otherId === otherId);
-    if (i < 0) return false;
-    db().watching.splice(i, 1);
-    save();
-    return true;
-  },
-
   async listFavorites(userId) {
     return db().favorites.filter((f) => f.userId === userId).map(own);
   },
@@ -303,12 +235,6 @@ export function browserStore(keep: Keep): Store {
     return true;
   },
 
-  async restoreFavorite(userId, fav) {
-    if (db().favorites.some((f) => f.userId === userId && f.id === fav.id)) return;
-    db().favorites.push({ ...fav, userId });
-    save();
-  },
-
   async listWorkoutLogs(userId, limit) {
     return db().logs
       .filter((l) => l.userId === userId)
@@ -332,12 +258,6 @@ export function browserStore(keep: Keep): Store {
     return true;
   },
 
-  async restoreWorkoutLog(userId, log) {
-    if (db().logs.some((l) => l.userId === userId && l.id === log.id)) return;
-    db().logs.push({ ...log, userId });
-    save();
-  },
-
   async updateWorkoutLog(userId, id, log) {
     const l = db().logs.find((x) => x.userId === userId && x.id === id);
     if (!l) return false;
@@ -347,15 +267,6 @@ export function browserStore(keep: Keep): Store {
       if (log[k]) (l as Record<string, unknown>)[k] = log[k];
       else delete l[k];
     }
-    save();
-    return true;
-  },
-
-  async setWorkoutLogMinutes(userId, id, minutes) {
-    const l = db().logs.find((x) => x.userId === userId && x.id === id);
-    if (!l) return false;
-    if (minutes) l.minutes = minutes;
-    else delete l.minutes;
     save();
     return true;
   },

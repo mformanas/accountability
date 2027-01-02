@@ -37,9 +37,6 @@ export type CheckIn = {
   src?: "health" | "both";
 };
 
-/** Someone who finished their day on this date. */
-export type Finisher = { date: string; userId: string; name: string };
-
 export type User = {
   /** The name, trimmed and lowercased; the key on every row this person owns. */
   id: string;
@@ -61,11 +58,7 @@ export interface Store {
   /** Changes the name shown for someone; their id and everything kept under it stay as they are. */
   setUserName(id: string, name: string): Promise<void>;
   listCategories(userId: string): Promise<Category[]>;
-  getCategory(userId: string, id: string): Promise<Category | null>;
   addCategory(userId: string, name: string, counts: boolean): Promise<Category>;
-  removeCategory(userId: string, id: string): Promise<boolean>;
-  /** Switches whether a category counts toward the day (an essential). */
-  setCategoryCounts(userId: string, id: string, counts: boolean): Promise<boolean>;
   listCheckIns(userId: string, from: string, to: string): Promise<CheckIn[]>;
   /** With a value (for Steps), the value is saved and the day counts as done when it's above 0. */
   setCheckIn(userId: string, date: string, categoryId: string, done: boolean, value?: number | null): Promise<CheckIn>;
@@ -78,11 +71,6 @@ export interface Store {
   ensureWeightItem(userId: string): Promise<void>;
   /** Brings the Weight item back (or adds it) with this type. Returns it. */
   restoreWeightItem(userId: string, counts: boolean): Promise<Category>;
-  /**
-   * Everyone who finished their day (ticked every item that counts) between these dates.
-   * Only names and dates come back, never which items anyone ticked.
-   */
-  listFinishers(from: string, to: string): Promise<Finisher[]>;
 
   // Body weight, one entry per day. Private: nothing here is shown to anyone else.
   /** This person's weigh-ins between these dates, oldest first. */
@@ -127,13 +115,6 @@ export interface Store {
    */
   hasOwnData?(userId: string): Promise<boolean>;
 
-  // People this person added to watch on their calendar. Each person keeps their own list.
-  /** The people this person added, oldest first. */
-  listWatching(userId: string): Promise<User[]>;
-  /** Adds someone to this person's list (no-op if already there). */
-  watch(userId: string, otherId: string): Promise<void>;
-  unwatch(userId: string, otherId: string): Promise<boolean>;
-
   // Workout page
   listFavorites(userId: string): Promise<FavoriteWorkout[]>;
   addFavorite(userId: string, fav: Omit<FavoriteWorkout, "id" | "createdAt">): Promise<FavoriteWorkout>;
@@ -142,8 +123,6 @@ export interface Store {
   updateFavoriteItems(userId: string, id: string, items: FavoriteWorkout["items"]): Promise<boolean>;
   /** Dec 31 (his call): change a favorite's name only; its exercises stay. */
   renameFavorite(userId: string, id: string, name: string): Promise<boolean>;
-  /** Undo for removeFavorite: brings the same favorite back (same id), adding it again if it's gone. */
-  restoreFavorite(userId: string, fav: FavoriteWorkout): Promise<void>;
   /** Newest first. */
   listWorkoutLogs(userId: string, limit: number): Promise<WorkoutLog[]>;
   /** This person's logs dated from..to, newest first. Optional: listWorkoutLogs' every log, filtered, otherwise. */
@@ -151,8 +130,6 @@ export interface Store {
   addWorkoutLog(userId: string, log: Omit<WorkoutLog, "id" | "createdAt">): Promise<WorkoutLog>;
   /** Hides one of this person's logs (kept in the Sheet, marked removed). False if it isn't theirs or is gone. */
   removeWorkoutLog(userId: string, id: string): Promise<boolean>;
-  /** Undo for removeWorkoutLog: brings the same log back (same id), adding it again if it's gone. */
-  restoreWorkoutLog(userId: string, log: WorkoutLog): Promise<void>;
   /**
    * Saves a log's name, exercises, total time and whether it's still open (date, mode and created_at stay).
    * False if it isn't theirs or is gone.
@@ -162,8 +139,6 @@ export interface Store {
     id: string,
     log: Pick<WorkoutLog, "name" | "items" | "minutes" | "open" | "startedAt" | "reopenedAt" | "loose" | "note">,
   ): Promise<boolean>;
-  /** Sets (or, with null, clears) a log's total time in minutes. False if it isn't theirs or is gone. */
-  setWorkoutLogMinutes(userId: string, id: string, minutes: number | null): Promise<boolean>;
   /**
    * Apple Health workouts on a date, each with the log it's joined with now (by time or by hand), for linking
    * by hand. Empty outside the Sheet.
@@ -199,30 +174,3 @@ export const isWeightName = (name: string) => /^weight$/i.test(name.trim());
 
 /** Items that count toward the day unless the person chose otherwise: Workout, Protein and steps. */
 export const countsByDefault = (name: string) => /^(workout|protein)$/i.test(name.trim()) || isStepsCategory(name);
-
-/**
- * Who finished which day: a person finishes a day when every item that counts for them is ticked.
- * People with no counting items never finish. Only finished days and names come out.
- */
-export function finishersFrom(
-  users: { id: string; name: string }[],
-  countingIds: Map<string, Set<string>>,
-  doneRows: { userId: string; date: string; categoryId: string }[],
-): Finisher[] {
-  const ticked = new Map<string, Set<string>>();
-  for (const r of doneRows) {
-    const k = `${r.userId}|${r.date}`;
-    if (!ticked.has(k)) ticked.set(k, new Set());
-    ticked.get(k)!.add(r.categoryId);
-  }
-  const names = new Map(users.map((u) => [u.id, u.name || u.id]));
-  const out: Finisher[] = [];
-  ticked.forEach((ids, k) => {
-    const [userId, date] = k.split("|");
-    const need = countingIds.get(userId);
-    if (!need || need.size === 0) return;
-    for (const id of need) if (!ids.has(id)) return;
-    out.push({ date, userId, name: names.get(userId) ?? userId });
-  });
-  return out;
-}

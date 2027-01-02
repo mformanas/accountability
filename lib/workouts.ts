@@ -1,6 +1,5 @@
 // Workout library (loaded from /data) and shared workout types.
 import exercisesData from "@/data/exercises.json";
-import quickData from "@/data/quick-workouts.json";
 
 export type Measure = "reps" | "time" | "cardio";
 
@@ -106,17 +105,6 @@ export type WorkoutItem = {
   load?: string;
 };
 
-export type QuickWorkout = {
-  id: string;
-  name: string;
-  summary: string;
-  minutes: number;
-  restSeconds: number;
-  /** Short warm-up moves done before the first exercise. */
-  warmup?: string[];
-  items: WorkoutItem[];
-};
-
 export type FavoriteWorkout = {
   id: string;
   name: string;
@@ -173,7 +161,6 @@ export type LinkedHealth = {
 export const LOOSE_NAME = "Exercises";
 
 export const EXERCISES = exercisesData.exercises as Exercise[];
-export const QUICK_WORKOUTS = quickData.workouts as QuickWorkout[];
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const getExercise = (id: string) => byId.get(id);
@@ -303,7 +290,6 @@ export function cardioExtras(item: WorkoutItem): string[] {
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-export const getQuickWorkout = (id: string) => QUICK_WORKOUTS.find((w) => w.id === id);
 
 /** The Workout detail page is used for any category named "Workout". */
 export const isWorkoutCategory = (name: string) => name.trim().toLowerCase() === "workout";
