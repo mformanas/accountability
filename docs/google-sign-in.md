@@ -1,8 +1,12 @@
 # Google sign-in
 
-Off until switched on. With it on, the real page asks people to continue with Google, every call to the Sheet
+**On for the real app since Jan 2, 2027.** The steps below are how it was switched on, kept for a new copy or a change.
+In this repository the client ID in `SignIn.gs` stays empty; the live copy on the Sheet has it filled in, so never paste
+this file over the live one without putting that line back.
+
+With it on, the real page asks people to continue with Google, every call to the Sheet
 script carries their Google ID token, and the script checks it itself (`verifyIdToken_` in `apps-script/SignIn.gs`),
-so each person reads and changes only their own rows. The demo (`?demo=1`, `?demo=new`) never asks to sign in.
+so each person reads and changes only their own rows. The test site never asks to sign in.
 
 Health Sync doesn't sign in. Its sync link carries a private code, made by the script the first time the signed-in
 person opens Connect Apple Health, and handed only to them. The page shows only a Copy link button. Health Sync
