@@ -23,7 +23,7 @@
   const diffs = new Map(); let nd = 0, missing = 0, states = 0;
   const path = (el) => { const p = []; for (; el && el.parentElement; el = el.parentElement) p.push(el.localName + ([].indexOf.call(el.parentElement.children, el) + 1)); return p.reverse().join(">"); };
   const sig = (el) => `${el.localName}|${(el.getAttribute("aria-label") || el.textContent || "").replace(/\d+/g, "#").trim().slice(0, 50)}|${(el.getAttribute("class") || "").replace(/_[\w-]{5,8}__/g, "__").slice(0, 60)}`;
-  const print = (win, el) => { const S = [["", el], ["::before", el], ["::after", el]], r = []; for (const [pe, e] of S) { const c = win.getComputedStyle(e, pe || null); if (pe && (c.content === "none" || c.content === "normal")) continue; r.push(pe + PROPS.map((p) => c.getPropertyValue(p)).join("\u0001")); } return r.join("\u0002"); };
+  const print = (win, el) => { const S = [["", el], ["::before", el], ["::after", el]], r = []; for (const [pe, e] of S) { const c = win.getComputedStyle(e, pe || null); if (pe && (c.content === "none" || c.content === "normal")) continue; r.push(pe + PROPS.map((p) => (Q.get("props") && p === "font-family" ? c.getPropertyValue(p).split(",")[0] : c.getPropertyValue(p))).join("\u0001")); } return r.join("\u0002"); };
   /* swap=new: in every state, the page as it is next to the same page with the styles of new.json put in its place.
      Twice: at rest, and with every :hover, :focus and :active rule forced on. */
   if (Q.get("swap")) await new Promise((r) => { const e = document.createElement("script"); e.src = "swap.js?" + Date.now(); e.onload = r; document.head.append(e); });
@@ -45,7 +45,7 @@
       A.forEach((x, i) => { if (x === Z[i]) return; const a = new Map(x.split("\u0002").map((v) => { const m = /^(::\w+)?([^]*)$/.exec(v); return [m[1] || "", m[2].split("\u0001")]; })), b = new Map(Z[i].split("\u0002").map((v) => { const m = /^(::\w+)?([^]*)$/.exec(v); return [m[1] || "", m[2].split("\u0001")]; })), d = new Set();
         for (const k of new Set([...a.keys(), ...b.keys()])) { const p = a.get(k), q = b.get(k); if (!p || !q) { d.add(`${k} ${p ? "gone" : "new"}`); continue; } PROPS.forEach((n, j) => { if (p[j] !== q[j] && !GEO.test(n)) d.add(`${k}${k ? " " : ""}${n}: ${p[j].slice(0, 90)} => ${q[j].slice(0, 90)}`); }); }
         if (!d.size) { geo++; return; } D.set(list[i], d); });
-      for (const [e, d] of D) for (const c of d) { const up = D.get(e.parentElement); if (up && up.has(c)) continue; nd++; const k = (f ? "[forced] " : "") + c; if (f && diffs.has(c) && [...diffs.get(c)[2]].includes(cls(e))) continue; if (!diffs.has(k)) diffs.set(k, [0, key, new Set()]); const r = diffs.get(k); r[0]++; r[2].add(cls(e)); }
+      for (const [e, d] of D) for (const c of d) { const up = D.get(e.parentElement); if (up && up.has(c)) continue; nd++; const k = (f ? "[forced] " : "") + c; if (f && diffs.has(c) && [...diffs.get(c)[2]].includes(cls(e))) continue; if (!diffs.has(k)) diffs.set(k, [0, key, new Set()]); const r = diffs.get(k); r[0]++; { const s = cls(e), b = s.split('"')[0]; if (![...r[2]].some((x) => x.split('"')[0] === b && (x === s || r[2].size > 40 || /^(span|text)/.test(b)))) r[2].add(s); } }
     }
   }
   function cover(win, doc, only) {
@@ -101,7 +101,7 @@
   const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.disabled && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== "hidden"; };
   async function open(fr, url) {
     fr.width = 1440; await new Promise((r) => { fr.onload = r; fr.src = B + url; });
-    for (let i = 0; i < 80; i++) { await sleep(150); const d = fr.contentWindow.document; if (d.documentElement.hasAttribute("data-up") && !d.querySelector(".page-loading")) break; }
+    for (let i = 0; i < 80; i++) { await sleep(150); const d = fr.contentWindow.document; if (d.documentElement?.hasAttribute("data-up") && !d.querySelector(".page-loading")) break; }
     await sleep(1100);
   }
   async function walk(name, url, cap = CAP, steps = []) {
