@@ -13,6 +13,7 @@ import { PageLoader } from "@/components/PageLoader";
 import { demoParam, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { startTour } from "@/lib/guidedTour";
+import { pickedGoals } from "@/lib/picked";
 import { PeriodCal } from "./PeriodCal";
 import { getCurrentUser, isNewPerson, rememberedName, signOutHere } from "@/lib/session";
 import { googleAccount, googleSignInOn } from "@/lib/googleAuth";
@@ -49,7 +50,7 @@ export type Row = { id: string; kind: string; group: Group; label: string; unit:
   own?: boolean;
   /** Shown with no target: an amount to see, with no number to reach (water with no goal). */
   show?: boolean };
-type Loaded = { rings: boolean; day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; movesOff?: SavedPlan["movesOff"]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+type Loaded = { canLog?: boolean; rings: boolean; day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; movesOff?: SavedPlan["movesOff"]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 /**
  * Jan 1 (his Dec 29 rule, and the switch check): a goal is done when it reaches its target; a limit (calories, carbs,
@@ -191,6 +192,8 @@ function LiveProgress() {
         const plan = rp ? buildCalendar(rp, rp.split) : null;
         const none = { run: 0, ride: 0, swim: 0 };
         setLoaded({
+          // Jan 2 (his call): someone new who set no goal is offered Set a goal, and no logging.
+          canLog: !rp || (pickedGoals(g.goals, rp, realToday)?.any ?? true),
           rings,
           day: today,
           goals: g.saved ? g.goals : {},
@@ -232,7 +235,7 @@ function LiveProgress() {
     return out;
   };
 
-  return <MangaPages day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} counts={counts} />;
+  return <MangaPages canLog={loaded.canLog !== false} day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} counts={counts} />;
 }
 
 /** Each day's goal rows from `from` to `last`, worked out the same way as the page itself (calendar, detail pages). */
@@ -435,7 +438,7 @@ function dayScore(rows: Row[], weight?: WeightView) {
   const t = addScores(rows);
   return { done: t.done + (weight?.now !== undefined ? 1 : 0), set: t.set + (weight ? 1 : 0) };
 }
-function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
+function MangaPages({ canLog, day, week, date, today, onPick, weight, counts }: { canLog: boolean; day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
   const router = useRouter();
   const [name, setName] = useState("");
   useEffect(() => {
@@ -470,12 +473,12 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
         </span>
         <DayPicker date={date} today={today} onPick={onPick} counts={counts} />
         {/* Dec 30 (his call): a three-dot menu at top right. */}
-        <GoalsMenu />
+        <GoalsMenu canLog={canLog} />
       </div>
       {/* Dec 31 (his calls): on a date change only the numbers roll and the bars change; nothing else moves. */}
-      <div className={styles.dayAnim} data-tour="dashboard">
+      <div className={styles.dayAnim} data-tour="dashboard" data-nolog={canLog ? undefined : ""}>
         {nothing ? (
-          <NoGoalsYet />
+          <NoGoalsYet canLog={canLog} />
         ) : (
           <IndiaDash
             pairs={pairs}
@@ -491,12 +494,10 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
   );
 }
 
-/** Jan 1: the dashboard of someone who skipped every goal. One card in the Set goals look, with the two things to do. */
-function NoGoalsYet() {
-  const router = useRouter();
+/** Jan 1: the dashboard of someone who skipped every goal: one card in the Set goals look. */
+function NoGoalsYet({ canLog }: { canLog: boolean }) {
   // The look sits on the block as it does on the dashboard, so the page keeps its Poster or Woodblock ground.
   const [look, setLook] = useState<"poster" | "wood">("poster");
-  const dq0 = isDemo() ? `?demo=${demoParam()}` : "";
   useEffect(() => {
     setLook(demoStyle());
     const on = (e: Event) => setLook((e as CustomEvent<"poster" | "wood">).detail);
@@ -507,25 +508,37 @@ function NoGoalsYet() {
     <div data-theme={look} className={styles.noGoalsPage}>
     <div className={`goals-page ${styles.noGoals}`}>
       <div className={quick.wrap}>
-      <section className={quick.card} aria-labelledby="no-goals">
-        <h2 id="no-goals">No goals yet</h2>
-        <p className={quick.connectLead}>Set a goal and it shows here, with how far along you are.</p>
-        <div className={quick.saveRow}>
-          <button type="button" onClick={() => router.push(`/log/${dq0}`)}>
-            Log a goal
-          </button>
-          <button type="button" className="primary-button" onClick={() => router.push(`/goals/${dq0}`)}>
-            Set goals
-          </button>
-        </div>
-      </section>
+      <NoGoalsCard canLog={canLog} line="Set a goal and it shows here, with how far along you are." />
       </div>
     </div>
     </div>
   );
 }
 
-function GoalsMenu() {
+/** With no goals the one thing to do is set one (Jan 2, his call: "It should start with set a goal"). Log a goal shows
+ *  the same card when it's opened by its address. An account from before the setup can still log without a goal. */
+export function NoGoalsCard({ canLog, line }: { canLog?: boolean; line: string }) {
+  const router = useRouter();
+  const dq0 = isDemo() ? `?demo=${demoParam()}` : "";
+  return (
+    <section className={quick.card} aria-labelledby="no-goals">
+      <h2 id="no-goals">No goals yet</h2>
+      <p className={quick.connectLead}>{line}</p>
+      <div className={quick.saveRow}>
+        {canLog && (
+          <button type="button" onClick={() => router.push(`/log/${dq0}`)}>
+            Log a goal
+          </button>
+        )}
+        <button type="button" className="primary-button" onClick={() => router.push(`/goals/${dq0}`)}>
+          Set a goal
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function GoalsMenu({ canLog }: { canLog: boolean }) {
   const [look, setLook] = useState<"poster" | "wood">("poster");
   useEffect(() => setLook(demoStyle()), []);
   const [menu, setMenu] = useState(false);
@@ -547,7 +560,7 @@ function GoalsMenu() {
           {/* Dec 31 (his calls): "First should be log today, then set goals, then connect with Apple." / "The style option
               should be the last" / "The connect with Apple and the style should be like separated from the above two."
               His words: "Or say actually log a goal." The address stays /log/. */}
-          <Link role="menuitem" href={`/log/${dq0}`}>Log a goal</Link>
+          {canLog && <Link role="menuitem" href={`/log/${dq0}`}>Log a goal</Link>}
           <Link role="menuitem" href={`/goals/${dq0}`}>Set goals</Link>
           <hr className={manga.menuRule} aria-hidden="true" />
           {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. */}

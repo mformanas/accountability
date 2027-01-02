@@ -50,6 +50,9 @@ Rules it keeps:
   under Strength on Set goals. Inactive is the day it was turned off (`movesOff` in the saved race plan, `off` on an own
   strength goal), so earlier days keep their score and nothing logged is lost. Someone with no `movesOff` saved sees no
   change. Strength goals people add are own goals with `section: "strength"`.
+- No goals, no logging (Jan 2, his call): someone who skips every step gets one card, Set a goal. Log a goal is not in the
+  menu or the tour, and its own address shows the same card. With goals set, it asks only for what they picked
+  (`lib/picked.ts`). Accounts from before the setup keep the whole page.
 - Weight (Jan 2, his call): there is no separate question about tracking it. Setting a weight goal turns the weigh-in on in
   Daily goals on the dashboard; Skip leaves it off. Their own goals screen says nothing about weight.
 - Own goals come in three types: a number, a yes or no, or options (`lib/goalOptions.ts`). Home meals is the options goal

@@ -23,7 +23,7 @@ import { NinjaMark } from "./NinjaGuide";
  * is always on screen. His box stays at the bottom of the screen the whole time. The page behind takes no taps or
  * typing, so nothing gets logged by accident. Skip and Esc end it on the page that's up.
  */
-type Ctx = { bare: boolean; goal: string };
+type Ctx = { bare: boolean; goal: string; nolog?: boolean };
 type Say = string | ((c: Ctx) => string);
 type Step = {
   path: string;
@@ -42,6 +42,8 @@ type Step = {
   top?: boolean;
   /** Left out for someone with no goals. */
   goal?: boolean;
+  /** Left out for someone with nothing to log, who isn't offered Log a goal (Jan 2, his call). */
+  log?: boolean;
   /** About the whole page, so nothing is ringed. */
   whole?: boolean;
   /** Left out when the page has no such part, like a chart before anything is logged. */
@@ -63,13 +65,13 @@ const STEPS: Step[] = [
   { path: "/progress/section", stop: 2, goal: true, ifThere: true, target: ['.habit-stats [data-block] section:has([aria-label="Chart type"])'], title: "Your charts", line: "Each one can show a week, a month or a year." },
   { path: "/progress/section", stop: 2, goal: true, top: true, target: [BACK], title: "Going back", line: "On every page, this arrow takes you back to the dashboard.", go: "Back to dashboard" },
   { path: "/", stop: 3, top: true, target: [MENU], title: (c) => (c.bare ? "The menu" : "Back on the dashboard"), line: "These three dots open the menu. The rest of the app is in there.", go: "Open the menu" },
-  { path: "/", stop: 3, top: true, menu: true, target: ['[role="menu"]'], title: "This is the menu", line: "Log a goal, set goals, connect Apple Health or change the style." },
-  { path: "/", stop: 3, top: true, menu: true, target: [item("/log/")], title: "First, logging", line: "Tap Log a goal whenever you've done something.", go: "Open Log a goal" },
-  { path: "/log", stop: 4, top: true, target: ['[aria-label="What to log"]'], title: "This is Log a goal", line: "Pick the kind of thing you did in this row." },
-  { path: "/log", stop: 4, target: [".goals-page section"], title: "Type it in and log it", line: "Press Log, and it counts on your dashboard right away." },
-  { path: "/log", stop: 4, top: true, target: [BACK], title: "Back again", line: "The same arrow takes you to the dashboard.", go: "Back to dashboard" },
-  { path: "/", stop: 5, top: true, target: [MENU], title: "Now your goals", line: "You can change them any time. That's in the menu too.", go: "Open the menu" },
-  { path: "/", stop: 5, top: true, menu: true, target: [item("/goals/")], title: "Set goals", line: "This opens the page with all your goals.", go: "Open Set goals" },
+  { path: "/", stop: 3, top: true, menu: true, target: ['[role="menu"]'], title: "This is the menu", line: (c) => `${c.nolog ? "Set goals" : "Log a goal, set goals"}, connect Apple Health or change the style.` },
+  { path: "/", stop: 3, log: true, top: true, menu: true, target: [item("/log/")], title: "First, logging", line: "Tap Log a goal whenever you've done something.", go: "Open Log a goal" },
+  { path: "/log", stop: 4, log: true, top: true, target: ['[aria-label="What to log"]'], title: "This is Log a goal", line: "Pick the kind of thing you did in this row." },
+  { path: "/log", stop: 4, log: true, target: [".goals-page section"], title: "Type it in and log it", line: "Press Log, and it counts on your dashboard right away." },
+  { path: "/log", stop: 4, log: true, top: true, target: [BACK], title: "Back again", line: "The same arrow takes you to the dashboard.", go: "Back to dashboard" },
+  { path: "/", stop: 5, log: true, top: true, target: [MENU], title: "Now your goals", line: "You can change them any time. That's in the menu too.", go: "Open the menu" },
+  { path: "/", stop: 5, top: true, menu: true, target: [item("/goals/")], title: (c) => (c.nolog ? "First, set a goal" : "Set goals"), line: (c) => (c.nolog ? "This is where you start. It opens the page where you add your goals." : "This opens the page with all your goals."), go: "Open Set goals" },
   { path: "/goals", stop: 5, top: true, tab: "#tab-setup", target: ["#tab-setup"], title: "This is Set goals", line: "You're on Setup, where your goals are listed." },
   { path: "/goals", stop: 5, tab: "#tab-setup", target: ['#goals-setup [aria-labelledby="daily-title"]'], title: "Your goals for every day", line: "Change a goal with its pencil, or add one here. Weekly goals are below." },
   { path: "/goals", stop: 5, top: true, tab: "#tab-setup", target: ["#tab-calendar"], title: "Next to it, the calendar", line: "This tab shows your plan day by day.", go: "Open Calendar" },
@@ -81,10 +83,12 @@ const STEPS: Step[] = [
 /** What a page is called in his words. */
 const called = (path: string, c: Ctx) => ({ "/": "your dashboard", "/log": "Log a goal", "/goals": "Set goals" } as Record<string, string>)[path] ?? goalName(c);
 
-/** "3 of 6", or of 5 without a goal's page. */
+/** What this person has no part for: a goal's page with no goals, Log a goal with nothing to log. */
+const skips = (s: Step | undefined, c: Ctx) => !!s && ((!!s.goal && c.bare) || (!!s.log && !!c.nolog));
+/** "3 of 6", or fewer with a stop left out. */
 const countOf = (spot: TourSpot) => {
-  const n = STEPS[spot.at].stop;
-  return `${spot.bare && n > 2 ? n - 1 : n} of ${spot.bare ? 5 : 6}`;
+  const stops = [...new Set(STEPS.filter((s) => !skips(s, spot)).map((s) => s.stop))];
+  return `${stops.filter((n) => n <= STEPS[spot.at].stop).length || 1} of ${stops.length}`;
 };
 
 /** The count that's up: while a page opens, still that of the page they're leaving. */
@@ -101,9 +105,9 @@ const find = (s: Step) => {
 };
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** The step after or before this one, leaving out what this person has no page for or the page has no part for. */
-const step = (from: number, by: 1 | -1, bare: boolean) => {
+const step = (from: number, by: 1 | -1, c: Ctx) => {
   let n = from + by;
-  while ((STEPS[n]?.goal && bare) || (STEPS[n]?.ifThere && !find(STEPS[n]))) n += by;
+  while (skips(STEPS[n], c) || (STEPS[n]?.ifThere && !find(STEPS[n]))) n += by;
   return n;
 };
 
@@ -153,7 +157,7 @@ export function GuidedTour() {
       const s = tourSpot();
       if (!s || s.at >= STEPS.length) return;
       // A refresh closes the menu, so a step inside it starts again from the three dots.
-      while (STEPS[s.at].menu) s.at--;
+      while (STEPS[s.at].menu || skips(STEPS[s.at], s)) s.at--;
       if (s.was !== undefined && !STEPS[s.was]) s.was = undefined;
       // Another address typed midway: the tour goes on from the page that's here, and doesn't wait for the one it was on.
       // A page it doesn't visit ends it.
@@ -205,7 +209,7 @@ export function GuidedTour() {
       if (spot.at === 0 && !timers.current.length) router.push(pageAt("/"));
       return;
     }
-    const fits = (i: number) => STEPS[i].path === pathname && !STEPS[i].menu && !(STEPS[i].goal && spot.bare);
+    const fits = (i: number) => STEPS[i].path === pathname && !STEPS[i].menu && !skips(STEPS[i], spot);
     let n = spot.at - 1;
     while (n >= 0 && !fits(n)) n--;
     if (n < 0) n = STEPS.findIndex((_, i) => i > spot.at && fits(i));
@@ -235,7 +239,7 @@ export function GuidedTour() {
   const forward = () => {
     if (!spot || opening) return;
     const s = STEPS[spot.at];
-    const n = step(spot.at, 1, spot.bare);
+    const n = step(spot.at, 1, spot);
     if (n >= STEPS.length) return end();
     if (!s.go) return put({ ...spot, at: n });
     const el = find(s);
@@ -253,9 +257,9 @@ export function GuidedTour() {
   /** One step back. Across pages it lands on the last thing said there that doesn't need the menu open. */
   const before = (() => {
     if (!spot || spot.at === 0) return null;
-    let n = step(spot.at, -1, spot.bare);
+    let n = step(spot.at, -1, spot);
     const away = STEPS[n].path !== STEPS[spot.at].path;
-    while (away && STEPS[n].menu) n--;
+    while (away && (STEPS[n].menu || skips(STEPS[n], spot))) n--;
     return { n, away, name: called(STEPS[n].path, spot) };
   })();
   const backward = () => {
@@ -342,13 +346,14 @@ export function GuidedTour() {
       if (s.tab && !isOn($(s.tab))) $(s.tab)?.click();
       if (s.menu && !isOn($(MENU))) {
         let n = spot.at;
-        while (STEPS[n].menu) n--;
+        while (STEPS[n].menu || skips(STEPS[n], spot)) n--;
         return put({ ...spot, at: n });
       }
       // No goals yet: the dashboard has one card that says so, and no goal page to open.
       const bare = spot.at < 2 && s.path === "/" ? !!$("#no-goals") : spot.bare;
+      const nolog = spot.at < 2 && s.path === "/" ? !!$("[data-nolog]") : !!spot.nolog;
       const goal = (spot.at < 2 && $(ROW)?.dataset.row) || spot.goal;
-      if (bare !== spot.bare || goal !== spot.goal) return put({ ...spot, at: bare && s.goal ? 0 : spot.at, bare, goal });
+      if (bare !== spot.bare || goal !== spot.goal || nolog !== !!spot.nolog) return put({ ...spot, at: bare && s.goal ? 0 : spot.at, bare, goal, nolog });
       const el = find(s);
       if (!el) {
         // Still opening. If it never comes, his words stand on their own.

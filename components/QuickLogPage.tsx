@@ -15,6 +15,7 @@ import { bitOf, isOptionsGoal, liveOptions, optionsItem, optionsName, type GoalO
 import { buildCalendar, loadRacePlan, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
 import { bumpData } from "@/lib/changes";
 import { setPick } from "@/lib/sessionPick";
+import { isWaterGoal, loadPicked, type PickedGoals } from "@/lib/picked";
 import { isNewPerson } from "@/lib/session";
 import { DAILY_MOVES } from "@/lib/goals";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
@@ -27,7 +28,7 @@ import { TrendChart } from "@/components/workout/TrendChart";
 import { DayHistory, type OptionSets } from "@/components/DayHistory";
 import { ConfirmDelete, IconAction } from "@/components/workout/IconAction";
 import { SidePanel } from "@/components/workout/DetailPanel";
-import { DayPicker } from "@/components/GoalProgressView";
+import { DayPicker, NoGoalsCard } from "@/components/GoalProgressView";
 import s from "./QuickLogPage.module.css";
 
 /**
@@ -44,6 +45,10 @@ const TABS: [Tab, string][] = [
   ["strength", "Strength"],
 ];
 
+const cardioName = (p: PickedGoals) => {
+  const t = p.sports.map((x) => SPORT[x].label).join(", ");
+  return t ? t[0] + t.slice(1).toLowerCase() : "Cardio";
+};
 const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
 const fmt = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
 const volumeOf = (sets: { reps?: number | string; weight?: number | string }[]) => sets.reduce((a, x) => a + setVolume({ reps: Number(x.reps) || 0, weight: Number(x.weight) || 0 }), 0);
@@ -87,7 +92,7 @@ function QuickLog() {
     const q = new URLSearchParams(window.location.search).get("day");
     if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && q <= today) setDay(q);
   }, [today]);
-  const [tab, setTab] = useState<Tab>("daily");
+  const [asked, setTab] = useState<Tab>("daily");
   // An unfinished strength workout (kept through a refresh) opens on its tab and day.
   // Dec 31 (his call): the edit icon on a detail page list opens this page on that entry's day and tab, with the entry
   // open for editing (&edit= names it as the day's list does). It comes after the unfinished workout's own tab.
@@ -96,13 +101,17 @@ function QuickLog() {
     const d = readStrengthDraft();
     if (d) {
       setTab("strength");
+      setOpened("strength");
       setDay(d.day);
     }
     const q = new URLSearchParams(window.location.search);
     const t = q.get("tab");
     if (t && TABS.some(([k]) => k === t) && (t !== "meal" || isDemo())) setTab(t as Tab);
     const e = q.get("edit");
-    if (e) setEditKey(e);
+    if (e) {
+      setEditKey(e);
+      if (t) setOpened(t as Tab);
+    }
   }, []);
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
@@ -111,12 +120,17 @@ function QuickLog() {
   const [movesOff, setMovesOff] = useState<SavedPlan["movesOff"] | null>(null);
   // Jan 2 (his call): weight is tracked once a weight goal is set up; with none, Log a goal doesn't ask for it.
   const [weighs, setWeighs] = useState(false);
+  // Jan 2 (his call): someone new logs only what they picked; null is the whole page, undefined is not known yet.
+  const [picks, setPicks] = useState<PickedGoals | null | undefined>(() => (isNewPerson() ? undefined : null));
+  // An unfinished workout or an entry opened for editing keeps its page, whatever was picked.
+  const [opened, setOpened] = useState<Tab | null>(null);
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
   const [note, setNote] = useState("");
   const [rev, setRev] = useState(0);
   const [editLog, setEditLog] = useState<WorkoutLog | null>(null);
   useEffect(() => {
     setEntries(readLog());
+    loadPicked(todayISO()).then(setPicks);
     api.categories().then(setCats, () => {});
     loadRacePlan().then(
       (p) => {
@@ -161,20 +175,29 @@ function QuickLog() {
   // Jan 1 (the switch to his real data): hand-logged water and meals are kept only on the demo until the Sheet's
   // script can hold them, so the real page leaves them out instead of looking saved. Workout notes save everywhere.
   const [demo] = useState(() => isDemo());
-  const tabs = demo ? TABS : TABS.filter(([k]) => k !== "meal");
-  const ctx = { demo, day, today, cats, custom, movesOff, weighs, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
+  const tabs = TABS.filter(([k]) => (demo || k !== "meal") && (!picks || picks.tabs[k] || k === opened));
+  const tab = tabs.some(([k]) => k === asked) ? asked : tabs[0]?.[0] ?? "daily";
+  const ctx = { demo, day, today, cats, custom, movesOff, weighs, picks: picks ?? null, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
   const pick = (d: string) => {
     setDay(d > today ? today : d);
     setEditLog(null);
     setNote("");
   };
+  if (picks === undefined) return <PageLoader />;
+  if (!tabs.length)
+    return (
+      <div className={s.wrap}>
+        <NoGoalsCard line="Set a goal first, and then you can log it here." />
+      </div>
+    );
   return (
     <div className={s.wrap} data-tab={tab}>
       {/* Dec 31 (his calls): "The date picker in log today should be on the right... In the same row as daily goals,
           meals" / "all the date pickers are on the right side." */}
       <div className="tab-row">
         <div role="tablist" aria-label="What to log" className="range-switch page-tabs">
-          {tabs.map(([k, label]) => (
+          {/* Someone new: the cardio tab names only the sports they picked. */}
+          {tabs.map(([k, name]) => [k, k === "cardio" && picks ? cardioName(picks) : name] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setNote(""); }}>
               {label}
             </button>
@@ -189,8 +212,8 @@ function QuickLog() {
         {note}
       </p>
       {tab === "daily" && <DailyForm key={day} {...ctx} />}
-      {tab === "meal" && <MealForm {...ctx} />}
-      {tab === "cardio" && <CardioForm {...ctx} />}
+      {tab === "meal" && (!picks || picks.food || opened === "meal") && <MealForm {...ctx} />}
+      {tab === "cardio" && (!picks || picks.sports.length > 0 || opened === "cardio") && <CardioForm {...ctx} />}
       {tab === "strength" && <StrengthForm {...ctx} />}
       {/* Jan 2 (his call): own goals added under Nutrition, Cardio or Strength are logged on that tab. A strength number
           stays with the daily moves above; yes or no and options come here. */}
@@ -251,6 +274,8 @@ type Ctx = {
   movesOff: SavedPlan["movesOff"] | null;
   /** A weight goal is set, so weight is tracked (Jan 2, his call). */
   weighs: boolean;
+  /** What someone new picked; null shows everything. */
+  picks: PickedGoals | null;
   logs: WorkoutLog[];
   workoutCat?: Category;
   done: (e: LogEntry, msg?: string) => void;
@@ -362,7 +387,7 @@ function optionSetsOf(cats: Category[], custom: CustomGoal[]): OptionSets {
   return out;
 }
 
-function DailyForm({ demo, day, today, cats, custom, weighs, done, fail, addCat }: Ctx) {
+function DailyForm({ demo, day, today, cats, custom, weighs, picks, done, fail, addCat }: Ctx) {
   const [steps, setSteps] = useState("");
   const [water, setWater] = useState("");
   const [weight, setWeight] = useState("");
@@ -372,9 +397,8 @@ function DailyForm({ demo, day, today, cats, custom, weighs, done, fail, addCat 
   const mealGoal = custom.find(isMealGoal) ?? (!isNewPerson() && mealItem(cats, custom) ? { id: "homemeal", name: HOME_MEAL, unit: "" } : undefined);
   // Jan 2 (his call): own goals sit in the section they were added in; this tab has the Daily goals ones.
   const optionGoals = [...(mealGoal ? [mealGoal] : []), ...custom.filter((c) => !isMealGoal(c) && !c.section && goalKind(c) === "options")];
-  const isWater = (c: CustomGoal) => /water/i.test(c.name) && goalKind(c) === "track" && !c.section;
-  const waterGoal = custom.find(isWater);
-  const others = custom.filter((c) => !isWater(c) && !isOptionsGoal(c) && !c.section);
+  const waterGoal = custom.find(isWaterGoal);
+  const others = custom.filter((c) => !isWaterGoal(c) && !isOptionsGoal(c) && !c.section);
   const waterUnit = waterGoal?.unit?.trim() || "L";
   const toMl = (v: number) => (/^l/i.test(waterUnit) ? v * 1000 : /oz/i.test(waterUnit) ? v * 29.5735 : /cup/i.test(waterUnit) ? v * 236.6 : v);
 
@@ -390,6 +414,7 @@ function DailyForm({ demo, day, today, cats, custom, weighs, done, fail, addCat 
 
   return (
     <div className={s.grid}>
+      {(!picks || picks.steps) && (
       <section className={s.card}>
         <h2>Steps</h2>
         <Field label={day === today ? "Steps today" : "Steps that day"} value={steps} onChange={setSteps} step="1" />
@@ -402,6 +427,8 @@ function DailyForm({ demo, day, today, cats, custom, weighs, done, fail, addCat 
           Log steps
         </button>
       </section>
+      )}
+      {(!picks || waterGoal) && (
       <section className={s.card}>
         <h2>Water</h2>
         {demo ? (
@@ -422,6 +449,7 @@ function DailyForm({ demo, day, today, cats, custom, weighs, done, fail, addCat 
           <p className={`${s.ask} ${s.lead}`}>Water comes in from Apple Health.</p>
         )}
       </section>
+      )}
       {weighs && (
       <section className={s.card}>
         <h2>Weight</h2>
@@ -609,8 +637,9 @@ const SPORT: Record<Sport, { name: string; exercise: string; unit: "mi" | "m"; l
   swim: { name: "Swim", exercise: "swim-pool", unit: "m", label: "Swim" },
 };
 
-function CardioForm({ demo, day, workoutCat, done, fail, refreshLogs }: Ctx) {
-  const [sport, setSport] = useState<Sport>("run");
+function CardioForm({ day, picks, workoutCat, done, fail, refreshLogs }: Ctx) {
+  const sports = (Object.keys(SPORT) as Sport[]).filter((k) => !picks?.sports.length || picks.sports.includes(k));
+  const [sport, setSport] = useState<Sport>(sports[0]);
   const [indoor, setIndoor] = useState(false);
   const [dist, setDist] = useState("");
   const [mins, setMins] = useState("");
@@ -653,7 +682,7 @@ function CardioForm({ demo, day, workoutCat, done, fail, refreshLogs }: Ctx) {
       {/* Dec 31 (his call): Indoor / Outdoor on the same row as Run, Bike, Swim, kept to the right. */}
       <div className={s.segRow}>
         <div role="tablist" aria-label="Sport" className={s.seg}>
-          {(Object.keys(SPORT) as Sport[]).map((k) => (
+          {sports.map((k) => (
             <button key={k} type="button" role="tab" aria-selected={sport === k} onClick={() => setSport(k)}>
               {SPORT[k].label}
             </button>
@@ -722,7 +751,7 @@ export function readStrengthDraft(): StrengthDraft | null {
   }
 }
 
-function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, addCat, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
+function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, picks, addCat, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
   const [draft] = useState(() => (inPanel ? null : readStrengthDraft()));
   const [moves, setMoves] = useState<Record<string, string>>({});
   // Dec 31 (his call): "When I hit log workout, show a pop-up message that this will end the workout. And save it."
@@ -839,7 +868,7 @@ function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, addC
   }, [options, logs]);
 
   // Jan 1 (his call): an inactive move is not here, and their own strength goals are.
-  const dayMoves = movesOff === null ? [] : DAILY_MOVES.filter((m) => !isOff(movesOff?.[m.key], day));
+  const dayMoves = movesOff === null ? [] : DAILY_MOVES.filter((m) => !isOff(movesOff?.[m.key], day) && (!picks || picks.moves.includes(m.key)));
   const strengthGoals = ownGoals.filter((c) => isStrengthGoal(c) && goalKind(c) === "track" && !isOff(c.off, day));
   const logOwn = async (g: CustomGoal) => {
     const v = num(moves[g.id] ?? "");
@@ -1018,6 +1047,7 @@ function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, addC
 
   return (
     <div className={s.stack}>
+      {(inPanel || !picks || picks.workouts || draft) && (
       <section className={inPanel ? s.panelForm : s.card}>
         {!inPanel && <h2>Log a workout</h2>}
         {!inPanel && !editLog && (
@@ -1294,6 +1324,7 @@ function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, addC
         )}
         </>)}
       </section>
+      )}
       {/* Dec 31 (his call): "Put log a workout as a first section and then daily moves." */}
       {!inPanel && dayMoves.length + strengthGoals.length > 0 && (
       <section className={s.card}>
