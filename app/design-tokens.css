@@ -33,7 +33,6 @@
   --poster-mustard: #f1c40f;
   --poster-mustard-card: #f6cf2a;
   --poster-sand: #f3dfa0;
-  --poster-shadow: rgba(0, 0, 0, 0.18);
 }
 
 /* Woodblock: an indigo ink drawing on cream paper, rust-red seals, hand-cut uneven corners, ink-rough art. */
@@ -44,8 +43,7 @@
   --wood-paper-panel: #f1e6cd;
   --wood-paper-light: #f3e9d2;
   --wood-seal: #a8321f;
-  --wood-stamp: #a4462a; /* the dashboard's Done stamp; a logged Home meal fills with it */
-  --wood-shadow: rgba(34, 49, 77, 0.14);
+  --wood-stamp: #a4462a;
   --wood-radius: 4px 10px 5px 9px;
   --wood-radius-sm: 3px 9px 4px 8px;
   --wood-radius-lg: 4px 12px 5px 10px;

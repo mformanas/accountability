@@ -1,8 +1,8 @@
 /* Dec 31 (his calls): the Log today page. Colours, borders, buttons, inputs and tabs come from the Set goals page's
    look (.goals-page in app/demo-styles.css), so Poster and Woodblock both apply. This file only lays things out. */
 .wrap { display: grid; gap: 14px; }
-.tabs, .seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; width: fit-content; }
-.tabs button, .seg button { padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; width: fit-content; }
+.seg button { padding: 8px 14px; font-weight: 700; cursor: pointer; }
 .seg { margin: 4px 0 10px; }
 .note { min-height: 1.5em; line-height: 1.5; margin: 0; font-weight: 700; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-items: stretch; grid-auto-rows: 1fr; }
@@ -35,7 +35,6 @@
 .exercise { display: grid; gap: 10px; padding: 12px 0 14px; border-top: 1.5px solid currentColor; }
 .exHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .exHead h3 { margin: 0; font-size: 0.95rem; text-transform: uppercase; }
-.remove { padding: 4px 10px !important; font-size: 0.8rem; cursor: pointer; }
 .last { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; }
 .last > div { display: grid; gap: 2px; }
 .last dt { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
