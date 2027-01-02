@@ -312,7 +312,7 @@
 /* Home meal on the dashboard (his Dec 31 call): view only, the meals at home filled in. */
 .row.meals { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 8px; margin-bottom: 6px; }
 .mealsLabel { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
-.mealsList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+.mealsList { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); gap: 6px; align-items: stretch; }
 /* Empty: just the outline, name at full strength so it reads; filled: solid ink. */
 .meal { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 9px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid currentColor; background: transparent; white-space: nowrap; }
 .mealCount { font-weight: 800; }

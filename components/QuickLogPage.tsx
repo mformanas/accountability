@@ -9,7 +9,8 @@ import { api } from "@/lib/api";
 import { demoParam, isDemo, strengthDraftKey, workoutTabKey } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
-import { HOME_MEAL, isMealGoal, mealBit, mealItem, MEALS } from "@/lib/activity";
+import { HOME_MEAL, isMealGoal, mealItem } from "@/lib/activity";
+import { bitOf, isOptionsGoal, liveOptions, optionsItem, optionsName, type GoalOption } from "@/lib/goalOptions";
 import { buildCalendar, loadRacePlan, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
 import { bumpData } from "@/lib/changes";
 import { setPick } from "@/lib/sessionPick";
@@ -21,7 +22,7 @@ import { AREA_ORDER, areaOf } from "@/lib/exerciseAreas";
 import { EXERCISES, getExercise, isWorkoutCategory, setsOf, setVolume, NOTE_MAX, type FavoriteWorkout, type WorkoutLog } from "@/lib/workouts";
 import { RequireUser } from "@/components/RequireUser";
 import { TrendChart } from "@/components/workout/TrendChart";
-import { DayHistory } from "@/components/DayHistory";
+import { DayHistory, type OptionSets } from "@/components/DayHistory";
 import { ConfirmDelete, IconAction } from "@/components/workout/IconAction";
 import { SidePanel } from "@/components/workout/DetailPanel";
 import { DayPicker } from "@/components/GoalProgressView";
@@ -180,7 +181,7 @@ function QuickLog() {
       {tab === "cardio" && <CardioForm {...ctx} />}
       {tab === "strength" && <StrengthForm {...ctx} />}
       <DayHistory
-        mealId={mealItem(cats, custom)?.id}
+        optionSets={optionSetsOf(cats, custom)}
         units={Object.fromEntries(custom.filter((c) => c.unit.trim()).map((c) => [c.name.trim().toLowerCase(), c.unit.trim()]))}
         strength={custom.filter(isStrengthGoal).map((c) => c.name.trim().toLowerCase())}
         day={day}
@@ -270,60 +271,91 @@ function NoteField({ value, onChange, id }: { value: string; onChange: (v: strin
   );
 }
 
+/**
+ * One options goal on Log a goal: a button per option. Dec 31 (his calls): "When I'm selecting home meal... there is no
+ * feedback that it's been logged." / "each meal I should able to log only once." Jan 1 (his calls): "it should not show
+ * time on the buttons!... just mark done there", and any options goal of their own logs the same way. The day's options
+ * are read from the store; a tapped one fills at once and says Done, a logged one can't be logged again, and one save
+ * at a time goes out. Removed options aren't offered.
+ */
+function OptionsCard({ goal, own, cats, day, today, done, fail, addCat }: { goal: CustomGoal; own: CustomGoal[]; cats: Category[]; day: string; today: string; done: Ctx["done"]; fail: Ctx["fail"]; addCat: Ctx["addCat"] }) {
+  const meal = isMealGoal(goal);
+  const name = optionsName(goal);
+  const item = optionsItem(cats, goal, own);
+  const opts = liveOptions(goal);
+  const [mask, setMask] = useState(0);
+  const saving = useRef(false);
+  useEffect(() => {
+    if (!item) return setMask(0);
+    const read = () => api.checkIns(day, day).then((rows) => setMask(rows.find((x) => x.categoryId === item.id && x.done)?.value ?? 0), () => setMask(0));
+    read();
+    window.addEventListener("quicklog-changed", read);
+    return () => window.removeEventListener("quicklog-changed", read);
+  }, [day, item]);
+  const log = async (o: GoalOption) => {
+    const bit = bitOf(o);
+    if (saving.current || mask & bit) return;
+    saving.current = true;
+    setMask((m) => m | bit);
+    try {
+      const cat = item ?? (await api.addCategory(name));
+      if (!item) addCat(cat);
+      const now = (await api.checkIns(day, day)).find((r) => r.categoryId === cat.id)?.value ?? 0;
+      if (!(now & bit)) await api.setAmount(day, cat.id, now | bit, true);
+      done(addLog({ date: day, kind: meal ? "cooking" : "goal", label: `${name}: ${o.label}`, detail: o.label }));
+    } catch (e) {
+      setMask((m) => m & ~bit);
+      fail(e);
+    } finally {
+      saving.current = false;
+    }
+  };
+  const ask = meal ? (day === today ? "Which meals did you have at home today?" : "Which meals did you have at home that day?") : day === today ? "Which ones today?" : "Which ones that day?";
+  return (
+    <section className={s.card}>
+      <h2>{name}</h2>
+      <p className={s.ask}>{ask}</p>
+      <div className={s.pair}>
+        {opts.map((o) => {
+          const had = !!(mask & bitOf(o));
+          return (
+            <button key={o.bit} type="button" className={had ? `${s.meal} ${s.mealHad} meal-had` : s.meal} aria-pressed={had} aria-disabled={had || undefined} aria-label={had ? `${o.label} done` : o.label} onClick={() => log(o)}>
+              <span>{o.label}</span>
+              {had && <small className={s.mealWhen}>Done</small>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** The options goals that log to an item on the checklist, Home meal among them, for the day's list. */
+function optionSetsOf(cats: Category[], custom: CustomGoal[]): OptionSets {
+  const goals = [...custom.filter((c) => isOptionsGoal(c) && !isStrengthGoal(c)), ...(custom.some(isMealGoal) ? [] : [{ id: "homemeal", name: HOME_MEAL, unit: "" } as CustomGoal])];
+  const out: OptionSets = {};
+  for (const g of goals) {
+    const item = optionsItem(cats, g, custom);
+    if (item && !out[item.id]) out[item.id] = { name: optionsName(g), meal: isMealGoal(g), kind: g.kind, options: g.options };
+  }
+  return out;
+}
+
 function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) {
   const [steps, setSteps] = useState("");
   const [water, setWater] = useState("");
   const [weight, setWeight] = useState("");
   const [vals, setVals] = useState<Record<string, string>>({});
   const stepsCat = cats.find((c) => isStepsCategory(c.name));
-  const cookCat = mealItem(cats, custom);
-  const homeMeal = !!cookCat || custom.some(isMealGoal);
+  // Jan 1 (his call): options goals, Home meal among them. Home meal shows when it is one of their goals, or when the
+  // checklist has its item from before (his Cooking).
+  const mealGoal = custom.find(isMealGoal) ?? (mealItem(cats, custom) ? { id: "homemeal", name: HOME_MEAL, unit: "" } : undefined);
+  const optionGoals = [...(mealGoal ? [mealGoal] : []), ...custom.filter((c) => !isMealGoal(c) && !isStrengthGoal(c) && goalKind(c) === "options")];
   const isWater = (c: CustomGoal) => /water/i.test(c.name) && goalKind(c) === "track" && !isStrengthGoal(c);
   const waterGoal = custom.find(isWater);
-  const others = custom.filter((c) => !isWater(c) && !isMealGoal(c) && !isStrengthGoal(c));
+  const others = custom.filter((c) => !isWater(c) && !isOptionsGoal(c) && !isStrengthGoal(c));
   const waterUnit = waterGoal?.unit?.trim() || "L";
   const toMl = (v: number) => (/^l/i.test(waterUnit) ? v * 1000 : /oz/i.test(waterUnit) ? v * 29.5735 : /cup/i.test(waterUnit) ? v * 236.6 : v);
-
-  // Dec 31 (his calls): "When I'm selecting home meal... there is no feedback that it's been logged." / "each meal I
-  // should able to log only once." The day's meals are read from the store; a tapped meal fills at once and says Done
-  // (Jan 1, his call: "it should not show time on the buttons!... just mark done there"), a logged one can't be logged
-  // again, and one save at a time goes out.
-  const [meals, setMeals] = useState<{ mask: number } | null>(null);
-  const mealSaving = useRef(false);
-  useEffect(() => {
-    if (!cookCat) return;
-    const read = () =>
-      api.checkIns(day, day).then(
-        (rows) => {
-          const r = rows.find((x) => x.categoryId === cookCat.id && x.done);
-          setMeals({ mask: r?.value ?? 0 });
-        },
-        () => setMeals({ mask: 0 }),
-      );
-    read();
-    window.addEventListener("quicklog-changed", read);
-    return () => window.removeEventListener("quicklog-changed", read);
-  }, [day, cookCat]);
-  const logMeal = async (m: string) => {
-    if (!homeMeal || mealSaving.current) return;
-    const bit = mealBit(m);
-    const before = meals?.mask ?? 0;
-    if (before & bit) return;
-    mealSaving.current = true;
-    setMeals((p) => ({ mask: (p?.mask ?? 0) | bit }));
-    try {
-      const item = cookCat ?? (await api.addCategory(HOME_MEAL));
-      if (!cookCat) addCat(item);
-      const now = (await api.checkIns(day, day)).find((r) => r.categoryId === item.id)?.value ?? 0;
-      if (!(now & bit)) await api.setAmount(day, item.id, now | bit, true);
-      done(addLog({ date: day, kind: "cooking", label: `${HOME_MEAL}: ${m}`, detail: m }));
-    } catch (e) {
-      setMeals((p) => ({ mask: (p?.mask ?? 0) & ~bit }));
-      fail(e);
-    } finally {
-      mealSaving.current = false;
-    }
-  };
 
   // Which yes or no goals are already done on this day, with the time each was logged.
   const [checked, setChecked] = useState<Record<string, string>>({});
@@ -397,25 +429,9 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
           Log weight
         </button>
       </section>
-      {homeMeal && (
-        <section className={s.card}>
-          <h2>{HOME_MEAL}</h2>
-          {/* Dec 31 (his call): "change it to home meal and then have option breakfast, lunch, dinner." Each tap logs that
-              meal; more than one a day is fine, and any one is the day done. */}
-          <p className={s.ask}>{day === today ? "Which meals did you have at home today?" : "Which meals did you have at home that day?"}</p>
-          <div className={s.pair}>
-            {MEALS.map((m) => {
-              const had = !!((meals?.mask ?? 0) & mealBit(m));
-              return (
-                <button key={m} type="button" className={had ? `${s.meal} ${s.mealHad} meal-had` : s.meal} aria-pressed={had} aria-disabled={had || undefined} aria-label={had ? `${m} done` : m} onClick={() => logMeal(m)}>
-                  <span>{m}</span>
-                  {had && <small className={s.mealWhen}>Done</small>}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      {optionGoals.map((g) => (
+        <OptionsCard key={g.id} goal={g} own={custom} cats={cats} day={day} today={today} done={done} fail={fail} addCat={addCat} />
+      ))}
       {others.map((g) => {
         const cat = cats.find((c) => c.name.trim().toLowerCase() === g.name.trim().toLowerCase());
         const v = vals[g.id] ?? "";

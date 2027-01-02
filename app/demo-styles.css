@@ -357,6 +357,10 @@
    and none is a macro colour from Nutrition. Each look has its own mix. */
 :root[data-demo] { --meal-breakfast: #8fd3f4; --meal-lunch: #f28c28; --meal-dinner: #3b3b98; }
 :root[data-demo][data-dtheme="wood"] { --meal-breakfast: #a9cfe0; --meal-lunch: #d9833e; --meal-dinner: #3d4a7a; }
+/* Options goals (Jan 1): the first three are the meal colours, so Home meal reads the same; three more for longer lists,
+   none a macro colour. */
+:root[data-demo] { --opt-1: var(--meal-breakfast); --opt-2: var(--meal-lunch); --opt-3: var(--meal-dinner); --opt-4: #e0557a; --opt-5: #2a9d8f; --opt-6: #8a6a3c; }
+:root[data-demo][data-dtheme="wood"] { --opt-4: #c46a7e; --opt-5: #4f8f85; --opt-6: #8d7250; }
 :root[data-demo] .tc-stack-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-weight: 700; }
 :root[data-demo] .tc-stack-item { display: inline-flex; align-items: center; gap: 6px; }
 :root[data-demo] .tc-legend-key.is-stack { width: 14px; height: 12px; margin: 0; border: 1.5px solid currentColor; border-radius: 2px; }

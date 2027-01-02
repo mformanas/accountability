@@ -6,11 +6,11 @@
  */
 import { demoStyle } from "@/lib/demoStyle";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { goalMet, type Row } from "./GoalProgressView";
+import { addScores, type Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
 import { isDemo } from "@/lib/demo";
 import { HabitHero } from "./HabitScene";
-import { MEALS, mealsIn } from "@/lib/activity";
+import { isHomeMeal } from "@/lib/activity";
 import { isNewPerson } from "@/lib/session";
 
 const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
@@ -137,26 +137,33 @@ function WeekRow({ d, day, color, open }: { d: Row; day: Row; color: string; ope
 }
 
 /** Dec 31 (his call): "for home meal, don't mark it as done or not. It is just if I have taken home meal for breakfast,
- *  lunch, or dinner or not... So it's view only." Three marks, filled for a meal at home; nothing to tap. */
-function HomeMeals({ d, open }: { d: Row; open: Open }) {
-  const mask = d.meals?.mask ?? 0;
-  const unnamed = !!d.meals?.unnamed;
-  const counts = d.meals?.counts;
-  const had = mealsIn(mask);
-  const said = counts ? MEALS.map((m, i) => `${m} ${counts[i]}`).join(", ") : unnamed ? "a meal at home, which one not noted" : had.length ? had.join(", ") : "none logged";
-  // Dec 31 (his calls): "It should show three meals, and whatever you take, it will get filled." View only: no Done,
-  // no score. A tap opens the Home meal page, like every other row.
+ *  lunch, or dinner or not... So it's view only." Jan 1 (his call): any options goal of their own shows the same way.
+ *  One box per option, filled once logged; nothing to tap but the row, which opens its page. */
+function OptionBoxes({ d, open }: { d: Row; open: Open }) {
+  const opts = d.picks?.options ?? [];
+  const mask = d.picks?.mask ?? 0;
+  const unnamed = !!d.picks?.unnamed;
+  const counts = d.picks?.counts;
+  const had = opts.filter((o) => (mask >> o.bit) & 1);
+  const said = counts ? opts.map((o, i) => `${o.label} ${counts[i]}`).join(", ") : unnamed ? (isHomeMeal(d.label) ? "a meal at home, which one not noted" : "logged, which one not noted") : had.length ? had.map((o) => o.label).join(", ") : "none logged";
+  // Dec 31 (his calls): "It should show three meals, and whatever you take, it will get filled." Jan 2 (his call, "Any
+  // meal"): it counts in the done number, done once any option is logged, with the same Done stamp as other goals.
+  // A tap opens the goal's page, like every other row.
+  const met = !!d.score?.set && d.score.done >= d.score.set;
   return (
-    <button type="button" data-row={pageOf(d)} className={`${s.row} ${s.meals}`} onClick={(e) => open(e.currentTarget, d)} aria-label={`${d.label}: ${said}`}>
-      <span className={s.mealsLabel}>{d.label}</span>
+    <button type="button" data-row={pageOf(d)} className={`${s.row} ${s.meals}`} data-met={met || undefined} onClick={(e) => open(e.currentTarget, d)} aria-label={`${d.label}: ${said}${met ? ". Done" : ""}`}>
+      <span className={s.rowTop}>
+        <span className={s.mealsLabel}>{d.label}</span>
+        {met && <span className={s.flower} aria-hidden="true">Done</span>}
+      </span>
       <span className={s.mealsList} aria-hidden="true">
-        {MEALS.map((m, i) => (
-          <span key={m} className={s.meal} data-had={(counts ? counts[i] > 0 : had.includes(m)) || undefined}>
-            {m}
+        {opts.map((o, i) => (
+          <span key={o.bit} className={s.meal} data-had={(counts ? counts[i] > 0 : had.includes(o)) || undefined}>
+            {o.label}
             {counts && <b className={s.mealCount}>{counts[i]}</b>}
           </span>
         ))}
-        {unnamed && <span className={s.mealNote}>Meal not noted</span>}
+        {unnamed && <span className={s.mealNote}>{isHomeMeal(d.label) ? "Meal not noted" : "Which one not noted"}</span>}
       </span>
     </button>
   );
@@ -596,7 +603,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
   // Home meal has no target (view only, his Dec 31 call) but still shows in Daily goals.
   // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Cardio always shows
   // its three, with the week's distance where no goal or plan sets one; someone new sees only what they set up.
-  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "homemeal" || (d.show && d.done > 0) || (d.group === "cardio" && (w?.target || !isNewPerson()))));
+  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "options" || (d.show && d.done > 0) || (d.group === "cardio" && (w?.target || !isNewPerson()))));
   const g = (gs: string[]) => (gs.some((x) => hide.includes(x === "workouts" ? "strength" : x === "calories" || x === "macros" ? "nutrition" : x)) ? [] : g0(gs));
   const daily = g(["daily"]);
   const cardio = g(["cardio"]);
@@ -605,15 +612,13 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
   const dayPlan = str.filter(({ d }) => ["legs", "push", "pull"].includes(d.id));
   const reps = str.filter(({ d }) => !["legs", "push", "pull"].includes(d.id));
   const scoreOf = (rows: { d: Row }[]) => {
-    const t = rows.filter(({ d }) => d.target);
-    const ok = t.filter(({ d }) => goalMet(d)).length;
-    return t.length ? `${ok}/${t.length}` : "Rest";
+    const t = addScores(rows.map(({ d }) => d));
+    return t.set ? `${t.done}/${t.set}` : "Rest";
   };
   /** Weight counts as one more daily goal, done once today's weight is logged. */
   const dailyWithWeight = () => {
-    const t = daily.filter(({ d }) => d.target);
-    const ok = t.filter(({ d }) => goalMet(d)).length + (weight?.now !== undefined ? 1 : 0);
-    return `${ok}/${t.length + 1}`;
+    const t = addScores(daily.map(({ d }) => d));
+    return `${t.done + (weight?.now !== undefined ? 1 : 0)}/${t.set + 1}`;
   };
   const cardioAvg = cardio.filter(({ w }) => w?.target).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
@@ -635,7 +640,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
         {(daily.length > 0 || weight) && (
           <Card title="Daily goals" hue={HUE.daily} score={weight ? dailyWithWeight() : scoreOf(daily)} art="daily">
             {daily.some(({ d }) => d.kind === "ring") && <Rings rows={daily.filter(({ d }) => d.kind === "ring").map(({ d }) => d)} open={open} />}
-            {daily.filter(({ d }) => !isYesNo(d) && d.kind !== "ring" && d.kind !== "homemeal").map(({ d }) => (
+            {daily.filter(({ d }) => !isYesNo(d) && d.kind !== "ring" && d.kind !== "options").map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, (d.id === "steps" && "#e2711d") || HUE.daily)} open={open} />
             ))}
             <div className={s.checks}>
@@ -644,8 +649,8 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
                 <CheckTile key={d.id} label={d.label} done={met(d)} color={inkOf(d, HUE.daily)} onOpen={(el) => open(el, d)} />
               ))}
             </div>
-            {daily.filter(({ d }) => d.kind === "homemeal").map(({ d }) => (
-              <HomeMeals key={d.id} d={d} open={open} />
+            {daily.filter(({ d }) => d.kind === "options").map(({ d }) => (
+              <OptionBoxes key={d.id} d={d} open={open} />
             ))}
           </Card>
         )}

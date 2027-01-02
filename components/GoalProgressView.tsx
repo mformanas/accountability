@@ -17,7 +17,8 @@ import { getCurrentUser, isNewPerson, rememberedName, signOutHere } from "@/lib/
 import { googleAccount, googleSignInOn } from "@/lib/googleAuth";
 import { withBase } from "@/lib/paths";
 import { tourHere } from "@/lib/setupOn";
-import { HOME_MEAL, isHomeMeal, mealItem, MEALS, mealsIn, rangeStart } from "@/lib/activity";
+import { HOME_MEAL, isHomeMeal, isMealGoal, mealItem, rangeStart } from "@/lib/activity";
+import { allOptions, isOptionsGoal, liveOptions, optionsIn, optionsItem, optionsName, optionsScore, type GoalOption } from "@/lib/goalOptions";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
@@ -40,7 +41,9 @@ import { IndiaDash } from "./IndiaDash";
 type Group = "daily" | "cardio" | "workouts" | "calories" | "macros";
 /** weekly: a goal set only per week (leg, push and pull days), so today shows whether one was done today. */
 /** limit: a ceiling, not a target (calories, carbs, fat: his Dec 29 call). Going over is a warning, never a win. */
-export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean; note?: string; meals?: { mask: number; unnamed: boolean; counts?: number[] };
+export type Row = { id: string; kind: string; group: Group; label: string; unit: string; done: number; target: number | null; fine?: boolean; weekly?: boolean; limit?: boolean; note?: string; picks?: { options: GoalOption[]; mask: number; unnamed: boolean; counts?: number[] };
+  /** What an options goal adds to the done number (lib/goalOptions.ts optionsScore); other goals count by target. */
+  score?: { done: number; set: number };
   /** On a week's row: a weekly distance they set themselves (first-time setup), not one from a race plan. */
   own?: boolean;
   /** Shown with no target: an amount to see, with no number to reach (water with no goal). */
@@ -53,6 +56,10 @@ type Loaded = { rings: boolean; day: string; goals: Goals; data: GoalData; weigh
  * count, the banners and the charts.
  */
 export const goalMet = (r: Row) => !!r.target && (r.limit ? r.done > 0 && r.done <= r.target : r.done >= r.target);
+/** What one row adds to a done number: a goal with a target counts one, done once met; an options goal counts by its
+ *  one rule. The banner, the day's total and the date picker all add rows up with this. */
+export const rowScore = (r: Row) => r.score ?? (r.target ? { done: goalMet(r) ? 1 : 0, set: 1 } : { done: 0, set: 0 });
+export const addScores = (rows: Row[]) => rows.reduce((t, r) => { const x = rowScore(r); return { done: t.done + x.done, set: t.set + x.set }; }, { done: 0, set: 0 });
 
 export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10).toLocaleString("en-US") : Math.round(n).toLocaleString("en-US"));
 
@@ -84,21 +91,25 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
   // A goal counts only from the day it was made, so a new goal is not short on the days before it existed.
   const start = c.since && c.since > from ? c.since : from;
   const live = start > today ? 0 : Math.round((fromISO(today).getTime() - fromISO(start).getTime()) / 86_400_000) + 1;
-  const cat = isHomeMeal(name) ? mealItem(data.categories, own) : data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+  const options = isOptionsGoal(c);
+  const cat = options ? optionsItem(data.categories, c, own) : data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+  // Dec 31 (his call): "for home meal, don't mark it as done or not... So it's view only." Jan 1 (his call): an options
+  // goal of their own works the same. A record of which options were logged on the day, with no target, so it counts in
+  // no score; its boxes show before anything is logged.
+  if (options) {
+    const had = cat ? data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date) && r.done) : [];
+    const r = had[had.length - 1];
+    const opts = liveOptions(c);
+    // Over a week, month or year: how many times each option was logged (Dec 31 call).
+    const counts = days > 1 ? opts.map((o) => had.filter((x) => ((x.value ?? 0) >> o.bit) & 1).length) : undefined;
+    const mask = days > 1 ? had.reduce((n, x) => n | (x.value ?? 0), 0) : r?.value ?? 0;
+    return { id: `custom-${c.id}`, kind: "options", group: "daily", label: optionsName(c), unit: "", done: 0, target: null, score: optionsScore(had.map((x) => x.value ?? 0), opts, live), picks: { options: opts, mask, unnamed: days <= 1 && !!r && !optionsIn(allOptions(c), r.value).length, counts } };
+  }
   let done = 0;
   let tracked = !!cat;
   if (cat) {
     const rows = data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date));
     done = c.target ? rows.reduce((n, r) => n + (typeof r.value === "number" ? r.value : r.done ? 1 : 0), 0) : rows.filter((r) => r.done).length;
-    // Dec 31 (his call): "for home meal, don't mark it as done or not... So it's view only." A record of which meals
-    // were at home on the day, with no target, so it counts in no score.
-    if (isHomeMeal(name)) {
-      const had = rows.filter((x) => x.done);
-      const r = had[had.length - 1];
-      // Over a week, month or year: how many breakfasts, lunches and dinners were at home (Dec 31 call).
-      const counts = days > 1 ? MEALS.map((m) => had.filter((x) => mealsIn(x.value).includes(m)).length) : undefined;
-      return { id: `custom-${c.id}`, kind: "homemeal", group: "daily", label: name, unit: "", done: 0, target: null, meals: { mask: days > 1 ? had.reduce((n, x) => n | (x.value ?? 0), 0) : r?.value ?? 0, unnamed: days <= 1 && !!r && !mealsIn(r.value).length, counts } };
-    }
   } else if (/water/i.test(name) && goalKind(c) === "track") {
     const ml = (data.healthDaily ?? []).filter((r) => r.metric === "water" && inRange(r.date)).reduce((n, r) => n + (Number(r.value) || 0), 0);
     done = /^l/i.test(unit) ? ml / 1000 : /oz/i.test(unit) ? ml / 29.5735 : /cup/i.test(unit) ? ml / 236.6 : ml;
@@ -297,7 +308,7 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   // Jan 1 (the switch): his Home meal is logged on his Cooking item from Log a goal; it shows in Daily goals even
   // with no Home meal goal in Set goals. Someone new sees only what they set up.
   const homeMeal: Row[] =
-    !isNewPerson() && !loaded.custom.some((c) => isHomeMeal(c.name)) && mealItem(loaded.data.categories, loaded.custom)
+    !isNewPerson() && !loaded.custom.some(isMealGoal) && mealItem(loaded.data.categories, loaded.custom)
       ? [customRow({ id: "homemeal", name: HOME_MEAL, unit: "" }, from, end, days, loaded.data, loaded.custom)]
       : [];
   // Water with no goal shows once Apple Health sends some, as the amount with no number to reach.
@@ -402,13 +413,13 @@ export const INK: Record<string, string> = {
 const SECTION_OF: Record<Group, string> = { daily: "daily", cardio: "cardio", workouts: "strength", calories: "nutrition", macros: "nutrition" };
 /** Keeps the demo link on the demo, and his own link on his real data. */
 const dq = () => (isDemo() ? `&demo=${demoParam()}` : "");
-const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.kind === "homemeal" ? "homemeal" : d.id)}`}&day=${date}${dq()}`;
+const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.kind === "options" && isHomeMeal(d.label) ? "homemeal" : d.id)}`}&day=${date}${dq()}`;
 
 type Counts = (month: string) => Promise<Record<string, { done: number; set: number }>>;
 /** How many goals a day has and how many were done: every goal with a target, and the weigh-in when a weight goal is set. */
 function dayScore(rows: Row[], weight?: WeightView) {
-  const set = rows.filter((r) => r.target);
-  return { done: set.filter(goalMet).length + (weight?.now !== undefined ? 1 : 0), set: set.length + (weight ? 1 : 0) };
+  const t = addScores(rows);
+  return { done: t.done + (weight?.now !== undefined ? 1 : 0), set: t.set + (weight ? 1 : 0) };
 }
 function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
   const router = useRouter();
@@ -430,7 +441,7 @@ function MangaPages({ day, week, date, today, onPick, weight, counts }: { day: R
   // The day's count takes in every goal the banners count, limits and the weigh-in too, so the two always agree.
   const { done, set: setCount } = dayScore(day, weight);
   // Jan 1: a goal counts as set however it is kept: for the day, for the week, a weigh-in or a record.
-  const nothing = !day.some((r) => r.target || r.meals) && !week.some((r) => r.target) && !weight;
+  const nothing = !day.some((r) => r.target || r.picks) && !week.some((r) => r.target) && !weight;
   // Dec 31 (his call): "When I click on any of the detail on dashboard to go into the detail page, I don't like the
   // zoom in zoom out animation anymore." A plain switch to the page.
   const go = (href: string) => router.push(href);

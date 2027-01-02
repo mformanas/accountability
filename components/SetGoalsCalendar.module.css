@@ -319,6 +319,12 @@
 .offTag { display: inline-block; padding: 1px 7px; border: 1.5px solid currentColor; border-radius: 3px; font-size: 0.78rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
 .onOff.onOff { min-height: 40px; padding: 6px 12px !important; font-size: 0.9rem !important; font-weight: 700; white-space: nowrap; cursor: pointer; }
 @media (max-width: 400px) { .onOff.onOff { padding-inline: 8px !important; } }
+/* Options goal (Jan 1, his call): one row per option, its name and the shared trash icon. */
+.optionList { display: grid; gap: 8px; }
+.optionHead { font-size: 0.85em; font-weight: 700; }
+.optionRow { display: flex; align-items: center; gap: 8px; }
+.optionRow input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 1rem; height: 46px; box-sizing: border-box; }
+.optionAdd.optionAdd { justify-self: start; font-weight: 700; }
 .kindTabs { display: flex; flex-wrap: wrap; gap: 8px; width: fit-content; }
 .kindTabs button { padding: 8px 14px; font-weight: 700; cursor: pointer; }
 @media (max-width: 640px) { .customRow { grid-template-columns: 1fr 1fr auto; } .customRow label:first-child { grid-column: 1 / -1; } .customRow[data-kind="check"] { grid-template-columns: 1fr; } }

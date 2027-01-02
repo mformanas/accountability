@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { fromISO } from "@/lib/dates";
-import { HOME_MEAL, mealBit, mealsIn, MEALS } from "@/lib/activity";
+import { allOptions, bitOf, liveOptions, optionsIn, type GoalOption } from "@/lib/goalOptions";
 import { removeLog, timeOf, updateLog, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category, type CheckIn } from "@/lib/store/types";
 import type { WeightEntry } from "@/lib/weight";
@@ -13,6 +13,9 @@ import { IconAction } from "./workout/IconAction";
 import { SidePanel } from "./workout/DetailPanel";
 import s from "./QuickLogPage.module.css";
 
+/** The options goals on the checklist, by item id: the name they show under and their options (Jan 1). */
+export type OptionSet = { name: string; meal: boolean; kind?: string; options?: GoalOption[] };
+export type OptionSets = Record<string, OptionSet>;
 /**
  * Dec 31 (his call): "In the log today, there should be a date picker and I should be able to go back and see my
  * history and edit it or log something in the past as well." Everything saved for the picked day, each with Edit and
@@ -59,7 +62,7 @@ export function DayHistory({
   editKey,
   onEditKeyUsed,
   units,
-  mealId,
+  optionSets,
   strength = [],
 }: {
   day: string;
@@ -77,7 +80,7 @@ export function DayHistory({
   /** His own tracked goals' units by goal name in lower case, so "Read 12" reads "12 pages". */
   units?: Record<string, string>;
   /** The item home meals are kept on. */
-  mealId?: string;
+  optionSets?: OptionSets;
   /** Their own strength goals' names in lower case: what was logged for one sits on the Strength tab. */
   strength?: string[];
 }) {
@@ -135,35 +138,45 @@ export function DayHistory({
     return e ? timeOf(e.at) : savedAt(saved);
   };
   const catName = (id: string) => cats.find((c) => c.id === id)?.name ?? "";
-  // Home meal edits in the side panel: pick which meal this entry was.
-  const mealEdit = (id: string, mask: number, now?: string) => ({
-    fields: [{ k: "v", label: "Meal", value: now ?? "", choice: [...MEALS] }],
-    save: (v: Record<string, string>) => (v.v ? api.setAmount(day, id, ((now ? mask & ~mealBit(now) : 0) | mealBit(v.v)), true) : undefined),
-  });
+  // Options goal edits in the side panel (Home meal among them): pick which option this entry was. Removed options
+  // aren't offered, but an entry logged under one keeps it until changed.
+  const optionEdit = (id: string, set: OptionSet, mask: number, now?: GoalOption) => {
+    const offer = liveOptions(set);
+    const choice = now && !offer.includes(now) ? [now, ...offer] : offer;
+    return {
+      fields: [{ k: "v", label: set.meal ? "Meal" : "Option", value: now?.label ?? "", choice: choice.map((o) => o.label) }],
+      save: (v: Record<string, string>) => {
+        const to = choice.find((o) => o.label === v.v);
+        return to ? api.setAmount(day, id, (now ? mask & ~bitOf(now) : 0) | bitOf(to), true) : undefined;
+      },
+    };
+  };
   const items: Item[] = [];
 
   for (const c of checks) {
     const name = catName(c.categoryId);
     if (!name || c.categoryId === workoutCat?.id || /^weight$/i.test(name)) continue;
-    if (c.categoryId === mealId) {
-      // Dec 31 (his call): Home meal is logged as breakfast, lunch or dinner, one entry each. An older day ticked with no
-      // meal named shows as Home meal, meal not noted.
+    const set = optionSets?.[c.categoryId];
+    if (set) {
+      // Dec 31 (his call): Home meal is logged as breakfast, lunch or dinner, one entry each; Jan 1 (his call): any
+      // options goal the same. An older day ticked with no option named shows as not noted.
       if (!c.done) continue;
       const mask = c.value ?? 0;
-      const meals = mealsIn(mask);
-      const removeMeal = (m: string) => (mask & ~mealBit(m) ? api.setAmount(day, c.categoryId, mask & ~mealBit(m), true) : api.setCheckIn(day, c.categoryId, false));
-      if (!meals.length)
-        items.push({ tab: "daily", key: `c-${c.categoryId}`, time: timeFor("cooking", undefined, c.updatedAt), label: HOME_MEAL, detail: "Meal not noted", ...mealEdit(c.categoryId, 0), remove: () => api.setCheckIn(day, c.categoryId, false) });
-      for (const m of meals)
+      const had = optionsIn(allOptions(set), mask);
+      const kind = set.meal ? "cooking" : "goal";
+      const removeOne = (o: GoalOption) => (mask & ~bitOf(o) ? api.setAmount(day, c.categoryId, mask & ~bitOf(o), true) : api.setCheckIn(day, c.categoryId, false));
+      if (!had.length)
+        items.push({ tab: "daily", key: `c-${c.categoryId}`, time: timeFor(kind, undefined, c.updatedAt), label: set.name, detail: set.meal ? "Meal not noted" : "Not noted", ...optionEdit(c.categoryId, set, 0), remove: () => api.setCheckIn(day, c.categoryId, false) });
+      for (const o of had)
         items.push({
           tab: "daily",
-          key: `c-${c.categoryId}-${m}`,
-          // One save time is kept per day, so it can only stand for the one meal logged.
-          time: timeFor("cooking", `${HOME_MEAL}: ${m}`, meals.length === 1 ? c.updatedAt : undefined),
-          label: HOME_MEAL,
-          detail: m,
-          ...mealEdit(c.categoryId, mask, m),
-          remove: () => removeMeal(m),
+          key: `c-${c.categoryId}-${o.label}`,
+          // One save time is kept per day, so it can only stand for the one option logged.
+          time: timeFor(kind, `${set.name}: ${o.label}`, had.length === 1 ? c.updatedAt : undefined),
+          label: set.name,
+          detail: o.label,
+          ...optionEdit(c.categoryId, set, mask, o),
+          remove: () => removeOne(o),
         });
       continue;
     }

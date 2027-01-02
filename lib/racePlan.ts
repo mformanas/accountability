@@ -15,6 +15,7 @@ import { getStore } from "./store";
 import { requireUser } from "./session";
 import { addDays, fromISO, todayISO, toISO } from "./dates";
 import { cleanWeight, type WeightGoal } from "./weightGoal";
+import { cleanOptions, isOptionsGoal, type GoalOption } from "./goalOptions";
 
 export type RaceKind = "5k" | "10k" | "half" | "marathon" | "sprint" | "olympic" | "half-ironman";
 export type Level = "new" | "some" | "experienced";
@@ -63,7 +64,9 @@ export type RacePlanStore = { shared: Shared; races: RaceEntry[]; edits: Record<
 /** His own daily goals (Dec 29), like "Water 3 L". */
 /** One of his own Every day goals. kind (Jan 1, his call): "track" counts a number toward a daily target, "check" is a
  *  yes or no for the day ("I did this today"). Goals saved before it have none; goalKind reads it from the target. */
-export type CustomGoal = { id: string; name: string; target?: number; unit: string; kind?: "track" | "check"; since?: string;
+export type CustomGoal = { id: string; name: string; target?: number; unit: string; kind?: GoalKind; since?: string;
+  /** An options goal's choices (lib/goalOptions.ts). */
+  options?: GoalOption[];
   /** Jan 1 (his call): "I should be able to add more goals under strength as well." These show under Strength, not Daily goals. */
   section?: "strength";
   /** The day it was made inactive. From then on it is on no page but Set goals; what was logged stays. */
@@ -74,7 +77,9 @@ const MOVE_KEYS: MoveKey[] = ["pushups", "pullups", "squats", "hangMin"];
 /** Whether something made inactive on `off` is inactive on this day. */
 export const isOff = (off: string | undefined, day: string) => !!off && day >= off;
 export const isStrengthGoal = (c: CustomGoal) => c.section === "strength";
-export const goalKind = (c: CustomGoal): "track" | "check" => c.kind ?? (c.target ? "track" : "check");
+/** Jan 1 (his call): a number to track, a yes or no, or options of their own like Home meal. */
+export type GoalKind = "track" | "check" | "options";
+export const goalKind = (c: CustomGoal): GoalKind => c.kind ?? (isOptionsGoal(c) ? "options" : c.target ? "track" : "check");
 export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[]; movesOff?: Partial<Record<MoveKey, string>>; swimUnit?: "m" };
 /** Weekdays (Monday 0) for each strength and cardio day. */
 export type SplitDays = { legs: number[]; push: number[]; pull: number[]; cardio: number[] };
@@ -732,7 +737,8 @@ export function cleanStore(raw: unknown): SavedPlan {
         name: typeof c.name === "string" ? c.name.slice(0, 40) : "",
         target: typeof c.target === "number" && c.target > 0 && c.target < 1e6 ? c.target : undefined,
         unit: typeof c.unit === "string" ? c.unit.slice(0, 16) : "",
-        ...(c.kind === "track" || c.kind === "check" ? { kind: c.kind as "track" | "check" } : {}),
+        ...(c.kind === "track" || c.kind === "check" || c.kind === "options" ? { kind: c.kind as GoalKind } : {}),
+        ...(cleanOptions(c.options) ? { options: cleanOptions(c.options) } : {}),
         ...(typeof c.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.since) ? { since: c.since } : {}),
         ...(c.section === "strength" ? { section: "strength" as const } : {}),
         ...(isDate(c.off) ? { off: c.off } : {}),

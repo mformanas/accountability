@@ -28,12 +28,13 @@ import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
 import { loadGoals } from "@/lib/goals";
 import { dataVersion } from "@/lib/changes";
-import { isOff, loadRacePlan, type CustomGoal } from "@/lib/racePlan";
+import { isOff, isStrengthGoal, loadRacePlan, type CustomGoal } from "@/lib/racePlan";
 import { coveredByRaces } from "@/lib/raceSetup";
 import { withoutSports } from "@/lib/workouts";
 import { OtherWorkouts, SplitBlocks } from "@/components/SplitExercises";
 import { splitsOf } from "@/lib/goals";
-import { HOME_MEAL, isCookingName, isMealGoal, mealItem, MEALS, mealsIn } from "@/lib/activity";
+import { HOME_MEAL, isCookingName, isMealGoal, mealItem } from "@/lib/activity";
+import { allOptions, isOptionsGoal, liveOptions, optionsIn, optionsItem, optionsName, type GoalOption } from "@/lib/goalOptions";
 import { isNewPerson } from "@/lib/session";
 import css from "./SectionDetail.module.css";
 
@@ -228,6 +229,8 @@ function Section({ id, day }: { id: string; day: string }) {
     // Someone new has it only when they picked it, as on their dashboard.
     const meal = id === "daily" && own && (!isNewPerson() || own.some(isMealGoal)) ? mealItem(data.categories ?? [], own) : undefined;
     if (meal) list.push({ id: "homemeal", label: HOME_MEAL });
+    // Jan 1 (his call): each options goal of their own gets its page too, like Home meal.
+    if (id === "daily") for (const c of own ?? []) if (isOptionsGoal(c) && !isMealGoal(c) && !isStrengthGoal(c)) list.push({ id: `custom-${c.id}`, label: c.name.trim() });
     if (others.length) list.push({ id: "others", label: "Others" });
     return list;
   }, [id, series, others, data.categories, own]);
@@ -338,9 +341,10 @@ function Section({ id, day }: { id: string; day: string }) {
           ),
         });
     }
-    if (id === "daily" && pick === "homemeal") {
-      const c = mealItem(cats, own ?? []);
-      if (c) out.push({ key: "homemeal", label: HOME_MEAL, body: <HomeMealHistory catId={c.id} checkIns={data.checkIns!.filter((r) => r.categoryId === c.id && r.done)} day={day} /> });
+    if (id === "daily") {
+      const goal = pick === "homemeal" ? (own ?? []).find(isMealGoal) ?? { id: "homemeal", name: HOME_MEAL, unit: "" } : (own ?? []).find((c) => `custom-${c.id}` === pick && isOptionsGoal(c));
+      const c = goal && optionsItem(cats, goal, own ?? []);
+      if (goal) out.push({ key: pick, label: optionsName(goal), body: <OptionsHistory goal={goal} catId={c?.id} checkIns={c ? data.checkIns!.filter((r) => r.categoryId === c.id && r.done) : []} day={day} /> });
     }
     if (id === "nutrition") {
       const c = cats.find((x) => /protein/i.test(x.name));
@@ -735,54 +739,62 @@ function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange 
 }
 
 /**
- * Dec 31 (his calls): Home meal over time, view only. One set of shared KPI cards and one chart whose bars split into
- * breakfast, lunch and dinner ("just have one graph and use three different legends"), each with its own period; then
- * this week against last week and this month against last month ("it should also have week over week and month over
- * month data"); then the last two weeks day by day. Older days ticked with no meal named count in no bar.
+ * Dec 31 (his calls): Home meal's page. "it should also have week over week and month over month data": the tiles and
+ * the chart follow the filter, the over-time block compares this week with last and this month with last; then the
+ * last two weeks day by day. Jan 1 (his call): every options goal of their own has the same page, with its own options
+ * in the legend. Older days ticked with no option named count in no bar.
  */
-function HomeMealHistory({ catId, checkIns, day }: { catId: string; checkIns: { date: string; value?: number }[]; day: string }) {
-  const named = checkIns.filter((r) => r.date <= day && mealsIn(r.value).length);
+function OptionsHistory({ goal, catId, checkIns, day }: { goal: CustomGoal; catId?: string; checkIns: { date: string; value?: number }[]; day: string }) {
+  const all = allOptions(goal);
+  const named = checkIns.filter((r) => r.date <= day && optionsIn(all, r.value).length);
   return (
     <div className={css.meals}>
       <PerBlock kind="homemeal" blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }, { key: "overtime", filter: false }]}>
-        {(r) => <HomeMealStats checkIns={named} day={day} range={r} />}
+        {(r) => <OptionsStats goal={goal} checkIns={named} day={day} range={r} />}
       </PerBlock>
-      {named.length > 0 && <HomeMealDays catId={catId} checkIns={checkIns} day={day} />}
+      {named.length > 0 && catId && <OptionsDays goal={goal} catId={catId} checkIns={checkIns} day={day} />}
     </div>
   );
 }
-const MEAL_COLOR: Record<string, string> = { Breakfast: "var(--meal-breakfast)", Lunch: "var(--meal-lunch)", Dinner: "var(--meal-dinner)" };
-function HomeMealStats({ checkIns, day: dayProp, range }: { checkIns: { date: string; value?: number }[]; day: string; range: StatsRange }) {
+/** Each option's colour, by its place: Home meal's three are the meal colours (Dec 31), more come from the same set. */
+const optionColor = (goal: CustomGoal, o: GoalOption) => `var(--opt-${(allOptions(goal).indexOf(o) % 6) + 1})`;
+function OptionsStats({ goal, checkIns, day: dayProp, range }: { goal: CustomGoal; checkIns: { date: string; value?: number }[]; day: string; range: StatsRange }) {
   const day = useContext(BlockDay) ?? dayProp;
   const only = useContext(OnlyBlocks);
   const show = (k: string) => !only || only.includes(k);
-  if (!checkIns.length) return <StatsEmpty how="Log breakfast, lunch or dinner at home from Log a goal and your home meals show up here." />;
+  const meal = isMealGoal(goal);
+  const name = optionsName(goal);
+  const all = allOptions(goal);
+  if (!checkIns.length) return <StatsEmpty how={meal ? "Log breakfast, lunch or dinner at home from Log a goal and your home meals show up here." : `Log ${name} from Log a goal and it shows up here.`} />;
   const first = checkIns.map((r) => r.date).sort()[0] ?? day;
   const w = windowFor(range, day, first);
   const inW = checkIns.filter((r) => r.date >= w.start && r.date <= w.end);
-  const count = (list: typeof checkIns, m?: string) => list.reduce((n, r) => n + mealsIn(r.value).filter((x) => !m || x === m).length, 0);
+  const count = (list: typeof checkIns, o?: GoalOption) => list.reduce((n, r) => n + optionsIn(all, r.value).filter((x) => !o || x === o).length, 0);
   const total = count(inW);
+  // A removed option shows only where it was logged in the window.
+  const opts = all.filter((o) => !o.removed || count(inW, o) > 0);
+  const unit = (v: number) => (meal ? `${num(v)} ${Math.round(v) === 1 ? "meal" : "meals"}` : `${num(v)} ${Math.round(v) === 1 ? "time" : "times"}`);
+  const what = meal ? "Meals at home" : `${name} logged`;
   const tiles = [
-    { label: "Meals at home", value: (total).toLocaleString("en-US"), sub: `${inW.length} ${inW.length === 1 ? "day" : "days"}` },
-    ...MEALS.map((m) => ({ label: m, value: (count(inW, m)).toLocaleString("en-US") })),
+    { label: meal ? "Meals at home" : "Times logged", value: total.toLocaleString("en-US"), sub: `${inW.length} ${inW.length === 1 ? "day" : "days"}` },
+    ...opts.map((o) => ({ label: o.label, value: count(inW, o).toLocaleString("en-US") })),
   ];
   const buckets = bucketsFor(w, day);
   const per = range === "year" || range === "all" ? "month" : "day";
-  const parts = MEALS.map((m) => ({
-    label: m as string,
-    color: MEAL_COLOR[m],
-    values: buckets.map((b) => (b.future ? null : count(inW.filter((r) => r.date >= b.start && r.date <= b.end), m))),
+  const parts = opts.map((o) => ({
+    label: o.label,
+    color: optionColor(goal, o),
+    values: buckets.map((b) => (b.future ? null : count(inW.filter((r) => r.date >= b.start && r.date <= b.end), o))),
   }));
-  const meals = (v: number) => `${num(v)} ${Math.round(v) === 1 ? "meal" : "meals"}`;
   return (
     <>
-      {show("tiles") && <KpiTiles tiles={tiles} label={`Home meals ${w.within}`} />}
+      {show("tiles") && <KpiTiles tiles={tiles} label={`${meal ? "Home meals" : name} ${w.within}`} />}
       {show("chart") && total === 0 && <PeriodEmpty within={w.within} range={range} />}
       {show("chart") && total > 0 && (
         <TrendChart
           // Jan 1 (second look): the total is in the tile and the line under the title, so the title names the chart.
-          title={`Meals at home by ${per}`}
-          summary={`${meals(total)} at home ${w.within}: ${MEALS.map((m) => `${count(inW, m)} ${m.toLowerCase()}`).join(", ")}.`}
+          title={`${meal ? "Meals at home" : name} by ${per}`}
+          summary={`${unit(total)} ${meal ? "at home " : ""}${w.within}: ${opts.map((o) => `${count(inW, o)} ${meal ? o.label.toLowerCase() : o.label}`).join(", ")}.`}
           kind="columns"
           stack={parts}
           points={buckets.map((b, i) => ({
@@ -790,22 +802,25 @@ function HomeMealStats({ checkIns, day: dayProp, range }: { checkIns: { date: st
             label: b.label,
             fullLabel: b.full,
             value: b.future ? null : parts.reduce((n, p) => n + (p.values[i] ?? 0), 0),
-            detail: { rows: parts.map((p) => ({ label: p.label, value: meals(p.values[i] ?? 0) })) },
+            detail: { rows: parts.map((p) => ({ label: p.label, value: unit(p.values[i] ?? 0) })) },
           }))}
-          format={(v) => meals(v)}
+          format={(v) => unit(v)}
           axisFormat={(v) => num(v)}
           columnLabel={per === "month" ? "Month" : "Day"}
-          valueLabel="Meals at home"
+          valueLabel={what}
           wholeNumbers
         />
       )}
       {show("overtime") && (
-        <OverTime entries={checkIns.map((r) => [r.date, mealsIn(r.value).length] as [string, number])} today={day} what="Meals at home" format={(v) => meals(v)} axisFormat={(v) => num(v)} />
+        <OverTime entries={checkIns.map((r) => [r.date, optionsIn(all, r.value).length] as [string, number])} today={day} what={what} format={(v) => unit(v)} axisFormat={(v) => num(v)} />
       )}
     </>
   );
 }
-function HomeMealDays({ catId, checkIns, day }: { catId: string; checkIns: { date: string; value?: number }[]; day: string }) {
+function OptionsDays({ goal, catId, checkIns, day }: { goal: CustomGoal; catId: string; checkIns: { date: string; value?: number }[]; day: string }) {
+  const meal = isMealGoal(goal);
+  const all = allOptions(goal);
+  const live = liveOptions(goal);
   const byDay = new Map(checkIns.map((r) => [r.date, r]));
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(`${day}T12:00:00`);
@@ -818,25 +833,27 @@ function HomeMealDays({ catId, checkIns, day }: { catId: string; checkIns: { dat
       <ul className={css.mealDays}>
         {days.map((d) => {
           const r = byDay.get(d);
-          const had = mealsIn(r?.value);
+          const had = optionsIn(all, r?.value);
+          // The options offered now, plus a removed one where it was logged that day.
+          const marks = all.filter((o) => live.includes(o) || had.includes(o));
           return (
             <li key={d}>
               <div className={css.mealRow}>
                 <span>{new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
                 <span className={css.mealMarks}>
-                  {MEALS.map((m) => (
-                    <span key={m} className={css.mealMark} data-had={had.includes(m) || undefined}>
-                      {m}
+                  {marks.map((o) => (
+                    <span key={o.bit} className={css.mealMark} data-had={had.includes(o) || undefined}>
+                      {o.label}
                     </span>
                   ))}
-                  {r && !had.length && <em>Meal not noted</em>}
+                  {r && !had.length && <em>{meal ? "Meal not noted" : "Not noted"}</em>}
                 </span>
-                {/* Dec 31 (his call): where it came from (home meals are always typed). */}
-                {/* Jan 1 (second look): the tag's place is kept on every row, so the meal boxes line up. */}
+                {/* Dec 31 (his call): where it came from (these are always typed). */}
+                {/* Jan 1 (second look): the tag's place is kept on every row, so the boxes line up. */}
                 <span className={css.mealSrc}>{r && <SourceTag src="manual" />}</span>
               </div>
               {/* Jan 1: the edit icon sits in its own column at the right, like every other entry list. */}
-              <span className="entry-edit-slot">{r && <EditEntry href={editHref(d, "daily", had.length ? `c-${catId}-${had[0]}` : `c-${catId}`)} label={`Edit home meal on ${d}`} />}</span>
+              <span className="entry-edit-slot">{r && <EditEntry href={editHref(d, "daily", had.length ? `c-${catId}-${had[0].label}` : `c-${catId}`)} label={`Edit ${optionsName(goal).toLowerCase()} on ${d}`} />}</span>
             </li>
           );
         })}
