@@ -7,10 +7,11 @@
 /** The browser's own bar takes the page's ground, so a phone in dark mode doesn't turn it black. */
 export const BAR = { poster: "#f1c40f", wood: "#dcd0b8" } as const;
 
-/** The Game HUD fonts that Poster and Woodblock share (Orbitron, Exo 2), under the SIL Open
- *  Font License. Added by the script below, so the first paint doesn't wait for them (lib/firstPaint.ts). */
+/** The Game HUD fonts that Poster and Woodblock share (Orbitron, Exo 2), and Bangers, the comic lettering of the
+ *  person's name on the dashboard and nothing else (--ds-font-name). All under the SIL Open Font
+ *  License. Added by the script below, so the first paint doesn't wait for them (lib/firstPaint.ts). */
 const FONTS = [
-  "https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@500;700&display=swap",
+  "https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@500;700&family=Bangers&display=swap",
 ];
 
 /** Runs in <head> before the page paints, so the look shows with no flash. Kept tiny and dependency free. */
