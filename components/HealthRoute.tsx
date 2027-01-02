@@ -69,10 +69,7 @@ export function ConnectHealthSteps() {
       setLink(l);
       setProblem(why);
     };
-    // Test site only, to look at the failure message: ?link=fail (taken out again once seen).
-    if (isDemo() && new URLSearchParams(window.location.search).get("link") === "fail")
-      show("", "Your link couldn't be made. The Sheet script said: Lock timeout (an example on the test site).");
-    else if (isDemo()) show(EXAMPLE_LINK);
+    if (isDemo()) show(EXAMPLE_LINK);
     else if (id === undefined) show(null);
     else if (!id) show("", "Sign in to see your link.");
     else if (!base || !tz) show("", !base ? "This app has no Sheet address set up yet." : "Your browser didn't say which time zone you're in.");
