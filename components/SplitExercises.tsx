@@ -132,9 +132,10 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
               fullLabel: b.full,
               value: b.future ? null : Math.round(v),
               detail:
+                // Jan 2: the rows name the measure themselves, so the chart adds no second "lb" row of its own.
                 inB.length === 1
                   ? detailOf(inB[0])
-                  : { rows: [{ label: measure, value: `${Math.round(v).toLocaleString()} ${unit}` }, { label: "Sessions", value: (inB.length).toLocaleString("en-US") }], items: inB.map((s) => ({ title: short(s.date), meta: `${Math.round(valueOf(s)).toLocaleString()} ${unit}`, detail: detailOf(s) })) },
+                  : { ownRows: true, rows: [{ label: measure, value: `${Math.round(v).toLocaleString()} ${unit}` }, { label: "Sessions", value: (inB.length).toLocaleString("en-US") }], items: inB.map((s) => ({ title: short(s.date), meta: `${Math.round(valueOf(s)).toLocaleString()} ${unit}`, detail: detailOf(s) })) },
             };
           })}
           format={(v) => `${Math.round(v).toLocaleString()} ${unit}`}
