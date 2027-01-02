@@ -437,10 +437,8 @@
 :root[data-demo] .habit-sessions + .text-button { margin-top: 12px; }
 
 /* Jan 1 (second look): type. Labels and small caps use the look's body face (Exo 2), headings its display face
-   (Orbitron). The comic face is left only on the MANAS! name on the dashboard. */
+   (Orbitron). The comic face is only in the dashboard's top row: the name, the day and its count (--ds-font-comic). */
 :root[data-demo][data-dtheme] .stats dt { font-family: var(--ds-font-body) !important; font-style: normal !important; }
-:root[data-demo][data-dtheme] .app-tabs-name ~ [class*="_day"] { font-family: var(--ds-font-display) !important; font-style: normal !important; letter-spacing: 0.06em; }
-:root[data-demo][data-dtheme] .app-tabs-name ~ [class*="_day"] small { font-family: var(--ds-font-body) !important; font-weight: 700; }
 :root[data-demo][data-dtheme] :is(.period-toggle, .period-list button, .range-switch button, .period-row button) { font-family: var(--ds-font-body) !important; font-style: normal !important; }
 
 /* Jan 1 (second look): KPI cards sit in even columns, so a last card never stretches across a row, and the row lines up

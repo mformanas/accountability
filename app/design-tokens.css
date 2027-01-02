@@ -5,13 +5,24 @@
    components/IndiaDash.module.css (dashboard), and the :root[data-dtheme] rules in the PeriodCal, SectionDetail,
    SetGoalsCalendar and GoalProgressView CSS modules. */
 
+/* The comic lettering's digits. In Bangers, 1 and 7 look almost the same, so 0 to 9 come from Luckiest Guy, whose 1 has
+   a flag and whose 7 has a flat top (Dec 29). size-adjust keeps them as tall as the letters. */
+@font-face {
+  font-family: "Comic Digits";
+  src: url("./fonts/luckiest-guy-latin.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+  font-display: swap;
+  size-adjust: 122%;
+}
+
 /* Shared by both systems: Game HUD lettering. */
 :root[data-dtheme], [data-theme="poster"], [data-theme="wood"] {
   --ds-font-display: "Orbitron", sans-serif;
   --ds-font-body: "Exo 2", system-ui, sans-serif;
-  /* The name on the dashboard only. Keep it: on Jan 2 it was taken out with the old fonts and the name turned into
-     Orbitron (his call: "my name font looks weird on the dashboard. It is not what was there in the demo"). */
-  --ds-font-name: "Bangers", Impact, "Arial Narrow", sans-serif;
+  /* The dashboard's top row only: the name, the day ("Today") and the done count beside it. Keep it: it was taken out
+     with the old fonts, and Manas asked for it back on Jan 2 ("my name font looks weird on the dashboard. It is not
+     what was there in the demo", and yes to the same for "Today" and the count). */
+  --ds-font-comic: "Comic Digits", "Bangers", Impact, "Arial Narrow", sans-serif;
 }
 
 /* Poster: a flat fashion poster. Mustard, black and a pale cream, square corners, thin black outlines. */
