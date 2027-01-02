@@ -51,7 +51,7 @@ import { SelectField } from "./SelectField";
 import styles from "./SetGoalsCalendar.module.css";
 import { IconAction } from "@/components/workout/IconAction";
 import { OwnGoalForm } from "@/components/OwnGoalForm";
-import { liveOptions } from "@/lib/goalOptions";
+import { optionNames } from "@/lib/goalOptions";
 import { isHomeMeal } from "@/lib/activity";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
@@ -174,7 +174,6 @@ function SaveToast({ saving, savedAt }: { saving: boolean; savedAt: number }) {
 }
 
 /** "A, B and C", for an options goal's line (Jan 1). */
-const listOf = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0] ?? "");
 export function SetGoalsCalendar() {
   const [store, setStore] = useState<SavedPlan | null>(null);
   const [goals, setGoals] = useState<Goals | null>(null);
@@ -982,7 +981,7 @@ export function SetGoalsCalendar() {
                   <>
                     <b>{c.name || "Untitled goal"}</b>
                     {goalKind(c) === "options" ? (
-                      <span> · {listOf(liveOptions(c).map((o) => o.label))}</span>
+                      <span> · {optionNames(c)}</span>
                     ) : goalKind(c) === "check" ? (
                       <span> · yes or no, each day</span>
                     ) : (

@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { HOME_MEAL, isHomeMeal } from "@/lib/activity";
 import { todayISO } from "@/lib/dates";
+import { isOptionsGoal, optionNames } from "@/lib/goalOptions";
 import { goalKind, newRaceId, type CustomGoal } from "@/lib/racePlan";
 import { OwnGoalForm } from "./OwnGoalForm";
 import log from "./QuickLogPage.module.css";
@@ -11,8 +12,8 @@ import css from "./Welcome.module.css";
 import { IconAction } from "./workout/IconAction";
 
 // The setup's screen for their own daily goals. The form is the one behind "Add your own goal" on Set goals, and the
-// examples open it filled in. Home meals is the exception: it is the dashboard's Home meal line (Breakfast, Lunch and
-// Dinner), a record with nothing to fill in, so a tap adds it. Each goal is saved as it's added.
+// examples open it filled in. Home meals is the exception: its options (Breakfast, Lunch and Dinner) are there already, so
+// a tap adds it, and its pencil changes them. Each goal is saved as it's added.
 
 const IDEAS: { label: string; goal: Omit<CustomGoal, "id"> }[] = [
   { label: "Meditation", goal: { name: "Meditate", unit: "", kind: "check" } },
@@ -50,13 +51,13 @@ export function OwnGoals({ goals, change, next }: { goals: CustomGoal[]; change:
     void next();
   };
   const about = (g: CustomGoal) =>
-    isHomeMeal(g.name) ? "breakfast, lunch and dinner" : goalKind(g) === "check" ? "yes or no, each day" : `${(g.target ?? 0).toLocaleString("en-US")}${g.unit.trim() ? ` ${g.unit.trim()}` : ""} a day`;
+    isOptionsGoal(g) ? optionNames(g) : goalKind(g) === "check" ? "yes or no, each day" : `${(g.target ?? 0).toLocaleString("en-US")}${g.unit.trim() ? ` ${g.unit.trim()}` : ""} a day`;
   return (
     <section className={`${log.card} ${css.card}`} aria-labelledby={id}>
       <h2 id={id} ref={title} tabIndex={-1}>
         Your own goals
       </h2>
-      <p className={css.line}>A goal can be a number you track, or a yes or no for the day.</p>
+      <p className={css.line}>Start from one of these, or make your own with Something else.</p>
       {goals.length > 0 && (
         <div className={`${goalsCss.customList} ${css.own}`}>
           {goals.map((g) =>
@@ -66,7 +67,7 @@ export function OwnGoals({ goals, change, next }: { goals: CustomGoal[]; change:
                   <b>{g.name}</b> · {about(g)}
                 </span>
                 <span className={goalsCss.raceIcons}>
-                  {!isHomeMeal(g.name) && <IconAction kind="edit" label={`Edit ${g.name}`} className={goalsCss.iconAct} onClick={() => setForm({ goal: g, isNew: false })} />}
+                  <IconAction kind="edit" label={`Edit ${g.name}`} className={goalsCss.iconAct} onClick={() => setForm({ goal: g, isNew: false })} />
                   <IconAction kind="remove" label={`Delete ${g.name}`} className={goalsCss.iconAct} onClick={() => save(goals.filter((x) => x.id !== g.id))} />
                 </span>
               </div>
@@ -74,7 +75,7 @@ export function OwnGoals({ goals, change, next }: { goals: CustomGoal[]; change:
           )}
         </div>
       )}
-      {goals.some((g) => isHomeMeal(g.name)) && <p className={css.small}>Home meal gives you three boxes: Breakfast, Lunch and Dinner. You fill them from Log a goal, and they don&apos;t count in your score.</p>}
+      {!form && goals.some(isOptionsGoal) && <p className={css.small}>Options show as boxes on your dashboard. The goal is done for the day once you log any one of them.</p>}
       {form ? (
         <OwnGoalForm
           key={form.goal.id}

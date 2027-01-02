@@ -50,8 +50,8 @@ Rules it keeps:
   under Strength on Set goals. Inactive is the day it was turned off (`movesOff` in the saved race plan, `off` on an own
   strength goal), so earlier days keep their score and nothing logged is lost. Someone with no `movesOff` saved sees no
   change. Strength goals people add are own goals with `section: "strength"`.
-- Home meals, on the own goals screen, is the dashboard's Home meal line, not a number or a yes or no. `mealItem` in
-  `lib/activity.ts` picks the item it is kept on, so a goal like "Cook dinner" stays that person's own.
+- Own goals come in three types: a number, a yes or no, or options (`lib/goalOptions.ts`). Home meals is the options goal
+  that comes filled in, so a tap adds it; its pencil changes the options. `mealItem` in `lib/activity.ts` picks the item it is kept on, so a goal like "Cook dinner" stays that person's own.
 - The tour never opens a page by itself. Each step either explains one part with a ring on it, or rings the real thing
   to tap (a goal, the three dots, a menu line, a tab, the back arrow) and says what it opens. It opens on a tap there, or
   on the button that says the same. A new page is named first, then explained a part at a time (`STEPS` in

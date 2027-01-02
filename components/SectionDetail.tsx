@@ -248,6 +248,13 @@ function Section({ id, day }: { id: string; day: string }) {
       }
       return { met, set };
     }
+    // An options goal (Home meal among them) has no target row: it counts once any option is logged, as on the dashboard.
+    for (const day of Object.values(rows ?? {}))
+      for (const r of day)
+        if (r.kind === "options" && r.score && (pick === "homemeal" ? r.label === HOME_MEAL : r.id === pick)) {
+          met += r.score.done;
+          set += r.score.set;
+        }
     for (const s of shown)
       for (const p of s.points)
         if (p.target) {
@@ -255,7 +262,7 @@ function Section({ id, day }: { id: string; day: string }) {
           if (s.row.limit ? p.done > 0 && p.done <= p.target : p.done >= p.target) met++;
         }
     return { met, set };
-  }, [shown, one]);
+  }, [shown, one, rows, pick]);
 
   const ready = !!(rows && own && data.categories && data.checkIns && data.logs && data.mins && data.health);
   // Dec 31 (his call): "when I click, the loading animation should load, and then page should show. There should not be

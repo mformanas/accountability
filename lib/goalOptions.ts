@@ -29,6 +29,12 @@ export const allOptions = (c: OwnGoal): GoalOption[] => (c.options?.length ? c.o
 /** The options to log and to show as boxes. */
 export const liveOptions = (c: OwnGoal) => allOptions(c).filter((o) => !o.removed);
 
+/** The options offered now, in words: "Breakfast, Lunch and Dinner". */
+export const optionNames = (c: OwnGoal) => {
+  const l = liveOptions(c).map((o) => o.label);
+  return l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0] ?? "";
+};
+
 export const bitOf = (o: GoalOption) => 1 << o.bit;
 /** The options logged in a day's number, removed ones included, in their order. */
 export const optionsIn = (opts: GoalOption[], mask?: number) => opts.filter((o) => ((mask ?? 0) >> o.bit) & 1);
