@@ -4,6 +4,7 @@
 # - The changed places go to the look-check branch (report.md and changed/), one commit a run.
 # - Every picture is in the run's "look-check" file, kept for two weeks.
 # - To compare with an older version instead of main, put a line "Look-before: <commit>" in the commit message.
+# - A run is never cut short by the next push; the newest push waits for it.
 # - A line "Look-only: <words>" limits it to the pages whose name has those words.
 name: Look check
 
@@ -17,7 +18,7 @@ permissions:
 
 concurrency:
   group: look-check
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   NEXT_PUBLIC_SITE: test
