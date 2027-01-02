@@ -350,10 +350,105 @@ function raceSession(r: RaceEntry, note: string): Session {
   return { sport: "race", title: r.name.trim() ? `${r.name.trim()}: ${line}` : line, race: r.kind, note };
 }
 
+/** One week of a race's plan, Monday first. A day is null before the plan's start day. */
+type PlanWeek = { phase: Phase; days: (Session[] | null)[] };
+type RacePlan = { race: RaceEntry; settings: RaceSettings; weeks: Map<string, PlanWeek> };
+
+const QUALITY = /tempo|interval|hill|race.pace|strides/i;
+const isLong = (x: Session) => /^long (run|ride)$/i.test(x.title);
+/** A week's sessions of one sport, the long one first, then the one with a purpose, then by distance. */
+const ranked = (w: PlanWeek, sport: Sport) =>
+  w.days
+    .flatMap((list, d) => (list ?? []).filter((x) => x.sport === sport).map((x) => ({ d, x })))
+    .sort((a, b) => Number(isLong(b.x)) - Number(isLong(a.x)) || Number(QUALITY.test(b.x.title)) - Number(QUALITY.test(a.x.title)) || (b.x.distance ?? 0) - (a.x.distance ?? 0));
+const REST: Session = { sport: "rest", title: "Rest" };
+const active = (list: Session[] | null | undefined) => !!list?.some((x) => x.sport !== "rest");
+
 /**
- * The whole calendar: main races in date order each get a block (the first from the plan start, the next from the
- * end of the previous race's recovery), B and C races are laid over it, his weekly strength days are added, and his
- * edited days replace whatever is there.
+ * Two plans in one week (Jan 2, his calls: "the final plan should be total of everything", "they should always
+ * share", "same with biking and swimming"). A sport that both train is shared, never added up: their long sessions
+ * become one, then their next ones, and so on, each as long as the longer of the two. What only one of them has is
+ * added on a day without that sport, within the training days a week of the busier plan, and left out when there is
+ * no such day. `a` sets the days; the race that comes first decides what a shared harder session is.
+ */
+function share(a: PlanWeek, b: PlanWeek, most: number, aFirst: boolean): PlanWeek {
+  const days = a.days.map((x) => (x ? [...x] : x));
+  const out: PlanWeek = { phase: aFirst ? a.phase : b.phase, days };
+  const put = (d: number, x: Session) => (days[d] = [...(days[d] ?? []).filter((y) => y.sport !== "rest"), x]);
+  for (const sport of ["run", "bike", "swim"] as Sport[]) {
+    const mine = ranked(a, sport);
+    ranked(b, sport).forEach(({ d, x }, i) => {
+      const m = mine[i];
+      if (m) {
+        const [near, far] = aFirst ? [m.x, x] : [x, m.x];
+        const longer = (x.distance ?? 0) > (m.x.distance ?? 0) ? x : (x.distance ?? 0) < (m.x.distance ?? 0) ? m.x : near;
+        const kind = isLong(m.x) || isLong(x) ? (isLong(m.x) ? (longer === x && isLong(x) ? x : m.x) : x) : QUALITY.test(near.title) ? near : QUALITY.test(far.title) ? far : longer;
+        days[m.d] = days[m.d]!.map((y) => (y === m.x ? { ...kind, distance: longer.distance } : y));
+        return;
+      }
+      const open = (k: number) => days[k] !== undefined && !(days[k] ?? []).some((y) => y.sport === sport || isLong(y)) && (days[k] !== null || b.days[k] !== null);
+      const busy = days.filter(active).length;
+      const spot = [d, ...[0, 1, 2, 3, 4, 5, 6].filter((k) => k !== d).sort((k, l) => (days[k]?.filter((y) => y.sport !== "rest").length ?? 0) - (days[l]?.filter((y) => y.sport !== "rest").length ?? 0))].find((k) => open(k) && (active(days[k]) || busy < most));
+      if (spot !== undefined) put(spot, isLong(x) ? { ...x, title: sport === "bike" ? "Easy ride" : "Easy run" } : x);
+    });
+  }
+  // A short run off the bike: one, as long as the longer of the two, on the long ride's day.
+  const brick = [a, b].flatMap((w) => w.days.flatMap((l) => (l ?? []).filter((x) => x.sport === "brick"))).sort((x, y) => (y.distance ?? 0) - (x.distance ?? 0))[0];
+  const ride = days.findIndex((l) => l?.some((x) => x.sport === "bike" && isLong(x)));
+  if (brick && ride >= 0) days[ride] = [...days[ride]!.filter((x) => x.sport !== "brick"), brick];
+  b.days.forEach((l, d) => l && !days[d] && (days[d] = [REST]));
+  return out;
+}
+
+const LEADS: Phase[] = ["Race week", "Taper", "Recovery"];
+/** A week of the calendar from every race's plan that trains in it. Around a race (its taper, race week and the easy
+ *  weeks after), that race alone decides its own sports, so a longer plan never puts back what should be easy. */
+function shareWeek(mon: string, plans: RacePlan[]): PlanWeek {
+  const here = plans.filter((p) => p.weeks.has(mon)).map((p) => ({ p, w: p.weeks.get(mon)! }));
+  if (here.length === 1) return here[0].w;
+  const leads = here.filter((x) => LEADS.includes(x.w.phase)).sort((x, y) => LEADS.indexOf(x.w.phase) - LEADS.indexOf(y.w.phase));
+  const rest = here.filter((x) => !leads.includes(x));
+  // The rest share: the plan with the most sports, then the most days, sets the week.
+  const sports = (k: RaceKind) => (RACES[k].tri ? 3 : 1);
+  rest.sort((x, y) => sports(y.p.race.kind) - sports(x.p.race.kind) || y.p.settings.days - x.p.settings.days);
+  let all = null as { w: PlanWeek; date: string } | null;
+  const most = Math.max(...here.map((x) => x.p.settings.days));
+  for (const { p, w } of rest) {
+    const date = p.race.date;
+    all = all ? { w: share(all.w, w, most, all.date <= date), date: all.date <= date ? all.date : date } : { w, date };
+  }
+  if (!leads.length) return all!.w;
+
+  const taken = new Set<Sport>();
+  const days: (Session[] | null)[] = Array.from({ length: 7 }, () => null);
+  const add = (w: PlanWeek, ok: (d: number) => boolean, as: (x: Session) => Session = (x) => x) =>
+    w.days.forEach((list, d) => {
+      if (!list) return;
+      const keep = list.filter((x) => x.sport === "race" || (x.sport !== "rest" && !taken.has(x.sport) && ok(d))).map(as);
+      const had = (days[d] ?? []).filter((x) => x.sport !== "rest");
+      days[d] = had.length || keep.length ? [...had, ...keep] : days[d] ?? list.filter((x) => x.sport === "rest").concat(list.some((x) => x.sport === "rest") ? [] : [REST]);
+    });
+  let clear: (d: number) => boolean = () => true;
+  for (const { p, w } of leads) {
+    add(w, clear);
+    for (const x of RACES[p.race.kind].tri ? (["run", "bike", "swim", "brick"] as Sport[]) : (["run", "brick"] as Sport[])) taken.add(x);
+    // Nothing else from two days before the race to the end of its week.
+    if (w.phase === "Race week") {
+      const was = clear;
+      const race = weekdayOf(p.race.date);
+      clear = (d) => was(d) && d < race - 2;
+    }
+  }
+  // After a half marathon or longer, the first week is easy in the other sports too.
+  const tired = leads.some(({ p, w }) => w.phase === "Recovery" && RACES[p.race.kind].recovery > 1 && mondayOf(p.race.date) === addDays(mon, -7));
+  if (all) add(all.w, clear, tired ? (x) => halve([x])[0] : undefined);
+  return { phase: leads[0].w.phase, days };
+}
+
+/**
+ * The whole calendar: every main race gets its own plan, from its own start and level, and weeks with more than one
+ * are shared. B and C races are laid over that, his weekly strength days are added, and his edited days replace
+ * whatever is there.
  */
 export function buildCalendar(store: RacePlanStore, split: SplitDays | null = null): Plan {
   const { shared, edits } = store;
@@ -391,41 +486,42 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
     else mainList.push(r);
   }
 
-  let cursor = "";
-  let prev: RaceEntry | null = null;
+  // Each main race builds its own plan, from its own start and level, whatever the other races are; then weeks that
+  // more than one of them trains in are put together (Jan 2, his calls; shareWeek below).
+  const plans: RacePlan[] = [];
   for (const m of mainList) {
     const own = raceSettingsOf(m, shared);
-    const ownStart = mondayOf(own.start);
-    if (!prev || ownStart > cursor) cursor = ownStart;
-    const s: RaceSettings = { ...own, kind: m.kind, name: m.name, date: m.date, goal: m.goal, start: cursor, ...(m.now ? { now: m.now } : {}) };
-    const raceMon = mondayOf(m.date);
-    if (prev && cursor > raceMon) {
-      warnings.push(`${raceTitle(m)} comes before your recovery from ${raceTitle(prev)} is over, so its plan is just its race week.`);
-      s.start = raceMon;
-    }
+    const s: RaceSettings = { ...own, kind: m.kind, name: m.name, date: m.date, goal: m.goal, start: mondayOf(own.start), ...(m.now ? { now: m.now } : {}) };
     const b = buildBlock(s);
-    // Weeks are planned whole, Monday to Sunday, but nothing is planned before the day the plan starts.
-    for (const [d, v] of b.days) if (d >= own.start) base.set(d, v);
+    const weeks = new Map<string, PlanWeek>();
+    for (const [d, v] of b.days) {
+      const mon = mondayOf(d);
+      if (!weeks.has(mon)) weeks.set(mon, { phase: v.phase, days: [] });
+      // Weeks are planned whole, Monday to Sunday, but nothing is planned before the day the plan starts.
+      weeks.get(mon)!.days[weekdayOf(d)] = d >= own.start ? v.sessions : null;
+    }
     for (const p of b.phases) phases.push({ ...p, from: p.from < own.start && p.to >= own.start ? own.start : p.from, race: raceTitle(m) });
-    if (prev && b.weeks < RACES[m.kind].minWeeks)
-      warnings.push(`${raceTitle(m)} has ${b.weeks} ${b.weeks === 1 ? "week" : "weeks"} after your recovery from ${raceTitle(prev)}, so its plan is a short one.`);
-    else if (b.warning) warnings.push(`${raceTitle(m)}: ${b.warning}`);
+    if (b.warning) warnings.push(`${raceTitle(m)}: ${b.warning}`);
     roles.push({ race: m, role: "main", weeks: b.weeks, promoted: promoted.has(m.id) });
 
-    const rec = RACES[m.kind].recovery;
-    const recStart = addDays(raceMon, 7);
+    // Easy weeks after the race, up to the week of the next one.
+    const recStart = addDays(mondayOf(m.date), 7);
     const next = mainList[mainList.indexOf(m) + 1];
     const recWeek = recoveryWeek(s);
     let recWeeks = 0;
-    for (let w = 0; w < rec; w++) {
-      const mon = addDays(recStart, w * 7);
+    for (; recWeeks < RACES[m.kind].recovery; recWeeks++) {
+      const mon = addDays(recStart, recWeeks * 7);
       if (next && mon >= mondayOf(next.date)) break;
-      for (let d = 0; d < 7; d++) base.set(addDays(mon, d), { sessions: recWeek[d], phase: "Recovery" });
-      recWeeks++;
+      weeks.set(mon, { phase: "Recovery", days: recWeek });
     }
     if (recWeeks) phases.push({ phase: "Recovery", from: recStart, to: addDays(recStart, recWeeks * 7 - 1), race: raceTitle(m) });
-    cursor = addDays(recStart, rec * 7);
-    prev = m;
+    if (next && mondayOf(next.date) < addDays(recStart, RACES[m.kind].recovery * 7) && mondayOf(next.date) >= recStart)
+      warnings.push(`${raceTitle(next)} comes before your recovery from ${raceTitle(m)} is over, so take it easy.`);
+    plans.push({ race: m, settings: s, weeks });
+  }
+  for (const mon of new Set(plans.flatMap((p) => [...p.weeks.keys()]))) {
+    const week = shareWeek(mon, plans);
+    week.days.forEach((sessions, d) => sessions && base.set(addDays(mon, d), { sessions, phase: week.phase }));
   }
 
   // His "every week" drags: move that sport's sessions to the other weekday, in every planned week, except
