@@ -535,7 +535,7 @@ function GoalStats({ row, day: dayProp, range, catId }: { row: Row; day: string;
       {show("chart") && pts.length > 0 && total > 0 && (
         <TrendChart
           title={grouped ? `Daily average ${row.label.toLowerCase()}` : row.label}
-          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}. ${row.limit ? "Within the limit" : "Done"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}.`}
+          summary={days ? `${num(total)} ${total === 1 ? "day" : "days"} done ${w.within}.` : `${num(total, row.fine)} ${u} ${w.within}.${goalDays.length ? ` ${row.limit ? "Within the limit" : "Done"} on ${hit} of ${goalDays.length} ${goalDays.length === 1 ? "day" : "days"}.` : ""}`}
           kind="columns"
           points={buckets.map((b) => {
             const inB = pts.filter((p) => p.day >= b.start && p.day <= b.end);
