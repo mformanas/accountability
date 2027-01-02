@@ -651,7 +651,7 @@
 :root[data-theme="manga"] .app-tabs-name {
   display: block;
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--ds-font-name);
   font-size: clamp(2rem, 6vw, 3.4rem);
   line-height: 1;
   letter-spacing: 0.04em;

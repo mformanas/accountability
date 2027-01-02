@@ -9,6 +9,9 @@
 :root[data-dtheme], [data-theme="poster"], [data-theme="wood"] {
   --ds-font-display: "Orbitron", sans-serif;
   --ds-font-body: "Exo 2", system-ui, sans-serif;
+  /* The name on the dashboard only. Keep it: on Jan 2 it was taken out with the old fonts and the name turned into
+     Orbitron (his call: "my name font looks weird on the dashboard. It is not what was there in the demo"). */
+  --ds-font-name: "Bangers", Impact, "Arial Narrow", sans-serif;
 }
 
 /* Poster: a flat fashion poster. Mustard, black and a pale cream, square corners, thin black outlines. */
