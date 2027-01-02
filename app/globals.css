@@ -1,5 +1,6 @@
 /* A playful, cute theme: soft pastel colors, round shapes and small bouncy touches.
-   Every text color keeps at least 4.5:1 contrast, in light and dark mode. */
+   Every text color keeps at least 4.5:1 contrast. One colour scheme, light, whatever the device is set to (Jan 2, his
+   call: text and fields changed when his phone was in dark mode). Don't add prefers-color-scheme rules. */
 :root {
   --bg: #fff7f0;
   --dots: #f6dfe9;
@@ -21,32 +22,7 @@
   --focus: #6c3fd1;
   --radius: 22px;
   --shadow: 0 6px 20px rgba(108, 63, 209, 0.1), 0 2px 4px rgba(45, 36, 64, 0.05);
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #191524;
-    --dots: #2a2238;
-    --surface: #241e33;
-    --text: #f7f2ff;
-    --muted: #c3b8d8;
-    --border: #3d3452;
-    --accent: #b9a0ff;
-    --accent-deep: #8d6ff0;
-    --accent-text: #1d1233;
-    --accent-soft: #352a52;
-    --pink: #ff8fb8;
-    --pink-soft: #4a2140;
-    --sun-soft: #4a3216;
-    --essential: #4ade80;
-    --done: #7fe0b0;
-    --done-soft: #1d3a2d;
-    --danger: #ffb4ab;
-    --focus: #b9a0ff;
-    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-    color-scheme: dark;
-  }
+  color-scheme: only light;
 }
 
 * { box-sizing: border-box; }
@@ -154,7 +130,6 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   padding: 6px 12px; border-radius: 999px; min-height: 36px;
 }
 .range-switch button[aria-pressed="true"] { background: var(--surface); color: var(--accent-deep); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
-@media (prefers-color-scheme: dark) { .range-switch button[aria-pressed="true"] { color: var(--accent); } }
 .totals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 760px) { .totals { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .totals li { display: grid; gap: 2px; padding: 12px; border-radius: 18px; background: var(--bg); min-width: 0; }
@@ -533,9 +508,6 @@ select, input[type="search"], input[type="date"], input[type="number"] {
   font-weight: 800;
   cursor: pointer;
 }
-@media (prefers-color-scheme: dark) {
-  .demo-banner button { color: var(--accent); }
-}
 
 /* Stats: SVG trend charts, consistency calendar, 30-day trends, cardio records. */
 .chart-range { margin: 4px 0 8px; }
@@ -570,7 +542,6 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 .tc-legend-key.is-line { height: 3px; }
 .tc-legend-key.is-average { height: 3px; background: var(--chart-avg, #d6336c); }
 :root { --chart-avg: #d6336c; }
-@media (prefers-color-scheme: dark) { :root { --chart-avg: #e8913a; } }
 .tc-legend-note { flex-basis: 100%; }
 
 .record-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }

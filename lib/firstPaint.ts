@@ -18,7 +18,7 @@ const W = ':root[data-dtheme="wood"]';
 
 /** The colours are the Poster and Woodblock ones from app/design-tokens.css, written out: that file isn't in yet. */
 export const FIRST_PAINT_CSS = `
-html{background:#f1c40f}${W}{background:#dcd0b8}
+html{background:#f1c40f;color-scheme:only light}${W}{background:#dcd0b8}
 #first-paint{--card:#fffaf0;--ink:#111;--round:0;--back:#fbf3dc;--edge:1.5px;--drop:2px 2px 0 rgba(0,0,0,.2);display:none;visibility:visible;position:fixed;inset:0;z-index:150;pointer-events:none;color:var(--ink)}
 ${W} #first-paint{--card:#f6eddb;--ink:#22314d;--round:4px 10px 5px 9px;--back:#f3e9d2;--edge:2px;--drop:none}
 :root:not([data-up]) #first-paint,:root[data-opening] #first-paint,:root:has(.page-loading) #first-paint{display:block}

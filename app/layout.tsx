@@ -28,7 +28,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         {!IS_TEST && <script dangerouslySetInnerHTML={{ __html: OLD_DEMO_SCRIPT }} />}
-        {/* Sets the design system and the colour scheme before the first paint. See lib/theme.ts. */}
+        {/* Jan 2 (his call): the app looks the same in light and dark mode. "only" also stops browsers that darken pages. */}
+        <meta name="color-scheme" content="only light" />
+        {/* Sets the design system before the first paint. See lib/theme.ts. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* The waiting sign, drawn before the style files are in. See lib/firstPaint.ts. */}
         <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />

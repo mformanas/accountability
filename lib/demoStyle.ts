@@ -3,6 +3,8 @@
  * His words: "once the style is selected and when I'm refreshing the page, it's getting back to the poster style.
  * Once I select the style, it should fix it." So unlike his other picks, this one is kept in localStorage.
  */
+import { BAR } from "./theme";
+
 type Look = "poster" | "wood";
 const KEY = "demo-style";
 let current: Look | null = null;
@@ -28,6 +30,7 @@ export function demoStyle(): Look {
 export function applyDemoStyle() {
   if (typeof document === "undefined") return;
   document.documentElement.setAttribute("data-dtheme", read());
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", BAR[read()]);
 }
 
 export function setDemoStyle(v: Look) {
