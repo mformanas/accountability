@@ -64,17 +64,17 @@
   "Log a goal, daily > Run, bike, swim",
   "Daily goals, steps > Move, Exercise, Stand",
   "Log a goal, daily > Strength",
-  "Log a goal, daily > Day before",
   "Daily goals, steps > Weight",
-  "Log a goal, daily > Pick a day: Jan 2, 2027",
+  "Log a goal, daily > Day before",
   "Daily goals, steps > Home meal",
+  "Log a goal, daily > Pick a day: Jan 2, 2027",
   "Daily goals, steps > Earlier",
-  "Log a goal, daily > Edit Home meal",
   "Daily goals, steps > Period to show: This year",
-  "Log a goal, daily > Remove Home meal",
+  "Log a goal, daily > Edit Home meal",
   "Daily goals, steps > Day",
-  "Log a goal, daily > Edit Steps",
+  "Log a goal, daily > Remove Home meal",
   "Daily goals, steps > Week",
+  "Log a goal, daily > Edit Steps",
   "Log a goal, daily > Remove Steps",
   "Log a goal, daily > Edit Weight",
   "Log a goal, daily > Remove Weight",
@@ -101,28 +101,11 @@
   "Setup, 1 on",
   "Components",
   "Log a goal, meal > Daily goals",
-  "Components > Woodblock",
   "Log a goal, meal > Run, bike, swim",
   "Log a goal, meal > Strength",
-  "Components > Delete Steps",
   "Log a goal, meal > Pick a day: Jan 2, 2027",
   "Log a goal, meal > Edit Protein",
   "Log a goal, meal > Remove Protein",
-  "Components > Pick a day: Jan 2, 2027",
-  "Components > Pick a week: Pick a week",
-  "Components > Pick a month: Pick a month",
-  "Components > Pick a year: Pick a year",
-  "Components > Pick a day",
-  "Components > Pick one",
-  "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL",
-  "Components > 3.1 mi run 28:30, 9:12 /mi APPLE HEALTH",
-  "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL + APPLE HEALTH",
-  "Components > Line",
-  "Components > 2027-01-02",
-  "Components > Against: week: Last week",
-  "Components > Against: month: Last month",
-  "Components > Open the pop-up",
-  "Components > Open the side panel",
   "Daily goals, homemeal",
   "Log a goal, cardio",
   "Setup, 2 on",
@@ -205,1032 +188,4028 @@
  ],
  "diffs": [
   {
-   "view": "Components",
-   "variant": "poster-laptop",
-   "pixels": 10853855,
-   "box": [
-    0,
-    0,
-    1440,
-    1600
-   ],
-   "file": "changed/poster-laptop/components.webp"
-  },
-  {
-   "view": "Components",
+   "view": "Cardio, ride",
    "variant": "poster-narrow",
-   "pixels": 6177217,
+   "pixels": 93196,
    "box": [
     0,
-    0,
+    1553,
     768,
-    1600
+    330
    ],
-   "file": "changed/poster-narrow/components.webp"
+   "file": "changed/poster-narrow/cardio-ride.webp"
   },
   {
-   "view": "Components",
-   "variant": "poster-phone",
-   "pixels": 3217199,
-   "box": [
-    0,
-    0,
-    390,
-    1600
-   ],
-   "file": "changed/poster-phone/components.webp"
-  },
-  {
-   "view": "Components",
-   "variant": "wood-laptop",
-   "pixels": 10857560,
-   "box": [
-    0,
-    0,
-    1440,
-    1600
-   ],
-   "file": "changed/wood-laptop/components.webp"
-  },
-  {
-   "view": "Components",
+   "view": "Cardio, ride",
    "variant": "wood-narrow",
-   "pixels": 6114179,
+   "pixels": 78164,
    "box": [
     0,
+    1555,
+    768,
+    330
+   ],
+   "file": "changed/wood-narrow/cardio-ride.webp"
+  },
+  {
+   "view": "Cardio, run",
+   "variant": "poster-laptop",
+   "pixels": 5729,
+   "box": [
+    711,
+    480,
+    583,
+    195
+   ],
+   "file": "changed/poster-laptop/cardio-run.webp"
+  },
+  {
+   "view": "Cardio, run",
+   "variant": "poster-narrow",
+   "pixels": 1294559,
+   "box": [
     0,
+    357,
     768,
     1600
    ],
-   "file": "changed/wood-narrow/components.webp"
+   "file": "changed/poster-narrow/cardio-run.webp"
   },
   {
-   "view": "Components",
-   "variant": "wood-phone",
-   "pixels": 3153811,
+   "view": "Cardio, run",
+   "variant": "poster-phone",
+   "pixels": 139580,
    "box": [
     0,
-    0,
+    364,
     390,
     1600
    ],
-   "file": "changed/wood-phone/components.webp"
+   "file": "changed/poster-phone/cardio-run.webp"
   },
   {
-   "view": "Components > 2027-01-02",
-   "variant": "poster-laptop",
-   "pixels": 1292370,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/poster-laptop/components-2027-01-02.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 2027-01-02",
-   "variant": "poster-phone",
-   "pixels": 326382,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/poster-phone/components-2027-01-02.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 2027-01-02",
+   "view": "Cardio, run",
    "variant": "wood-laptop",
-   "pixels": 985171,
+   "pixels": 7683,
    "box": [
-    0,
-    0,
-    1440,
-    900
+    711,
+    476,
+    585,
+    200
    ],
-   "file": "changed/wood-laptop/components-2027-01-02.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-laptop/cardio-run.webp"
   },
   {
-   "view": "Components > 2027-01-02",
-   "variant": "wood-phone",
-   "pixels": 267614,
+   "view": "Cardio, run",
+   "variant": "wood-narrow",
+   "pixels": 764417,
    "box": [
     0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/wood-phone/components-2027-01-02.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi APPLE HEALTH",
-   "variant": "poster-laptop",
-   "pixels": 1292691,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/poster-laptop/components-3-1-mi-run-28-30-9-12-mi-apple-health.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi APPLE HEALTH",
-   "variant": "poster-phone",
-   "pixels": 326309,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/poster-phone/components-3-1-mi-run-28-30-9-12-mi-apple-health.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi APPLE HEALTH",
-   "variant": "wood-laptop",
-   "pixels": 986021,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/wood-laptop/components-3-1-mi-run-28-30-9-12-mi-apple-health.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi APPLE HEALTH",
-   "variant": "wood-phone",
-   "pixels": 268517,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/wood-phone/components-3-1-mi-run-28-30-9-12-mi-apple-health.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL",
-   "variant": "poster-laptop",
-   "pixels": 1292547,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/poster-laptop/components-3-1-mi-run-28-30-9-12-mi-manual.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL",
-   "variant": "poster-phone",
-   "pixels": 326245,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/poster-phone/components-3-1-mi-run-28-30-9-12-mi-manual.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL",
-   "variant": "wood-laptop",
-   "pixels": 986038,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/wood-laptop/components-3-1-mi-run-28-30-9-12-mi-manual.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL",
-   "variant": "wood-phone",
-   "pixels": 268229,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/wood-phone/components-3-1-mi-run-28-30-9-12-mi-manual.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL + APPLE HEALTH",
-   "variant": "poster-laptop",
-   "pixels": 1292325,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/poster-laptop/components-3-1-mi-run-28-30-9-12-mi-manual-apple-health.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL + APPLE HEALTH",
-   "variant": "poster-phone",
-   "pixels": 326159,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/poster-phone/components-3-1-mi-run-28-30-9-12-mi-manual-apple-health.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL + APPLE HEALTH",
-   "variant": "wood-laptop",
-   "pixels": 985972,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/wood-laptop/components-3-1-mi-run-28-30-9-12-mi-manual-apple-health.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > 3.1 mi run 28:30, 9:12 /mi MANUAL + APPLE HEALTH",
-   "variant": "wood-phone",
-   "pixels": 268445,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/wood-phone/components-3-1-mi-run-28-30-9-12-mi-manual-apple-health.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Against: month: Last month",
-   "variant": "poster-laptop",
-   "pixels": 612569,
-   "box": [
-    70,
-    0,
-    1302,
-    900
-   ],
-   "file": "changed/poster-laptop/components-against-month-last-month.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Against: month: Last month",
-   "variant": "poster-phone",
-   "pixels": 290339,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/poster-phone/components-against-month-last-month.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Against: month: Last month",
-   "variant": "wood-laptop",
-   "pixels": 508592,
-   "box": [
-    70,
-    0,
-    1299,
-    900
-   ],
-   "file": "changed/wood-laptop/components-against-month-last-month.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Against: month: Last month",
-   "variant": "wood-phone",
-   "pixels": 211332,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/wood-phone/components-against-month-last-month.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Against: week: Last week",
-   "variant": "poster-laptop",
-   "pixels": 612569,
-   "box": [
-    70,
-    0,
-    1302,
-    900
-   ],
-   "file": "changed/poster-laptop/components-against-week-last-week.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Against: week: Last week",
-   "variant": "poster-phone",
-   "pixels": 231905,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/poster-phone/components-against-week-last-week.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Against: week: Last week",
-   "variant": "wood-laptop",
-   "pixels": 531554,
-   "box": [
-    70,
-    0,
-    1299,
-    900
-   ],
-   "file": "changed/wood-laptop/components-against-week-last-week.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Against: week: Last week",
-   "variant": "wood-phone",
-   "pixels": 171797,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/wood-phone/components-against-week-last-week.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Delete Steps",
-   "variant": "poster-laptop",
-   "pixels": 1293511,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/poster-laptop/components-delete-steps.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Delete Steps",
-   "variant": "poster-phone",
-   "pixels": 326719,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/poster-phone/components-delete-steps.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Delete Steps",
-   "variant": "wood-laptop",
-   "pixels": 1256940,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/wood-laptop/components-delete-steps.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Delete Steps",
-   "variant": "wood-phone",
-   "pixels": 295516,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/wood-phone/components-delete-steps.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Line",
-   "variant": "poster-laptop",
-   "pixels": 10863299,
-   "box": [
-    0,
-    0,
-    1440,
+    353,
+    768,
     1600
    ],
-   "file": "changed/poster-laptop/components-line.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-narrow/cardio-run.webp"
   },
   {
-   "view": "Components > Line",
-   "variant": "poster-phone",
-   "pixels": 3225749,
+   "view": "Cardio, run",
+   "variant": "wood-phone",
+   "pixels": 138043,
    "box": [
     0,
-    0,
+    362,
     390,
     1600
    ],
-   "file": "changed/poster-phone/components-line.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run.webp"
   },
   {
-   "view": "Components > Line",
-   "variant": "wood-laptop",
-   "pixels": 10866716,
-   "box": [
-    0,
-    0,
-    1440,
-    1600
-   ],
-   "file": "changed/wood-laptop/components-line.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Line",
+   "view": "Cardio, run > 11.1 mi, Sat, Jan 2 1:40:00 · 9:02 /mi · 153 bpm · 467 ft climb MANUAL",
    "variant": "wood-phone",
-   "pixels": 3162232,
+   "pixels": 759,
    "box": [
-    0,
-    0,
-    390,
-    1600
+    14,
+    47,
+    355,
+    96
    ],
-   "file": "changed/wood-phone/components-line.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-11-1-mi-sat-jan-2-1-40-00-9-02-mi-153-bpm-467-ft-climb-manu.webp"
   },
   {
-   "view": "Components > Open the pop-up",
-   "variant": "poster-laptop",
-   "pixels": 1293482,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/poster-laptop/components-open-the-pop-up.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Open the pop-up",
+   "view": "Cardio, run > 9 to 20 mi · Half",
    "variant": "poster-phone",
-   "pixels": 326455,
+   "pixels": 2384,
    "box": [
+    9,
     0,
-    0,
-    390,
-    844
+    371,
+    156
    ],
-   "file": "changed/poster-phone/components-open-the-pop-up.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-9-to-20-mi-half.webp"
   },
   {
-   "view": "Components > Open the pop-up",
-   "variant": "wood-laptop",
-   "pixels": 1256962,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/wood-laptop/components-open-the-pop-up.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Open the pop-up",
+   "view": "Cardio, run > 9 to 20 mi · Half",
    "variant": "wood-phone",
-   "pixels": 295083,
+   "pixels": 620,
    "box": [
+    6,
     0,
-    0,
-    390,
-    844
+    119,
+    156
    ],
-   "file": "changed/wood-phone/components-open-the-pop-up.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-9-to-20-mi-half.webp"
   },
   {
-   "view": "Components > Open the side panel",
-   "variant": "poster-laptop",
-   "pixels": 1292496,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/poster-laptop/components-open-the-side-panel.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Open the side panel",
+   "view": "Cardio, run > 9 to 20 mi · Half 1 run",
    "variant": "poster-phone",
-   "pixels": 326007,
+   "pixels": 2384,
    "box": [
+    9,
     0,
-    0,
-    390,
-    844
+    371,
+    156
    ],
-   "file": "changed/poster-phone/components-open-the-side-panel.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-9-to-20-mi-half-1-run.webp"
   },
   {
-   "view": "Components > Open the side panel",
-   "variant": "wood-laptop",
-   "pixels": 972732,
-   "box": [
-    0,
-    0,
-    1440,
-    900
-   ],
-   "file": "changed/wood-laptop/components-open-the-side-panel.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Open the side panel",
+   "view": "Cardio, run > 9 to 20 mi · Half 1 run",
    "variant": "wood-phone",
-   "pixels": 276722,
+   "pixels": 620,
    "box": [
+    6,
     0,
-    0,
-    390,
-    844
+    119,
+    156
    ],
-   "file": "changed/wood-phone/components-open-the-side-panel.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-9-to-20-mi-half-1-run.webp"
   },
   {
-   "view": "Components > Pick a day",
-   "variant": "poster-laptop",
-   "pixels": 360407,
-   "box": [
-    70,
-    0,
-    1302,
-    900
-   ],
-   "file": "changed/poster-laptop/components-pick-a-day.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a day",
+   "view": "Cardio, run > Add a run to compare: Add a run",
    "variant": "poster-phone",
-   "pixels": 151474,
+   "pixels": 12614,
    "box": [
     0,
     0,
     390,
-    844
+    785
    ],
-   "file": "changed/poster-phone/components-pick-a-day.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-add-a-run-to-compare-add-a-run.webp"
   },
   {
-   "view": "Components > Pick a day",
-   "variant": "wood-laptop",
-   "pixels": 253592,
-   "box": [
-    70,
-    0,
-    1299,
-    900
-   ],
-   "file": "changed/wood-laptop/components-pick-a-day.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a day",
+   "view": "Cardio, run > Add a run to compare: Add a run",
    "variant": "wood-phone",
-   "pixels": 72457,
+   "pixels": 8645,
    "box": [
     0,
     0,
-    390,
+    383,
     844
    ],
-   "file": "changed/wood-phone/components-pick-a-day.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-add-a-run-to-compare-add-a-run.webp"
   },
   {
-   "view": "Components > Pick a day: Jan 2, 2027",
-   "variant": "poster-laptop",
-   "pixels": 183927,
-   "box": [
-    0,
-    0,
-    1372,
-    900
-   ],
-   "file": "changed/poster-laptop/components-pick-a-day-jan-2-2027.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a day: Jan 2, 2027",
+   "view": "Cardio, run > Against: month: Last month",
    "variant": "poster-phone",
-   "pixels": 140894,
+   "pixels": 9628,
    "box": [
     0,
-    0,
+    240,
     390,
-    844
+    604
    ],
-   "file": "changed/poster-phone/components-pick-a-day-jan-2-2027.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-against-month-last-month.webp"
   },
   {
-   "view": "Components > Pick a day: Jan 2, 2027",
-   "variant": "wood-laptop",
-   "pixels": 91724,
-   "box": [
-    0,
-    0,
-    1369,
-    900
-   ],
-   "file": "changed/wood-laptop/components-pick-a-day-jan-2-2027.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a day: Jan 2, 2027",
+   "view": "Cardio, run > Against: month: Last month",
    "variant": "wood-phone",
-   "pixels": 55451,
+   "pixels": 9673,
    "box": [
     0,
-    0,
+    242,
     390,
-    844
+    602
    ],
-   "file": "changed/wood-phone/components-pick-a-day-jan-2-2027.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-against-month-last-month.webp"
   },
   {
-   "view": "Components > Pick a month: Pick a month",
-   "variant": "poster-laptop",
-   "pixels": 171391,
-   "box": [
-    70,
-    0,
-    1302,
-    900
-   ],
-   "file": "changed/poster-laptop/components-pick-a-month-pick-a-month.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a month: Pick a month",
+   "view": "Cardio, run > Against: week: Last week",
    "variant": "poster-phone",
-   "pixels": 132127,
+   "pixels": 10148,
    "box": [
     0,
-    0,
+    240,
     390,
-    844
+    604
    ],
-   "file": "changed/poster-phone/components-pick-a-month-pick-a-month.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-against-week-last-week.webp"
   },
   {
-   "view": "Components > Pick a month: Pick a month",
-   "variant": "wood-laptop",
-   "pixels": 92652,
-   "box": [
-    70,
-    0,
-    1299,
-    900
-   ],
-   "file": "changed/wood-laptop/components-pick-a-month-pick-a-month.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a month: Pick a month",
+   "view": "Cardio, run > Against: week: Last week",
    "variant": "wood-phone",
-   "pixels": 59111,
+   "pixels": 15088,
    "box": [
     0,
     0,
     390,
     844
    ],
-   "file": "changed/wood-phone/components-pick-a-month-pick-a-month.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-against-week-last-week.webp"
   },
   {
-   "view": "Components > Pick a week: Pick a week",
-   "variant": "poster-laptop",
-   "pixels": 173523,
-   "box": [
-    70,
-    0,
-    1302,
-    900
-   ],
-   "file": "changed/poster-laptop/components-pick-a-week-pick-a-week.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a week: Pick a week",
+   "view": "Cardio, run > April 2027",
    "variant": "poster-phone",
-   "pixels": 140363,
+   "pixels": 9680,
    "box": [
     0,
     0,
     390,
-    844
+    676
    ],
-   "file": "changed/poster-phone/components-pick-a-week-pick-a-week.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-april-2027.webp"
   },
   {
-   "view": "Components > Pick a week: Pick a week",
-   "variant": "wood-laptop",
-   "pixels": 89174,
-   "box": [
-    70,
-    0,
-    1299,
-    900
-   ],
-   "file": "changed/wood-laptop/components-pick-a-week-pick-a-week.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a week: Pick a week",
+   "view": "Cardio, run > April 2027",
    "variant": "wood-phone",
-   "pixels": 62332,
+   "pixels": 9040,
    "box": [
     0,
-    0,
+    63,
     390,
-    844
+    614
    ],
-   "file": "changed/wood-phone/components-pick-a-week-pick-a-week.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-april-2027.webp"
   },
   {
-   "view": "Components > Pick a year: Pick a year",
-   "variant": "poster-laptop",
-   "pixels": 168957,
-   "box": [
-    70,
-    0,
-    1302,
-    900
-   ],
-   "file": "changed/poster-laptop/components-pick-a-year-pick-a-year.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a year: Pick a year",
+   "view": "Cardio, run > August 2027",
    "variant": "poster-phone",
-   "pixels": 132016,
+   "pixels": 9680,
    "box": [
     0,
     0,
     390,
-    844
+    676
    ],
-   "file": "changed/poster-phone/components-pick-a-year-pick-a-year.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-august-2027.webp"
   },
   {
-   "view": "Components > Pick a year: Pick a year",
-   "variant": "wood-laptop",
-   "pixels": 130805,
-   "box": [
-    70,
-    0,
-    1299,
-    900
-   ],
-   "file": "changed/wood-laptop/components-pick-a-year-pick-a-year.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick a year: Pick a year",
+   "view": "Cardio, run > August 2027",
    "variant": "wood-phone",
-   "pixels": 100571,
+   "pixels": 9040,
    "box": [
     0,
-    0,
+    63,
     390,
-    844
+    614
    ],
-   "file": "changed/wood-phone/components-pick-a-year-pick-a-year.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-august-2027.webp"
   },
   {
-   "view": "Components > Pick one",
-   "variant": "poster-laptop",
-   "pixels": 317921,
-   "box": [
-    70,
-    0,
-    1302,
-    900
-   ],
-   "file": "changed/poster-laptop/components-pick-one.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick one",
+   "view": "Cardio, run > Bike",
    "variant": "poster-phone",
-   "pixels": 108294,
+   "pixels": 139580,
    "box": [
     0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/poster-phone/components-pick-one.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick one",
-   "variant": "wood-laptop",
-   "pixels": 267934,
-   "box": [
-    70,
-    0,
-    1299,
-    900
-   ],
-   "file": "changed/wood-laptop/components-pick-one.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Pick one",
-   "variant": "wood-phone",
-   "pixels": 84953,
-   "box": [
-    0,
-    0,
-    390,
-    844
-   ],
-   "file": "changed/wood-phone/components-pick-one.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Woodblock",
-   "variant": "poster-laptop",
-   "pixels": 12047733,
-   "box": [
-    0,
-    0,
-    1440,
-    1600
-   ],
-   "file": "changed/poster-laptop/components-woodblock.webp",
-   "onlyIn": "after"
-  },
-  {
-   "view": "Components > Woodblock",
-   "variant": "poster-phone",
-   "pixels": 3428895,
-   "box": [
-    0,
-    0,
+    364,
     390,
     1600
    ],
-   "file": "changed/poster-phone/components-woodblock.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-bike.webp"
   },
   {
-   "view": "Components > Woodblock",
-   "variant": "wood-laptop",
-   "pixels": 10857560,
+   "view": "Cardio, run > Bike",
+   "variant": "wood-phone",
+   "pixels": 138043,
    "box": [
     0,
-    0,
-    1440,
+    362,
+    390,
     1600
    ],
-   "file": "changed/wood-laptop/components-woodblock.webp",
-   "onlyIn": "after"
+   "file": "changed/wood-phone/cardio-run-bike.webp"
   },
   {
-   "view": "Components > Woodblock",
+   "view": "Cardio, run > Day",
+   "variant": "poster-laptop",
+   "pixels": 5729,
+   "box": [
+    711,
+    480,
+    583,
+    195
+   ],
+   "file": "changed/poster-laptop/cardio-run-day.webp"
+  },
+  {
+   "view": "Cardio, run > Day",
+   "variant": "poster-phone",
+   "pixels": 139580,
+   "box": [
+    0,
+    364,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/cardio-run-day.webp"
+  },
+  {
+   "view": "Cardio, run > Day",
+   "variant": "wood-laptop",
+   "pixels": 7683,
+   "box": [
+    711,
+    476,
+    585,
+    200
+   ],
+   "file": "changed/wood-laptop/cardio-run-day.webp"
+  },
+  {
+   "view": "Cardio, run > Day",
    "variant": "wood-phone",
-   "pixels": 3153811,
+   "pixels": 138043,
+   "box": [
+    0,
+    362,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/cardio-run-day.webp"
+  },
+  {
+   "view": "Cardio, run > December 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
    "box": [
     0,
     0,
     390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-december-2027.webp"
+  },
+  {
+   "view": "Cardio, run > December 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-december-2027.webp"
+  },
+  {
+   "view": "Cardio, run > Earlier",
+   "variant": "poster-laptop",
+   "pixels": 6459,
+   "box": [
+    711,
+    581,
+    613,
+    94
+   ],
+   "file": "changed/poster-laptop/cardio-run-earlier.webp"
+  },
+  {
+   "view": "Cardio, run > Earlier",
+   "variant": "poster-phone",
+   "pixels": 120446,
+   "box": [
+    0,
+    364,
+    390,
     1600
    ],
-   "file": "changed/wood-phone/components-woodblock.webp",
-   "onlyIn": "after"
+   "file": "changed/poster-phone/cardio-run-earlier.webp"
+  },
+  {
+   "view": "Cardio, run > Earlier",
+   "variant": "wood-laptop",
+   "pixels": 8718,
+   "box": [
+    711,
+    579,
+    614,
+    97
+   ],
+   "file": "changed/wood-laptop/cardio-run-earlier.webp"
+  },
+  {
+   "view": "Cardio, run > Earlier",
+   "variant": "wood-phone",
+   "pixels": 124638,
+   "box": [
+    0,
+    362,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/cardio-run-earlier.webp"
+  },
+  {
+   "view": "Cardio, run > February 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
+   "box": [
+    0,
+    0,
+    390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-february-2027.webp"
+  },
+  {
+   "view": "Cardio, run > February 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-february-2027.webp"
+  },
+  {
+   "view": "Cardio, run > January 2027",
+   "variant": "poster-phone",
+   "pixels": 1730,
+   "box": [
+    0,
+    0,
+    310,
+    156
+   ],
+   "file": "changed/poster-phone/cardio-run-january-2027.webp"
+  },
+  {
+   "view": "Cardio, run > January 2027",
+   "variant": "wood-phone",
+   "pixels": 966,
+   "box": [
+    0,
+    63,
+    297,
+    93
+   ],
+   "file": "changed/wood-phone/cardio-run-january-2027.webp"
+  },
+  {
+   "view": "Cardio, run > July 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
+   "box": [
+    0,
+    0,
+    390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-july-2027.webp"
+  },
+  {
+   "view": "Cardio, run > July 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-july-2027.webp"
+  },
+  {
+   "view": "Cardio, run > June 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
+   "box": [
+    0,
+    0,
+    390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-june-2027.webp"
+  },
+  {
+   "view": "Cardio, run > June 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-june-2027.webp"
+  },
+  {
+   "view": "Cardio, run > Line",
+   "variant": "poster-laptop",
+   "pixels": 5729,
+   "box": [
+    711,
+    480,
+    583,
+    195
+   ],
+   "file": "changed/poster-laptop/cardio-run-line.webp"
+  },
+  {
+   "view": "Cardio, run > Line",
+   "variant": "poster-phone",
+   "pixels": 141264,
+   "box": [
+    0,
+    364,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/cardio-run-line.webp"
+  },
+  {
+   "view": "Cardio, run > Line",
+   "variant": "wood-laptop",
+   "pixels": 7683,
+   "box": [
+    711,
+    476,
+    585,
+    200
+   ],
+   "file": "changed/wood-laptop/cardio-run-line.webp"
+  },
+  {
+   "view": "Cardio, run > Line",
+   "variant": "wood-phone",
+   "pixels": 140263,
+   "box": [
+    0,
+    362,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/cardio-run-line.webp"
+  },
+  {
+   "view": "Cardio, run > March 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
+   "box": [
+    0,
+    0,
+    390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-march-2027.webp"
+  },
+  {
+   "view": "Cardio, run > March 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-march-2027.webp"
+  },
+  {
+   "view": "Cardio, run > May 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
+   "box": [
+    0,
+    0,
+    390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-may-2027.webp"
+  },
+  {
+   "view": "Cardio, run > May 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-may-2027.webp"
+  },
+  {
+   "view": "Cardio, run > November 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
+   "box": [
+    0,
+    0,
+    390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-november-2027.webp"
+  },
+  {
+   "view": "Cardio, run > November 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-november-2027.webp"
+  },
+  {
+   "view": "Cardio, run > October 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
+   "box": [
+    0,
+    0,
+    390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-october-2027.webp"
+  },
+  {
+   "view": "Cardio, run > October 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-october-2027.webp"
+  },
+  {
+   "view": "Cardio, run > Period to show: This year",
+   "variant": "poster-laptop",
+   "pixels": 3035,
+   "box": [
+    1024,
+    582,
+    270,
+    93
+   ],
+   "file": "changed/poster-laptop/cardio-run-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Cardio, run > Period to show: This year",
+   "variant": "poster-phone",
+   "pixels": 13574,
+   "box": [
+    0,
+    397,
+    390,
+    447
+   ],
+   "file": "changed/poster-phone/cardio-run-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Cardio, run > Period to show: This year",
+   "variant": "wood-laptop",
+   "pixels": 4043,
+   "box": [
+    1024,
+    580,
+    272,
+    96
+   ],
+   "file": "changed/wood-laptop/cardio-run-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Cardio, run > Period to show: This year",
+   "variant": "wood-phone",
+   "pixels": 14448,
+   "box": [
+    0,
+    394,
+    390,
+    450
+   ],
+   "file": "changed/wood-phone/cardio-run-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Cardio, run > September 2027",
+   "variant": "poster-phone",
+   "pixels": 9680,
+   "box": [
+    0,
+    0,
+    390,
+    676
+   ],
+   "file": "changed/poster-phone/cardio-run-september-2027.webp"
+  },
+  {
+   "view": "Cardio, run > September 2027",
+   "variant": "wood-phone",
+   "pixels": 9040,
+   "box": [
+    0,
+    63,
+    390,
+    614
+   ],
+   "file": "changed/wood-phone/cardio-run-september-2027.webp"
+  },
+  {
+   "view": "Cardio, run > Swim",
+   "variant": "poster-phone",
+   "pixels": 139580,
+   "box": [
+    0,
+    364,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/cardio-run-swim.webp"
+  },
+  {
+   "view": "Cardio, run > Swim",
+   "variant": "wood-phone",
+   "pixels": 138043,
+   "box": [
+    0,
+    362,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/cardio-run-swim.webp"
+  },
+  {
+   "view": "Cardio, run > Week",
+   "variant": "poster-laptop",
+   "pixels": 5729,
+   "box": [
+    711,
+    480,
+    583,
+    195
+   ],
+   "file": "changed/poster-laptop/cardio-run-week.webp"
+  },
+  {
+   "view": "Cardio, run > Week",
+   "variant": "poster-phone",
+   "pixels": 139580,
+   "box": [
+    0,
+    364,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/cardio-run-week.webp"
+  },
+  {
+   "view": "Cardio, run > Week",
+   "variant": "wood-laptop",
+   "pixels": 7683,
+   "box": [
+    711,
+    476,
+    585,
+    200
+   ],
+   "file": "changed/wood-laptop/cardio-run-week.webp"
+  },
+  {
+   "view": "Cardio, run > Week",
+   "variant": "wood-phone",
+   "pixels": 138043,
+   "box": [
+    0,
+    362,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/cardio-run-week.webp"
+  },
+  {
+   "view": "Cardio, run > Year",
+   "variant": "poster-laptop",
+   "pixels": 5729,
+   "box": [
+    711,
+    480,
+    583,
+    195
+   ],
+   "file": "changed/poster-laptop/cardio-run-year.webp"
+  },
+  {
+   "view": "Cardio, run > Year",
+   "variant": "poster-phone",
+   "pixels": 139580,
+   "box": [
+    0,
+    364,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/cardio-run-year.webp"
+  },
+  {
+   "view": "Cardio, run > Year",
+   "variant": "wood-laptop",
+   "pixels": 7683,
+   "box": [
+    711,
+    476,
+    585,
+    200
+   ],
+   "file": "changed/wood-laptop/cardio-run-year.webp"
+  },
+  {
+   "view": "Cardio, run > Year",
+   "variant": "wood-phone",
+   "pixels": 138043,
+   "box": [
+    0,
+    362,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/cardio-run-year.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 1 · Endurance",
+   "variant": "poster-phone",
+   "pixels": 5452,
+   "box": [
+    0,
+    0,
+    390,
+    312
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-1-endurance.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 1 · Endurance",
+   "variant": "wood-phone",
+   "pixels": 421,
+   "box": [
+    114,
+    109,
+    167,
+    332
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-1-endurance.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 1 · Endurance 8 min · 8%",
+   "variant": "poster-phone",
+   "pixels": 5452,
+   "box": [
+    0,
+    0,
+    390,
+    312
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-1-endurance-8-min-8.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 1 · Endurance 8 min · 8%",
+   "variant": "wood-phone",
+   "pixels": 421,
+   "box": [
+    114,
+    109,
+    167,
+    332
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-1-endurance-8-min-8.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 2 · Moderate",
+   "variant": "poster-phone",
+   "pixels": 5200,
+   "box": [
+    0,
+    0,
+    390,
+    252
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-2-moderate.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 2 · Moderate",
+   "variant": "wood-phone",
+   "pixels": 643,
+   "box": [
+    114,
+    49,
+    167,
+    392
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-2-moderate.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 2 · Moderate 7 min · 7%",
+   "variant": "poster-phone",
+   "pixels": 5200,
+   "box": [
+    0,
+    0,
+    390,
+    252
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-2-moderate-7-min-7.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 2 · Moderate 7 min · 7%",
+   "variant": "wood-phone",
+   "pixels": 643,
+   "box": [
+    114,
+    49,
+    167,
+    392
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-2-moderate-7-min-7.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 3 · Tempo",
+   "variant": "poster-phone",
+   "pixels": 3616,
+   "box": [
+    0,
+    0,
+    390,
+    192
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-3-tempo.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 3 · Tempo",
+   "variant": "wood-phone",
+   "pixels": 1616,
+   "box": [
+    114,
+    0,
+    268,
+    444
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-3-tempo.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 3 · Tempo 1 h 20 min · 80%",
+   "variant": "poster-phone",
+   "pixels": 3616,
+   "box": [
+    0,
+    0,
+    390,
+    192
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-3-tempo-1-h-20-min-80.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 3 · Tempo 1 h 20 min · 80%",
+   "variant": "wood-phone",
+   "pixels": 1616,
+   "box": [
+    114,
+    0,
+    268,
+    444
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-3-tempo-1-h-20-min-80.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 4 · Threshold",
+   "variant": "poster-phone",
+   "pixels": 1924,
+   "box": [
+    0,
+    0,
+    390,
+    132
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-4-threshold.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 4 · Threshold",
+   "variant": "wood-phone",
+   "pixels": 1953,
+   "box": [
+    114,
+    12,
+    268,
+    429
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-4-threshold.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 4 · Threshold 5 min · 5%",
+   "variant": "poster-phone",
+   "pixels": 1924,
+   "box": [
+    0,
+    0,
+    390,
+    132
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-4-threshold-5-min-5.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 4 · Threshold 5 min · 5%",
+   "variant": "wood-phone",
+   "pixels": 1953,
+   "box": [
+    114,
+    12,
+    268,
+    429
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-4-threshold-5-min-5.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 5 · Anaerobic",
+   "variant": "poster-phone",
+   "pixels": 340,
+   "box": [
+    0,
+    0,
+    380,
+    72
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-5-anaerobic.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 5 · Anaerobic",
+   "variant": "wood-phone",
+   "pixels": 1941,
+   "box": [
+    114,
+    134,
+    268,
+    305
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-5-anaerobic.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 5 · Anaerobic 0 min · 0%",
+   "variant": "poster-phone",
+   "pixels": 340,
+   "box": [
+    0,
+    0,
+    380,
+    72
+   ],
+   "file": "changed/poster-phone/cardio-run-zone-5-anaerobic-0-min-0.webp"
+  },
+  {
+   "view": "Cardio, run > Zone 5 · Anaerobic 0 min · 0%",
+   "variant": "wood-phone",
+   "pixels": 1941,
+   "box": [
+    114,
+    134,
+    268,
+    305
+   ],
+   "file": "changed/wood-phone/cardio-run-zone-5-anaerobic-0-min-0.webp"
+  },
+  {
+   "view": "Cardio, swim",
+   "variant": "poster-narrow",
+   "pixels": 93421,
+   "box": [
+    0,
+    1508,
+    768,
+    330
+   ],
+   "file": "changed/poster-narrow/cardio-swim.webp"
+  },
+  {
+   "view": "Cardio, swim",
+   "variant": "wood-narrow",
+   "pixels": 78480,
+   "box": [
+    0,
+    1512,
+    768,
+    330
+   ],
+   "file": "changed/wood-narrow/cardio-swim.webp"
+  },
+  {
+   "view": "Daily goals, homemeal",
+   "variant": "poster-narrow",
+   "pixels": 696393,
+   "box": [
+    0,
+    311,
+    768,
+    1600
+   ],
+   "file": "changed/poster-narrow/daily-goals-homemeal.webp"
+  },
+  {
+   "view": "Daily goals, homemeal",
+   "variant": "poster-phone",
+   "pixels": 135205,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-homemeal.webp"
+  },
+  {
+   "view": "Daily goals, homemeal",
+   "variant": "wood-narrow",
+   "pixels": 424135,
+   "box": [
+    0,
+    309,
+    768,
+    1600
+   ],
+   "file": "changed/wood-narrow/daily-goals-homemeal.webp"
+  },
+  {
+   "view": "Daily goals, homemeal",
+   "variant": "wood-phone",
+   "pixels": 122802,
+   "box": [
+    0,
+    321,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-homemeal.webp"
+  },
+  {
+   "view": "Daily goals, rings",
+   "variant": "poster-laptop",
+   "pixels": 3913,
+   "box": [
+    398,
+    434,
+    270,
+    117
+   ],
+   "file": "changed/poster-laptop/daily-goals-rings.webp"
+  },
+  {
+   "view": "Daily goals, rings",
+   "variant": "poster-narrow",
+   "pixels": 521924,
+   "box": [
+    0,
+    311,
+    768,
+    1600
+   ],
+   "file": "changed/poster-narrow/daily-goals-rings.webp"
+  },
+  {
+   "view": "Daily goals, rings",
+   "variant": "poster-phone",
+   "pixels": 59016,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-rings.webp"
+  },
+  {
+   "view": "Daily goals, rings",
+   "variant": "wood-laptop",
+   "pixels": 4866,
+   "box": [
+    398,
+    432,
+    273,
+    118
+   ],
+   "file": "changed/wood-laptop/daily-goals-rings.webp"
+  },
+  {
+   "view": "Daily goals, rings",
+   "variant": "wood-narrow",
+   "pixels": 401929,
+   "box": [
+    0,
+    309,
+    768,
+    1600
+   ],
+   "file": "changed/wood-narrow/daily-goals-rings.webp"
+  },
+  {
+   "view": "Daily goals, rings",
+   "variant": "wood-phone",
+   "pixels": 53714,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-rings.webp"
+  },
+  {
+   "view": "Daily goals, steps",
+   "variant": "poster-narrow",
+   "pixels": 1098248,
+   "box": [
+    0,
+    311,
+    768,
+    1600
+   ],
+   "file": "changed/poster-narrow/daily-goals-steps.webp"
+  },
+  {
+   "view": "Daily goals, steps",
+   "variant": "poster-phone",
+   "pixels": 196597,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-steps.webp"
+  },
+  {
+   "view": "Daily goals, steps",
+   "variant": "wood-narrow",
+   "pixels": 710546,
+   "box": [
+    0,
+    309,
+    768,
+    1600
+   ],
+   "file": "changed/wood-narrow/daily-goals-steps.webp"
+  },
+  {
+   "view": "Daily goals, steps",
+   "variant": "wood-phone",
+   "pixels": 176719,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-steps.webp"
+  },
+  {
+   "view": "Daily goals, steps > 8,130, Fri, Jan 1 Reached your minimum MANUAL",
+   "variant": "poster-phone",
+   "pixels": 2638,
+   "box": [
+    0,
+    65,
+    332,
+    504
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-8-130-fri-jan-1-reached-your-minimum-manual.webp"
+  },
+  {
+   "view": "Daily goals, steps > 8,130, Fri, Jan 1 Reached your minimum MANUAL",
+   "variant": "wood-phone",
+   "pixels": 8590,
+   "box": [
+    0,
+    0,
+    390,
+    515
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-8-130-fri-jan-1-reached-your-minimum-manual.webp"
+  },
+  {
+   "view": "Daily goals, steps > 9,240, Sat, Jan 2 Reached your minimum APPLE HEALTH",
+   "variant": "poster-phone",
+   "pixels": 2638,
+   "box": [
+    0,
+    65,
+    332,
+    504
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-9-240-sat-jan-2-reached-your-minimum-apple-health.webp"
+  },
+  {
+   "view": "Daily goals, steps > 9,240, Sat, Jan 2 Reached your minimum APPLE HEALTH",
+   "variant": "wood-phone",
+   "pixels": 8590,
+   "box": [
+    0,
+    0,
+    390,
+    515
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-9-240-sat-jan-2-reached-your-minimum-apple-health.webp"
+  },
+  {
+   "view": "Daily goals, steps > Against: month: Last month",
+   "variant": "poster-phone",
+   "pixels": 12129,
+   "box": [
+    0,
+    0,
+    390,
+    844
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-against-month-last-month.webp"
+  },
+  {
+   "view": "Daily goals, steps > Against: month: Last month",
+   "variant": "wood-phone",
+   "pixels": 9725,
+   "box": [
+    0,
+    0,
+    390,
+    844
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-against-month-last-month.webp"
+  },
+  {
+   "view": "Daily goals, steps > Against: week: Last week",
+   "variant": "poster-phone",
+   "pixels": 11500,
+   "box": [
+    0,
+    0,
+    390,
+    844
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-against-week-last-week.webp"
+  },
+  {
+   "view": "Daily goals, steps > Against: week: Last week",
+   "variant": "wood-phone",
+   "pixels": 11548,
+   "box": [
+    0,
+    0,
+    390,
+    844
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-against-week-last-week.webp"
+  },
+  {
+   "view": "Daily goals, steps > All",
+   "variant": "poster-laptop",
+   "pixels": 13114,
+   "box": [
+    86,
+    434,
+    920,
+    215
+   ],
+   "file": "changed/poster-laptop/daily-goals-steps-all.webp"
+  },
+  {
+   "view": "Daily goals, steps > All",
+   "variant": "poster-phone",
+   "pixels": 197310,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-all.webp"
+  },
+  {
+   "view": "Daily goals, steps > All",
+   "variant": "wood-laptop",
+   "pixels": 16472,
+   "box": [
+    87,
+    432,
+    920,
+    220
+   ],
+   "file": "changed/wood-laptop/daily-goals-steps-all.webp"
+  },
+  {
+   "view": "Daily goals, steps > All",
+   "variant": "wood-phone",
+   "pixels": 176719,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-all.webp"
+  },
+  {
+   "view": "Daily goals, steps > April 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-april-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > April 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-april-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > August 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-august-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > August 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-august-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > Day",
+   "variant": "poster-phone",
+   "pixels": 197310,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > Day",
+   "variant": "wood-phone",
+   "pixels": 176719,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > December 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-december-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > December 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-december-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > Earlier",
+   "variant": "poster-laptop",
+   "pixels": 13511,
+   "box": [
+    86,
+    434,
+    927,
+    215
+   ],
+   "file": "changed/poster-laptop/daily-goals-steps-earlier.webp"
+  },
+  {
+   "view": "Daily goals, steps > Earlier",
+   "variant": "poster-phone",
+   "pixels": 55139,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-earlier.webp"
   },
   {
    "view": "Daily goals, steps > Earlier",
    "variant": "wood-laptop",
-   "pixels": 3020,
+   "pixels": 16980,
    "box": [
-    101,
-    2,
-    1259,
-    1600
+    87,
+    432,
+    927,
+    220
    ],
    "file": "changed/wood-laptop/daily-goals-steps-earlier.webp"
   },
   {
+   "view": "Daily goals, steps > Earlier",
+   "variant": "wood-phone",
+   "pixels": 64819,
+   "box": [
+    0,
+    319,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-earlier.webp"
+  },
+  {
+   "view": "Daily goals, steps > February 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-february-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > February 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-february-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > Home meal",
+   "variant": "poster-phone",
+   "pixels": 197310,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-home-meal.webp"
+  },
+  {
+   "view": "Daily goals, steps > Home meal",
+   "variant": "wood-phone",
+   "pixels": 176719,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-home-meal.webp"
+  },
+  {
+   "view": "Daily goals, steps > January 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 55,
+   "box": [
+    9,
+    179,
+    119,
+    117
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-january-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > January 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 4505,
+   "box": [
+    0,
+    0,
+    373,
+    439
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-january-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > July 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-july-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > July 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-july-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > June 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-june-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > June 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-june-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > Line",
+   "variant": "poster-phone",
+   "pixels": 201032,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-line.webp"
+  },
+  {
+   "view": "Daily goals, steps > Line",
+   "variant": "wood-phone",
+   "pixels": 181714,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-line.webp"
+  },
+  {
+   "view": "Daily goals, steps > March 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-march-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > March 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-march-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > May 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-may-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > May 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-may-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > Move, Exercise, Stand",
+   "variant": "poster-laptop",
+   "pixels": 3913,
+   "box": [
+    398,
+    434,
+    270,
+    117
+   ],
+   "file": "changed/poster-laptop/daily-goals-steps-move-exercise-stand.webp"
+  },
+  {
+   "view": "Daily goals, steps > Move, Exercise, Stand",
+   "variant": "poster-phone",
+   "pixels": 197310,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-move-exercise-stand.webp"
+  },
+  {
+   "view": "Daily goals, steps > Move, Exercise, Stand",
+   "variant": "wood-laptop",
+   "pixels": 142323,
+   "box": [
+    57,
+    432,
+    1340,
+    1453
+   ],
+   "file": "changed/wood-laptop/daily-goals-steps-move-exercise-stand.webp"
+  },
+  {
+   "view": "Daily goals, steps > Move, Exercise, Stand",
+   "variant": "wood-phone",
+   "pixels": 176719,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-move-exercise-stand.webp"
+  },
+  {
+   "view": "Daily goals, steps > November 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-november-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > November 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-november-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > October 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-october-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > October 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-october-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > Period to show: This year",
+   "variant": "poster-phone",
+   "pixels": 29227,
+   "box": [
+    0,
+    332,
+    390,
+    512
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Daily goals, steps > Period to show: This year",
+   "variant": "wood-phone",
+   "pixels": 31079,
+   "box": [
+    0,
+    320,
+    390,
+    524
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Daily goals, steps > September 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 444,
+   "box": [
+    9,
+    179,
+    275,
+    339
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-september-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > September 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 6577,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-september-2027-average-a-day.webp"
+  },
+  {
+   "view": "Daily goals, steps > Water",
+   "variant": "poster-phone",
+   "pixels": 196175,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/daily-goals-steps-water.webp"
+  },
+  {
+   "view": "Daily goals, steps > Water",
+   "variant": "wood-phone",
+   "pixels": 176719,
+   "box": [
+    0,
+    320,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/daily-goals-steps-water.webp"
+  },
+  {
    "view": "Daily goals, steps > Week",
    "variant": "poster-phone",
-   "pixels": 1913,
+   "pixels": 197310,
    "box": [
-    2,
-    255,
-    372,
+    0,
+    320,
+    390,
     1600
    ],
    "file": "changed/poster-phone/daily-goals-steps-week.webp"
   },
   {
-   "view": "Log a goal, new workout > Edit Push day",
-   "variant": "poster-phone",
-   "pixels": 56,
-   "box": [
-    316,
-    134,
-    69,
-    69
-   ],
-   "file": "changed/poster-phone/log-a-goal-new-workout-edit-push-day.webp"
-  },
-  {
-   "view": "Log a goal, new workout > Edit Push day",
+   "view": "Daily goals, steps > Week",
    "variant": "wood-phone",
-   "pixels": 53,
+   "pixels": 176719,
    "box": [
-    315,
-    135,
-    69,
-    69
+    0,
+    320,
+    390,
+    1600
    ],
-   "file": "changed/wood-phone/log-a-goal-new-workout-edit-push-day.webp"
+   "file": "changed/wood-phone/daily-goals-steps-week.webp"
   },
   {
-   "view": "Log a goal, strength > Edit Push day",
+   "view": "Daily goals, steps > Weight",
    "variant": "poster-phone",
-   "pixels": 56,
+   "pixels": 197310,
    "box": [
-    316,
-    134,
-    69,
-    69
+    0,
+    320,
+    390,
+    1600
    ],
-   "file": "changed/poster-phone/log-a-goal-strength-edit-push-day.webp"
+   "file": "changed/poster-phone/daily-goals-steps-weight.webp"
   },
   {
-   "view": "Log a goal, strength > Edit Push day",
+   "view": "Daily goals, steps > Weight",
    "variant": "wood-phone",
-   "pixels": 53,
+   "pixels": 176719,
    "box": [
-    315,
-    135,
-    69,
-    69
+    0,
+    320,
+    390,
+    1600
    ],
-   "file": "changed/wood-phone/log-a-goal-strength-edit-push-day.webp"
+   "file": "changed/wood-phone/daily-goals-steps-weight.webp"
+  },
+  {
+   "view": "Daily goals, weight",
+   "variant": "poster-narrow",
+   "pixels": 276154,
+   "box": [
+    0,
+    311,
+    768,
+    884
+   ],
+   "file": "changed/poster-narrow/daily-goals-weight.webp"
+  },
+  {
+   "view": "Daily goals, weight",
+   "variant": "poster-phone",
+   "pixels": 27962,
+   "box": [
+    0,
+    318,
+    390,
+    794
+   ],
+   "file": "changed/poster-phone/daily-goals-weight.webp"
+  },
+  {
+   "view": "Daily goals, weight",
+   "variant": "wood-narrow",
+   "pixels": 177342,
+   "box": [
+    0,
+    309,
+    768,
+    866
+   ],
+   "file": "changed/wood-narrow/daily-goals-weight.webp"
+  },
+  {
+   "view": "Daily goals, weight",
+   "variant": "wood-phone",
+   "pixels": 26280,
+   "box": [
+    0,
+    318,
+    390,
+    777
+   ],
+   "file": "changed/wood-phone/daily-goals-weight.webp"
+  },
+  {
+   "view": "Dashboard",
+   "variant": "poster-laptop",
+   "pixels": 8680,
+   "box": [
+    49,
+    0,
+    295,
+    128
+   ],
+   "file": "changed/poster-laptop/dashboard.webp"
+  },
+  {
+   "view": "Dashboard",
+   "variant": "poster-narrow",
+   "pixels": 5751,
+   "box": [
+    0,
+    0,
+    214,
+    115
+   ],
+   "file": "changed/poster-narrow/dashboard.webp"
+  },
+  {
+   "view": "Dashboard",
+   "variant": "poster-phone",
+   "pixels": 2143,
+   "box": [
+    0,
+    0,
+    141,
+    93
+   ],
+   "file": "changed/poster-phone/dashboard.webp"
+  },
+  {
+   "view": "Dashboard",
+   "variant": "wood-laptop",
+   "pixels": 8537,
+   "box": [
+    50,
+    0,
+    293,
+    128
+   ],
+   "file": "changed/wood-laptop/dashboard.webp"
+  },
+  {
+   "view": "Dashboard",
+   "variant": "wood-narrow",
+   "pixels": 5667,
+   "box": [
+    0,
+    0,
+    213,
+    114
+   ],
+   "file": "changed/wood-narrow/dashboard.webp"
+  },
+  {
+   "view": "Dashboard",
+   "variant": "wood-phone",
+   "pixels": 2089,
+   "box": [
+    0,
+    0,
+    140,
+    92
+   ],
+   "file": "changed/wood-phone/dashboard.webp"
+  },
+  {
+   "view": "Dashboard > More",
+   "variant": "poster-laptop",
+   "pixels": 8680,
+   "box": [
+    49,
+    0,
+    295,
+    128
+   ],
+   "file": "changed/poster-laptop/dashboard-more.webp"
+  },
+  {
+   "view": "Dashboard > More",
+   "variant": "poster-phone",
+   "pixels": 2143,
+   "box": [
+    0,
+    0,
+    141,
+    93
+   ],
+   "file": "changed/poster-phone/dashboard-more.webp"
+  },
+  {
+   "view": "Dashboard > More",
+   "variant": "wood-laptop",
+   "pixels": 8537,
+   "box": [
+    50,
+    0,
+    293,
+    128
+   ],
+   "file": "changed/wood-laptop/dashboard-more.webp"
+  },
+  {
+   "view": "Dashboard > More",
+   "variant": "wood-phone",
+   "pixels": 2089,
+   "box": [
+    0,
+    0,
+    140,
+    92
+   ],
+   "file": "changed/wood-phone/dashboard-more.webp"
+  },
+  {
+   "view": "Dashboard, an older day",
+   "variant": "poster-laptop",
+   "pixels": 8680,
+   "box": [
+    49,
+    0,
+    295,
+    128
+   ],
+   "file": "changed/poster-laptop/dashboard-an-older-day.webp"
+  },
+  {
+   "view": "Dashboard, an older day",
+   "variant": "poster-narrow",
+   "pixels": 5751,
+   "box": [
+    0,
+    0,
+    214,
+    115
+   ],
+   "file": "changed/poster-narrow/dashboard-an-older-day.webp"
+  },
+  {
+   "view": "Dashboard, an older day",
+   "variant": "poster-phone",
+   "pixels": 2143,
+   "box": [
+    0,
+    0,
+    141,
+    93
+   ],
+   "file": "changed/poster-phone/dashboard-an-older-day.webp"
+  },
+  {
+   "view": "Dashboard, an older day",
+   "variant": "wood-laptop",
+   "pixels": 8537,
+   "box": [
+    50,
+    0,
+    293,
+    128
+   ],
+   "file": "changed/wood-laptop/dashboard-an-older-day.webp"
+  },
+  {
+   "view": "Dashboard, an older day",
+   "variant": "wood-narrow",
+   "pixels": 5667,
+   "box": [
+    0,
+    0,
+    213,
+    114
+   ],
+   "file": "changed/wood-narrow/dashboard-an-older-day.webp"
+  },
+  {
+   "view": "Dashboard, an older day",
+   "variant": "wood-phone",
+   "pixels": 2089,
+   "box": [
+    0,
+    0,
+    140,
+    92
+   ],
+   "file": "changed/wood-phone/dashboard-an-older-day.webp"
+  },
+  {
+   "view": "Dashboard, empty",
+   "variant": "poster-laptop",
+   "pixels": 8684,
+   "box": [
+    49,
+    0,
+    295,
+    129
+   ],
+   "file": "changed/poster-laptop/dashboard-empty.webp"
+  },
+  {
+   "view": "Dashboard, empty",
+   "variant": "poster-narrow",
+   "pixels": 5751,
+   "box": [
+    0,
+    0,
+    214,
+    115
+   ],
+   "file": "changed/poster-narrow/dashboard-empty.webp"
+  },
+  {
+   "view": "Dashboard, empty",
+   "variant": "poster-phone",
+   "pixels": 2143,
+   "box": [
+    0,
+    0,
+    141,
+    93
+   ],
+   "file": "changed/poster-phone/dashboard-empty.webp"
+  },
+  {
+   "view": "Dashboard, empty",
+   "variant": "wood-laptop",
+   "pixels": 8541,
+   "box": [
+    50,
+    0,
+    293,
+    128
+   ],
+   "file": "changed/wood-laptop/dashboard-empty.webp"
+  },
+  {
+   "view": "Dashboard, empty",
+   "variant": "wood-narrow",
+   "pixels": 5667,
+   "box": [
+    0,
+    0,
+    213,
+    114
+   ],
+   "file": "changed/wood-narrow/dashboard-empty.webp"
+  },
+  {
+   "view": "Dashboard, empty",
+   "variant": "wood-phone",
+   "pixels": 2089,
+   "box": [
+    0,
+    0,
+    140,
+    92
+   ],
+   "file": "changed/wood-phone/dashboard-empty.webp"
+  },
+  {
+   "view": "Nutrition",
+   "variant": "poster-laptop",
+   "pixels": 5318,
+   "box": [
+    85,
+    434,
+    280,
+    117
+   ],
+   "file": "changed/poster-laptop/nutrition.webp"
+  },
+  {
+   "view": "Nutrition",
+   "variant": "poster-narrow",
+   "pixels": 1365227,
+   "box": [
+    0,
+    311,
+    768,
+    1600
+   ],
+   "file": "changed/poster-narrow/nutrition.webp"
+  },
+  {
+   "view": "Nutrition",
+   "variant": "poster-phone",
+   "pixels": 176708,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/nutrition.webp"
+  },
+  {
+   "view": "Nutrition",
+   "variant": "wood-laptop",
+   "pixels": 6223,
+   "box": [
+    86,
+    432,
+    282,
+    118
+   ],
+   "file": "changed/wood-laptop/nutrition.webp"
+  },
+  {
+   "view": "Nutrition",
+   "variant": "wood-narrow",
+   "pixels": 935617,
+   "box": [
+    0,
+    309,
+    768,
+    1600
+   ],
+   "file": "changed/wood-narrow/nutrition.webp"
+  },
+  {
+   "view": "Nutrition",
+   "variant": "wood-phone",
+   "pixels": 173816,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/nutrition.webp"
+  },
+  {
+   "view": "Nutrition > 123 g, Fri, Jan 1 17 g under your minimum MANUAL + APPLE HEALTH",
+   "variant": "poster-phone",
+   "pixels": 10662,
+   "box": [
+    0,
+    0,
+    390,
+    569
+   ],
+   "file": "changed/poster-phone/nutrition-123-g-fri-jan-1-17-g-under-your-minimum-manual-apple-health.webp"
+  },
+  {
+   "view": "Nutrition > 123 g, Fri, Jan 1 17 g under your minimum MANUAL + APPLE HEALTH",
+   "variant": "wood-phone",
+   "pixels": 1852,
+   "box": [
+    0,
+    58,
+    334,
+    507
+   ],
+   "file": "changed/wood-phone/nutrition-123-g-fri-jan-1-17-g-under-your-minimum-manual-apple-health.webp"
+  },
+  {
+   "view": "Nutrition > 146 g, Sat, Jan 2 Reached your minimum MANUAL + APPLE HEALTH",
+   "variant": "poster-phone",
+   "pixels": 10662,
+   "box": [
+    0,
+    0,
+    390,
+    569
+   ],
+   "file": "changed/poster-phone/nutrition-146-g-sat-jan-2-reached-your-minimum-manual-apple-health.webp"
+  },
+  {
+   "view": "Nutrition > 146 g, Sat, Jan 2 Reached your minimum MANUAL + APPLE HEALTH",
+   "variant": "wood-phone",
+   "pixels": 1852,
+   "box": [
+    0,
+    58,
+    334,
+    507
+   ],
+   "file": "changed/wood-phone/nutrition-146-g-sat-jan-2-reached-your-minimum-manual-apple-health.webp"
+  },
+  {
+   "view": "Nutrition > Against: month: Last month",
+   "variant": "poster-phone",
+   "pixels": 425,
+   "box": [
+    0,
+    320,
+    370,
+    99
+   ],
+   "file": "changed/poster-phone/nutrition-against-month-last-month.webp"
+  },
+  {
+   "view": "Nutrition > Against: month: Last month",
+   "variant": "wood-phone",
+   "pixels": 18915,
+   "box": [
+    0,
+    0,
+    390,
+    844
+   ],
+   "file": "changed/wood-phone/nutrition-against-month-last-month.webp"
+  },
+  {
+   "view": "Nutrition > Against: week: Last week",
+   "variant": "poster-phone",
+   "pixels": 4028,
+   "box": [
+    0,
+    0,
+    390,
+    610
+   ],
+   "file": "changed/poster-phone/nutrition-against-week-last-week.webp"
+  },
+  {
+   "view": "Nutrition > Against: week: Last week",
+   "variant": "wood-phone",
+   "pixels": 2324,
+   "box": [
+    0,
+    273,
+    383,
+    336
+   ],
+   "file": "changed/wood-phone/nutrition-against-week-last-week.webp"
+  },
+  {
+   "view": "Nutrition > All",
+   "variant": "poster-laptop",
+   "pixels": 5400,
+   "box": [
+    85,
+    432,
+    301,
+    111
+   ],
+   "file": "changed/poster-laptop/nutrition-all.webp"
+  },
+  {
+   "view": "Nutrition > All",
+   "variant": "poster-phone",
+   "pixels": 176708,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/nutrition-all.webp"
+  },
+  {
+   "view": "Nutrition > All",
+   "variant": "wood-laptop",
+   "pixels": 5914,
+   "box": [
+    87,
+    431,
+    300,
+    111
+   ],
+   "file": "changed/wood-laptop/nutrition-all.webp"
+  },
+  {
+   "view": "Nutrition > All",
+   "variant": "wood-phone",
+   "pixels": 173816,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/nutrition-all.webp"
+  },
+  {
+   "view": "Nutrition > April 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-april-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > April 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-april-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > August 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-august-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > August 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-august-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > Day",
+   "variant": "poster-laptop",
+   "pixels": 5615,
+   "box": [
+    85,
+    434,
+    286,
+    117
+   ],
+   "file": "changed/poster-laptop/nutrition-day.webp"
+  },
+  {
+   "view": "Nutrition > Day",
+   "variant": "poster-phone",
+   "pixels": 176708,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/nutrition-day.webp"
+  },
+  {
+   "view": "Nutrition > Day",
+   "variant": "wood-laptop",
+   "pixels": 6629,
+   "box": [
+    85,
+    432,
+    289,
+    118
+   ],
+   "file": "changed/wood-laptop/nutrition-day.webp"
+  },
+  {
+   "view": "Nutrition > Day",
+   "variant": "wood-phone",
+   "pixels": 173816,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/nutrition-day.webp"
+  },
+  {
+   "view": "Nutrition > December 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-december-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > December 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-december-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > Earlier",
+   "variant": "poster-laptop",
+   "pixels": 5354,
+   "box": [
+    85,
+    432,
+    301,
+    111
+   ],
+   "file": "changed/poster-laptop/nutrition-earlier.webp"
+  },
+  {
+   "view": "Nutrition > Earlier",
+   "variant": "poster-phone",
+   "pixels": 308657,
+   "box": [
+    0,
+    317,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/nutrition-earlier.webp"
+  },
+  {
+   "view": "Nutrition > Earlier",
+   "variant": "wood-laptop",
+   "pixels": 5909,
+   "box": [
+    86,
+    431,
+    301,
+    111
+   ],
+   "file": "changed/wood-laptop/nutrition-earlier.webp"
+  },
+  {
+   "view": "Nutrition > Earlier",
+   "variant": "wood-phone",
+   "pixels": 261612,
+   "box": [
+    0,
+    317,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/nutrition-earlier.webp"
+  },
+  {
+   "view": "Nutrition > February 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-february-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > February 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-february-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > January 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 5529,
+   "box": [
+    0,
+    0,
+    380,
+    448
+   ],
+   "file": "changed/poster-phone/nutrition-january-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > January 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 5664,
+   "box": [
+    0,
+    0,
+    390,
+    439
+   ],
+   "file": "changed/wood-phone/nutrition-january-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > July 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-july-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > July 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-july-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > June 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-june-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > June 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-june-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > Line",
+   "variant": "poster-laptop",
+   "pixels": 5318,
+   "box": [
+    85,
+    434,
+    280,
+    117
+   ],
+   "file": "changed/poster-laptop/nutrition-line.webp"
+  },
+  {
+   "view": "Nutrition > Line",
+   "variant": "poster-phone",
+   "pixels": 180666,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/nutrition-line.webp"
+  },
+  {
+   "view": "Nutrition > Line",
+   "variant": "wood-laptop",
+   "pixels": 6223,
+   "box": [
+    86,
+    432,
+    282,
+    118
+   ],
+   "file": "changed/wood-laptop/nutrition-line.webp"
+  },
+  {
+   "view": "Nutrition > Line",
+   "variant": "wood-phone",
+   "pixels": 178745,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/nutrition-line.webp"
+  },
+  {
+   "view": "Nutrition > March 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-march-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > March 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-march-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > May 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-may-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > May 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-may-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > November 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-november-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > November 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-november-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > October 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-october-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > October 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-october-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > Period to show: This year",
+   "variant": "poster-laptop",
+   "pixels": 5318,
+   "box": [
+    85,
+    434,
+    280,
+    117
+   ],
+   "file": "changed/poster-laptop/nutrition-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Nutrition > Period to show: This year",
+   "variant": "poster-phone",
+   "pixels": 26131,
+   "box": [
+    0,
+    323,
+    390,
+    521
+   ],
+   "file": "changed/poster-phone/nutrition-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Nutrition > Period to show: This year",
+   "variant": "wood-laptop",
+   "pixels": 6228,
+   "box": [
+    86,
+    432,
+    282,
+    118
+   ],
+   "file": "changed/wood-laptop/nutrition-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Nutrition > Period to show: This year",
+   "variant": "wood-phone",
+   "pixels": 27991,
+   "box": [
+    0,
+    323,
+    390,
+    521
+   ],
+   "file": "changed/wood-phone/nutrition-period-to-show-this-year.webp"
+  },
+  {
+   "view": "Nutrition > September 2027, average a day",
+   "variant": "poster-phone",
+   "pixels": 7591,
+   "box": [
+    0,
+    0,
+    390,
+    531
+   ],
+   "file": "changed/poster-phone/nutrition-september-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > September 2027, average a day",
+   "variant": "wood-phone",
+   "pixels": 7730,
+   "box": [
+    0,
+    0,
+    390,
+    530
+   ],
+   "file": "changed/wood-phone/nutrition-september-2027-average-a-day.webp"
+  },
+  {
+   "view": "Nutrition > Week",
+   "variant": "poster-laptop",
+   "pixels": 5693,
+   "box": [
+    85,
+    433,
+    298,
+    115
+   ],
+   "file": "changed/poster-laptop/nutrition-week.webp"
+  },
+  {
+   "view": "Nutrition > Week",
+   "variant": "poster-phone",
+   "pixels": 176708,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/poster-phone/nutrition-week.webp"
+  },
+  {
+   "view": "Nutrition > Week",
+   "variant": "wood-laptop",
+   "pixels": 6896,
+   "box": [
+    85,
+    431,
+    300,
+    116
+   ],
+   "file": "changed/wood-laptop/nutrition-week.webp"
+  },
+  {
+   "view": "Nutrition > Week",
+   "variant": "wood-phone",
+   "pixels": 173816,
+   "box": [
+    0,
+    318,
+    390,
+    1600
+   ],
+   "file": "changed/wood-phone/nutrition-week.webp"
+  },
+  {
+   "view": "Setup, 1 on",
+   "variant": "poster-laptop",
+   "pixels": 118817,
+   "box": [
+    310,
+    202,
+    822,
+    426
+   ],
+   "file": "changed/poster-laptop/setup-1-on.webp"
+  },
+  {
+   "view": "Setup, 1 on",
+   "variant": "poster-narrow",
+   "pixels": 118238,
+   "box": [
+    0,
+    264,
+    768,
+    426
+   ],
+   "file": "changed/poster-narrow/setup-1-on.webp"
+  },
+  {
+   "view": "Setup, 1 on",
+   "variant": "poster-phone",
+   "pixels": 87420,
+   "box": [
+    0,
+    137,
+    390,
+    476
+   ],
+   "file": "changed/poster-phone/setup-1-on.webp"
+  },
+  {
+   "view": "Setup, 1 on",
+   "variant": "wood-laptop",
+   "pixels": 106132,
+   "box": [
+    310,
+    201,
+    819,
+    425
+   ],
+   "file": "changed/wood-laptop/setup-1-on.webp"
+  },
+  {
+   "view": "Setup, 1 on",
+   "variant": "wood-narrow",
+   "pixels": 105756,
+   "box": [
+    0,
+    263,
+    768,
+    425
+   ],
+   "file": "changed/wood-narrow/setup-1-on.webp"
+  },
+  {
+   "view": "Setup, 1 on",
+   "variant": "wood-phone",
+   "pixels": 78892,
+   "box": [
+    0,
+    136,
+    390,
+    475
+   ],
+   "file": "changed/wood-phone/setup-1-on.webp"
+  },
+  {
+   "view": "Setup, 2 on",
+   "variant": "poster-laptop",
+   "pixels": 122745,
+   "box": [
+    310,
+    160,
+    822,
+    510
+   ],
+   "file": "changed/poster-laptop/setup-2-on.webp"
+  },
+  {
+   "view": "Setup, 2 on",
+   "variant": "poster-narrow",
+   "pixels": 121817,
+   "box": [
+    0,
+    222,
+    768,
+    510
+   ],
+   "file": "changed/poster-narrow/setup-2-on.webp"
+  },
+  {
+   "view": "Setup, 2 on",
+   "variant": "poster-phone",
+   "pixels": 79475,
+   "box": [
+    0,
+    118,
+    390,
+    514
+   ],
+   "file": "changed/poster-phone/setup-2-on.webp"
+  },
+  {
+   "view": "Setup, 2 on",
+   "variant": "wood-laptop",
+   "pixels": 110615,
+   "box": [
+    310,
+    159,
+    819,
+    509
+   ],
+   "file": "changed/wood-laptop/setup-2-on.webp"
+  },
+  {
+   "view": "Setup, 2 on",
+   "variant": "wood-narrow",
+   "pixels": 110334,
+   "box": [
+    0,
+    221,
+    768,
+    509
+   ],
+   "file": "changed/wood-narrow/setup-2-on.webp"
+  },
+  {
+   "view": "Setup, 2 on",
+   "variant": "wood-phone",
+   "pixels": 66950,
+   "box": [
+    0,
+    117,
+    390,
+    513
+   ],
+   "file": "changed/wood-phone/setup-2-on.webp"
+  },
+  {
+   "view": "Setup, 3 on",
+   "variant": "poster-laptop",
+   "pixels": 8826,
+   "box": [
+    310,
+    226,
+    686,
+    269
+   ],
+   "file": "changed/poster-laptop/setup-3-on.webp"
+  },
+  {
+   "view": "Setup, 3 on",
+   "variant": "poster-narrow",
+   "pixels": 8730,
+   "box": [
+    0,
+    288,
+    672,
+    269
+   ],
+   "file": "changed/poster-narrow/setup-3-on.webp"
+  },
+  {
+   "view": "Setup, 3 on",
+   "variant": "poster-phone",
+   "pixels": 6770,
+   "box": [
+    0,
+    183,
+    387,
+    274
+   ],
+   "file": "changed/poster-phone/setup-3-on.webp"
+  },
+  {
+   "view": "Setup, 3 on",
+   "variant": "wood-laptop",
+   "pixels": 8651,
+   "box": [
+    311,
+    225,
+    685,
+    270
+   ],
+   "file": "changed/wood-laptop/setup-3-on.webp"
+  },
+  {
+   "view": "Setup, 3 on",
+   "variant": "wood-narrow",
+   "pixels": 8555,
+   "box": [
+    0,
+    287,
+    672,
+    270
+   ],
+   "file": "changed/wood-narrow/setup-3-on.webp"
+  },
+  {
+   "view": "Setup, 3 on",
+   "variant": "wood-phone",
+   "pixels": 6618,
+   "box": [
+    0,
+    182,
+    387,
+    275
+   ],
+   "file": "changed/wood-phone/setup-3-on.webp"
+  },
+  {
+   "view": "Setup, 4 on",
+   "variant": "poster-laptop",
+   "pixels": 52317,
+   "box": [
+    310,
+    160,
+    822,
+    510
+   ],
+   "file": "changed/poster-laptop/setup-4-on.webp"
+  },
+  {
+   "view": "Setup, 4 on",
+   "variant": "poster-narrow",
+   "pixels": 51828,
+   "box": [
+    0,
+    222,
+    768,
+    510
+   ],
+   "file": "changed/poster-narrow/setup-4-on.webp"
+  },
+  {
+   "view": "Setup, 4 on",
+   "variant": "poster-phone",
+   "pixels": 52228,
+   "box": [
+    0,
+    118,
+    390,
+    514
+   ],
+   "file": "changed/poster-phone/setup-4-on.webp"
+  },
+  {
+   "view": "Setup, 4 on",
+   "variant": "wood-laptop",
+   "pixels": 49192,
+   "box": [
+    310,
+    159,
+    819,
+    509
+   ],
+   "file": "changed/wood-laptop/setup-4-on.webp"
+  },
+  {
+   "view": "Setup, 4 on",
+   "variant": "wood-narrow",
+   "pixels": 48817,
+   "box": [
+    0,
+    221,
+    768,
+    509
+   ],
+   "file": "changed/wood-narrow/setup-4-on.webp"
+  },
+  {
+   "view": "Setup, 4 on",
+   "variant": "wood-phone",
+   "pixels": 34085,
+   "box": [
+    0,
+    114,
+    390,
+    519
+   ],
+   "file": "changed/wood-phone/setup-4-on.webp"
+  },
+  {
+   "view": "Setup, 5 on",
+   "variant": "poster-laptop",
+   "pixels": 55088,
+   "box": [
+    310,
+    160,
+    822,
+    510
+   ],
+   "file": "changed/poster-laptop/setup-5-on.webp"
+  },
+  {
+   "view": "Setup, 5 on",
+   "variant": "poster-narrow",
+   "pixels": 54572,
+   "box": [
+    0,
+    222,
+    768,
+    510
+   ],
+   "file": "changed/poster-narrow/setup-5-on.webp"
+  },
+  {
+   "view": "Setup, 5 on",
+   "variant": "poster-phone",
+   "pixels": 64496,
+   "box": [
+    0,
+    105,
+    390,
+    540
+   ],
+   "file": "changed/poster-phone/setup-5-on.webp"
+  },
+  {
+   "view": "Setup, 5 on",
+   "variant": "wood-laptop",
+   "pixels": 52272,
+   "box": [
+    310,
+    159,
+    819,
+    509
+   ],
+   "file": "changed/wood-laptop/setup-5-on.webp"
+  },
+  {
+   "view": "Setup, 5 on",
+   "variant": "wood-narrow",
+   "pixels": 51868,
+   "box": [
+    0,
+    221,
+    768,
+    509
+   ],
+   "file": "changed/wood-narrow/setup-5-on.webp"
+  },
+  {
+   "view": "Setup, 5 on",
+   "variant": "wood-phone",
+   "pixels": 49504,
+   "box": [
+    0,
+    104,
+    390,
+    539
+   ],
+   "file": "changed/wood-phone/setup-5-on.webp"
+  },
+  {
+   "view": "Setup, start",
+   "variant": "poster-laptop",
+   "pixels": 88373,
+   "box": [
+    310,
+    199,
+    822,
+    428
+   ],
+   "file": "changed/poster-laptop/setup-start.webp"
+  },
+  {
+   "view": "Setup, start",
+   "variant": "poster-narrow",
+   "pixels": 87432,
+   "box": [
+    0,
+    261,
+    768,
+    428
+   ],
+   "file": "changed/poster-narrow/setup-start.webp"
+  },
+  {
+   "view": "Setup, start",
+   "variant": "poster-phone",
+   "pixels": 62730,
+   "box": [
+    0,
+    129,
+    390,
+    488
+   ],
+   "file": "changed/poster-phone/setup-start.webp"
+  },
+  {
+   "view": "Setup, start",
+   "variant": "wood-laptop",
+   "pixels": 84435,
+   "box": [
+    310,
+    198,
+    819,
+    427
+   ],
+   "file": "changed/wood-laptop/setup-start.webp"
+  },
+  {
+   "view": "Setup, start",
+   "variant": "wood-narrow",
+   "pixels": 83643,
+   "box": [
+    0,
+    260,
+    768,
+    427
+   ],
+   "file": "changed/wood-narrow/setup-start.webp"
+  },
+  {
+   "view": "Setup, start",
+   "variant": "wood-phone",
+   "pixels": 59401,
+   "box": [
+    0,
+    128,
+    390,
+    487
+   ],
+   "file": "changed/wood-phone/setup-start.webp"
+  },
+  {
+   "view": "Setup, start > Next",
+   "variant": "poster-laptop",
+   "pixels": 117523,
+   "box": [
+    310,
+    199,
+    822,
+    429
+   ],
+   "file": "changed/poster-laptop/setup-start-next.webp",
+   "onlyIn": "after"
+  },
+  {
+   "view": "Setup, start > Next",
+   "variant": "poster-phone",
+   "pixels": 75689,
+   "box": [
+    0,
+    129,
+    390,
+    488
+   ],
+   "file": "changed/poster-phone/setup-start-next.webp",
+   "onlyIn": "after"
+  },
+  {
+   "view": "Setup, start > Next",
+   "variant": "wood-laptop",
+   "pixels": 113603,
+   "box": [
+    310,
+    198,
+    819,
+    428
+   ],
+   "file": "changed/wood-laptop/setup-start-next.webp",
+   "onlyIn": "after"
+  },
+  {
+   "view": "Setup, start > Next",
+   "variant": "wood-phone",
+   "pixels": 68832,
+   "box": [
+    0,
+    128,
+    390,
+    487
+   ],
+   "file": "changed/wood-phone/setup-start-next.webp",
+   "onlyIn": "after"
+  },
+  {
+   "view": "Sign in",
+   "variant": "poster-laptop",
+   "pixels": 8680,
+   "box": [
+    49,
+    0,
+    295,
+    128
+   ],
+   "file": "changed/poster-laptop/sign-in.webp"
+  },
+  {
+   "view": "Sign in",
+   "variant": "poster-narrow",
+   "pixels": 5751,
+   "box": [
+    0,
+    0,
+    214,
+    115
+   ],
+   "file": "changed/poster-narrow/sign-in.webp"
+  },
+  {
+   "view": "Sign in",
+   "variant": "poster-phone",
+   "pixels": 2143,
+   "box": [
+    0,
+    0,
+    141,
+    93
+   ],
+   "file": "changed/poster-phone/sign-in.webp"
+  },
+  {
+   "view": "Sign in",
+   "variant": "wood-laptop",
+   "pixels": 8537,
+   "box": [
+    50,
+    0,
+    293,
+    128
+   ],
+   "file": "changed/wood-laptop/sign-in.webp"
+  },
+  {
+   "view": "Sign in",
+   "variant": "wood-narrow",
+   "pixels": 5667,
+   "box": [
+    0,
+    0,
+    213,
+    114
+   ],
+   "file": "changed/wood-narrow/sign-in.webp"
+  },
+  {
+   "view": "Sign in",
+   "variant": "wood-phone",
+   "pixels": 2089,
+   "box": [
+    0,
+    0,
+    140,
+    92
+   ],
+   "file": "changed/wood-phone/sign-in.webp"
+  },
+  {
+   "view": "Strength > All",
+   "variant": "poster-laptop",
+   "pixels": 3501,
+   "box": [
+    1024,
+    478,
+    288,
+    93
+   ],
+   "file": "changed/poster-laptop/strength-all.webp"
+  },
+  {
+   "view": "Strength > All",
+   "variant": "wood-laptop",
+   "pixels": 4546,
+   "box": [
+    1025,
+    476,
+    289,
+    96
+   ],
+   "file": "changed/wood-laptop/strength-all.webp"
+  },
+  {
+   "view": "Strength > Earlier",
+   "variant": "poster-laptop",
+   "pixels": 3741,
+   "box": [
+    1024,
+    478,
+    302,
+    93
+   ],
+   "file": "changed/poster-laptop/strength-earlier.webp"
+  },
+  {
+   "view": "Strength > Earlier",
+   "variant": "poster-phone",
+   "pixels": 11247,
+   "box": [
+    0,
+    364,
+    390,
+    253
+   ],
+   "file": "changed/poster-phone/strength-earlier.webp"
+  },
+  {
+   "view": "Strength > Earlier",
+   "variant": "wood-laptop",
+   "pixels": 4826,
+   "box": [
+    1025,
+    476,
+    302,
+    96
+   ],
+   "file": "changed/wood-laptop/strength-earlier.webp"
+  },
+  {
+   "view": "Strength > Earlier",
+   "variant": "wood-phone",
+   "pixels": 11142,
+   "box": [
+    0,
+    364,
+    390,
+    257
+   ],
+   "file": "changed/wood-phone/strength-earlier.webp"
+  },
+  {
+   "view": "Tour",
+   "variant": "poster-laptop",
+   "pixels": 8680,
+   "box": [
+    49,
+    0,
+    295,
+    128
+   ],
+   "file": "changed/poster-laptop/tour.webp"
+  },
+  {
+   "view": "Tour",
+   "variant": "poster-narrow",
+   "pixels": 5751,
+   "box": [
+    0,
+    0,
+    214,
+    115
+   ],
+   "file": "changed/poster-narrow/tour.webp"
+  },
+  {
+   "view": "Tour",
+   "variant": "poster-phone",
+   "pixels": 2143,
+   "box": [
+    0,
+    0,
+    141,
+    93
+   ],
+   "file": "changed/poster-phone/tour.webp"
+  },
+  {
+   "view": "Tour",
+   "variant": "wood-laptop",
+   "pixels": 8537,
+   "box": [
+    50,
+    0,
+    293,
+    128
+   ],
+   "file": "changed/wood-laptop/tour.webp"
+  },
+  {
+   "view": "Tour",
+   "variant": "wood-narrow",
+   "pixels": 5667,
+   "box": [
+    0,
+    0,
+    213,
+    114
+   ],
+   "file": "changed/wood-narrow/tour.webp"
+  },
+  {
+   "view": "Tour",
+   "variant": "wood-phone",
+   "pixels": 2089,
+   "box": [
+    0,
+    0,
+    140,
+    92
+   ],
+   "file": "changed/wood-phone/tour.webp"
+  },
+  {
+   "view": "Tour, 1 on",
+   "variant": "poster-laptop",
+   "pixels": 7307,
+   "box": [
+    61,
+    0,
+    271,
+    124
+   ],
+   "file": "changed/poster-laptop/tour-1-on.webp"
+  },
+  {
+   "view": "Tour, 1 on",
+   "variant": "poster-narrow",
+   "pixels": 4839,
+   "box": [
+    0,
+    0,
+    204,
+    110
+   ],
+   "file": "changed/poster-narrow/tour-1-on.webp"
+  },
+  {
+   "view": "Tour, 1 on",
+   "variant": "poster-phone",
+   "pixels": 1768,
+   "box": [
+    0,
+    0,
+    135,
+    90
+   ],
+   "file": "changed/poster-phone/tour-1-on.webp"
+  },
+  {
+   "view": "Tour, 1 on",
+   "variant": "wood-laptop",
+   "pixels": 6980,
+   "box": [
+    64,
+    0,
+    265,
+    123
+   ],
+   "file": "changed/wood-laptop/tour-1-on.webp"
+  },
+  {
+   "view": "Tour, 1 on",
+   "variant": "wood-narrow",
+   "pixels": 4617,
+   "box": [
+    0,
+    0,
+    202,
+    110
+   ],
+   "file": "changed/wood-narrow/tour-1-on.webp"
+  },
+  {
+   "view": "Tour, 1 on",
+   "variant": "wood-phone",
+   "pixels": 1671,
+   "box": [
+    0,
+    0,
+    134,
+    90
+   ],
+   "file": "changed/wood-phone/tour-1-on.webp"
+  },
+  {
+   "view": "Tour, 2 on",
+   "variant": "poster-laptop",
+   "pixels": 7307,
+   "box": [
+    61,
+    0,
+    271,
+    124
+   ],
+   "file": "changed/poster-laptop/tour-2-on.webp"
+  },
+  {
+   "view": "Tour, 2 on",
+   "variant": "poster-narrow",
+   "pixels": 4839,
+   "box": [
+    0,
+    0,
+    204,
+    110
+   ],
+   "file": "changed/poster-narrow/tour-2-on.webp"
+  },
+  {
+   "view": "Tour, 2 on",
+   "variant": "poster-phone",
+   "pixels": 1768,
+   "box": [
+    0,
+    0,
+    135,
+    90
+   ],
+   "file": "changed/poster-phone/tour-2-on.webp"
+  },
+  {
+   "view": "Tour, 2 on",
+   "variant": "wood-laptop",
+   "pixels": 6980,
+   "box": [
+    64,
+    0,
+    265,
+    123
+   ],
+   "file": "changed/wood-laptop/tour-2-on.webp"
+  },
+  {
+   "view": "Tour, 2 on",
+   "variant": "wood-narrow",
+   "pixels": 4617,
+   "box": [
+    0,
+    0,
+    202,
+    110
+   ],
+   "file": "changed/wood-narrow/tour-2-on.webp"
+  },
+  {
+   "view": "Tour, 2 on",
+   "variant": "wood-phone",
+   "pixels": 1671,
+   "box": [
+    0,
+    0,
+    134,
+    90
+   ],
+   "file": "changed/wood-phone/tour-2-on.webp"
+  },
+  {
+   "view": "Tour, 3 on",
+   "variant": "poster-laptop",
+   "pixels": 7307,
+   "box": [
+    61,
+    0,
+    271,
+    124
+   ],
+   "file": "changed/poster-laptop/tour-3-on.webp"
+  },
+  {
+   "view": "Tour, 3 on",
+   "variant": "poster-narrow",
+   "pixels": 4839,
+   "box": [
+    0,
+    0,
+    204,
+    110
+   ],
+   "file": "changed/poster-narrow/tour-3-on.webp"
+  },
+  {
+   "view": "Tour, 3 on",
+   "variant": "poster-phone",
+   "pixels": 1768,
+   "box": [
+    0,
+    0,
+    135,
+    90
+   ],
+   "file": "changed/poster-phone/tour-3-on.webp"
+  },
+  {
+   "view": "Tour, 3 on",
+   "variant": "wood-laptop",
+   "pixels": 6980,
+   "box": [
+    64,
+    0,
+    265,
+    123
+   ],
+   "file": "changed/wood-laptop/tour-3-on.webp"
+  },
+  {
+   "view": "Tour, 3 on",
+   "variant": "wood-narrow",
+   "pixels": 4617,
+   "box": [
+    0,
+    0,
+    202,
+    110
+   ],
+   "file": "changed/wood-narrow/tour-3-on.webp"
+  },
+  {
+   "view": "Tour, 3 on",
+   "variant": "wood-phone",
+   "pixels": 1671,
+   "box": [
+    0,
+    0,
+    134,
+    90
+   ],
+   "file": "changed/wood-phone/tour-3-on.webp"
+  },
+  {
+   "view": "Tour, 4 on",
+   "variant": "poster-laptop",
+   "pixels": 7307,
+   "box": [
+    61,
+    0,
+    271,
+    124
+   ],
+   "file": "changed/poster-laptop/tour-4-on.webp"
+  },
+  {
+   "view": "Tour, 4 on",
+   "variant": "poster-narrow",
+   "pixels": 4839,
+   "box": [
+    0,
+    0,
+    204,
+    110
+   ],
+   "file": "changed/poster-narrow/tour-4-on.webp"
+  },
+  {
+   "view": "Tour, 4 on",
+   "variant": "poster-phone",
+   "pixels": 1768,
+   "box": [
+    0,
+    0,
+    135,
+    90
+   ],
+   "file": "changed/poster-phone/tour-4-on.webp"
+  },
+  {
+   "view": "Tour, 4 on",
+   "variant": "wood-laptop",
+   "pixels": 6980,
+   "box": [
+    64,
+    0,
+    265,
+    123
+   ],
+   "file": "changed/wood-laptop/tour-4-on.webp"
+  },
+  {
+   "view": "Tour, 4 on",
+   "variant": "wood-narrow",
+   "pixels": 4617,
+   "box": [
+    0,
+    0,
+    202,
+    110
+   ],
+   "file": "changed/wood-narrow/tour-4-on.webp"
+  },
+  {
+   "view": "Tour, 4 on",
+   "variant": "wood-phone",
+   "pixels": 1671,
+   "box": [
+    0,
+    0,
+    134,
+    90
+   ],
+   "file": "changed/wood-phone/tour-4-on.webp"
   }
  ],
  "problems": []
