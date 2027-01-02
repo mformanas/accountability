@@ -130,10 +130,10 @@ export function withStartOver(store: Store, forget?: () => void, onDay?: (userId
     const day = await check(userId);
     return rows.filter((x) => after(day, x.date));
   };
-  out.listHealthWorkouts = async (userId, date) => {
-    const rows = await alongside(userId, () => store.listHealthWorkouts(userId, date));
+  out.listHealthWorkouts = async (userId, from, to) => {
+    const rows = await alongside(userId, () => store.listHealthWorkouts(userId, from, to));
     const day = await check(userId);
-    return day && date < day ? [] : rows;
+    return rows.filter((r) => after(day, r.date));
   };
   if (store.firstHealthDate)
     out.firstHealthDate = async (userId) => {

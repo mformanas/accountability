@@ -2,6 +2,7 @@ import { newId as randomUUID } from "../id";
 import { Category, CheckIn, DEFAULT_CATEGORIES, Store, User, categoryName, countsByDefault, WEIGHT_ITEM_NAME } from "./types";
 import type { FavoriteWorkout, WorkoutLog } from "../workouts";
 import { WEIGHT_ROW_ID, type WeightEntry } from "../weight";
+import { choicesFrom, isHealthLog, kindOf, linkHealth, type HealthRecord } from "../healthLink";
 
 type StoredCategory = Category & { userId: string; archived: boolean };
 type StoredCheckIn = CheckIn & { userId: string };
@@ -53,6 +54,23 @@ function saveTo({ storage, key }: Keep, data: Data) {
 }
 
 const own = <T extends { userId: string }>({ userId: _, ...rest }: T) => rest;
+
+/**
+ * The Apple Health workouts kept in this store: every log whose id starts "health-", as a record to pair with. Its
+ * time is when it started, or when it was saved if that was on its own day.
+ */
+function healthRecordsOf(logs: WorkoutLog[]): HealthRecord[] {
+  const out: HealthRecord[] = [];
+  for (const l of logs) {
+    const item = l.items[0];
+    if (!isHealthLog(l) || !item) continue;
+    const start = l.startedAt ?? (l.createdAt.slice(0, 10) === l.date ? l.createdAt : undefined);
+    const minutes = l.minutes ?? item.minutes ?? 0;
+    const end = start && minutes ? new Date(Date.parse(start) + minutes * 60_000).toISOString() : undefined;
+    out.push({ healthId: l.id.slice("health-".length), date: l.date, start, end, name: l.name, kind: kindOf(item.exerciseId), item });
+  }
+  return out;
+}
 
 const strip = ({ id, name, sortOrder, counts, createdAt }: StoredCategory): Category => ({
   id,
@@ -234,11 +252,13 @@ export function browserStore(keep: Keep): Store {
   },
 
   async listWorkoutLogs(userId, limit) {
-    return db().logs
+    const logs = db().logs
       .filter((l) => l.userId === userId)
       .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
-      .slice(0, limit)
       .map(own);
+    // Typed workouts joined with Apple Health ones the same way as on the real page (lib/healthLink.ts), so a linked
+    // pair is one entry here too.
+    return linkHealth(logs.map((log) => ({ log })), healthRecordsOf(logs)).logs.slice(0, limit);
   },
 
   async addWorkoutLog(userId, log) {
@@ -269,8 +289,11 @@ export function browserStore(keep: Keep): Store {
     return true;
   },
 
-  async listHealthWorkouts() {
-    return [];
+  async listHealthWorkouts(userId, from, to = from) {
+    const logs = db().logs.filter((l) => l.userId === userId).map(own);
+    const records = healthRecordsOf(logs);
+    const joined = linkHealth(logs.map((log) => ({ log })), records);
+    return choicesFrom(records, joined.owner, joined.logs, from, to);
   },
 
   async setHealthLink(userId, logId, healthId, link) {

@@ -3,6 +3,8 @@
 import { heatOf } from "@/lib/heat";
 import { createContext, type CSSProperties, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
+import { HealthLinkPanel } from "@/components/workout/HealthLinkPanel";
+import { IconAction } from "@/components/workout/IconAction";
 import { monthFigures, TrendChart } from "@/components/workout/TrendChart";
 import { PeriodCal } from "@/components/PeriodCal";
 import { OverTime } from "@/components/OverTime";
@@ -330,6 +332,7 @@ export function SessionList<T>({
   empty,
   row,
   detail,
+  link,
 }: {
   items: T[];
   title: string;
@@ -337,17 +340,21 @@ export function SessionList<T>({
   /** src: where the entry came from (demo, Dec 31). edit: where its edit icon goes; typed entries only. */
   row: (t: T) => { title: string; meta: string; src?: EntrySource; edit?: string };
   detail: (t: T) => ChartDetail;
+  /** Jan 2: the typed workout a row can link with Apple Health by hand (HealthLinkPanel); none for other rows. */
+  link?: (t: T) => Pick<WorkoutLog, "id" | "name" | "date"> | undefined;
 }) {
   const [shown, setShown] = useState(10);
   const [open, setOpen] = useState<T | null>(null);
+  const [linking, setLinking] = useState<Pick<WorkoutLog, "id" | "name" | "date"> | null>(null);
   return (
     <>
       {items.length === 0 ? (
         <p className="hint">{empty}</p>
       ) : (
-        <ul className="habit-sessions" aria-label={title}>
+        <ul className={link ? "habit-sessions has-link" : "habit-sessions"} aria-label={title}>
           {items.slice(0, shown).map((t, i) => {
             const r = row(t);
+            const linkable = link?.(t);
             return (
               <li key={i} className={r.src ? "has-src" : undefined}>
                 <button type="button" onClick={() => setOpen(t)}>
@@ -355,7 +362,12 @@ export function SessionList<T>({
                   <span className="habit-session-meta">{r.meta}</span>
                   <SourceTag src={r.src} />
                 </button>
-                {r.src && <span className="entry-edit-slot">{r.edit && <EditEntry href={r.edit} label={`Edit ${r.title}`} />}</span>}
+                {r.src && (
+                  <span className="entry-edit-slot">
+                    {linkable && <IconAction kind="link" className="entry-edit" label={`Link ${r.title} with Apple Health`} onClick={() => setLinking(linkable)} />}
+                    {r.edit && <EditEntry href={r.edit} label={`Edit ${r.title}`} />}
+                  </span>
+                )}
               </li>
             );
           })}
@@ -367,6 +379,7 @@ export function SessionList<T>({
         </button>
       )}
       <DetailPanel detail={open ? detail(open) : null} onClose={() => setOpen(null)} />
+      {link && <HealthLinkPanel log={linking} onClose={() => setLinking(null)} />}
     </>
   );
 }
@@ -814,6 +827,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
             };
           }}
           detail={detailFor}
+          link={(o) => (o.src && o.src !== "health" ? logs.find((l) => l.id === o.logId) : undefined)}
         />
       </Card>
       )}
@@ -1089,6 +1103,7 @@ export function WorkoutStats({ logs, today: todayProp, range }: { logs: WorkoutL
             };
           }}
           detail={detailFor}
+          link={(l) => (logSource(l) !== "health" ? l : undefined)}
         />
       </Card>
       </Part>

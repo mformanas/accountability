@@ -332,7 +332,12 @@ Apple Health has no web link, so there is no way around a phone app. [ios/README
   the person's `health_from`, if they have one.
 
 Apple Health workouts become ordinary logs. A typed workout and an Apple Health one at about the same time are joined by
-a fixed rule on time and kind, and the person can link or unlink them by hand.
+a fixed rule on time and kind, and the person can link or unlink them by hand: the link icon beside the pencil on a typed
+workout in a detail page's list opens `HealthLinkPanel` in the side panel, with the Apple Health workouts from the day
+before to the day after. A link by hand wins over the match by time; an unlinked pair stays apart (`healthLinks` and
+`healthOff` in the log's `items_json`). A linked pair is one entry, so nothing counts twice, and it counts on the typed
+workout's day. The button went once by mistake, with the old Stats tab (Jan 1); Manas asked for it back (Jan 2), so
+keep it. The test site's sample data pairs the same way (`lib/store/memory.ts`).
 
 ## 9. The owner's rules
 
@@ -540,8 +545,6 @@ Known gaps:
 - A typed 0.75 L of water shows as 0.8 L in the day's list. The total is right.
 - In the first-time setup, **Remove it** on the race step removes the race without asking first
   (`components/WelcomeRace.tsx`). By the rules it should be the shared trash icon.
-- Linking or unlinking a typed workout and an Apple Health one by hand has no button. The code for it is there
-  (`healthChoices` and `setHealthLink` in `lib/workoutApi.ts`), so don't remove it as unused.
 - A missing page under `/test/` shows the real site's "Not found" page.
 - The calorie estimate, race plans and workout matching have no automated tests.
 

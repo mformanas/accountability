@@ -2,7 +2,8 @@ import type { FavoriteWorkout, WorkoutLog } from "../workouts";
 import type { HealthRecord } from "../healthLink";
 
 /** An Apple Health workout someone can link a log to, and the log it's with now, if any. */
-export type HealthChoice = HealthRecord & { linkedTo?: string; linkedToName?: string };
+/** An Apple Health workout to link by hand: the typed workout it is with, if any, and whether by time (auto) or by hand. */
+export type HealthChoice = HealthRecord & { linkedTo?: string; linkedToName?: string; auto?: boolean };
 import { type WeightEntry } from "../weight";
 import type { HealthSteps } from "../steps";
 
@@ -143,7 +144,8 @@ export interface Store {
    * Apple Health workouts on a date, each with the log it's joined with now (by time or by hand), for linking
    * by hand. Empty outside the Sheet.
    */
-  listHealthWorkouts(userId: string, date: string): Promise<HealthChoice[]>;
+  /** Apple Health workouts dated from..to (to defaults to from), each with the typed workout it is with, if any. */
+  listHealthWorkouts(userId: string, from: string, to?: string): Promise<HealthChoice[]>;
   /**
    * Links (true) or unlinks (false) an Apple Health workout and one of this person's typed logs, by hand. Saved
    * with the log, and always wins over the match by time. False if the log isn't theirs or is gone.

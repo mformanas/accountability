@@ -138,7 +138,7 @@ Each row: what it is for, the shared part, and its rules.
 | Plain button | Every other choice | `<button>` | Same height and text size as the main one beside it |
 | Show more | The rest of a list | `.text-button` | Ink on a detail page |
 | Back | To the page before | `.back-icon` | Top left on every page but the dashboard |
-| Edit, calendar, delete | On a row | `IconAction` | Always icons, never words. At least 40px. Edit turns orange under the pointer (indigo in Woodblock), delete red. Delete always asks first |
+| Edit, link, calendar, delete | On a row | `IconAction` | Always icons, never words. At least 40px. Edit and link turn orange under the pointer (indigo in Woodblock), delete red. Delete always asks first. Link sits before the pencil on a typed workout |
 | Three dots | The dashboard's menu | `GoalsMenu` | Log a goal, Set goals, a line, Connect Apple Health, Take the tour, Style last. One line each |
 
 ### Titles and panels
