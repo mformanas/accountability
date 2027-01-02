@@ -136,7 +136,6 @@ Health Sync (iPhone)   ──GET / POST──▶        (same script)
 | `lib/store/` | Reading and saving. `index.ts` picks the store: `sheets.ts` (real), `demo.ts` (test), `memory.ts` (local). All follow `types.ts`. |
 | `lib/api.ts`, `lib/workoutApi.ts` | What the pages call. Pages don't call the store for logs themselves. |
 | `data/exercises.json` | The exercise library: name, muscle group, equipment, how it's measured, instructions |
-| `data/quick-workouts.json` | Guided routines. Only old favorites that point at one still use them. |
 | `apps-script/` | Copies of the script files that run on the Sheet |
 | `ios/` | The Health Sync iPhone app |
 | `docs/` | Longer notes: branches, design systems, first-time setup, Google sign-in, who is working on what |
@@ -153,7 +152,7 @@ Files worth knowing early:
 | `lib/picked.ts`, `lib/onboarding.ts` | What someone new sees, and who gets the first-time setup |
 | `lib/healthImport.ts`, `lib/healthLink.ts` | Turning Apple Health workouts into logs, and joining them with typed ones |
 | `lib/handLogs.ts` | Typed water and meals, and how they add up with Apple Health |
-| `lib/unsent.ts`, `lib/sessionPick.ts` | What is kept on the device: unsent goal changes, and filter picks. (`lib/localCache.ts` is no longer written to.) |
+| `lib/unsent.ts`, `lib/sessionPick.ts` | What is kept on the device: unsent goal changes, and filter picks. |
 | `lib/site.ts` | `IS_TEST`: which site this build is |
 | `app/design-tokens.css` | The colors, fonts and corners of both design systems |
 
@@ -344,7 +343,7 @@ These are standing decisions. Follow them without being asked again.
 
 - **Exactly two design systems: Poster and Woodblock.** No third look, no other color options. Both restyle every page.
   [docs/DESIGN-SYSTEMS.md](docs/DESIGN-SYSTEMS.md) has the tokens, shared parts and detailed rules. Read it before any
-  design work. A page on the test site that shows every shared component is being built, and that file will link it.
+  design work. The test site's [design page](https://mformanas.github.io/accountability/test/design/) shows all of it live.
 - Build from the shared components. The detail page is the standard for titles, panels and buttons.
 - Every page except the dashboard has its back arrow and title at the top left. The person's name shows only on the dashboard.
 - The comic lettering (`--ds-font-comic`) is in three places: the dashboard's name, "Today" and done count; Poster's
@@ -521,8 +520,7 @@ Waiting on the owner:
   needed one was never reproduced.
 
 Being worked on (see [docs/WORKING-ON.md](docs/WORKING-ON.md)): loading one year of numbers at a time (section 5
-describes it; on `test`, not yet on `main`); the full design system with a page of every component; and a clean-up of
-unused code.
+describes it; on `test`, not yet on `main`).
 
 Known gaps:
 
@@ -530,14 +528,9 @@ Known gaps:
 - A typed 0.75 L of water shows as 0.8 L in the day's list. The total is right.
 - In the first-time setup, **Remove it** on the race step removes the race without asking first
   (`components/WelcomeRace.tsx`). By the rules it should be the shared trash icon.
-- The page description in `app/layout.tsx` still says "cheer on friends".
 - A missing page under `/test/` shows the real site's "Not found" page.
 - With a long Apple Health history, the first load can take up to a minute until the one-year loading above is live.
 - The calorie estimate, race plans and workout matching have no automated tests.
-
-Leftovers that nothing uses, to remove on `test` after a search confirms it: the `three` and `@types/three` packages,
-`public/anatomy/`, `loadHidden`, `saveHidden` and `saveMinimums` in `lib/minimums.ts`, the friends code, most of
-`lib/localCache.ts`, the area chart in `TrendChart.tsx`, and several functions in `lib/workoutStats.ts`.
 
 ## 15. Keeping this up to date
 

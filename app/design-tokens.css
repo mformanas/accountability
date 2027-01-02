@@ -43,7 +43,7 @@
   --wood-paper-panel: #f1e6cd;
   --wood-paper-light: #f3e9d2;
   --wood-seal: #a8321f;
-  --wood-stamp: #a4462a;
+  --wood-stamp: #a4462a; /* the dashboard's Done stamp; a logged Home meal fills with it */
   --wood-radius: 4px 10px 5px 9px;
   --wood-radius-sm: 3px 9px 4px 8px;
   --wood-radius-lg: 4px 12px 5px 10px;

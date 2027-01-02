@@ -17,7 +17,7 @@ import "./demo-styles.css";
 
 export const metadata: Metadata = {
   title: "Accountability",
-  description: "Track your habits, log in seconds and cheer on friends.",
+  description: "Track your habits and log in seconds.",
 };
 
 // Jan 2 (his call): the real app has no demo. An old ?demo= address goes to the same page on the test site, and a
