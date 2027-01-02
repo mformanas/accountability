@@ -43,7 +43,6 @@ import {
 import { DAILY_MOVES, GOAL_FIELDS, loadGoals, saveGoals, cleanGoals, type Goals, type GoalKey } from "@/lib/goals";
 import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
 import { PageLoader } from "@/components/PageLoader";
-import { api } from "@/lib/api";
 import { latestDaily } from "@/lib/healthLatest";
 import { coveredByRaces, lookAt, suggestFor } from "@/lib/raceSetup";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";

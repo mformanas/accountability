@@ -12,6 +12,7 @@
 // Jan 2 (his call): the loading drawing is black ink, as in light mode, also when a phone is in dark mode (it used to
 // follow the old dark-mode colours and turn white).
 import { TOUR_KEY } from "./demo";
+import { IS_TEST } from "./site";
 import { BASE_PATH } from "./paths";
 
 const W = ':root[data-dtheme="wood"]';
@@ -81,5 +82,5 @@ export function keepInStep() {
   sign?.getAnimations?.({ subtree: true }).forEach((a) => (a.currentTime = Date.now() % LOOP));
 }
 
-/** Runs right after the sign. With the tour on, its box names the page that's opening. Same demo rule as isDemo(). */
-export const FIRST_PAINT_SCRIPT = `(function(){var K=${JSON.stringify(TOUR_KEY)},d=document.documentElement;function box(){try{var q=new URLSearchParams(location.search).get("demo"),v=JSON.parse(sessionStorage.getItem(K)||"null");if(!v||!v.to||!(q?q!=="0":sessionStorage.getItem("accountability:demo")==="1"))return;var b=document.querySelector("#first-paint .fp-box");b.querySelector(".fp-count").textContent=v.count||"";b.querySelector(".fp-title").textContent="Opening "+v.to;b.querySelector("button").onclick=function(){sessionStorage.removeItem(K);d.removeAttribute("data-tour-box")};d.setAttribute("data-tour-box","")}catch(e){}}function back(){var p=location.pathname.slice(${BASE_PATH.length}),k=p.indexOf("/progress/")===0?"banner":/^\\/(log|goals|health)(\\/|$)/.test(p)?"page":"";if(!k)return d.removeAttribute("data-back");d.setAttribute("data-back",k);var q=new URLSearchParams(location.search).get("demo");if(q)document.querySelector("#first-paint .fp-back").href=${JSON.stringify(BASE_PATH)}+"/?demo="+encodeURIComponent(q)}function on(){back();box();try{${STEP}}catch(e){}}window.__firstPaint=function(){d.removeAttribute("data-up");on()};on()})();`;
+/** Runs right after the sign. With the tour on, the test site's box names the page that's opening. */
+export const FIRST_PAINT_SCRIPT = `(function(){var K=${JSON.stringify(TOUR_KEY)},d=document.documentElement;function box(){try{var v=JSON.parse(sessionStorage.getItem(K)||"null");if(!${IS_TEST}||!v||!v.to)return;var b=document.querySelector("#first-paint .fp-box");b.querySelector(".fp-count").textContent=v.count||"";b.querySelector(".fp-title").textContent="Opening "+v.to;b.querySelector("button").onclick=function(){sessionStorage.removeItem(K);d.removeAttribute("data-tour-box")};d.setAttribute("data-tour-box","")}catch(e){}}function back(){var p=location.pathname.slice(${BASE_PATH.length}),k=p.indexOf("/progress/")===0?"banner":/^\\/(log|goals|health)(\\/|$)/.test(p)?"page":"";if(!k)return d.removeAttribute("data-back");d.setAttribute("data-back",k)}function on(){back();box();try{${STEP}}catch(e){}}window.__firstPaint=function(){d.removeAttribute("data-up");on()};on()})();`;

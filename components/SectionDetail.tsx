@@ -4,8 +4,8 @@ import { weighIns } from "@/lib/weighIns";
 import { EditEntry, SourceTag } from "@/components/SourceTag";
 import { editHref, type LogTabId } from "@/lib/entrySource";
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Block, BLOCKS, PageDay, PerBlock, SportBlocks } from "@/components/BlockStats";
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { BLOCKS, PageDay, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
 import { AmountStats, BlockDay, Card as StatCard, DataSpan, DayStats, OnlyBlocks, SessionList, useData, useSureEmpty, WorkoutStats } from "@/components/HabitStatsView";
@@ -15,7 +15,6 @@ import { PageLoader } from "@/components/PageLoader";
 import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
-import { demoParam, isDemo } from "@/lib/demo";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
@@ -30,7 +29,7 @@ import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
 import { loadGoals } from "@/lib/goals";
 import { dataVersion } from "@/lib/changes";
-import { isOff, isStrengthGoal, loadRacePlan, type CustomGoal } from "@/lib/racePlan";
+import { isOff, loadRacePlan, type CustomGoal } from "@/lib/racePlan";
 import { coveredByRaces } from "@/lib/raceSetup";
 import { withoutSports } from "@/lib/workouts";
 import { OtherWorkouts, SplitBlocks } from "@/components/SplitExercises";
@@ -354,8 +353,7 @@ function Section({ id, day }: { id: string; day: string }) {
         });
       }
     if (id === "strength" && pick === "others" && others.length) {
-      const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
-      out.push({ key: "others", label: "Others", body: <DataSpan.Provider value={span}><OtherWorkouts logs={others} categoryId={c?.id ?? ""} day={day} /></DataSpan.Provider> });
+      out.push({ key: "others", label: "Others", body: <DataSpan.Provider value={span}><OtherWorkouts logs={others} day={day} /></DataSpan.Provider> });
     }
     if (id === "strength" && pick !== "all" && one)
       out.push({
@@ -373,7 +371,7 @@ function Section({ id, day }: { id: string; day: string }) {
           body: (
             <DataSpan.Provider value={span}>
               <PerBlock kind="workouts" blocks={BLOCKS.workouts}>
-                {(r) => <WorkoutStats logs={withoutSports(data.logs!)} categoryId={c.id} today={day} range={r} />}
+                {(r) => <WorkoutStats logs={withoutSports(data.logs!)} today={day} range={r} />}
               </PerBlock>
             </DataSpan.Provider>
           ),
@@ -428,7 +426,7 @@ function Section({ id, day }: { id: string; day: string }) {
     <div className={`${css.wrap} ${css.onBanner}`}>
       {/* Dec 30 (his call): the banner starts the page; his name, the back arrow and the switcher sit on it. */}
       <div className={css.head}>
-        <Link href={`/?day=${day}${isDemo() ? `&demo=${demoParam()}` : ""}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
+        <Link href={`/?day=${day}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
         {/* Dec 31 (his call): "Show the name only on the dashboard. Remove it from any other page." */}

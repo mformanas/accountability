@@ -27,21 +27,3 @@ export function categoryEmoji(name: string) {
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return FALLBACK[h % FALLBACK.length];
 }
-
-/** A friendly line for how the day is going. */
-export function cheer(done: number, total: number) {
-  if (total === 0) return "Add a few things to track and let's go!";
-  if (done === 0) return "A fresh day! Pick one thing to start with.";
-  if (done >= total) return "You did it all! Amazing work 🎉";
-  if (done / total >= 0.5) return "Over halfway there, keep it up!";
-  return "Nice start, you're on a roll!";
-}
-
-/** Greeting that fits the time of day. */
-export function greeting(now = new Date()) {
-  const h = now.getHours();
-  if (h < 5) return "Up late";
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
-}

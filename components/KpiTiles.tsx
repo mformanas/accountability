@@ -3,6 +3,9 @@ import { emptyTile } from "@/lib/habitStats";
 /** One KPI card: a label, the number with its unit, and an optional note under it. */
 export type Kpi = { label: string; value: string; sub?: string };
 
+/** About how wide a value is in Orbitron, in ems, with a little to spare. */
+const widthOf = (v: string) => +[...v].reduce((w, c) => w + (/[\s.,:'il1|]/.test(c) ? 0.42 : /[mwMW%]/.test(c) ? 1.12 : 0.88), 0).toFixed(2);
+
 /**
  * The shared KPI cards of every detail page (his Dec 31 calls: the cards must follow the design system on every page).
  * Every page passes its numbers here rather than drawing its own cards; a card with nothing to show drops out, and
@@ -17,8 +20,8 @@ export function KpiTiles({ tiles: all, label }: { tiles: Kpi[]; label: string })
         {tiles.map((t) => (
           <div key={t.label}>
             <dt>{t.label}</dt>
-            {/* Jan 1 (second look): the value's length sizes it, so a long one ("696,226 kcal") stays on one line. */}
-            <dd style={{ "--kpi-len": t.value.length } as React.CSSProperties}>{t.value}</dd>
+            {/* A value keeps the size of the ones beside it, and shrinks only when it would not fit its card on one line. */}
+            <dd style={{ "--kpi-em": widthOf(t.value) } as React.CSSProperties}>{t.value}</dd>
             {t.sub && <dd className="stat-sub">{t.sub}</dd>}
           </div>
         ))}

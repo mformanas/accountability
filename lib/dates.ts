@@ -24,26 +24,9 @@ export const monthOf = (s: string): Month => {
   return { year: d.getFullYear(), month: d.getMonth() };
 };
 
-export const sameMonth = (a: Month, b: Month) => a.year === b.year && a.month === b.month;
-
 export function shiftMonth({ year, month }: Month, delta: number): Month {
   const d = new Date(year, month + delta, 1);
   return { year: d.getFullYear(), month: d.getMonth() };
-}
-
-/** Weeks (Sunday first) covering the whole month, including spill-over days. */
-export function monthGrid({ year, month }: Month): string[][] {
-  const first = new Date(year, month, 1);
-  const start = new Date(year, month, 1 - first.getDay());
-  const last = new Date(year, month + 1, 0);
-  const weeks: string[][] = [];
-  const cursor = new Date(start);
-  while (cursor <= last || weeks.length === 0 || cursor.getDay() !== 0) {
-    if (cursor.getDay() === 0) weeks.push([]);
-    weeks[weeks.length - 1].push(toISO(cursor));
-    cursor.setDate(cursor.getDate() + 1);
-  }
-  return weeks;
 }
 
 export const formatLong = (s: string) =>

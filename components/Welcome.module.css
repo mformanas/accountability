@@ -22,7 +22,6 @@
 .actions { margin-top: 4px; }
 /* One question, one box: wide enough to type in, not the whole card. */
 .card > :global(label) { max-width: 320px; }
-.later { margin: 0; line-height: 1.5; font-weight: 600; max-width: 62ch; }
 
 /* Jan 1 (his call): "the whole onboarding should be center of the screen". The column sits in the middle, across and
    down; when it is taller than the window it starts at the top and the page scrolls. main has 24px above and 56px

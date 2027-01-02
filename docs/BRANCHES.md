@@ -6,7 +6,8 @@
 - A change reaches main only on Manas's word, by merging test into main.
 - Rule (Manas, Jan 2): the test site never asks for a Google sign-in, New person's walk-through included. Keep
   NEXT_PUBLIC_GOOGLE_CLIENT_ID empty in the test build (pages.yml).
-- Old ?demo=1 / ?demo=new / ?demo=empty addresses on the real app open the same page on the test site.
+- No link says "demo" (Manas, Jan 2): the test site's plain address shows the sample data. Old ?demo= addresses still
+  open the right thing: on the real app they go to the same page on the test site.
 - v1.0 is the version Manas approved on Jan 1, 2027: commit 043ef0a. The earlier go-back point, from before the real app
   moved to today's design, is commit b8538e4. Neither has a tag on GitHub.
 

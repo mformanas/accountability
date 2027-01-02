@@ -7,7 +7,7 @@ sample data.
 
 Order: sign in with Google (real app only), name, race, run, bike, swim, steps, strength days, daily moves, weight, food, own goals, Apple Health, tour.
 
-Try it: **New person** in the Test box on the test site (`/accountability/test/?demo=new`). It keeps its data beside the sample's in the same tab, so
+Try it: **New person** in the Test box on the test site (`/accountability/test/?show=new`). It keeps its data beside the sample's in the same tab, so
 **Sample data** goes back to the sample as it was. **Start over** begins again from the name.
 
 | Piece | Where |

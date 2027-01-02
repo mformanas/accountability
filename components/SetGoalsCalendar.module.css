@@ -295,17 +295,6 @@
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .suggest { display: grid; gap: 8px; border-top: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent); padding-top: 10px; }
 
-/* Setup and Calendar tabs. */
-.tabs { display: flex; gap: 0; border: 2px solid var(--m-ink, currentColor); border-radius: 8px; overflow: hidden; justify-self: start; box-shadow: 3px 3px 0 var(--m-ink, currentColor); }
-.tab {
-  font: inherit; font-family: var(--font-display), Impact, sans-serif; font-size: 1.2rem; letter-spacing: 0.04em;
-  padding: 6px 22px; border: 0; cursor: pointer; background: var(--m-paper, transparent); color: var(--m-ink, currentColor);
-}
-.tab + .tab { border-left: 2px solid var(--m-ink, currentColor); }
-.tab[aria-selected="true"] { background: var(--m-ink, #141414); color: var(--m-page, #fff); }
-.tab:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: -3px; }
-
-
 .macroBox { display: grid; gap: 8px; border: 2px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 6px; padding: 10px 12px; }
 .customList { display: grid; gap: 8px; }
 .customRow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px 10px; align-items: end; }
@@ -349,17 +338,6 @@
 .saveRow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
 .editBox { display: grid; gap: 12px; border: 2px dashed var(--ink); border-radius: 6px; padding: 12px; }
 
-/* The tab you're on: solid red with halftone dots, so it stands out at a glance (Dec 29, his call). */
-.tab[aria-selected="true"] {
-  background-color: var(--m-red, #c8102e);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.2px, transparent 1.4px);
-  background-size: 7px 7px;
-  color: #fff;
-  text-shadow: 2px 2px 0 #141414;
-}
-.tab[aria-selected="false"] { opacity: 0.8; }
-.tab[aria-selected="false"]:hover { opacity: 1; background: color-mix(in srgb, var(--m-red, #c8102e) 12%, transparent); }
-
 /* Weight goal and its calories and macros as one card (Dec 29, his call). */
 .goalCard { display: grid; gap: 10px; border: 2px solid var(--ink); border-left: 6px solid var(--m-blue, #1a5fb4); border-radius: 6px; padding: 10px 12px; background: var(--m-page, transparent); }
 .goalCard .raceRow { border: 0; padding: 0; background: transparent; }
@@ -376,8 +354,8 @@
 :global(:root[data-demo][data-dtheme="poster"]) :is(.panel, .cal, .raceCard, .drawer, .editBox) { background: var(--poster-mustard-card) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18) !important; border-radius: 0 !important; color: var(--poster-ink); }
 :global(:root[data-demo][data-dtheme="poster"]) :is(.calHead, .weekHead, .dow) { font-family: var(--ds-font-display); letter-spacing: 0.06em; }
 :global(:root[data-demo][data-dtheme="poster"]) .cell { background: var(--poster-cream) !important; border-color: rgba(0, 0, 0, 0.45) !important; border-radius: 0 !important; }
-:global(:root[data-demo][data-dtheme="poster"]) :is(.tab, .chip) { background: var(--poster-cream) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: none !important; color: var(--poster-ink) !important; border-radius: 0 !important; }
-:global(:root[data-demo][data-dtheme="poster"]) :is(.tab, .chip):is([aria-pressed="true"], [aria-selected="true"]) { background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
+:global(:root[data-demo][data-dtheme="poster"]) .chip { background: var(--poster-cream) !important; border: 1.5px solid var(--poster-ink) !important; box-shadow: none !important; color: var(--poster-ink) !important; border-radius: 0 !important; }
+:global(:root[data-demo][data-dtheme="poster"]) .chip:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
 :global(:root[data-demo][data-dtheme="poster"]) :is(.title, .headline) { font-family: var(--ds-font-display); }
 :global(:root[data-demo][data-dtheme="wood"]) .page { font-family: var(--ds-font-body); color: var(--wood-indigo); }
 :global(:root[data-demo][data-dtheme="wood"]) :is(.panel, .cal, .raceCard, .drawer, .editBox) { position: relative; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), var(--wood-paper-panel) !important; border: 0 !important; box-shadow: 0 8px 18px rgba(34, 49, 77, 0.14) !important; border-radius: 0 !important; color: var(--wood-indigo); }
@@ -385,8 +363,8 @@
 :global(:root[data-demo][data-dtheme="wood"]) :is(.panel, .cal, .raceCard, .editBox)::after { content: none !important; display: none !important; }
 :global(:root[data-demo][data-dtheme="wood"]) :is(.calHead, .weekHead, .dow, .title, .headline) { font-family: var(--ds-font-display); color: var(--wood-indigo); }
 :global(:root[data-demo][data-dtheme="wood"]) .cell { background: transparent !important; border: 1px solid rgba(34, 49, 77, 0.35) !important; border-radius: 3px 8px 4px 7px !important; }
-:global(:root[data-demo][data-dtheme="wood"]) :is(.tab, .chip) { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; box-shadow: none !important; color: var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; }
-:global(:root[data-demo][data-dtheme="wood"]) :is(.tab, .chip):is([aria-pressed="true"], [aria-selected="true"]) { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
+:global(:root[data-demo][data-dtheme="wood"]) .chip { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; box-shadow: none !important; color: var(--wood-indigo) !important; border-radius: var(--wood-radius) !important; }
+:global(:root[data-demo][data-dtheme="wood"]) .chip:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
 /* Dec 31 (his call): the Poster calendar was too yellow to read; cream panels, white days, black text. */
 :global(:root[data-demo][data-dtheme="poster"]) :is(.panel, .cal, .raceCard, .drawer, .editBox) { background: var(--poster-cream) !important; }
 :global(:root[data-demo][data-dtheme="poster"]) .cell { background: var(--poster-paper) !important; color: var(--poster-ink); }

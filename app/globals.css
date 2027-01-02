@@ -12,12 +12,8 @@
   --accent-deep: #4e2aa3;
   --accent-text: #ffffff;
   --accent-soft: #efe8ff;
-  --pink: #d6336c;
-  --pink-soft: #ffe0ec;
   --sun-soft: #ffe9c7;
-  --essential: #16a34a;
   --done: #17804f;
-  --done-soft: #dcf6e8;
   --danger: #b3261e;
   --focus: #6c3fd1;
   --radius: 22px;
@@ -116,13 +112,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   border-left: 5px solid var(--danger);
   padding: 10px 14px; border-radius: 14px;
 }
-
-.status:empty { margin: 0; }
-.status { color: var(--muted); }
 .hint { color: var(--muted); font-size: 0.875rem; margin: 8px 0 0; }
-
-/* Totals, quick log and friends board. */
-.activity { display: grid; gap: 14px; min-width: 0; }
 
 .range-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent-soft); width: fit-content; max-width: 100%; }
 .range-switch button {
@@ -130,13 +120,6 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   padding: 6px 12px; border-radius: 999px; min-height: 36px;
 }
 .range-switch button[aria-pressed="true"] { background: var(--surface); color: var(--accent-deep); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
-.totals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 760px) { .totals { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.totals li { display: grid; gap: 2px; padding: 12px; border-radius: 18px; background: var(--bg); min-width: 0; }
-
-.totals strong { font-size: 1.7rem; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; }
-
-.totals li { align-content: start; }
 
 .quick-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
@@ -145,88 +128,15 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 }
 .quick-chip:hover { border-color: var(--accent); }
 .quick-chip[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.quick-chip.done { border-color: var(--done); background: var(--done-soft); }
 
 .dots { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.3rem; font-weight: 900; line-height: 1; cursor: pointer; }
 .dots[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
-
-.totals li.met { background: var(--done-soft); box-shadow: inset 0 0 0 2px var(--done); }
-
-.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.board li {
-  display: grid; grid-template-columns: 2em minmax(0, 7em) minmax(0, 1fr) auto 40px; align-items: center; gap: 8px;
-  padding: 6px 8px; border-radius: 14px;
-}
-.board li.you { background: var(--accent-soft); font-weight: 800; }
-
-.cheer { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); }
-
- .standing:empty { display: none; }
- .standing { margin: 0; font-weight: 700; }
 
 /* Today is bigger, brighter and gently bouncing. */
 @keyframes bob {
   0%, 100% { transform: translateX(-50%) rotate(-6deg) translateY(0); }
   50% { transform: translateX(-50%) rotate(4deg) translateY(-2px); }
 }
-
-/* Day checklist */
-
-.ring {
-  --pct: 0%;
-  flex: none; width: 64px; height: 64px; border-radius: 50%;
-  background: conic-gradient(var(--done) var(--pct), var(--accent-soft) 0);
-  display: grid; place-items: center;
-  transition: background 0.4s;
-}
-.ring span {
-  width: 48px; height: 48px; border-radius: 50%; background: var(--surface);
-  display: grid; place-items: center; font-weight: 900; font-size: 0.85rem;
-}
-
-.checklist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
-.checklist li {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 14px; border-radius: 18px;
-  background: var(--bg); border: 2px solid transparent;
-  transition: transform 0.15s, background 0.2s, border-color 0.2s;
-}
-.checklist li:hover { transform: translateX(3px); border-color: var(--accent-soft); }
-.checklist li.checked { background: var(--done-soft); }
-.checklist input {
-  appearance: none; -webkit-appearance: none; margin: 0;
-  width: 30px; height: 30px; flex: none; border-radius: 10px;
-  border: 2.5px solid var(--accent); background: var(--surface);
-  display: grid; place-items: center; cursor: pointer;
-  transition: transform 0.15s, background 0.15s, border-color 0.15s;
-}
-.checklist input::after {
-  content: ""; width: 7px; height: 13px; margin-top: -3px;
-  border: solid var(--surface); border-width: 0 3.5px 3.5px 0;
-  transform: rotate(45deg) scale(0);
-  transition: transform 0.2s cubic-bezier(.3,1.8,.5,1);
-}
-.checklist input:checked { background: var(--done); border-color: var(--done); animation: pop 0.35s cubic-bezier(.3,1.8,.5,1); }
-.checklist input:checked::after { transform: rotate(45deg) scale(1); }
-.checklist input:hover { transform: scale(1.08); }
-.checklist input[aria-busy="true"] { opacity: 0.7; }
-@media (forced-colors: active) {
-  .checklist input { appearance: auto; -webkit-appearance: auto; }
-  .checklist input::after { display: none; }
-}
-.checklist label { flex: 1; cursor: pointer; font-weight: 700; font-size: 1.05rem; }
-.checklist li.checked label { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
-/* Arrow on the Workout row that opens its routines. */
-.open-arrow {
-  flex: none; display: grid; place-items: center;
-  width: 40px; height: 40px; border-radius: 50%;
-  background: var(--accent); color: var(--accent-text);
-  font-size: 1.6rem; font-weight: 800; line-height: 1; text-decoration: none;
-  transition: transform 0.15s, background 0.2s;
-}
-.open-arrow span { margin-top: -3px; margin-left: 2px; }
-.open-arrow:hover { background: var(--accent-deep); transform: translateX(2px); }
-.open-arrow:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
 
 @keyframes pop {
   0% { transform: scale(0.8); }
@@ -259,66 +169,22 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .stats dt { color: var(--muted); font-size: 0.85rem; }
 .stats dd { margin: 0; font-size: 1.5rem; font-weight: 900; }
 .stats dd.stat-sub { margin-top: 2px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
-.strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; list-style: none; padding: 0; margin: 0; }
-.strip li {
-  aspect-ratio: 1 / 1; border-radius: 50%; background: var(--bg); border: 2px solid var(--border);
-  display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: var(--muted);
-}
-.strip li.on { background: var(--done); border-color: var(--done); color: var(--surface); font-weight: 800; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
-
-/* Confirmation lines ("Saved …", "Workout started …") stay out of sight but are still read by screen readers. Errors stay visible. */
-
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.tablist { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 16px 0 0; overflow-x: auto; }
-.tablist [role="tab"] {
-  background: transparent; color: var(--muted); border: 0; border-bottom: 4px solid transparent;
-  padding: 10px 14px; font-weight: 800; border-radius: 12px 12px 0 0;
-}
-.tablist [role="tab"]:hover { background: var(--accent-soft); }
-.tablist [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
-/* Workout tabs can be dragged into another order: hold (touch) or drag (mouse). */
-
-.tabpanel { padding: 16px 0; }
-
-.routine { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 16px; }
-.routine h3 { margin: 0 0 4px; }
-.routine p { margin: 0 0 8px; }
 /* Favorites: "Removed X" notice with Undo. Sticks to the bottom of the screen while the list scrolls. */
 
 @keyframes spin { to { transform: rotate(360deg); } }
-
-.routine h3:focus { outline: none; }
-.routine h3:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-
-.target { font-size: 1.1rem; font-weight: 600; }
-.instructions li { margin-bottom: 4px; }
-
-.timer { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
-
-.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
-.filters > div { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
-.filters label, .field label { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
-.filters .hint { margin-top: 4px; font-size: 0.85rem; }
 select, input[type="search"], input[type="date"], input[type="number"] {
   font: inherit; color: var(--text); background: var(--bg);
   border: 2px solid var(--border); border-radius: 14px; padding: 8px 10px;
 }
-/* Workout search: one box, with the filters living inside it. */
-
-.field { display: flex; flex-direction: column; }
-.field input { width: 90px; }
 /* Workout stats tab */
 
 .stat-card h2 { margin: 0 0 4px; font-size: 1.2rem; }
 .stat-chart h3 { margin: 20px 0 4px; font-size: 1.05rem; }
 .stat-summary { margin: 0 0 12px; }
-.bar-value { font-weight: 900; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-.bar { display: block; width: 100%; max-width: 44px; min-height: 4px; background: var(--accent); border-radius: 8px 8px 2px 2px; }
-.bar.is-zero { min-height: 0; }
 
 .stat-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.95rem; }
 .stat-table caption { text-align: left; font-weight: 800; margin-bottom: 4px; }
@@ -335,14 +201,6 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 .row-value { font-weight: 900; font-variant-numeric: tabular-nums; }
 
 .link-button { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
-/* Tick look per kind: bright green star pop for items that count, a calm purple tick for the rest. */
-
-/* Quick workout list: compact cards, name and buttons on one line */
-
-@media (max-width: 600px) {
-  .title-row ~ .tabs .tablist { margin-top: 4px; }
-  .tabs .tabpanel { padding-top: 10px; }
-}
 
 /* Round 44px icon button: Remove. */
 
@@ -350,72 +208,12 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 .range-switch .text-button { min-height: 44px; }
 .range-switch .text-button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); box-shadow: 0 3px 0 var(--accent-deep); }
 
-/* Quiet arrow on each other checklist row: opens that item's trend. */
-.open-arrow.is-quiet { background: transparent; color: var(--accent); width: 36px; height: 40px; font-size: 1.5rem; }
-.open-arrow.is-quiet:hover { background: var(--accent-soft); color: var(--accent-deep); }
-
 /* One habit's trend: bars per week, month or quarter. */
 .habit-stats { margin-bottom: 16px; }
 .trend-chart { margin: 0; }
-
-.trend-value { font-weight: 900; font-size: 0.8rem; font-variant-numeric: tabular-nums; min-height: 1.2em; line-height: 1.2; }
-
-/* Apple Health page */
-.health-big { font-size: 1.15rem; margin: 0 0 4px; }
-.health-big strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
 .health-copy-button { min-height: 44px; margin: 6px 0 2px; }
-.health-steps { padding-left: 1.3em; display: grid; gap: 12px; line-height: 1.45; }
-.health-steps ul { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
-.health-steps code { font-size: 0.9em; background: var(--accent-soft); padding: 1px 5px; border-radius: 6px; }
-/* Heart link to the Apple Health page on the 7k steps row. */
-/* Finish workout in the search bar's row, on phones only. It shows while the workout can be finished (its Finish
-   form is on the page), and the form's own button gives way to it; the favorite tick stays in the page. */
-
-@media (max-width: 767.98px) {
-  
-  
-  
-  #finish-workout .row { display: none; }
-}
-/* Room at the end of the page so the last card and Log workout aren't hidden behind the bar. */
-.custom { padding-bottom: var(--dock-h, 84px); }
- .custom form > :last-child { scroll-margin-bottom: calc(var(--dock-h, 84px) + 12px); }
-/* Laptop and desktop: the search sits at the top of the tab instead, with results and Filters opening downward. */
-@media (min-width: 768px) {
-  
-  
-  
-  
-  
-  
-  
-  .custom { padding-bottom: 0; }
-   .custom form > :last-child { scroll-margin-bottom: 0; }
-}
-/* Logged today, when nothing is logged yet: a picture and a nudge to start. */
-
-.trend { margin: 6px 0 10px; }
 
 .trend-chart { display: grid; gap: 4px; align-items: end; }
-
-.trend-value { font-weight: 800; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-
-/* Start workout: a round plus. On hover it spins a quarter turn with a little wobble and sparkles peek out; pressed,
-   it squishes, then pops with a burst of sparkles before the name field opens. */
-
-/* Phones: the Start workout plus in Logged today floats at the bottom center of the screen, label kept for
-   screen readers only; its name field docks at the bottom, above the keyboard. The footer plus in the exercise
-   list is hidden there, since the floating one is always in reach. Laptop and desktop keep it in the page. */
-@media (max-width: 767px) {
-  
-  
-  
-  
-  
-  
-  main:has(.is-floating) { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
-  
-}
 
 /* Pencil and trash buttons: round, 44px to tap. The pencil scribbles on hover; the trash lid hops and the can
    shakes. Pressed, both squish; a busy trash keeps wobbling while it works. */
@@ -521,7 +319,6 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 .tc-chart-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .tc-chart-col { fill: var(--accent); }
 .tc-chart-col.is-on { fill: var(--accent-deep); }
-.tc-chart-area { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
 .tc-chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tc-chart-point { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .tc-chart-dot { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); stroke: var(--surface); stroke-width: 1.5; }

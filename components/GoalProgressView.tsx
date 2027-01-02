@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDataChanged } from "@/lib/changes";
 import { useRouter } from "next/navigation";
 import { PageLoader } from "@/components/PageLoader";
-import { demoParam, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
+import { isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { startTour } from "@/lib/guidedTour";
 import { pickedGoals } from "@/lib/picked";
@@ -38,7 +38,7 @@ import quick from "./QuickLogPage.module.css";
 import { IndiaDash } from "./IndiaDash";
 
 /**
- * The demo (?demo=1) shows the dashboard as IndiaDash in the Poster or Woodblock look (picked in the three-dot menu,
+ * The test site shows the dashboard as IndiaDash in the Poster or Woodblock look (picked in the three-dot menu,
  * see lib/demoStyle.ts and docs/DESIGN-SYSTEMS.md). His real data at the root keeps the comic (manga) pages below.
  */
 
@@ -80,7 +80,7 @@ async function withRings(rows: Promise<Record<string, string>[]>) {
 }
 
 export function GoalProgressView() {
-  // Dec 30 (his call): two links, his real data at the root and sample data at ?demo=1.
+  // Dec 30 (his call): two links, his real data at the root and sample data on the test site.
   return <LiveProgress />;
 }
 
@@ -423,9 +423,7 @@ export const INK: Record<string, string> = {
 };
 /** Which detail page a goal opens (his Dec 30 call): its own item page, except food, which opens the whole Nutrition page. */
 const SECTION_OF: Record<Group, string> = { daily: "daily", cardio: "cardio", workouts: "strength", calories: "nutrition", macros: "nutrition" };
-/** Keeps the demo link on the demo, and his own link on his real data. */
-const dq = () => (isDemo() ? `&demo=${demoParam()}` : "");
-const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${(d.group === "calories" || d.group === "macros") && !d.id.startsWith("custom-") ? "" : `&item=${encodeURIComponent(d.kind === "options" && isHomeMeal(d.label) ? "homemeal" : d.id)}`}&day=${date}${dq()}`;
+const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${(d.group === "calories" || d.group === "macros") && !d.id.startsWith("custom-") ? "" : `&item=${encodeURIComponent(d.kind === "options" && isHomeMeal(d.label) ? "homemeal" : d.id)}`}&day=${date}`;
 
 type Counts = (month: string) => Promise<Record<string, { done: number; set: number }>>;
 /** How many goals a day has and how many were done: every goal with a target, and the weigh-in when a weight goal is set. */
@@ -479,11 +477,11 @@ function MangaPages({ canLog, day, week, date, today, onPick, weight, ahead, cou
             pairs={pairs}
             weight={weight}
             ahead={ahead ? `${ahead.first ? "First training" : "Starts"} ${shortDay(ahead.date)}` : undefined}
-            openPlan={() => go(`/goals/${isDemo() ? `?demo=${demoParam()}` : ""}#calendar`)}
+            openPlan={() => go("/goals/#calendar")}
             open={(_el, d) => go(itemHref(d, date))}
-            openWeight={() => go(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`)}
-            openRest={() => go(`/progress/section/?s=strength&day=${date}${dq()}`)}
-            openSection={(_el, sec) => go(`/progress/section/?s=${sec}&day=${date}${dq()}`)}
+            openWeight={() => go(`/progress/section/?s=daily&item=weight&day=${date}`)}
+            openRest={() => go(`/progress/section/?s=strength&day=${date}`)}
+            openSection={(_el, sec) => go(`/progress/section/?s=${sec}&day=${date}`)}
           />
         )}
       </div>
@@ -516,18 +514,17 @@ function NoGoalsYet({ canLog }: { canLog: boolean }) {
  *  the same card when it's opened by its address. An account from before the setup can still log without a goal. */
 export function NoGoalsCard({ canLog, line }: { canLog?: boolean; line: string }) {
   const router = useRouter();
-  const dq0 = isDemo() ? `?demo=${demoParam()}` : "";
   return (
     <section className={quick.card} aria-labelledby="no-goals">
       <h2 id="no-goals">No goals yet</h2>
       <p className={quick.connectLead}>{line}</p>
       <div className={quick.saveRow}>
         {canLog && (
-          <button type="button" onClick={() => router.push(`/log/${dq0}`)}>
+          <button type="button" onClick={() => router.push("/log/")}>
             Log a goal
           </button>
         )}
-        <button type="button" className="primary-button" onClick={() => router.push(`/goals/${dq0}`)}>
+        <button type="button" className="primary-button" onClick={() => router.push("/goals/")}>
           Set a goal
         </button>
       </div>
@@ -540,7 +537,6 @@ function GoalsMenu({ canLog }: { canLog: boolean }) {
   useEffect(() => setLook(demoStyle()), []);
   const [menu, setMenu] = useState(false);
   const healthIn = useHealthConnected();
-  const dq0 = isDemo() ? `?demo=${demoParam()}` : "";
   const box = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!menu) return;
@@ -558,12 +554,12 @@ function GoalsMenu({ canLog }: { canLog: boolean }) {
           {/* Dec 31 (his calls): "First should be log today, then set goals, then connect with Apple." / "The style option
               should be the last" / "The connect with Apple and the style should be like separated from the above two."
               His words: "Or say actually log a goal." The address stays /log/. */}
-          {canLog && <Link role="menuitem" href={`/log/${dq0}`}>Log a goal</Link>}
-          <Link role="menuitem" href={`/goals/${dq0}`}>Set goals</Link>
+          {canLog && <Link role="menuitem" href="/log/">Log a goal</Link>}
+          <Link role="menuitem" href="/goals/">Set goals</Link>
           <hr className={manga.menuRule} aria-hidden="true" />
           {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. Jan 2 (his
               call): once his Apple Health data is coming in, it says so; the page still has the link and steps. */}
-          <Link role="menuitem" href={`/health/${dq0}`}>{healthIn ? "Apple Health connected" : "Connect Apple Health"}</Link>
+          <Link role="menuitem" href="/health/">{healthIn ? "Apple Health connected" : "Connect Apple Health"}</Link>
           {/* Jan 1: with Google sign-in on, whoever is signed in can sign out here; it also clears what this browser kept. */}
           {googleSignInOn() && googleAccount() && (
             <button type="button" role="menuitem" onClick={() => { signOutHere(); window.location.assign(withBase("/signin/")); }}>

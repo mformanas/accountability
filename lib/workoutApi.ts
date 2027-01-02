@@ -2,7 +2,7 @@
 import { cleanMinutes } from "./duration";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
-import { cleanName, getQuickWorkout, LOOSE_NAME, parseItems, NOTE_MAX } from "./workouts";
+import { cleanName, LOOSE_NAME, parseItems, NOTE_MAX } from "./workouts";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "./workouts";
 
 const MAX_FAVORITES = 100;
@@ -14,19 +14,6 @@ const cleanNote = (v?: string) => (typeof v === "string" ? v.trim().slice(0, NOT
 
 export const workoutApi = {
   favorites: (): Promise<FavoriteWorkout[]> => getStore().listFavorites(requireUser().id),
-
-  /** Favorite a guided routine. */
-  async favoriteQuick(quickId: string): Promise<FavoriteWorkout> {
-    const user = requireUser();
-    const store = getStore();
-    const quick = getQuickWorkout(quickId);
-    if (!quick) throw new Error("Unknown workout.");
-    const existing = await store.listFavorites(user.id);
-    const already = existing.find((f) => f.quickId === quick.id);
-    if (already) return already;
-    if (existing.length >= MAX_FAVORITES) throw new Error("You can save up to 100 favorites.");
-    return store.addFavorite(user.id, { name: quick.name, source: "quick", quickId: quick.id, items: [] });
-  },
 
   /** Save a custom workout as a favorite. */
   async saveCustom(rawName: string, rawItems: WorkoutItem[]): Promise<FavoriteWorkout> {
@@ -66,9 +53,6 @@ export const workoutApi = {
     if (!(await getStore().renameFavorite(requireUser().id, id, name))) throw new Error("Favorite not found.");
     return name;
   },
-
-  /** Undo a removal. */
-  restoreFavorite: (fav: FavoriteWorkout): Promise<void> => getStore().restoreFavorite(requireUser().id, fav),
 
   /** Newest first. */
   logs: (limit = 10): Promise<WorkoutLog[]> =>
@@ -135,35 +119,6 @@ export const workoutApi = {
     return { unticked: true };
   },
 
-  /**
-   * Starts a workout: saves it open, with any first exercises, to be finished later with saveWorkout. The day's
-   * Workout tick goes on with its first exercise, not before, so a workout started and left empty ticks nothing.
-   */
-  async startWorkout(body: {
-    date: string;
-    name: string;
-    items: WorkoutItem[];
-    startedAt: string;
-    categoryId: string;
-  }): Promise<WorkoutLog> {
-    const user = requireUser();
-    if (!isDate(body.date)) throw new Error("date must be YYYY-MM-DD.");
-    const items = body.items.length === 0 ? [] : parseItems(body.items);
-    if (!items) throw new Error("Check this exercise's numbers.");
-    const name = cleanName(body.name, "Workout") || "Workout";
-    const store = getStore();
-    const log = await store.addWorkoutLog(user.id, {
-      date: body.date,
-      name,
-      mode: "manual",
-      items,
-      open: true,
-      startedAt: body.startedAt,
-    });
-    if (body.categoryId && items.length) await store.setCheckIn(user.id, body.date, body.categoryId, true);
-    return log;
-  },
-
   /** Logs exercises outside any workout: starts the day's log of them and ticks the workout category for that day. */
   async logLoose(body: { date: string; items: WorkoutItem[]; categoryId: string }): Promise<WorkoutLog> {
     const user = requireUser();
@@ -174,31 +129,6 @@ export const workoutApi = {
     const log = await store.addWorkoutLog(user.id, { date: body.date, name: LOOSE_NAME, mode: "manual", items, loose: true });
     if (body.categoryId) await store.setCheckIn(user.id, body.date, body.categoryId, true);
     return log;
-  },
-
-  /** Ticks (or unticks) the workout category for a day. */
-  async setTick(date: string, categoryId: string, done: boolean): Promise<void> {
-    const user = requireUser();
-    if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
-    if (categoryId) await getStore().setCheckIn(user.id, date, categoryId, done);
-  },
-
-  /**
-   * After the last exercise comes out of a workout that stays open: if nothing else logged that day has exercises,
-   * the day's Workout tick comes off too. Says whether it did, so Undo can put it back.
-   */
-  async untickIfNothingLeft(log: WorkoutLog, categoryId: string): Promise<{ unticked: boolean }> {
-    if (!categoryId) return { unticked: false };
-    const user = requireUser();
-    const store = getStore();
-    const [logs, ticks] = await Promise.all([
-      workoutApi.between(log.date, log.date),
-      store.listCheckIns(user.id, log.date, log.date),
-    ]);
-    if (logs.some((l) => l.id !== log.id && l.date === log.date && l.items.length > 0)) return { unticked: false };
-    if (!ticks.some((c) => c.categoryId === categoryId && c.done)) return { unticked: false };
-    await store.setCheckIn(user.id, log.date, categoryId, false);
-    return { unticked: true };
   },
 
   /**
@@ -243,17 +173,6 @@ export const workoutApi = {
     return saved;
   },
 
-  /** Adds, changes or (with null) clears a logged workout's total time. Returns the log as saved. */
-  async setLogMinutes(log: WorkoutLog, minutes: number | null): Promise<WorkoutLog> {
-    const user = requireUser();
-    const clean = minutes === null ? null : cleanMinutes(minutes);
-    if (clean === undefined) throw new Error("Total time must be between 1 minute and 10 hours.");
-    const saved = await getStore().setWorkoutLogMinutes(user.id, log.id, clean);
-    if (!saved) throw new Error("That workout was removed, so its time can't be changed.");
-    const { minutes: _old, ...rest } = log;
-    return clean ? { ...rest, minutes: clean } : rest;
-  },
-
   /** Apple Health workouts on a day, for linking one to a logged workout by hand. */
   healthChoices: (date: string) => getStore().listHealthWorkouts(requireUser().id, date),
 
@@ -265,13 +184,5 @@ export const workoutApi = {
     const user = requireUser();
     if (!(await getStore().setHealthLink(user.id, log.id, healthId, link))) throw new Error("That workout was removed, so it can't be linked.");
     return getStore().listWorkoutLogs(user.id, ALL_LOGS);
-  },
-
-  /** Undo for removeLog: the same log comes back, and the Workout tick too if removing took it off. */
-  async restoreLog(log: WorkoutLog, categoryId: string, retick: boolean): Promise<void> {
-    const user = requireUser();
-    const store = getStore();
-    await store.restoreWorkoutLog(user.id, log);
-    if (retick && categoryId) await store.setCheckIn(user.id, log.date, categoryId, true);
   },
 };

@@ -11,7 +11,7 @@ import type { Store } from "./types";
 
 const KEY = "health_from";
 const SEEN = "accountability:start-over-seen";
-/** Set in this tab once the check has passed, so copies of pages' data may show from then on (lib/localCache.ts). */
+/** Set in this tab once the check has passed, so anything kept on this device may be used from then on. */
 export const START_CHECKED = "accountability:start-over-checked";
 
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);

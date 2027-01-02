@@ -545,7 +545,7 @@ async function demoHealthRows(from: string, to: string) {
  */
 const inner = browserStore({ storage: demoSessionStorage, key: DEMO_DATA_KEY, start: () => (isEmptyDemo() ? buildEmptyDemoData() : buildDemoData()) });
 
-/** Someone new (?demo=new): nobody until they type a name, kept apart from the sample data. */
+/** Someone new on the test site: nobody until they type a name, kept apart from the sample data. */
 const newcomer = browserStore({ storage: demoSessionStorage, key: NEW_DATA_KEY });
 
 export const demoStore: Store = new Proxy(inner, {

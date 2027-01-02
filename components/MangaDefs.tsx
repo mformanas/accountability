@@ -18,16 +18,6 @@ export function MangaDefs() {
             <circle cx="2.5" cy="2.5" r="1.25" style={{ fill: t.ink }} />
           </pattern>
         ))}
-        {TONES.map((t) => (
-          <pattern key={`h${t.id}`} id={`md-hatch-${t.id}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="5" height="5" style={{ fill: t.bg }} />
-            <rect width="1.6" height="5" style={{ fill: t.ink }} />
-          </pattern>
-        ))}
-        <linearGradient id="md-fade-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.1" />
-        </linearGradient>
         {/* Energy fills: hot at the top, the habit's color below (--hc), and a glow for areas under a line. */}
         <linearGradient id="md-power" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style={{ stopColor: "var(--m-gold)" }} />
@@ -39,13 +29,6 @@ export function MangaDefs() {
           <stop offset="0.5" style={{ stopColor: "var(--m-orange)" }} />
           <stop offset="1" style={{ stopColor: "var(--m-red)" }} />
         </linearGradient>
-        <linearGradient id="md-glow" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--hc)", stopOpacity: 0.55 }} />
-          <stop offset="1" style={{ stopColor: "var(--hc)", stopOpacity: 0.04 }} />
-        </linearGradient>
-        <mask id="md-fade" maskContentUnits="objectBoundingBox">
-          <rect width="1" height="1" fill="url(#md-fade-grad)" />
-        </mask>
       </defs>
     </svg>
   );

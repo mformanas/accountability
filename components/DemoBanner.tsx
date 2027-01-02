@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { forgetNewPerson, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
+import { forgetNewPerson, isDemo, isEmptyDemo, isNewDemo, type Sample, showSample } from "@/lib/demo";
 import { withBase } from "@/lib/paths";
 import { applyDemoStyle } from "@/lib/demoStyle";
 
@@ -9,6 +9,12 @@ import { applyDemoStyle } from "@/lib/demoStyle";
  * The look's shared drawing parts (ink filters) on every page, and, on the test site (lib/site.ts), the Test box: a new
  * person's walk-through and a switch between the sample data and an empty start (each switch starts afresh).
  */
+/** The dashboard, showing another kind of sample data. The pick is kept in this tab, so the address stays plain. */
+const open = (kind: Sample) => {
+  showSample(kind);
+  window.location.assign(withBase("/"));
+};
+
 export function DemoBanner() {
   const [on, setOn] = useState(false);
   const [empty, setEmpty] = useState(false);
@@ -74,7 +80,7 @@ export function DemoBanner() {
           type="button"
           onClick={() => {
             if (fresh) forgetNewPerson();
-            window.location.assign(withBase("/?demo=new"));
+            open("new");
           }}
         >
           {fresh ? "Start over" : "New person"}
@@ -82,12 +88,8 @@ export function DemoBanner() {
         <button
           type="button"
           onClick={() => {
-            if (fresh) {
-              window.location.assign(withBase(empty ? "/?demo=empty" : "/?demo=1"));
-              return;
-            }
-            // Home, in the other kind of demo, started afresh.
-            window.location.assign(withBase(empty ? "/?demo=1" : "/?demo=empty"));
+            // Back to the one it was before the new person; otherwise home in the other one, started afresh.
+            open(fresh === empty ? "empty" : "sample");
           }}
         >
           {/* Dec 31 (his call): emptied, the box offers a refill with the whole year of sample data. */}

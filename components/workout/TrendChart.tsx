@@ -41,7 +41,7 @@ export function monthFigures(months: ({ day: number; total: number } | null)[], 
   ];
 }
 
-export type ChartKind = "columns" | "line" | "area" | "dots";
+export type ChartKind = "columns" | "line" | "dots";
 /** Stacked columns (Dec 31, Home meal): each bar split into parts, bottom first; `color` is any CSS color or variable. */
 export type ChartStack = { label: string; color: string; values: (number | null)[] }[];
 
@@ -85,7 +85,7 @@ function StackIcon({ v }: { v: StackView }) {
     </svg>
   );
 }
-const VIEW_NAMES: Record<ChartKind, string> = { columns: "Bars", line: "Line", area: "Area", dots: "Dots" };
+const VIEW_NAMES: Record<ChartKind, string> = { columns: "Bars", line: "Line", dots: "Dots" };
 function ViewIcon({ k }: { k: ChartKind }) {
   return (
     <svg className="tc-view-icon" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true" focusable="false">
@@ -133,7 +133,7 @@ function niceTicks(min: number, max: number, count = 4, whole = false) {
 const dayNum = (d: string) => fromISO(d).getTime() / 86_400_000;
 
 /**
- * A chart drawn in SVG: columns for totals per week or month, a line or area for a trend, dots for each outing
+ * A chart drawn in SVG: columns for totals per week or month, a line for a trend, dots for each outing
  * with an average line through them. Hover or touch shows the exact number. Screen readers get the summary
  * and the table, which sighted people can open too.
  */
@@ -212,7 +212,7 @@ export function TrendChart({
   const sv: StackView | null = stack ? stackView : null;
   const [picked, setPicked] = useState<ChartKind | undefined>(() => VIEW_PICKS.get(viewKey));
   const options = viewOptions(givenKind);
-  const kind: ChartKind = stack ? (stackView === "line" ? "line" : "columns") : picked && options.includes(picked) ? picked : givenKind === "area" ? "line" : givenKind;
+  const kind: ChartKind = stack ? (stackView === "line" ? "line" : "columns") : picked && options.includes(picked) ? picked : givenKind;
   const pickView = (k: ChartKind) => { VIEW_PICKS.set(viewKey, k); setPicked(k); };
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -230,7 +230,7 @@ export function TrendChart({
   const values = (stack && sv !== "stacked" ? stack.flatMap((p) => p.values) : points.map((p) => p.value)).filter((v): v is number => v != null);
   const avgValues = (average ?? []).filter((v): v is number => v != null);
   const all = [...values, ...avgValues];
-  const useZero = zeroBased ?? (kind === "columns" || kind === "area" || !!stack);
+  const useZero = zeroBased ?? (kind === "columns" || !!stack);
   let lo = all.length ? Math.min(...all) : 0;
   let hi = all.length ? Math.max(...all) : 1;
   if (useZero) lo = Math.min(0, lo);
@@ -309,12 +309,6 @@ export function TrendChart({
     return d;
   };
   const series = points.map((p) => p.value);
-  const baseY = invert ? PAD.top : PAD.top + plotH;
-  const areaPath = (() => {
-    const idx = series.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0);
-    if (idx.length < 2) return "";
-    return `${path(series)}L${x(idx[idx.length - 1]).toFixed(1)},${baseY}L${x(idx[0]).toFixed(1)},${baseY}Z`;
-  })();
 
   /** The point nearest a pointer's x. With `dataOnly`, only points that have a value (not average-only spots). */
   const nearest = (clientX: number, dataOnly = false) => {
@@ -537,9 +531,8 @@ export function TrendChart({
                 />
               ) : null,
             )}
-          {kind === "area" && areaPath && <path className="tc-chart-area" d={areaPath} />}
-          {!stack && (kind === "line" || kind === "area") && <path className="tc-chart-line" d={path(series)} />}
-          {!stack && (kind === "line" || kind === "area") &&
+          {!stack && kind === "line" && <path className="tc-chart-line" d={path(series)} />}
+          {!stack && kind === "line" &&
             n <= 30 &&
             points.map((p, i) => (p.value != null ? <circle key={p.key} className="tc-chart-point" data-heat={heatOf(p.value, points.map((q) => q.value))} cx={x(i)} cy={y(p.value)} r={3} /> : null))}
           {kind === "dots" &&

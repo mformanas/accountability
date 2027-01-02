@@ -1,5 +1,5 @@
 /**
- * The demo dashboard (?demo=1): four sections (Daily goals, Nutrition, Cardio, Strength), each opening with its detail
+ * The dashboard: four sections (Daily goals, Nutrition, Cardio, Strength), each opening with its detail
  * page banner (the same live scene as the detail pages), then the goal rows. It is drawn in one of the two design
  * systems, Poster or Woodblock (data-theme on .dash, picked in the three-dot menu; see docs/DESIGN-SYSTEMS.md).
  * data-look="banner" carries the shared layer under both, data-font="hud" the Game HUD lettering they share.

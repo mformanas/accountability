@@ -1,7 +1,6 @@
 "use client";
 
 import { heatOf } from "@/lib/heat";
-import Link from "next/link";
 import { createContext, type CSSProperties, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { monthFigures, TrendChart } from "@/components/workout/TrendChart";
@@ -29,7 +28,6 @@ import {
   workoutCalories,
   workoutKind,
   workoutTotals } from "@/lib/habitStats";
-import { readCached } from "@/lib/localCache";
 import { amountOf, loadMinimums, minimumFor, type Amount, type Minimums } from "@/lib/minimums";
 import { loadGoals, type Goals } from "@/lib/goals";
 import { categoryName, type Category, type CheckIn, type HealthRows } from "@/lib/store/types";
@@ -161,7 +159,7 @@ export function useData(withHealth: boolean, attempt: number) {
   const today = todayISO();
   const first = useFirstEntry();
   const [data, setData] = useState<Data>(() => ({
-    categories: readCached<Category[]>("categories") ?? null,
+    categories: null,
     checkIns: null,
     logs: null,
     mins: null,
@@ -931,7 +929,7 @@ function CompareSessions({ sport, list, names, speed, detail, since }: { sport: 
 // ---------------------------------------------------------------------------------------------------------
 // Workouts of every kind.
 
-export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { logs: WorkoutLog[]; categoryId: string; today: string; range: StatsRange }) {
+export function WorkoutStats({ logs, today: todayProp, range }: { logs: WorkoutLog[]; today: string; range: StatsRange }) {
   const today = useContext(BlockDay) ?? todayProp;
   const sorted = useMemo(() => [...logs].sort((a, b) => a.date.localeCompare(b.date)), [logs]);
   useMarkDates(useMemo(() => sorted.map((l) => l.date), [sorted]));

@@ -85,7 +85,7 @@ export function isNewAccount(): boolean {
   return googleSignInOn() && NEW_ACCOUNT.test(googleAccount()?.id ?? "");
 }
 
-/** Start of every key that holds a copy of someone's data on this device (see lib/localCache.ts). */
+/** Start of every key that holds a copy of someone's data on this device. */
 export const CACHE_PREFIX = "accountability:cache:";
 
 /** Where the person here stands with the first-time setup, as the Sheet last said (lib/onboarding.ts): from before it,

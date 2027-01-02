@@ -8,6 +8,7 @@ import { FIRST_PAINT_CSS } from "@/lib/firstPaint";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { STALE_FILES_SCRIPT } from "@/lib/staleFiles";
 import { BASE_PATH } from "@/lib/paths";
+import { TEST_LINK_SCRIPT } from "@/lib/demo";
 import { IS_TEST } from "@/lib/site";
 import "./globals.css";
 import "./theme-manga.css";
@@ -16,7 +17,7 @@ import "./demo-styles.css";
 
 export const metadata: Metadata = {
   title: "Accountability",
-  description: "Track your habits, log in seconds and cheer on friends.",
+  description: "Track your habits and log in seconds.",
 };
 
 // Jan 2 (his call): the real app has no demo. An old ?demo= address goes to the same page on the test site, and a
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {!IS_TEST && <script dangerouslySetInnerHTML={{ __html: OLD_DEMO_SCRIPT }} />}
+        <script dangerouslySetInnerHTML={{ __html: IS_TEST ? TEST_LINK_SCRIPT : OLD_DEMO_SCRIPT }} />
         {/* Jan 2 (his call): the app looks the same in light and dark mode. "only" also stops browsers that darken pages. */}
         <meta name="color-scheme" content="only light" />
         {/* Sets the design system before the first paint. See lib/theme.ts. */}

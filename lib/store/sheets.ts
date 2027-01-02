@@ -1,17 +1,5 @@
 import { newId as randomUUID } from "../id";
-import {
-  Category,
-  CheckIn,
-  DEFAULT_CATEGORIES,
-  type HealthRows,
-  Store,
-  User,
-  categoryName,
-  countsByDefault,
-  finishersFrom,
-  isStepsCategory,
-  WEIGHT_ITEM_NAME,
-} from "./types";
+import { Category, CheckIn, DEFAULT_CATEGORIES, type HealthRows, Store, User, categoryName, countsByDefault, isStepsCategory, WEIGHT_ITEM_NAME } from "./types";
 import { NOTE_MAX, type FavoriteWorkout, type WorkoutItem, type WorkoutLog } from "../workouts";
 import { HEALTH_WORKOUT_COLUMNS, planHealthImport } from "../healthImport";
 import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../healthLink";
@@ -22,7 +10,7 @@ import { bumpData } from "../changes";
 import { checkScriptSignIn, googleBuiltIn, idToken, needSignIn } from "../googleAuth";
 import { withBase } from "../paths";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
-import { mergeSyncedSteps, readStepsCell, STEPS_GOAL, STEPS_ROW_ID, type SyncedSteps } from "../steps";
+import { mergeSyncedSteps, readStepsCell, STEPS_ROW_ID, type SyncedSteps } from "../steps";
 
 /**
  * Google Sheets schema. One spreadsheet, six tabs, row 1 is the header.
@@ -866,18 +854,6 @@ async function userCategories(userId: string) {
   return itemRows(await readTab("categories")).filter((c) => c.userId === userId);
 }
 
-/** This person's watch rows, newest state per watched person. */
-async function watchRows(userId: string) {
-  return (await readTab("categories"))
-    .filter((r) => isWatchRow(r) && r.cells[1].toLowerCase() === userId)
-    .map(({ cells: [id, , otherId, , status, createdAt] }) => ({
-      id,
-      otherId: otherId.toLowerCase(),
-      active: status.trim().toUpperCase() === WATCH,
-      createdAt,
-    }));
-}
-
 const toUser = ({ cells: [id, name, createdAt] }: Row): User => ({
   id: id.toLowerCase(),
   name,
@@ -916,11 +892,6 @@ export const sheetsStore: Store = {
       .map(publicCategory);
   },
 
-  async getCategory(userId, id) {
-    const c = (await userCategories(userId)).find((x) => x.id === id && !x.archived);
-    return c ? publicCategory(c) : null;
-  },
-
   async addCategory(userId, name, counts) {
     const mine = await userCategories(userId);
     const c: Category = {
@@ -932,37 +903,6 @@ export const sheetsStore: Store = {
     };
     await appendRows("categories", [[c.id, userId, c.name, c.sortOrder, statusCell(false, counts), c.createdAt, c.createdAt]]);
     return c;
-  },
-
-  async removeCategory(userId, id) {
-    // Soft delete: the row is kept (archived = TRUE) so past check-ins still make sense.
-    const c = (await userCategories(userId)).find((x) => x.id === id && !x.archived);
-    if (!c) return false;
-    await saveOwnRow("categories", [
-      c.id,
-      userId,
-      c.name,
-      c.sortOrder,
-      "TRUE",
-      c.createdAt,
-      nowIso(),
-    ]);
-    return true;
-  },
-
-  async setCategoryCounts(userId, id, counts) {
-    const c = (await userCategories(userId)).find((x) => x.id === id && !x.archived);
-    if (!c) return false;
-    await saveOwnRow("categories", [
-      c.id,
-      userId,
-      c.name,
-      c.sortOrder,
-      statusCell(false, counts),
-      c.createdAt,
-      nowIso(),
-    ]);
-    return true;
   },
 
   async listCheckIns(userId, from, to) {
@@ -1166,70 +1106,6 @@ export const sheetsStore: Store = {
     return c;
   },
 
-  async listFinishers(from, to) {
-    const [users, categories, checkins] = await Promise.all([
-      readTab("users"),
-      readTab("categories"),
-      readTab("checkins"),
-    ]);
-    const counting = new Map<string, Set<string>>();
-    for (const c of itemRows(categories)) {
-      if (c.archived || !c.counts) continue;
-      if (!counting.has(c.userId)) counting.set(c.userId, new Set());
-      counting.get(c.userId)!.add(c.id);
-    }
-    // A synced step count of 7,000 or more marks that person's steps item done (only that, never the count).
-    const stepsItem = new Map<string, string>();
-    for (const c of itemRows(categories)) {
-      if (!c.archived && isStepsCategory(c.name)) stepsItem.set(c.userId, c.id);
-    }
-    const doneRows = checkins
-      .map(({ cells: [userId, date, categoryId, done] }) => {
-        const user = userId.toLowerCase();
-        if (categoryId === STEPS_ROW_ID) {
-          const steps = readStepsCell(done);
-          return { userId: user, date, categoryId: stepsItem.get(user) ?? STEPS_ROW_ID, done: steps !== null && steps >= STEPS_GOAL };
-        }
-        return {
-          userId: user,
-          date,
-          categoryId,
-          // A weight row is done when it holds a weight. Only that it's done is used, never the pounds.
-          done: categoryId === WEIGHT_ROW_ID ? readWeightCell(done) !== null : readDone(done).done,
-        };
-      })
-      .filter((r) => r.done && r.date >= from && r.date <= to);
-    return finishersFrom(users.map(toUser), counting, doneRows);
-  },
-
-  async listWatching(userId) {
-    const [rows, users] = await Promise.all([watchRows(userId), readTab("users")]);
-    const byId = new Map(users.map(toUser).map((u) => [u.id, u]));
-    return rows
-      .filter((w) => w.active && byId.has(w.otherId))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .map((w) => byId.get(w.otherId)!);
-  },
-
-  async watch(userId, otherId) {
-    const rows = await watchRows(userId);
-    const existing = rows.find((w) => w.otherId === otherId);
-    if (existing?.active) return;
-    const now = nowIso();
-    if (existing) {
-      await saveOwnRow("categories", [existing.id, userId, otherId, 0, WATCH, existing.createdAt, now]);
-    } else {
-      await appendRows("categories", [[randomUUID(), userId, otherId, 0, WATCH, now, now]]);
-    }
-  },
-
-  async unwatch(userId, otherId) {
-    const w = (await watchRows(userId)).find((x) => x.otherId === otherId && x.active);
-    if (!w) return false;
-    await saveOwnRow("categories", [w.id, userId, otherId, 0, UNWATCH, w.createdAt, nowIso()]);
-    return true;
-  },
-
   async listFavorites(userId) {
     return (await readTab("favorite_workouts"))
       .filter(({ cells }) => cells[1].toLowerCase() === userId && !bool(cells[6]))
@@ -1285,23 +1161,6 @@ export const sheetsStore: Store = {
     cells[8] = nowIso();
     await saveOwnRow("favorite_workouts", cells);
     return true;
-  },
-
-  async restoreFavorite(userId, fav) {
-    const row = (await readTab("favorite_workouts")).find(
-      ({ cells }) => cells[0] === fav.id && cells[1].toLowerCase() === userId,
-    );
-    if (!row) {
-      await appendRows("favorite_workouts", [
-        [fav.id, userId, fav.name, fav.source, fav.quickId ?? "", JSON.stringify(fav.items), "FALSE", fav.createdAt, nowIso()],
-      ]);
-      return;
-    }
-    if (!bool(row.cells[6])) return;
-    const cells = [...row.cells];
-    cells[6] = "FALSE";
-    cells[8] = nowIso();
-    await saveOwnRow("favorite_workouts", cells);
   },
 
   async listWorkoutLogs(userId, limit) {
@@ -1369,31 +1228,6 @@ export const sheetsStore: Store = {
     if (!row) return false;
     const cells = [...row.cells];
     cells[4] = REMOVED + cells[4];
-    cells[7] = nowIso();
-    await saveOwnRow("workout_logs", cells);
-    return true;
-  },
-
-  async restoreWorkoutLog(userId, log) {
-    const row = (await readTab("workout_logs")).find(
-      ({ cells }) => cells[0] === log.id && cells[1].toLowerCase() === userId,
-    );
-    if (!row) return appendRows("workout_logs", [logRow(userId, log, nowIso())]);
-    if (!isRemovedLog(row.cells[4])) return;
-    const cells = [...row.cells];
-    cells[4] = cells[4].slice(REMOVED.length);
-    cells[7] = nowIso();
-    await saveOwnRow("workout_logs", cells);
-  },
-
-  async setWorkoutLogMinutes(userId, id, minutes) {
-    const row = (await readTab("workout_logs")).find(
-      ({ cells }) => cells[0] === id && cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]),
-    );
-    if (!row) return false;
-    const cells = [...row.cells];
-    const { items, minutes: _old, ...meta } = readLogCell(cells[5]);
-    cells[5] = logCell(items, minutes ?? undefined, meta);
     cells[7] = nowIso();
     await saveOwnRow("workout_logs", cells);
     return true;

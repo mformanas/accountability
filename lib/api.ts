@@ -1,13 +1,12 @@
 // Data calls for the calendar and categories. They go straight to the Sheet's script from the browser,
 // and only ever touch the rows of the person using this browser.
-import { cleanDisplayName, nameProblem, nameToId } from "./auth";
 import { isDate, requireUser } from "./session";
 import { getStore } from "./store";
 import { withSources, type HandEntry } from "./handLogs";
 import { newId } from "./id";
 import { addLog, readLog, removeLog, updateLog, type LogEntry } from "./quickLog";
 import { parseWeight, type WeightEntry } from "./weight";
-import { STEPS_CATEGORY, categoryName, isRetiredCategory, isWeightName, type Category, type CheckIn, type Finisher, type HealthRows, type User } from "./store/types";
+import { STEPS_CATEGORY, categoryName, isRetiredCategory, isWeightName, type Category, type CheckIn, type HealthRows } from "./store/types";
 
 // Once per page load per person: give people who joined before Steps or the Weight item existed
 // those items. One they removed stays removed (both checks also look at removed ones).
@@ -28,16 +27,12 @@ function ensureItems(userId: string) {
   return ensured.get(userId)!;
 }
 
-export const MAX_STEPS = 200000;
-
 export const api = {
   async categories(): Promise<Category[]> {
     const id = requireUser().id;
     await ensureItems(id);
     return (await getStore().listCategories(id)).filter((c) => !isRetiredCategory(c.name));
   },
-
-  category: (id: string): Promise<Category | null> => getStore().getCategory(requireUser().id, id),
 
   async addCategory(raw: string, counts = false): Promise<Category> {
     const user = requireUser();
@@ -54,55 +49,9 @@ export const api = {
     return store.addCategory(user.id, name, counts);
   },
 
-  async removeCategory(id: string): Promise<void> {
-    if (!(await getStore().removeCategory(requireUser().id, id))) throw new Error("Category not found.");
-  },
-
-  async setCategoryCounts(id: string, counts: boolean): Promise<void> {
-    if (!(await getStore().setCategoryCounts(requireUser().id, id, counts))) throw new Error("Category not found.");
-  },
-
   checkIns(from: string, to: string): Promise<CheckIn[]> {
     if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
     return getStore().listCheckIns(requireUser().id, from, to);
-  },
-
-  /**
-   * People this person added to watch who finished their day in this range: names and dates only,
-   * no items. Nobody added means no marks.
-   */
-  async othersFinished(from: string, to: string): Promise<Finisher[]> {
-    if (!isDate(from) || !isDate(to)) throw new Error("Dates must be YYYY-MM-DD.");
-    const me = requireUser().id;
-    const watching = await getStore().listWatching(me);
-    if (watching.length === 0) return [];
-    const ids = new Set(watching.map((u) => u.id));
-    return (await getStore().listFinishers(from, to)).filter((f) => f.userId !== me && ids.has(f.userId));
-  },
-
-  /** The people this person added to watch on their calendar. */
-  watching: (): Promise<User[]> => getStore().listWatching(requireUser().id),
-
-  /** Adds someone who already uses the app, by name. Their list stays theirs; only their finished days show. */
-  async addWatch(raw: string): Promise<User> {
-    const me = requireUser().id;
-    const display = cleanDisplayName(raw);
-    const problem = nameProblem(display);
-    if (problem) throw new Error(problem === "Type your name to continue." ? "Type their name." : problem);
-    const id = nameToId(display);
-    if (id === me) throw new Error("That's you. Type someone else's name.");
-    const store = getStore();
-    const other = await store.getUser(id);
-    if (!other) throw new Error(`No one called ${display} uses the app yet. Check the spelling, or add them after they've signed in once.`);
-    if ((await store.listWatching(me)).some((u) => u.id === id)) {
-      throw new Error(`${other.name} is already on your friends list.`);
-    }
-    await store.watch(me, id);
-    return other;
-  },
-
-  async removeWatch(otherId: string): Promise<void> {
-    await getStore().unwatch(requireUser().id, otherId);
   },
 
   async setCheckIn(date: string, categoryId: string, done: boolean): Promise<{ checkIn: CheckIn }> {
@@ -127,12 +76,6 @@ export const api = {
   async removeWeight(date: string): Promise<void> {
     if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
     await getStore().setWeight(requireUser().id, date, null);
-  },
-
-  /** This person's step counts from Apple Health (sent by the Health Sync iPhone app). Never shared. */
-  healthSteps(from: string, to: string) {
-    if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
-    return getStore().listHealthSteps(requireUser().id, from, to);
   },
 
   /** Everything Health Sync sent for these dates, for the Apple Health page's day view. Never shared. */
@@ -222,14 +165,5 @@ export const api = {
     // Whole numbers: the Sheet reads a number cell only when it is a whole number.
     const value = Math.round(amount);
     return { checkIn: await getStore().setCheckIn(requireUser().id, date, categoryId, done ?? value > 0, value) };
-  },
-
-  async setSteps(date: string, categoryId: string, steps: number | null): Promise<{ checkIn: CheckIn }> {
-    if (!isDate(date)) throw new Error("date must be YYYY-MM-DD.");
-    const value = steps ?? 0;
-    if (!Number.isInteger(value) || value < 0 || value > MAX_STEPS) {
-      throw new Error(`Enter a whole number of steps from 0 to ${MAX_STEPS.toLocaleString()}.`);
-    }
-    return { checkIn: await getStore().setCheckIn(requireUser().id, date, categoryId, value > 0, value) };
   },
 };
