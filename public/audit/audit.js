@@ -41,11 +41,11 @@
       let text;
       if (kind === "old") text = s.txt.join("\n");
       else { const parts = [], had = new Set(); let g = false; for (const x of s.txt) { const m = MODRE.exec(x); if (m) { if (!had.has(m[1])) { had.add(m[1]); parts.push((NEW.m[m[1]] || "").replace(/@@(\w+)@@/g, (_, F) => `${F}-module__${HASH[F]}__`)); } } else if (/data-dtheme|data-demo|data-theme/.test(x) && !g) { g = true; } else if (/^@font-face/.test(x)) parts.push(x); } if (g) parts.unshift(NEW.g.join("\n")); text = parts.join("\n"); }
-      const e = doc.createElement("style"); e.textContent = f ? force(text) : text; s.n.after(e); made.push(e); s.n.disabled = true; s.n.sheet && (s.n.sheet.disabled = true);
+      const e = doc.createElement("style"); e.textContent = f ? force(text) : text; s.n.after(e); made.push(e); s.n.sheet.disabled = true;
     }
     win.getComputedStyle(doc.body).color; for (const a of doc.getAnimations()) try { a instanceof win.CSSTransition ? a.finish() : a.cancel(); } catch {}
     const r = list.map((e) => print(win, e));
-    for (const s of S) { s.n.disabled = false; s.n.sheet && (s.n.sheet.disabled = false); } made.forEach((e) => e.remove());
+    for (const s of S) s.n.sheet.disabled = false; made.forEach((e) => e.remove());
     win.getComputedStyle(doc.body).color; for (const a of doc.getAnimations()) try { a instanceof win.CSSTransition ? a.finish() : a.cancel(); } catch {}
     return r;
   }
