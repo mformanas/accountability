@@ -80,7 +80,7 @@
     await sleep(1100);
   }
   async function walk(name, url, cap = CAP, steps = []) {
-    const fr = document.createElement("iframe"); fr.height = 900; fr.style.cssText = "position:absolute;left:0;top:0;opacity:.01;pointer-events:none;border:0"; document.body.appendChild(fr);
+    const fr = document.createElement("iframe"); fr.height = 900; fr.setAttribute("aria-hidden", "true"); fr.style.cssText = "position:absolute;left:0;top:0;opacity:.01;pointer-events:none;border:0"; document.body.appendChild(fr);
     await open(fr, url); for (const t of steps) { const d = fr.contentWindow.document; const e = [...d.querySelectorAll("button,a,[role=tab],[role=menuitem]")].find((x) => vis(x) && new RegExp(t, "i").test(x.getAttribute("aria-label") || x.textContent)); if (e) { e.click(); await sleep(700); } else log(`${name}: no "${t}"`); }
     await snap(fr, name + "#0");
     const done = new Set(); let n = 0;
