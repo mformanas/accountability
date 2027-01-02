@@ -3,5 +3,8 @@
 let version = 0;
 export const bumpData = () => {
   version++;
+  // Jan 2: a log or goal change can land after its page was left (it finishes in the background), so a page that is
+  // open then hears about it and adds up afresh.
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("data-changed"));
 };
 export const dataVersion = () => version;

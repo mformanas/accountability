@@ -162,6 +162,13 @@ function LiveProgress() {
   const [failed, setFailed] = useState(false);
   const monthCache = useRef(new Map<string, Record<string, { done: number; set: number }>>());
 
+  // Jan 2: a log that finishes after Log a goal was left reaches the open dashboard too.
+  const [changed, setChanged] = useState(0);
+  useEffect(() => {
+    const on = () => setChanged((n) => n + 1);
+    window.addEventListener("data-changed", on);
+    return () => window.removeEventListener("data-changed", on);
+  }, []);
   useEffect(() => {
     const from = rangeStart("week", today);
     const to = addDays(from, 6);
@@ -195,7 +202,7 @@ function LiveProgress() {
       },
       () => setFailed(true),
     );
-  }, [today, realToday]);
+  }, [today, realToday, changed]);
 
   if (failed) return <p className="error">Couldn&apos;t load your goals. Try refreshing the page.</p>;
   const pick = (d: string) => setDay(d > realToday ? realToday : d);
