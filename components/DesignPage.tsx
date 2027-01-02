@@ -80,12 +80,14 @@ const PAIRS: { d: Row; w: Row }[] = [
 
 const nothing = () => {};
 
-function Part({ id, name, use, children }: { id: string; name: string; use: ReactNode; children: ReactNode }) {
+/** `form`: shown as on Log a goal, Set goals and the setup (.goals-page); otherwise as on a detail page. */
+function Part({ id, name, use, form, children }: { id: string; name: string; use: ReactNode; form?: boolean; children: ReactNode }) {
+  const shown = <div className={css.show}>{children}</div>;
   return (
     <div className={css.part} id={id}>
       <h2 className={css.name}>{name}</h2>
       <p className={css.use}>{use}</p>
-      <div className={css.show}>{children}</div>
+      {form ? <div className={`goals-page ${css.form}`}><div className={log.wrap} data-tab="daily">{shown}</div></div> : shown}
     </div>
   );
 }
@@ -119,11 +121,11 @@ export function DesignPage() {
   const steps = [7200, 8800, 4100, 10620, 9240, 6900, 8130];
   const points = week.map((d, i) => ({ key: d, label: d.slice(5), fullLabel: d, date: d, value: steps[i] }));
   return (
-    <div className="goals-page">
-      <div className="goals-page-head">
-        <h1 className="goals-page-title">Design system</h1>
-      </div>
-      <div className={log.wrap} data-tab="daily">
+    <div className={css.page}>
+      <div className={`goals-page ${css.form}`}>
+        <div className="goals-page-head">
+          <h1 className="goals-page-title">Design system</h1>
+        </div>
         <div className="tab-row">
           <div role="tablist" aria-label="Style" className="range-switch page-tabs">
             {([["poster", "Poster"], ["wood", "Woodblock"]] as const).map(([k, name]) => (
@@ -133,190 +135,196 @@ export function DesignPage() {
             ))}
           </div>
         </div>
-        <p className={css.use}>
-          Every part of the app, live, in the style picked above. The rules for each are in the design guide on GitHub, docs/DESIGN-SYSTEMS.md, in the same order.
-        </p>
-        <ul className={css.toc}>
-          {PARTS.map(([id, name]) => (
-            <li key={id}>
-              <a href={`#${id}`}>{name}</a>
+      </div>
+      <p className={css.use}>
+        Every part of the app, live, in the style picked above. The rules for each are in the design guide on GitHub, docs/DESIGN-SYSTEMS.md, in the same order.
+      </p>
+      <ul className={css.toc}>
+        {PARTS.map(([id, name]) => (
+          <li key={id}>
+            <a href={`#${id}`}>{name}</a>
+          </li>
+        ))}
+      </ul>
+
+      <Part id="colors" name="Colors" use={<>The colors of the style, by their names in <code>app/design-tokens.css</code>. Each section and goal also has its own color, the same in both styles.</>}>
+        <ul className={`${css.swatches} ${css.wide}`}>
+          {COLORS[look].map(([t, use]) => (
+            <li key={t}>
+              <i style={{ background: `var(${t})` }} />
+              <span>
+                <strong>{t}</strong> <small>{values[t]}</small>
+                <small>{use}</small>
+              </span>
+            </li>
+          ))}
+          {HUES.map(([c, use]) => (
+            <li key={c}>
+              <i style={{ background: c }} />
+              <span>
+                <strong>{c}</strong>
+                <small>{use}</small>
+              </span>
             </li>
           ))}
         </ul>
+      </Part>
 
-        <Part id="colors" name="Colors" use={<>The colors of the style, by their names in <code>app/design-tokens.css</code>. Each section and goal also has its own color, the same in both styles.</>}>
-          <ul className={`${css.swatches} ${css.wide}`}>
-            {COLORS[look].map(([t, use]) => (
-              <li key={t}>
-                <i style={{ background: `var(${t})` }} />
-                <span>
-                  <strong>{t}</strong> <small>{values[t]}</small>
-                  <small>{use}</small>
-                </span>
-              </li>
-            ))}
-            {HUES.map(([c, use]) => (
-              <li key={c}>
-                <i style={{ background: c }} />
-                <span>
-                  <strong>{c}</strong>
-                  <small>{use}</small>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Part>
+      <Part id="fonts" name="Fonts" use="Orbitron for titles and numbers, Exo 2 for everything else. The comic lettering is only for the dashboard's top row, Poster's fold-out filter buttons and Woodblock's KPI titles.">
+        <div className={css.half}>
+          <p className={css.face}><span style={{ fontFamily: "var(--ds-font-display)" }}>Daily average 9,240</span>Orbitron</p>
+          <p className={css.face}><span style={{ fontFamily: "var(--ds-font-body)" }}>Daily average 9,240</span>Exo 2</p>
+          <p className={css.face}><span style={{ fontFamily: "var(--ds-font-comic)" }}>Today 10/16 done</span>Bangers, with digits from Luckiest Guy</p>
+        </div>
+      </Part>
 
-        <Part id="fonts" name="Fonts" use="Orbitron for titles and numbers, Exo 2 for everything else. The comic lettering is only for the dashboard's top row: the name, the day and the done count.">
-          <div className={css.half}>
-            <p className={css.face}><span style={{ fontFamily: "var(--ds-font-display)" }}>Daily average 9,240</span>Orbitron</p>
-            <p className={css.face}><span style={{ fontFamily: "var(--ds-font-body)" }}>Daily average 9,240</span>Exo 2</p>
-            <p className={css.face}><span style={{ fontFamily: "var(--ds-font-comic)" }}>Today 10/16 done</span>Bangers, with digits from Luckiest Guy</p>
-          </div>
-        </Part>
-
-        <Part id="buttons" name="Buttons" use="One main button per group, filled, last and at the right. Other choices are plain. Buttons side by side share one height. Pointer over, pressed, keyboard focus and off each have their own look.">
-          <button type="button">Cancel</button>
+      <Part form id="buttons" name="Buttons" use="One main button per group, filled, last and at the right. Other choices are plain. Buttons side by side share one height. Pointer over, pressed, keyboard focus and off each have their own look.">
+        <div className={log.saveRow}>
+          <button type="button">Save to my favorites</button>
           <button type="button" className="primary-button">Log workout</button>
-          <button type="button" className="primary-button" disabled>Log steps</button>
-          <button type="button" disabled>Cancel</button>
-        </Part>
+        </div>
+        <div className={log.saveRow}>
+          <button type="button" disabled>Save to my favorites</button>
+          <button type="button" className="primary-button" disabled>Log workout</button>
+        </div>
+      </Part>
 
-        <Part id="icons" name="Icon buttons" use={<>Edit, delete and calendar are always icons, never words: <code>IconAction</code>. Only the color changes under the pointer. Delete always asks first. The back button is top left on every page but the dashboard.</>}>
-          <button type="button" className="back-icon" aria-label="Back"><span aria-hidden="true">←</span></button>
-          <IconAction kind="edit" label="Edit Steps" />
-          <IconAction kind="calendar" label="See it in the calendar" />
-          <IconAction kind="remove" label="Delete Steps" onClick={nothing} />
-          <IconAction kind="edit" label="Edit Steps, off" disabled />
-        </Part>
+      <Part form id="icons" name="Icon buttons" use={<>Edit, delete and calendar are always icons, never words: <code>IconAction</code>. Only the color changes under the pointer. Delete always asks first. The back button is top left on every page but the dashboard.</>}>
+        <button type="button" className="back-icon" aria-label="Back"><span aria-hidden="true">←</span></button>
+        <IconAction kind="edit" label="Edit Steps" />
+        <IconAction kind="calendar" label="See it in the calendar" />
+        <IconAction kind="remove" label="Delete Steps" onClick={nothing} />
+        <IconAction kind="edit" label="Edit Steps, off" disabled />
+      </Part>
 
-        <Part id="titles" name="Titles and panels" use="A panel has one title on a slanted plate that meets its left edge, with the section's color in the corner.">
-          <section className={log.card}>
-            <h2>Steps</h2>
-            <p>A panel with its title plate, as on Log a goal and Set goals.</p>
-          </section>
-        </Part>
+      <Part form id="titles" name="Titles and panels" use="A panel has one title on a slanted plate that meets its left edge, with the section's color in the corner.">
+        <section className={log.card}>
+          <h2>Steps</h2>
+          <p>A panel with its title plate, as on Log a goal and Set goals.</p>
+        </section>
+      </Part>
 
-        <Part id="tabs" name="Tabs and switches" use={<>Tabs change what the page shows. <code>PeriodPicker</code> changes a period or an item; on a phone it folds into one button. The date picker sits at the right end of the same row.</>}>
-          <div role="tablist" aria-label="Tabs" className="range-switch page-tabs">
-            {[["daily", "Daily goals"], ["meal", "Meal"], ["strength", "Strength"]].map(([k, name]) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{name}</button>
-            ))}
-          </div>
-          <div className="habit-stats">
-            <PeriodPicker className="range-switch chart-range" label="Show" options={[{ id: "week", label: "Week" }, { id: "month", label: "Month" }, { id: "year", label: "Year" }]} value={range} onPick={setRange} />
-          </div>
-        </Part>
-
-        <Part id="dates" name="Date pickers" use={<>One calendar everywhere, <code>PeriodCal</code>: a day, a week, a month or a year. With arrows on the dashboard and Log a goal (<code>DayPicker</code>).</>}>
-          <DayPicker date={day} today={today} onPick={setDay} />
-          {(["week", "month", "year"] as const).map((m) => (
-            <PeriodCal key={m} mode={m} value={day} max={today} onPick={setDay} label={`Pick a ${m}`} name={`Pick a ${m}`} align="left" />
+      <Part id="tabs" name="Tabs and switches" use={<>Tabs change what the page shows. <code>PeriodPicker</code> changes a period or an item; on a phone it folds into one button. The date picker sits at the right end of the same row.</>}>
+        <div className={`goals-page ${css.form}`}><div role="tablist" aria-label="Tabs" className="range-switch page-tabs">
+          {[["daily", "Daily goals"], ["meal", "Meal"], ["strength", "Strength"]].map(([k, name]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{name}</button>
           ))}
-        </Part>
+        </div></div>
+        <div className="habit-stats">
+          <PeriodPicker className="range-switch chart-range" label="Show" options={[{ id: "week", label: "Week" }, { id: "month", label: "Month" }, { id: "year", label: "Year" }]} value={range} onPick={setRange} />
+        </div>
+      </Part>
 
-        <Part id="fields" name="Fields" use={<>A label above, the unit beside. <code>SelectField</code> and <code>DateField</code> in place of the browser&apos;s own.</>}>
-          <section className={log.card}>
-            <h2>Weight goal</h2>
-            <div className={css.show}>
-              <Box label="Weight now" unit="lb" value={text} onChange={setText} />
-              <DateField className={log.field} label="By" min={today} value={date} onChange={setDate} />
-              <SelectField className={log.field} label="Activity" value={pick} onChange={setPick} options={[["low", "Mostly sitting"], ["mid", "Active"], ["high", "Very active"]]} />
-            </div>
+      <Part id="dates" name="Date pickers" use={<>One calendar everywhere, <code>PeriodCal</code>: a day, a week, a month or a year. With arrows on the dashboard and Log a goal (<code>DayPicker</code>).</>}>
+        <DayPicker date={day} today={today} onPick={setDay} />
+        {(["week", "month", "year"] as const).map((m) => (
+          <PeriodCal key={m} mode={m} value={day} max={today} onPick={setDay} label={`Pick a ${m}`} name={`Pick a ${m}`} align="left" />
+        ))}
+      </Part>
+
+      <Part form id="fields" name="Fields" use={<>A label above, the unit beside. <code>SelectField</code> and <code>DateField</code> in place of the browser&apos;s own.</>}>
+        <section className={log.card}>
+          <h2>Weight goal</h2>
+          <div className={css.show}>
+            <Box label="Weight now" unit="lb" value={text} onChange={setText} />
+            <DateField className={log.field} label="By" min={today} value={date} onChange={setDate} />
+            <SelectField className={log.field} label="Activity" value={pick} onChange={setPick} options={[["low", "Mostly sitting"], ["mid", "Active"], ["high", "Very active"]]} />
+          </div>
+        </section>
+      </Part>
+
+      <Part id="lists" name="Lists and tags" use={<>Newest first, a tag for where it came from, and the pencil on what was typed: <code>SessionList</code>, <code>SourceTag</code>. A tap opens it in the side panel.</>}>
+        <div className={`habit-stats ${css.wide}`}>
+          <section className="card stat-card">
+            <h2>Your runs</h2>
+            <SessionList
+              items={["manual", "health", "both"] as const}
+              title="Your runs"
+              empty="No runs yet."
+              row={(src) => ({ title: "3.1 mi run", meta: "28:30, 9:12 /mi", src, edit: src === "health" ? undefined : "/log/?tab=cardio" })}
+              detail={() => ({ title: "3.1 mi run", rows: [{ label: "Distance", value: "3.1 mi" }, { label: "Pace", value: "9:12 /mi" }] })}
+            />
           </section>
-        </Part>
+        </div>
+      </Part>
 
-        <Part id="lists" name="Lists and tags" use={<>Newest first, a tag for where it came from, and the pencil on what was typed: <code>SessionList</code>, <code>SourceTag</code>. A tap opens it in the side panel.</>}>
-          <div className={`habit-stats ${css.wide}`}>
-            <section className="card stat-card">
-              <h2>Your runs</h2>
-              <SessionList
-                items={["manual", "health", "both"] as const}
-                title="Your runs"
-                empty="No runs yet."
-                row={(src) => ({ title: "3.1 mi run", meta: "28:30, 9:12 /mi", src, edit: src === "health" ? undefined : "/log/?tab=cardio" })}
-                detail={() => ({ title: "3.1 mi run", rows: [{ label: "Distance", value: "3.1 mi" }, { label: "Pace", value: "9:12 /mi" }] })}
-              />
-            </section>
+      <Part id="dashboard" name="Dashboard sections" use={<>Banner, score, rings, goal rows with their progress bars, and the Done and Over stamps: <code>IndiaDash</code>. Over a limit says Over, never red.</>}>
+        <div className={css.wide}>
+          <IndiaDash pairs={PAIRS} weight={{ now: 174.7, start: 180, target: 168 }} open={nothing} openWeight={nothing} openRest={nothing} openPlan={nothing} openSection={nothing} />
+        </div>
+      </Part>
+
+      <Part id="banners" name="Detail banners" use={<>One drawing per goal, moving slowly, with the goal&apos;s name on its plate: <code>HabitHero</code>.</>}>
+        {[["steps", "Steps"], ["run", "Running"], ["protein", "Nutrition"]].map(([kind, name]) => (
+          <div key={kind} className={`habit-stats ${css.wide}`} data-kind={kind}>
+            <HabitHero kind={kind} noNumber />
+            <dl className="stats visually-hidden"><div><dt>{name}</dt><dd>0/1</dd></div></dl>
           </div>
-        </Part>
+        ))}
+      </Part>
 
-        <Part id="dashboard" name="Dashboard sections" use={<>Banner, score, rings, goal rows with their progress bars, and the Done and Over stamps: <code>IndiaDash</code>. Over a limit says Over, never red.</>}>
-          <div className={css.wide}>
-            <IndiaDash pairs={PAIRS} weight={{ now: 174.7, start: 180, target: 168 }} open={nothing} openWeight={nothing} openRest={nothing} openPlan={nothing} openSection={nothing} />
-          </div>
-        </Part>
+      <Part id="kpis" name="KPI cards" use={<>The numbers at the top of a detail page: <code>KpiTiles</code>. One with nothing to show drops out. Two across on a phone.</>}>
+        <div className={`habit-stats ${css.wide}`}>
+          <KpiTiles label="Steps" tiles={[{ label: "Total", value: "54,990" }, { label: "Daily average steps", value: "7,856", sub: "over 7 days logged" }, { label: "Best day", value: "10,620", sub: "Thu, Feb 5" }]} />
+        </div>
+      </Part>
 
-        <Part id="banners" name="Detail banners" use={<>One drawing per goal, moving slowly, with the goal&apos;s name on its plate: <code>HabitHero</code>.</>}>
-          {[["steps", "Steps"], ["run", "Running"], ["protein", "Nutrition"]].map(([kind, name]) => (
-            <div key={kind} className={`habit-stats ${css.wide}`} data-kind={kind}>
-              <HabitHero kind={kind} noNumber />
-              <dl className="stats visually-hidden"><div><dt>{name}</dt><dd>0/1</dd></div></dl>
-            </div>
-          ))}
-        </Part>
+      <Part id="charts" name="Charts" use={<>Bars, dots or a line, picked with the icons beside the title, never an area: <code>TrendChart</code>. A dashed line for the goal or limit. <code>OverTime</code> lays this period over the last one and the average.</>}>
+        <div className={`habit-stats ${css.wide}`}>
+          <TrendChart title="Daily average steps" summary="Your steps this week." points={points} kind="columns" format={(v) => `${Math.round(v).toLocaleString("en-US")} steps`} average={points.map(() => 8000)} averageLabel="Your daily minimum" seriesLabel="Steps" zeroBased columnLabel="Day" valueLabel="Steps" />
+          <OverTime entries={Array.from({ length: 60 }, (_, i) => [addDays(today, -i), 2 + (i % 5)] as [string, number])} today={today} what="Distance (mi)" format={(v) => `${Math.round(v * 10) / 10} mi`} />
+        </div>
+      </Part>
 
-        <Part id="kpis" name="KPI cards" use={<>The numbers at the top of a detail page: <code>KpiTiles</code>. One with nothing to show drops out. Two across on a phone.</>}>
-          <div className={`habit-stats ${css.wide}`}>
-            <KpiTiles label="Steps" tiles={[{ label: "Total", value: "54,990" }, { label: "Daily average steps", value: "7,856", sub: "over 7 days logged" }, { label: "Best day", value: "10,620", sub: "Thu, Feb 5" }]} />
-          </div>
-        </Part>
+      <Part id="empty" name="Nothing to show" use={<>One message per page that says how to log the first one: <code>StatsEmpty</code>, <code>PeriodEmpty</code>, <code>NoGoalsCard</code>.</>}>
+        <div className={`habit-stats ${css.wide}`}>
+          <StatsEmpty how="Log a run from Log a goal and it shows here." />
+          <PeriodEmpty within="this week" range="week" />
+        </div>
+        <NoGoalsCard canLog line="Set a goal and it shows here, with how far along you are." />
+      </Part>
 
-        <Part id="charts" name="Charts" use={<>Bars, dots or a line, picked with the icons beside the title, never an area: <code>TrendChart</code>. A dashed line for the goal or limit. <code>OverTime</code> lays this period over the last one and the average.</>}>
-          <div className={`habit-stats ${css.wide}`}>
-            <TrendChart title="Daily average steps" summary="Your steps this week." points={points} kind="columns" format={(v) => `${Math.round(v).toLocaleString("en-US")} steps`} average={points.map(() => 8000)} averageLabel="Your daily minimum" seriesLabel="Steps" zeroBased columnLabel="Day" valueLabel="Steps" />
-            <OverTime entries={Array.from({ length: 60 }, (_, i) => [addDays(today, -i), 2 + (i % 5)] as [string, number])} today={today} what="Distance (mi)" format={(v) => `${Math.round(v * 10) / 10} mi`} />
-          </div>
-        </Part>
-
-        <Part id="empty" name="Nothing to show" use={<>One message per page that says how to log the first one: <code>StatsEmpty</code>, <code>PeriodEmpty</code>, <code>NoGoalsCard</code>.</>}>
-          <div className={`habit-stats ${css.wide}`}>
-            <StatsEmpty how="Log a run from Log a goal and it shows here." />
-            <PeriodEmpty within="this week" range="week" />
-          </div>
-          <NoGoalsCard canLog line="Set a goal and it shows here, with how far along you are." />
-        </Part>
-
-        <Part id="popups" name="Pop-ups and side panel" use={<>A small pop-up asks before anything is deleted: <code>ConfirmDelete</code>. Editing and details open in the side panel, a sheet from the bottom on a phone: <code>SidePanel</code>.</>}>
+      <Part form id="popups" name="Pop-ups and side panel" use={<>A small pop-up asks before anything is deleted: <code>ConfirmDelete</code>. Editing and details open in the side panel, a sheet from the bottom on a phone: <code>SidePanel</code>.</>}>
+        <div className={log.saveRow}>
           <button type="button" onClick={() => setAsking(true)}>Open the pop-up</button>
           <button type="button" onClick={() => setPanel(true)}>Open the side panel</button>
-          <ConfirmDelete open={asking} text="Delete Steps?" onYes={() => setAsking(false)} onNo={() => setAsking(false)} />
-          <SidePanel open={panel} title="Sat, Jan 2" onClose={() => setPanel(false)}>
-            <dl className="detail-rows">
-              <div><dt>Steps</dt><dd>9,240</dd></div>
-              <div><dt>Against your minimum</dt><dd>1,240 over</dd></div>
-            </dl>
-          </SidePanel>
-        </Part>
+        </div>
+        <ConfirmDelete open={asking} text="Delete Steps?" onYes={() => setAsking(false)} onNo={() => setAsking(false)} />
+        <SidePanel open={panel} title="Sat, Jan 2" onClose={() => setPanel(false)}>
+          <dl className="detail-rows">
+            <div><dt>Steps</dt><dd>9,240</dd></div>
+            <div><dt>Against your minimum</dt><dd>1,240 over</dd></div>
+          </dl>
+        </SidePanel>
+      </Part>
 
-        <Part id="warning" name="Warning box" use={<>For a message that warns, in place of a plain sentence: <code>WarningBox</code>.</>}>
-          <div className={css.half}>
-            <WarningBox title="2 sets aren't marked done">They won&apos;t be saved. Go back and mark them, or log the rest.</WarningBox>
-          </div>
-        </Part>
+      <Part form id="warning" name="Warning box" use={<>For a message that warns, in place of a plain sentence: <code>WarningBox</code>.</>}>
+        <div className={css.half}>
+          <WarningBox title="2 sets aren't marked done">They won&apos;t be saved. Go back and mark them, or log the rest.</WarningBox>
+        </div>
+      </Part>
 
-        <Part id="loader" name="Loading" use={<>The same drawing everywhere. A whole page uses <code>PageLoader</code>, a part of a page <code>InkLoader</code>.</>}>
-          <InkLoader label="Loading" id="design" />
-        </Part>
+      <Part id="loader" name="Loading" use={<>The same drawing everywhere. A whole page uses <code>PageLoader</code>, a part of a page <code>InkLoader</code>.</>}>
+        <InkLoader label="Loading" id="design" />
+      </Part>
 
-        <Part id="setup" name="Sign-in and setup" use={<>One card per screen, at most 760px wide, with the ninja saying what the step is about: <code>NinjaGuide</code>, <code>Step</code>, <code>SignInCard</code>. Skip, then Next, at the right.</>}>
-          <div className={css.half}>
-            <div className={welcome.progress}>
-              <span className={welcome.count}>3 of 10</span>
-              <div className={welcome.track} role="progressbar" aria-label="Goals" aria-valuemin={1} aria-valuemax={10} aria-valuenow={3}>
-                {Array.from({ length: 10 }, (_, i) => <span key={i} data-on={i < 3 || undefined} />)}
-              </div>
+      <Part form id="setup" name="Sign-in and setup" use={<>One card per screen, at most 760px wide, with the ninja saying what the step is about: <code>NinjaGuide</code>, <code>Step</code>, <code>SignInCard</code>. Skip, then Next, at the right.</>}>
+        <div className={css.half}>
+          <div className={welcome.progress}>
+            <span className={welcome.count}>3 of 10</span>
+            <div className={welcome.track} role="progressbar" aria-label="Goals" aria-valuemin={1} aria-valuemax={10} aria-valuenow={3}>
+              {Array.from({ length: 10 }, (_, i) => <span key={i} data-on={i < 3 || undefined} />)}
             </div>
-            <NinjaGuide hue="#ffa04a"><p>How many steps do you want to walk each day?</p></NinjaGuide>
-            <Step title="Steps" line="Pick a number you can reach on most days." read={() => async () => {}} skip={async () => {}}>
-              {() => <Box label="Steps a day" value={text} onChange={setText} />}
-            </Step>
           </div>
-          <div className={css.half}>
-            <SignInCard><button type="button" className="primary-button">Continue</button></SignInCard>
-          </div>
-        </Part>
-      </div>
+          <NinjaGuide hue="#ffa04a"><p>How many steps do you want to walk each day?</p></NinjaGuide>
+          <Step title="Steps" line="Pick a number you can reach on most days." read={() => async () => {}} skip={async () => {}}>
+            {() => <Box label="Steps a day" value={text} onChange={setText} />}
+          </Step>
+        </div>
+        <div className={css.half}>
+          <SignInCard><button type="button" className="primary-button">Continue</button></SignInCard>
+        </div>
+      </Part>
     </div>
   );
 }
