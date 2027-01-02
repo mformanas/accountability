@@ -48,8 +48,9 @@
 /* The race's details and its suggested plan. */
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .raceAsk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-/* What they do now is its own question, apart from the race above it. */
-.now { display: grid; gap: 12px; margin-top: 4px; padding-top: 16px; border-top: 2px solid var(--gs-line); }
+/* What they do now, and how they'll train: two questions on one screen, with a line between them. */
+.now { display: grid; gap: 12px; }
+.now + .now { margin-top: 4px; padding-top: 16px; border-top: 2px solid var(--gs-line); }
 .soon { display: grid; gap: 10px; justify-items: start; padding: 10px 14px; border-left: 6px solid #ffa04a; background: var(--gs-soft); line-height: 1.45; }
 .soon p { margin: 0; max-width: 66ch; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 16px; margin: 0; }
@@ -60,7 +61,7 @@
 .week li { display: grid; grid-template-columns: 3.2em 1fr; gap: 8px; padding: 5px 0; line-height: 1.35; border-top: 1px solid color-mix(in srgb, var(--gs-line) 30%, transparent); }
 .week li[data-rest] { opacity: 0.75; }
 @media (max-width: 720px) { .three { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 560px) { .full { grid-column: 1 / -1; } .now .three { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .full { grid-column: 1 / -1; } .three { grid-template-columns: 1fr; } }
 
 /* The daily moves: a yes or no for each, and the amount beside a yes. */
 .moves { display: grid; gap: 10px; }

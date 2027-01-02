@@ -9,15 +9,14 @@ import {
   buildCalendar,
   defaultRaceDate,
   isoToday,
-  LEVELS,
   loadRacePlan,
-  minDays,
+  longNow,
+  NOW_MAX,
   raceSettingsOf,
   suggestedStart,
   mondayOf,
   newRaceId,
   PRIORITY_LABEL,
-  RACE_ORDER,
   RACES,
   raceTitle,
   saveRacePlan,
@@ -26,6 +25,7 @@ import {
   unitOf,
   weekTotals,
   weekdayOf,
+  type Now,
   type PlanDay,
   type Priority,
   type RaceEntry,
@@ -37,7 +37,6 @@ import {
   type GoalSection,
   type MoveKey,
   type Session,
-  type Shared,
   type SplitDays,
   type Sport,
 } from "@/lib/racePlan";
@@ -46,8 +45,10 @@ import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, 
 import { PageLoader } from "@/components/PageLoader";
 import { api } from "@/lib/api";
 import { EARLIEST } from "@/lib/firstEntry";
+import { coveredByRaces, lookAt, suggestFor } from "@/lib/raceSetup";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import { DateField } from "./DateField";
+import { DAY_NAMES, NOW_LINE, NOW_TITLE, nowAsk, RaceField } from "./RaceFields";
 import { SelectField } from "./SelectField";
 import styles from "./SetGoalsCalendar.module.css";
 import { IconAction } from "@/components/workout/IconAction";
@@ -57,7 +58,6 @@ import { isHomeMeal } from "@/lib/activity";
 
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const SPLIT_OF_TITLE: Record<string, keyof SplitDays> = { "Leg day": "legs", "Push day": "push", "Pull day": "pull" };
 const strip = ({ clash, ...x }: Session): Session => x; // eslint-disable-line @typescript-eslint/no-unused-vars
 const short = (iso: string) => fromISO(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -74,10 +74,10 @@ const DAILY: { key: GoalKey; label: string; unit: string; max: number }[] = [
 ];
 /** Jan 1 (onboarding ask): weekly distances, in the units the first-time setup uses. */
 type WeeklyKey = "runWeek" | "rideWeek" | "swimWeek";
-const WEEKLY: { key: WeeklyKey; label: string; unit: string; field: string; hint: string; max: number }[] = [
-  { key: "runWeek", label: "Run", unit: "mi", field: "Miles a week", hint: "Like 10", max: 500 },
-  { key: "rideWeek", label: "Bike", unit: "mi", field: "Miles a week", hint: "Like 40", max: 2000 },
-  { key: "swimWeek", label: "Swim", unit: "m", field: "Meters a week", hint: "Like 2000", max: 100000 },
+const WEEKLY: { key: WeeklyKey; step: "run" | "ride" | "swim"; label: string; unit: string; field: string; hint: string; max: number }[] = [
+  { key: "runWeek", step: "run", label: "Run", unit: "mi", field: "Miles a week", hint: "Like 10", max: 500 },
+  { key: "rideWeek", step: "ride", label: "Bike", unit: "mi", field: "Miles a week", hint: "Like 40", max: 2000 },
+  { key: "swimWeek", step: "swim", label: "Swim", unit: "m", field: "Meters a week", hint: "Like 2000", max: 100000 },
 ];
 const SPLITS: { key: keyof SplitDays; label: string }[] = [
   { key: "legs", label: "Leg day" },
@@ -175,7 +175,9 @@ function SaveToast({ saving, savedAt }: { saving: boolean; savedAt: number }) {
   );
 }
 
-/** "A, B and C", for an options goal's line (Jan 1). */
+/** "A, B and C". */
+const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
 export function SetGoalsCalendar() {
   const [store, setStore] = useState<SavedPlan | null>(null);
   const [goals, setGoals] = useState<Goals | null>(null);
@@ -204,6 +206,7 @@ export function SetGoalsCalendar() {
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const openEdit = (slot: string, e: Edit) => setEdits((m) => ({ ...m, [slot]: e }));
   const closeEdit = (slot: string) => setEdits(({ [slot]: _, ...rest }) => rest);
+  const [racePicks, setRacePicks] = useState({ days: true, level: true });
   const [raceSnap, setRaceSnap] = useState<{ id: string; prev: RaceEntry | null } | null>(null);
   const [showAllClashes, setShowAllClashes] = useState(false);
   // Two tabs (Dec 29, his call): Setup (races, weight, daily goals, workout days) and Calendar. The address keeps the
@@ -350,11 +353,28 @@ export function SetGoalsCalendar() {
     const last = [...store.races].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     const date = last ? addDays(last.date, 7 * 8) : defaultRaceDate();
     const id = newRaceId();
-    const from = last ? raceSettingsOf(last, store.shared) : store.shared;
-    const fresh: RaceEntry = { id, kind: "half", name: "", date, goal: "finish", priority, start: suggestedStart("half", date, today), days: from.days, level: from.level, longDay: from.longDay };
+    // Jan 2 (his call): a race's level is its own, so nothing comes from another race. Level and days are suggested
+    // from what they do now, and show that until they pick.
+    const now = { longest: true } as const;
+    const fresh: RaceEntry = { id, kind: "half", name: "", date, goal: "finish", priority, start: suggestedStart("half", date, today), ...suggestFor("half", now), longDay: last ? raceSettingsOf(last, store.shared).longDay : 6 };
+    setRacePicks({ days: false, level: false });
     setStore((st) => (st ? { ...st, askedRace: true, races: [...st.races, fresh] } : st));
     setEditingRace(id);
     setRaceSnap({ id, prev: null });
+  };
+  /** A change in the race's form. While a new race's level and days aren't picked, they follow the race and what they do now. */
+  const changeRace = (r: RaceEntry, p: Partial<RaceEntry>) => {
+    const picks = raceSnap?.prev ? { days: true, level: true } : { days: racePicks.days || p.days !== undefined, level: racePicks.level || p.level !== undefined };
+    setRacePicks(picks);
+    const sug = suggestFor(p.kind ?? r.kind, p.now ?? r.now ?? { longest: true });
+    setRace(r.id, { ...p, ...(picks.days ? {} : { days: sug.days }), ...(picks.level ? {} : { level: sug.level }) });
+  };
+  /** What they do now, one sport at a time; an emptied box goes by the level again. */
+  const changeNow = (r: RaceEntry, key: "run" | "ride" | "swim", typed: string) => {
+    const own = raceSettingsOf(r, shared);
+    const { level: _, ...had } = r.now?.longest ? r.now : { ...(r.now ? longNow(r.kind, own.days, r.now) : {}), level: own.level, longest: true as const };
+    const now: Now = { ...had, [key]: typed.trim() && Number(typed) >= 0 ? Math.min(NOW_MAX[key], Number(typed)) : undefined };
+    changeRace(r, { now: { ...now, level: own.level } });
   };
   const startRaceEdit = (r: RaceEntry) => {
     setEditingRace(r.id);
@@ -648,6 +668,20 @@ export function SetGoalsCalendar() {
     </label>
   );
 
+  const showCalendar = (day: string) => {
+    setMonth(monthOf(day));
+    switchTab("calendar");
+    window.scrollTo({ top: 0 });
+  };
+  /** Jan 2 (his call): which of run, bike and swim the coming races already set, "for their FYI", and until when. */
+  const raceSets = (step: "run" | "ride" | "swim") => {
+    const races = store.races.filter((r) => coveredByRaces([r], today).includes(step)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    if (!races.length) return null;
+    const names = races.map((r) => r.name.trim() || `your ${RACES[r.kind].label}`);
+    const start = races.map((r) => raceSettingsOf(r, shared).start).sort()[0];
+    const day = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(d.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) });
+    return `Already set up by your race plan for ${listed(names)}, ${start > today ? `from ${day(start)} ` : ""}until ${day(races[races.length - 1].date)}.`;
+  };
   const thisWeek = weekTotals(plan, mondayOf(today));
   const custom = store.custom ?? [];
   const dailyLine = [
@@ -749,10 +783,8 @@ export function SetGoalsCalendar() {
                           label={`Show ${raceTitle(r)} on the calendar`}
                           className={styles.iconAct}
                           onClick={() => {
-                            setMonth(monthOf(r.date));
-                            switchTab("calendar");
+                            showCalendar(r.date);
                             setPicked(r.date);
-                            window.scrollTo({ top: 0 });
                           }}
                         />
                         <IconAction
@@ -764,21 +796,47 @@ export function SetGoalsCalendar() {
                       </span>
                     </li>
                   );
+                const f = { race: { ...r, ...own }, change: (p: Partial<RaceEntry> | { kind: RaceEntry["kind"] | "" }) => changeRace(r, p as Partial<RaceEntry>), className: styles.boxed };
+                // A race set up before Jan 2 holds a week's totals; its boxes show the longest sessions those come to.
+                const long = r.now ? longNow(r.kind, own.days, r.now) : {};
+                const has = r.now?.longest ? long : { run: long.run && Math.round(long.run * 2) / 2, ride: long.ride && Math.round(long.ride), swim: long.swim && Math.round(long.swim / 50) * 50 };
+                const look = r.date > own.start ? lookAt({ ...r, ...own }, today) : null;
+                const first = look && look.weeks > 1 ? weekLine(look.first) : "";
                 return (
                   <li key={r.id} className={styles.raceCard} data-priority={r.priority}>
                     <div className={styles.inputs}>
-                      <SelectField className={styles.boxed} label="Race" value={r.kind} onChange={(v) => setRace(r.id, { kind: v as RaceEntry["kind"] })} options={RACE_ORDER.map((k) => [k, RACES[k].label])} />
+                      <RaceField {...f} field="kind" />
                       <label>
                         <span>Name</span>
                         <input type="text" value={r.name} placeholder="Optional" maxLength={60} onChange={(e) => setRace(r.id, { name: e.target.value })} />
                       </label>
-                      <DateField className={styles.boxed} label="Race day" min={r.date && r.date < today ? r.date : today} value={r.date} onChange={(d) => setRace(r.id, { date: d })} />
-                      <SelectField className={styles.boxed} label="Priority" value={r.priority} onChange={(v) => setRace(r.id, { priority: v as Priority })} options={(["A", "B", "C"] as Priority[]).map((p) => [p, PRIORITY_LABEL[p]])} />
-                      <SelectField className={styles.boxed} label="Goal" value={r.goal} onChange={(v) => setRace(r.id, { goal: v as RaceEntry["goal"] })} options={[["finish", "Finish feeling good"], ["time", "Chase a time"]]} />
-                      <DateField className={styles.boxed} label="Plan starts" max={r.date || undefined} value={own.start} onChange={(d) => setRace(r.id, { start: d })} />
-                      <SelectField className={styles.boxed} label="Run, bike, swim days a week" value={String(own.days)} onChange={(v) => setRace(r.id, { days: Number(v) })} options={[3, 4, 5, 6].filter((n) => n >= (RACES[r.kind].tri ? minDays("sprint") : 3)).map((n) => [String(n), `${n} days`])} />
-                      <SelectField className={styles.boxed} label="Level" value={own.level} onChange={(v) => setRace(r.id, { level: v as Shared["level"] })} options={LEVELS.map((l) => [l.key, l.label])} />
-                      <SelectField className={styles.boxed} label="Long day" value={String(own.longDay)} onChange={(v) => setRace(r.id, { longDay: Number(v) })} options={WEEKDAY_NAMES.map((n, i) => [String(i), n])} />
+                      <RaceField {...f} field="date" min={r.date && r.date < today ? r.date : today} />
+                      <RaceField {...f} field="start" />
+                      <RaceField {...f} field="priority" />
+                      <RaceField {...f} field="goal" />
+                    </div>
+                    <div className={styles.raceAsk}>
+                      <h3 className={styles.part}>{NOW_TITLE}</h3>
+                      <p className={styles.note}>{NOW_LINE}</p>
+                      <div className={styles.inputs}>
+                        {nowAsk(r.kind).map((a) => (
+                          <label key={a.key}>
+                            <span>
+                              {a.label} <small>({a.unit})</small>
+                            </span>
+                            <input type="number" inputMode="decimal" min="0" step="any" value={has[a.key] ?? ""} placeholder={a.hint} onChange={(e) => changeNow(r, a.key, e.target.value)} />
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className={styles.raceAsk}>
+                      <h3 className={styles.part}>How you&apos;ll train</h3>
+                      <div className={styles.inputs}>
+                        <RaceField {...f} field="level" />
+                        <RaceField {...f} field="days" />
+                        <RaceField {...f} field="longDay" />
+                      </div>
+                      {first && <p className={styles.note} aria-live="polite">This race&apos;s first full week adds up to {first}.</p>}
                     </div>
                     <div className={styles.raceFoot}>
                       <span className={styles.note}>{roleNote}</span>
@@ -802,6 +860,14 @@ export function SetGoalsCalendar() {
                 );
               })}
             </ul>
+            {/* Jan 2 (his call): "do mention somewhere that I will be able to see the details in the calendar tab." */}
+            <p className={styles.note}>
+              See each day&apos;s training in the{" "}
+              <button type="button" className={styles.noteLink} onClick={() => showCalendar(plan.first && plan.first > today ? plan.first : today)}>
+                Calendar tab
+              </button>
+              .
+            </p>
             <button type="button" className={`text-button ${styles.start}`} onClick={addRace} hidden={editingRace !== null}>
               Add another race
             </button>
@@ -1039,20 +1105,32 @@ export function SetGoalsCalendar() {
         <h2 id="week-title" className={styles.title}>
           Cardio
         </h2>
-        <p className={styles.note}>In a week your race plan sets running, biking or swimming, the plan&rsquo;s distance counts instead.</p>
+        {coveredByRaces(store.races, today).length > 0 && <p className={styles.note}>While a race plan is on, its distance counts. Your own weekly distance counts in the other weeks.</p>}
         <div className={styles.customList}>
           {WEEKLY.map((f) => {
             const v = goals[f.key];
+            const sets = raceSets(f.step);
+            const row = (content: React.ReactNode) =>
+              sets ? (
+                <div key={f.key} className={styles.sportRow}>
+                  <p className={styles.note}>
+                    <b>{f.label}:</b> {sets}
+                  </p>
+                  {content}
+                </div>
+              ) : (
+                content
+              );
             if (weekDraft?.key !== f.key && v)
-              return goalLine(f.key, `${f.label.toLowerCase()} goal`, <><b>{f.label}</b><span> · {v.toLocaleString("en-US", { maximumFractionDigits: 1 })} {f.unit} a week</span></>, () => setWeekDraft({ key: f.key, val: String(v) }), () => setDaily(f.key, "", f.max));
+              return row(goalLine(f.key, `${f.label.toLowerCase()} goal`, <><b>{f.label}</b><span> · {v.toLocaleString("en-US", { maximumFractionDigits: 1 })} {f.unit} a week</span></>, () => setWeekDraft({ key: f.key, val: String(v) }), () => setDaily(f.key, "", f.max)));
             if (weekDraft?.key !== f.key)
-              return (
+              return row(
                 <button key={f.key} type="button" className={`text-button ${styles.start}`} onClick={() => setWeekDraft({ key: f.key, val: "" })}>
                   Add a weekly {f.label.toLowerCase()} distance
-                </button>
+                </button>,
               );
             const n = Number(weekDraft.val);
-            return (
+            return row(
               <div key={f.key} className={styles.editBox}>
                 <div className={styles.inputs}>
                   <label>
@@ -1069,7 +1147,7 @@ export function SetGoalsCalendar() {
                   () => setWeekDraft(null),
                   n > 0 && n <= f.max,
                 )}
-              </div>
+              </div>,
             );
           })}
           {ownList("cardio")}
@@ -1393,7 +1471,7 @@ export function SetGoalsCalendar() {
               <p className={styles.note}>This moves the race itself, and the plan rebuilds around the new date.</p>
             ) : pending.kind === "weekly" ? (
               <p className={styles.note}>
-                Every week moves it from {WEEKDAY_NAMES[weekdayOf(pending.from)]} to {WEEKDAY_NAMES[weekdayOf(pending.to)]} in all weeks.
+                Every week moves it from {DAY_NAMES[weekdayOf(pending.from)]} to {DAY_NAMES[weekdayOf(pending.to)]} in all weeks.
               </p>
             ) : (
               <p className={styles.note}>You added this one yourself, so it moves just this once.</p>

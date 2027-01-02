@@ -10,14 +10,14 @@ import { foodEstimate, type FoodAnswers, type FoodEstimate } from "@/lib/foodTar
 import { startTour } from "@/lib/guidedTour";
 import { cleanGoals, GOAL_FIELDS, loadGoals, saveGoals, type GoalKey, type Goals } from "@/lib/goals";
 import { FOOD_STEPS, GOAL_STEPS, loadWelcome, needsWelcome, RACE_STEPS, saveWelcome, WELCOME_STEPS, type FoodStep as FoodScreen, type GoalStep, type RaceStep, type WelcomeStep } from "@/lib/onboarding";
-import { loadRacePlan, RACES, saveRacePlan, type CustomGoal, type RaceEntry, type SavedPlan, type SplitDays } from "@/lib/racePlan";
-import { coveredByRaces, lookAt } from "@/lib/raceSetup";
+import { loadRacePlan, saveRacePlan, type CustomGoal, type RaceEntry, type SavedPlan, type SplitDays } from "@/lib/racePlan";
+import { coveredByRaces, draftOf, lookAt, newDraft, raceFrom, type RaceDraft } from "@/lib/raceSetup";
 import { getCurrentUser, setMyName, typedName } from "@/lib/session";
 import { ACTIVITY, type Activity } from "@/lib/weightGoal";
 import { NinjaGuide } from "./NinjaGuide";
 import { DateField } from "./DateField";
 import log from "./QuickLogPage.module.css";
-import { RaceChoice, RaceDetails, RacePlanStep } from "./WelcomeRace";
+import { draftReady, RaceChoice, RaceDetails, RacePlanStep, RaceTraining } from "./WelcomeRace";
 import { OwnGoals } from "./WelcomeOwn";
 import { MovesStep } from "./WelcomeMoves";
 import { SignInCard, WelcomeNinja } from "./SignInCard";
@@ -46,14 +46,15 @@ import css from "./Welcome.module.css";
  * buttons of Log a goal, so Poster and Woodblock both apply. Each answer is saved as they go on.
  */
 const HUE: Record<WelcomeStep, string> = {
-  signin: "#ffa04a", name: "#ffa04a", race: "#ff7f66", "race-details": "#ff7f66", "race-plan": "#ff7f66", own: "#b79bf0", steps: "#ffa04a", run: "#ff7f66", ride: "#8fd48f", swim: "#7fd0ea", strength: "#f28cc6", moves: "#f28cc6", weight: "#7cc7c7", food: "#8fd48f", "food-type": "#8fd48f", "food-generate": "#8fd48f", "food-check": "#8fd48f", health: "#ff7f9e", "health-steps": "#ff7f9e",
+  signin: "#ffa04a", name: "#ffa04a", race: "#ff7f66", "race-details": "#ff7f66", "race-training": "#ff7f66", "race-plan": "#ff7f66", own: "#b79bf0", steps: "#ffa04a", run: "#ff7f66", ride: "#8fd48f", swim: "#7fd0ea", strength: "#f28cc6", moves: "#f28cc6", weight: "#7cc7c7", food: "#8fd48f", "food-type": "#8fd48f", "food-generate": "#8fd48f", "food-check": "#8fd48f", health: "#ff7f9e", "health-steps": "#ff7f9e",
 };
 const TITLE: Record<GoalStep, string> = { race: "Race", own: "Your own goals", steps: "Steps", run: "Running", ride: "Biking", swim: "Swimming", strength: "Strength days", moves: "Daily moves", weight: "Weight", food: "Food" };
 /** What the ninja says on each screen: what the step is for, in one line. */
 const SAY: Record<Exclude<WelcomeStep, "signin">, string> = {
   name: "Nice to meet you! Check your name, and then we'll set your goals one at a time.",
   race: "Is a race coming up? Tell me about it and I'll suggest a training plan that builds up to it.",
-  "race-details": "First the race, and the day you want to start training. Then tell me what you do in a normal week now, and your plan builds from there. 0 is fine.",
+  "race-details": "Tell me about the race, and the day you want to start training. An A race gets its own full plan; B and C races fit into another one's.",
+  "race-training": "Now about you. Your plan starts from what you can do today, and builds up from there. It's fine to start from 0.",
   "race-plan": "Here's a plan that builds up to race day. Change anything that doesn't fit your week.",
   own: "Anything else you want to do every day? It can be a number, a yes or no, or a few options to pick from, like home meals.",
   steps: "Steps are a goal for every day, so they're an easy one to keep up.",
@@ -86,7 +87,8 @@ const stepsFor = (plan: SavedPlan | null) => {
 const asked = (s: WelcomeStep, steps: GoalStep[]): WelcomeStep => (!isGoal(s) || steps.includes(s) ? s : steps.find((x) => GOAL_STEPS.indexOf(x) > GOAL_STEPS.indexOf(s)) ?? s);
 const before = (s: WelcomeStep, steps: GoalStep[]): WelcomeStep => {
   if (s === "food-check") return "food-generate";
-  if (s === "race-plan") return "race-details";
+  if (s === "race-plan") return "race-training";
+  if (s === "race-training") return "race-details";
   if (isFood(s) || isRace(s)) return goalOf(s)!;
   if (s === "health-steps") return "health";
   if (s === "health") return steps[steps.length - 1];
@@ -102,8 +104,9 @@ export function Welcome() {
   // The estimate's answers and result live only here, so a refresh forgets them.
   const [answers, setAnswers] = useState<Partial<FoodAnswers>>({});
   const [estimate, setEstimate] = useState<FoodEstimate | null>(null);
-  // The race being added, until its plan is kept.
-  const [race, setRace] = useState<RaceEntry | null>(null);
+  // The race being added or changed, until its plan is kept. Every answer goes in as it's given.
+  const [draft, setDraft] = useState<RaceDraft | null>(null);
+  const [blank] = useState(newDraft);
   const page = useRef<HTMLDivElement>(null);
 
   const home = () => router.replace(`/${isDemo() ? `?demo=${demoParam()}` : ""}`);
@@ -173,15 +176,22 @@ export function Welcome() {
 
   // The estimate's check without an estimate (the browser's Forward after a refresh): back to its questions.
   const steps = stepsFor(plan);
-  const on: WelcomeStep = at === "food-check" && !estimate ? "food-generate" : at === "race-plan" && !race ? "race-details" : asked(at, steps);
+  const on: WelcomeStep = at === "food-check" && !estimate ? "food-generate" : (at === "race-plan" || at === "race-training") && !(draft && draftReady(draft)) ? "race-details" : asked(at, steps);
   const goal = goalOf(on);
   const n = goal ? steps.indexOf(goal) + 1 : 0;
   const mine = plan?.races[0];
+  const race = draft ?? (mine ? draftOf(mine) : blank);
+  const change = (p: Partial<RaceDraft>) => setDraft((d) => ({ ...(d ?? race), ...p }));
+  const keepRaces = async (races: RaceEntry[], stay = false) => {
+    await keep(null, { races, ...(stay ? {} : { askedRace: true }) }, stay);
+    setDraft(null);
+  };
+  const others = (plan?.races ?? []).slice(1);
   const covered = coveredByRaces(plan?.races ?? []);
   // Said once, on the screen after the race: why the next question isn't about running.
   const done = covered.length && steps[1] === on ? `Your race plan covers ${covered.length > 1 ? "running, biking and swimming" : "your running"}, so that's set. ` : "";
   const title = at === "name" || at === "signin" ? "Welcome" : n ? "Set your goals" : "Connect Apple Health";
-  const say = on === "signin" ? null : on === "food-check" && estimate && !estimate.ok ? "I can't suggest numbers for this one, and that's okay. You still have a good way to go on." : on === "race-plan" && race && lookAt(race).short ? "There isn't much time, so I kept this plan gentle. Change anything that doesn't fit." : done + SAY[on];
+  const say = on === "signin" ? null : on === "food-check" && estimate && !estimate.ok ? "I can't suggest numbers for this one, and that's okay. You still have a good way to go on." : on === "race-plan" && draftReady(race) && lookAt(raceFrom(race)).short ? "There isn't much time, so I kept this plan gentle. Change anything that doesn't fit." : done + SAY[on];
   return (
     <div className={`goals-page ${css.page}`} ref={page}>
       <div className={css.column}>
@@ -236,25 +246,17 @@ export function Welcome() {
           <RaceChoice
             race={mine}
             add={async () => {
-              setRace(null);
+              setDraft(race);
               await go("race-details");
             }}
             next={() => go(after(on, steps))}
-            skip={() => keep(null, { races: (plan?.races ?? []).slice(1), askedRace: true })}
-            remove={() => keep(null, { races: (plan?.races ?? []).slice(1) }, true)}
+            skip={() => keepRaces(others)}
+            remove={() => keepRaces(others, true)}
           />
         )}
-        {on === "race-details" && (
-          <RaceDetails
-            race={race ?? mine}
-            skip={() => keep(null, { races: (plan?.races ?? []).slice(1), askedRace: true })}
-            next={async (r) => {
-              setRace(r);
-              await go("race-plan");
-            }}
-          />
-        )}
-        {on === "race-plan" && race && <RacePlanStep race={race} change={setRace} save={() => keep(null, { races: [race, ...(plan?.races ?? []).slice(1)], askedRace: true })} skip={() => keep(null, { races: (plan?.races ?? []).slice(1), askedRace: true })} />}
+        {on === "race-details" && <RaceDetails draft={race} change={change} skip={() => keepRaces(others)} next={() => go("race-training")} />}
+        {on === "race-training" && <RaceTraining draft={race} change={change} skip={() => keepRaces(others)} next={() => go("race-plan")} />}
+        {on === "race-plan" && draftReady(race) && <RacePlanStep draft={race} change={change} save={(r) => keepRaces([r, ...others])} skip={() => keepRaces(others)} />}
         {(on === "steps" || on === "run" || on === "ride" || on === "swim") && <NumberStep key={on} step={on} goals={goals} save={(g) => keep(g, null)} />}
         {on === "own" && <OwnGoals goals={plan?.custom ?? []} change={(custom: CustomGoal[]) => keep(null, { custom }, true)} next={() => go(after(on, steps))} />}
         {at === "strength" && <StrengthStep goals={goals} split={plan?.split ?? NO_DAYS} save={keep} />}

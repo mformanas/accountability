@@ -54,9 +54,12 @@ export type RaceSettings = {
 
 /** Each race keeps its own plan settings (Dec 29, his call); a race saved before that uses the shared ones. */
 export type RaceEntry = { id: string; kind: RaceKind; name: string; date: string; goal: RaceGoal; priority: Priority; start?: string; days?: number; level?: Level; longDay?: number; now?: DoingNow };
-/** What they do in a usual week now (Jan 1, the first-time setup asks): miles run and biked, meters swum. The plan
- *  starts no higher than this. It belongs to the level it was worked out for: picking another level on Set goals drops it. */
-export type DoingNow = { level: Level; run: number; ride: number; swim: number };
+/** The longest they run, bike and swim in one go now (miles, miles, meters), asked in the first-time setup and on Set
+ *  goals. The race's plan starts no higher than this, whatever level they pick; one left out goes by the level.
+ *  Races set up before Jan 2, 2027 hold a usual week's totals instead (no `longest`), which count only for the level
+ *  they were worked out for. */
+export type DoingNow = { level: Level; run?: number; ride?: number; swim?: number; longest?: true };
+export type Now = Omit<DoingNow, "level">;
 export type Shared = { start: string; days: number; level: Level; longDay: number };
 /** "Every week" drags of plan sessions: that sport's sessions on weekday `from` go to weekday `to` (Monday 0). */
 export type DayMove = { sport: Sport; from: number; to: number };
@@ -213,18 +216,20 @@ export type Plan = {
 
 /** The long run's share of a week's miles, by days a week. */
 const longShare = (days: number) => (days <= 3 ? 0.4 : days === 4 ? 0.35 : days === 5 ? 0.3 : 0.27);
-/** The long sessions that a week they do now already holds, from the same week shapes as below. */
-function longNow(kind: RaceKind, days: number, now: Omit<DoingNow, "level">) {
-  if (!RACES[kind].tri) return { run: now.run * longShare(days), ride: 0, swim: 0 };
-  return { run: now.run / (days >= 6 ? 1.85 : 1.45), ride: now.ride / 1.45, swim: now.swim / (days >= 5 ? 1.8 : 1) };
+/** The longest sessions they do now; worked out from a week's totals for a race that holds those. */
+export function longNow(kind: RaceKind, days: number, now: Now): { run?: number; ride?: number; swim?: number } {
+  if (now.longest) return now;
+  const { run = 0, ride = 0, swim = 0 } = now;
+  if (!RACES[kind].tri) return { run: run * longShare(days), ride: 0, swim: 0 };
+  return { run: run / (days >= 6 ? 1.85 : 1.45), ride: ride / 1.45, swim: swim / (days >= 5 ? 1.8 : 1) };
 }
 /** The level whose first week is closest to what they do now without passing it; "new" when none fits. */
-export function levelFor(kind: RaceKind, days: number, now: Omit<DoingNow, "level">): Level {
+export function levelFor(kind: RaceKind, days: number, now: Now): Level {
   const r = RACES[kind];
   const has = longNow(kind, days, now);
   const fits = (l: Level) => {
     const i = LEVEL_I[l];
-    return has.run >= r.run[i] * START_SHARE[l] && (!r.ride || has.ride >= r.ride[i] * START_SHARE[l]) && (!r.swim || has.swim >= r.swim[i] * START_SHARE[l]);
+    return (has.run ?? 0) >= r.run[i] * START_SHARE[l] && (!r.ride || (has.ride ?? 0) >= r.ride[i] * START_SHARE[l]) && (!r.swim || (has.swim ?? 0) >= r.swim[i] * START_SHARE[l]);
   };
   return (["experienced", "some"] as Level[]).find(fits) ?? "new";
 }
@@ -257,7 +262,7 @@ function buildBlock(s: RaceSettings): Block {
   const lv = LEVEL_I[s.level];
   const share = START_SHARE[s.level];
   // Someone who said what they do now starts there, up to 85% of the longest the plan gets to.
-  const now = s.now?.level === s.level ? longNow(s.kind, s.days, s.now) : null;
+  const now = s.now && (s.now.longest || s.now.level === s.level) ? longNow(s.kind, s.days, s.now) : null;
   const from = (top: number, has: number | undefined, least: number) => (has === undefined ? top * share : Math.min(top * 0.85, Math.max(least, has)));
   const start = {
     run: Math.max(2, from(race.run[lv], now?.run, 2)),
@@ -301,7 +306,7 @@ function buildBlock(s: RaceSettings): Block {
     const lerp = (a: number, b: number) => (a + (b - a) * sh.ramp) * sh.share;
     const vol = { run: lerp(start.run, peak.run), ride: lerp(start.ride, peak.ride), swim: lerp(start.swim, peak.swim) };
     const week = race.tri ? triWeek(s, sh.phase, vol) : runWeek(s, sh.phase, vol);
-    if (now && !s.now!.run && (sh.phase === "Base" || weeks < race.minWeeks)) week.forEach((day, d) => (week[d] = day.map(runWalk)));
+    if (now && s.now!.run === 0 && (sh.phase === "Base" || weeks < race.minWeeks)) week.forEach((day, d) => (week[d] = day.map(runWalk)));
     if (sh.phase === "Race week") raceWeek(week, weekdayOf(s.date), race, s.kind);
     const last = phases[phases.length - 1];
     if (last && last.phase === sh.phase) last.to = addDays(mon, 6);
@@ -793,11 +798,16 @@ const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{
 const cleanDays = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : []);
 const LEVEL_KEYS: Level[] = ["new", "some", "experienced"];
 
+/** The most that can be typed for one session now. */
+export const NOW_MAX = { run: 100, ride: 300, swim: 20000 };
 const amount = (v: unknown, max: number) => (typeof v === "number" && v > 0 ? Math.min(max, v) : 0);
 function cleanNow(v: unknown): DoingNow | undefined {
   const o = v as Record<string, unknown> | null | undefined;
   const level = o && typeof o === "object" ? LEVEL_KEYS.find((x) => x === o.level) : undefined;
-  return o && level ? { level, run: amount(o.run, 200), ride: amount(o.ride, 1000), swim: amount(o.swim, 50000) } : undefined;
+  if (!o || !level) return undefined;
+  if (o.longest !== true) return { level, run: amount(o.run, 200), ride: amount(o.ride, 1000), swim: amount(o.swim, 50000) };
+  const own = (k: "run" | "ride" | "swim") => (typeof o[k] === "number" && (o[k] as number) >= 0 ? { [k]: Math.min(NOW_MAX[k], o[k] as number) } : {});
+  return { level, longest: true, ...own("run"), ...own("ride"), ...own("swim") };
 }
 
 function cleanRace(v: unknown): RaceEntry | null {

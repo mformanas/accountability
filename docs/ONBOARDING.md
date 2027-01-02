@@ -15,7 +15,7 @@ Try it: **New person** in the Test box on the test site (`/accountability/test/?
 | The screens | `components/Welcome.tsx`, at `/welcome/`; their shared card, boxes and lists in `components/WelcomeStep.tsx` |
 | The sign-in card and the ninja's welcome | `components/SignInCard.tsx`, used by the real sign-in page (`components/GoogleSignIn.tsx`). The test site starts at the name. |
 | The ninja helper and his speech bubble, on every screen | `components/NinjaGuide.tsx` (the figure is the Cardio banner's, `NinjaFigure` in `components/RunArt.tsx`); his lines are `SAY` in `Welcome.tsx` |
-| Race: details, suggested plan | `components/WelcomeRace.tsx`, `lib/raceSetup.ts`; the plan itself is `lib/racePlan.ts` |
+| Race: details, training, suggested plan | `components/WelcomeRace.tsx`, `lib/raceSetup.ts`; the plan itself is `lib/racePlan.ts` |
 | Food targets worked out from the weight goal | `lib/foodTargets.ts`, on the sum in `lib/weightGoal.ts` |
 | Daily moves (push-ups, pull-ups, squats, dead hang) | `components/WelcomeMoves.tsx`; the list and suggested amounts are `DAILY_MOVES` in `lib/goals.ts` |
 | Own goals | `components/WelcomeOwn.tsx`, with the form that Set goals uses, `components/OwnGoalForm.tsx` |
@@ -38,14 +38,22 @@ Rules it keeps:
 - Only the welcome moves (the ninja runs in), and not for someone who asked for less motion.
 - A race leaves out the cardio screens it trains for (a run: running; a triathlon: all three), and the progress bar
   counts the screens that are left.
-- The race step also asks when the plan starts (Jan 2, his call): today is filled in, and it can be any day up to race day.
+- The race step asks when the plan starts (Jan 2, his call): today is filled in, and it can be any day up to race day.
   Nothing is planned before that day, also in a week it starts partway through. Until then the dashboard's Cardio section
   says "Race plan, Starts Jan 20" (`planAhead` in `lib/racePlan.ts`), and a tap opens the calendar.
-- The race step asks for the race, then, apart from it, "What you do in a normal week now". 0 or an empty box both mean not
-  started: the plan then begins at about 2 miles, 5 by bike and 200 m, with walking in the runs and nothing quick.
-- A race plan starts from what they do in a week now (`now` on the race), and adds at most a mile a week to the
-  long run. With too little time it says so and offers the longest race there is time for. Picking another level on Set
-  goals drops `now`.
+- The race step has two screens, then the plan. They ask everything Set goals asks about a race, with the same fields
+  (`components/RaceFields.tsx`; Jan 2, his call: "Onboarding should ask all these questions as well"): race, name, race day,
+  plan starts, priority and goal, then what they do now, level, days a week and long day. Level and days show a suggestion
+  that follows what they typed until they pick their own; a pick always wins. Every answer is kept as it's given
+  (`RaceDraft` in `lib/raceSetup.ts`), so Back, another race or the shorter-race button loses none of it.
+- "The longest you do in one go now" (`now` on the race, `longest: true`) is one run, ride and swim, not a week's total. The
+  plan starts there, whatever the level. 0 means not started: about 2 miles, 5 by bike and 200 m, with walking in the runs.
+  An empty box goes by the level. Races set up before Jan 2 hold a usual week's totals, read as before until they're edited.
+- A plan adds at most a mile a week to the long run. With too little time it says so and offers the longest race there is
+  time for.
+- Races are planned side by side (Jan 2, his calls): each main race builds its own plan from its own start and level, and a
+  week that two of them train in is shared, the longer session counting, never added up (`shareWeek` in `lib/racePlan.ts`).
+  A race's taper, race week and easy weeks after decide that race's own sports. Edited days stay as they were edited.
 - The food estimate: Mifflin-St Jeor resting burn (Am J Clin Nutr 1990; 51:241-7) times activity, less or more for the
   weight goal; with no weight goal, staying at their weight. At most 2 lb lost a week (NHLBI), never under resting burn or
   1,500 kcal (1,200 for women). None under 18, or when the goal is under a BMI of 18.5: it says so kindly, and they can type

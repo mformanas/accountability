@@ -18,8 +18,8 @@ export type GoalStep = (typeof GOAL_STEPS)[number];
 /** The food goal's own screens, after its choice: type the targets, or answer a few questions and check the estimate. */
 export const FOOD_STEPS = ["food-type", "food-generate", "food-check"] as const;
 export type FoodStep = (typeof FOOD_STEPS)[number];
-/** A race's own screens: its details, then the suggested plan. */
-export const RACE_STEPS = ["race-details", "race-plan"] as const;
+/** A race's own screens: its details, how they train, then the suggested plan. */
+export const RACE_STEPS = ["race-details", "race-training", "race-plan"] as const;
 export type RaceStep = (typeof RACE_STEPS)[number];
 export type WelcomeStep = "signin" | "name" | GoalStep | RaceStep | FoodStep | "health" | "health-steps";
 export const WELCOME_STEPS: readonly WelcomeStep[] = ["signin", "name", ...GOAL_STEPS, ...RACE_STEPS, ...FOOD_STEPS, "health", "health-steps"];
