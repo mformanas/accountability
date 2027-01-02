@@ -449,7 +449,8 @@ select, input[type="search"], input[type="date"], input[type="number"] {
 /* The link panel: the workout on the left, its button at the right. */
 .link-choices li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
 .link-choices li > :not(button) { grid-column: 1; }
-.link-choices li > button { grid-column: 2; grid-row: 1 / span 3; }
+.link-choices li > button { grid-column: 2; grid-row: 1 / span 3; min-height: 44px; padding: 8px 16px; cursor: pointer; }
+.link-choices li > button:disabled { opacity: 0.45; cursor: default; }
 .icon-action.entry-edit { width: 40px; height: 40px; box-shadow: none; }
 .icon-action.entry-edit svg { width: 18px; height: 18px; }
 :root[data-demo][data-dtheme="poster"] .src-tag { color: var(--poster-ink, #141414); background: var(--poster-cream, #fff8e1); border-radius: 0; }
