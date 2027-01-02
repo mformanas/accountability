@@ -5,7 +5,6 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { ConnectHealthSteps } from "@/components/HealthRoute";
 import { PageLoader } from "@/components/PageLoader";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
-import { isDemo } from "@/lib/demo";
 import { foodEstimate, type FoodAnswers, type FoodEstimate } from "@/lib/foodTargets";
 import { startTour } from "@/lib/guidedTour";
 import { cleanGoals, GOAL_FIELDS, loadGoals, saveGoals, type GoalKey, type Goals } from "@/lib/goals";

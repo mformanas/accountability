@@ -1,7 +1,6 @@
 "use client";
 
 import { heatOf } from "@/lib/heat";
-import Link from "next/link";
 import { createContext, type CSSProperties, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { monthFigures, TrendChart } from "@/components/workout/TrendChart";
