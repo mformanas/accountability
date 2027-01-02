@@ -7,6 +7,8 @@ import { useCurrentUser } from "@/lib/session";
 import { RequireUser } from "@/components/RequireUser";
 import { checkScriptSignIn } from "@/lib/googleAuth";
 import { googleSyncCode } from "@/lib/store/sheets";
+import { fromISO } from "@/lib/dates";
+import { useHealthConnected } from "@/lib/healthConnected";
 import s from "./QuickLogPage.module.css";
 
 /** Connect Apple Health, with only the link and the steps (his Dec 31 words). */
@@ -27,6 +29,7 @@ const EXAMPLE_LINK = "https://script.google.com/macros/s/EXAMPLE-ONLY/exec?actio
  * activity will be automatically logged here." Steps follow the Health Sync app in ios/ as it works today.
  */
 function ConnectHealth() {
+  const latest = useHealthConnected();
   const [back, setBack] = useState("/");
   useEffect(() => setBack(isDemo() ? `/?demo=${demoParam()}` : "/"), []);
   return (
@@ -35,13 +38,22 @@ function ConnectHealth() {
         <Link href={back} className="back-icon" aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
-        <h1 className="goals-page-title" data-long>Connect Apple Health</h1>
+        <h1 className="goals-page-title" data-long>{latest ? "Apple Health connected" : "Connect Apple Health"}</h1>
       </div>
       <div className={s.wrap} data-tab="health">
-        <p className={s.connectLead}>
-          Once you connect, your activity will be automatically logged here. For example, the workouts, runs and steps
-          your Apple Watch records, and food you log in an app like MyFitnessPal.
-        </p>
+        {/* Jan 2 (his call): once his Apple Health data is coming in, the page says so. The link and steps stay, for
+            setting Health Sync up again on a new phone. */}
+        {latest ? (
+          <p className={s.connectLead}>
+            Your Apple Health activity is coming in. The latest day that came is {fromISO(latest).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}.
+            The link and steps below are for setting up Health Sync again, for example on a new phone.
+          </p>
+        ) : (
+          <p className={s.connectLead}>
+            Once you connect, your activity will be automatically logged here. For example, the workouts, runs and steps
+            your Apple Watch records, and food you log in an app like MyFitnessPal.
+          </p>
+        )}
         <ConnectHealthSteps />
       </div>
     </div>

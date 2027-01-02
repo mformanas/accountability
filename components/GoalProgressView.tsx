@@ -22,6 +22,7 @@ import { tourHere } from "@/lib/setupOn";
 import { isHomeMeal, rangeStart } from "@/lib/activity";
 import { allOptions, isOptionsGoal, liveOptions, optionsIn, optionsItem, optionsName, optionsScore, type GoalOption } from "@/lib/goalOptions";
 import { api } from "@/lib/api";
+import { useHealthConnected } from "@/lib/healthConnected";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
 import { withoutSports } from "@/lib/workouts";
@@ -539,6 +540,7 @@ function GoalsMenu({ canLog }: { canLog: boolean }) {
   const [look, setLook] = useState<"poster" | "wood">("poster");
   useEffect(() => setLook(demoStyle()), []);
   const [menu, setMenu] = useState(false);
+  const healthIn = useHealthConnected();
   const dq0 = isDemo() ? `?demo=${demoParam()}` : "";
   const box = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -560,8 +562,9 @@ function GoalsMenu({ canLog }: { canLog: boolean }) {
           {canLog && <Link role="menuitem" href={`/log/${dq0}`}>Log a goal</Link>}
           <Link role="menuitem" href={`/goals/${dq0}`}>Set goals</Link>
           <hr className={manga.menuRule} aria-hidden="true" />
-          {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. */}
-          <Link role="menuitem" href={`/health/${dq0}`}>Connect Apple Health</Link>
+          {/* "Instead of saying Apple Health, say connect with Apple Health." Shortened to one line at his ask. Jan 2 (his
+              call): once his Apple Health data is coming in, it says so; the page still has the link and steps. */}
+          <Link role="menuitem" href={`/health/${dq0}`}>{healthIn ? "Apple Health connected" : "Connect Apple Health"}</Link>
           {/* Jan 1: with Google sign-in on, whoever is signed in can sign out here; it also clears what this browser kept. */}
           {googleSignInOn() && googleAccount() && (
             <button type="button" role="menuitem" onClick={() => { signOutHere(); window.location.assign(withBase("/signin/")); }}>
