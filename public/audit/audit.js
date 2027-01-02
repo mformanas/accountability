@@ -30,7 +30,7 @@
   const MODRE = /([A-Za-z]+)-module__([\w-]+?)__/;
   function sheets(doc) {
     const r = [];
-    for (const sh of doc.styleSheets) { const n = sh.ownerNode; if (!n || n.localName !== "link") continue; const txt = [...sh.cssRules].map((x) => x.cssText); r.push({ n, txt }); }
+    for (const sh of doc.styleSheets) { const n = sh.ownerNode; if (!n || n.localName !== "link") continue; let txt; try { txt = [...sh.cssRules].map((x) => x.cssText); } catch { continue; } r.push({ n, txt }); }
     return r;
   }
   const HASH = {};
