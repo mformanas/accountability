@@ -1,6 +1,6 @@
 # Look check
 
-214 views, in both styles and 3 widths (poster-laptop, poster-narrow, poster-phone, wood-laptop, wood-narrow, wood-phone). 82 of 926 pictures differ, in 28 views.
+214 views, in both styles and 3 widths (poster-laptop, poster-narrow, poster-phone, wood-laptop, wood-narrow, wood-phone). 75 of 926 pictures differ, in 22 views.
 
 - **Cardio, run**: [poster-laptop](changed/poster-laptop/cardio-run.webp) 3539 px at 1190,2699,110,156; [poster-narrow](changed/poster-narrow/cardio-run.webp) 3539 px at 602,3353,110,156; [poster-phone](changed/poster-phone/cardio-run.webp) 5115 px at 29,4423,305,177; [wood-laptop](changed/wood-laptop/cardio-run.webp) 875 px at 1143,2734,120,156; [wood-narrow](changed/wood-narrow/cardio-run.webp) 880 px at 578,3361,120,156; [wood-phone](changed/wood-phone/cardio-run.webp) 1493 px at 21,4423,314,177
 - **Cardio, run > Add a run to compare: Add a run**: [poster-laptop](changed/poster-laptop/cardio-run-add-a-run-to-compare-add-a-run.webp) 1421 px at 1190,842,110,58
@@ -19,17 +19,11 @@
 - **Components > Earlier**: [poster-laptop](changed/poster-laptop/components-earlier.webp) 8570 px at 106,1115,722,183; [poster-phone](changed/poster-phone/components-earlier.webp) 12656 px at 0,2219,390,231; [wood-laptop](changed/wood-laptop/components-earlier.webp) 4872 px at 106,1187,722,180; [wood-phone](changed/wood-phone/components-earlier.webp) 8817 px at 0,2291,390,228
 - **Components > Line**: [poster-laptop](changed/poster-laptop/components-line.webp) 8570 px at 106,1115,722,183; [poster-phone](changed/poster-phone/components-line.webp) 12656 px at 0,2219,390,231; [wood-laptop](changed/wood-laptop/components-line.webp) 4872 px at 106,1187,722,180; [wood-phone](changed/wood-phone/components-line.webp) 8817 px at 0,2291,390,228
 - **Components > Woodblock**: [poster-laptop](changed/poster-laptop/components-woodblock.webp) 4872 px at 106,1187,722,180; [poster-phone](changed/poster-phone/components-woodblock.webp) 8817 px at 0,2291,390,228; [wood-laptop](changed/wood-laptop/components-woodblock.webp) 4872 px at 106,1187,722,180; [wood-phone](changed/wood-phone/components-woodblock.webp) 8817 px at 0,2291,390,228
-- **Daily goals, steps > Line**: [wood-laptop](changed/wood-laptop/daily-goals-steps-line.webp) 315287 px at 70,816,1299,1600
-- **Daily goals, steps > Water**: [wood-laptop](changed/wood-laptop/daily-goals-steps-water.webp) 77252 px at 70,646,1299,626
-- **Log a goal, cardio**: [poster-narrow](changed/poster-narrow/log-a-goal-cardio.webp) 776 px at 5,17,740,1007
-- **Log a goal, cardio > Strength**: [wood-laptop](changed/wood-laptop/log-a-goal-cardio-strength.webp) 1137 px at 98,17,1262,1398; [wood-phone](changed/wood-phone/log-a-goal-cardio-strength.webp) 1037 px at 7,17,378,1600
-- **Nutrition**: [wood-laptop](changed/wood-laptop/nutrition.webp) 3285 px at 98,350,1262,1600
-- **Nutrition > Line**: [poster-phone](changed/poster-phone/nutrition-line.webp) 2452 px at 2,255,372,1600
-- **Nutrition > September 2027, average a day**: [wood-laptop](changed/wood-laptop/nutrition-september-2027-average-a-day.webp) 73 px at 327,36,992,300
-- **Nutrition > Week**: [wood-phone](changed/wood-phone/nutrition-week.webp) 2027 px at 4,255,373,1600
+- **Daily goals, steps**: [wood-laptop](changed/wood-laptop/daily-goals-steps.webp) 320912 px at 70,816,1299,1600
+- **Daily goals, steps > Day**: [wood-laptop](changed/wood-laptop/daily-goals-steps-day.webp) 320912 px at 70,816,1299,1600
+- **Log a goal, strength > Meal**: [poster-laptop](changed/poster-laptop/log-a-goal-strength-meal.webp) 548 px at 93,17,1267,883
 - **Page not found**: [poster-laptop](changed/poster-laptop/page-not-found.webp) 18308 px at 70,0,696,148; [poster-narrow](changed/poster-narrow/page-not-found.webp) 12223 px at 0,0,512,148; [poster-phone](changed/poster-phone/page-not-found.webp) 11712 px at 0,0,390,167; [wood-laptop](changed/wood-laptop/page-not-found.webp) 16132 px at 70,0,696,148; [wood-narrow](changed/wood-narrow/page-not-found.webp) 11689 px at 0,0,512,148; [wood-phone](changed/wood-phone/page-not-found.webp) 11757 px at 0,0,390,167
-- **Setup, 2 on**: [poster-narrow](changed/poster-narrow/setup-2-on.webp) 834 px at 1,244,761,780
-- **Strength > All**: [wood-laptop](changed/wood-laptop/strength-all.webp) 1178 px at 391,0,969,900
+- **Set goals > Open Monday, February 15, 2027**: [wood-laptop](changed/wood-laptop/set-goals-open-monday-february-15-2027.webp) 1801 px at 25,24,1411,1132
 
 Before: c5904d2327b5dbbfa0502551c4dfddf1c1598e4f
-After: f113b7cd2ba933eb2461d9d2c37693fadb687845
+After: eb73d78c9135d2cfcb64ca4fc9a30b8ba6df23b8

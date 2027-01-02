@@ -73,8 +73,8 @@
   "Log a goal, daily > Edit Home meal",
   "Daily goals, steps > Day",
   "Log a goal, daily > Remove Home meal",
-  "Daily goals, steps > Week",
   "Log a goal, daily > Edit Steps",
+  "Daily goals, steps > Week",
   "Log a goal, daily > Remove Steps",
   "Log a goal, daily > Edit Weight",
   "Log a goal, daily > Remove Weight",
@@ -169,16 +169,16 @@
   "Cardio, run > Earlier",
   "Log a goal, new workout > Pick a day: Jan 2, 2027",
   "Cardio, run > Period to show: This year",
-  "Log a goal, new workout > My favorites",
   "Cardio, run > Day",
-  "Log a goal, new workout > Open the exercise list",
+  "Log a goal, new workout > My favorites",
   "Cardio, run > Week",
-  "Log a goal, new workout > Cancel workout",
+  "Log a goal, new workout > Open the exercise list",
   "Cardio, run > Year",
-  "Log a goal, new workout > Edit Push day",
+  "Log a goal, new workout > Cancel workout",
   "Cardio, run > Line",
-  "Log a goal, new workout > Remove Push day",
+  "Log a goal, new workout > Edit Push day",
   "Cardio, run > December 2027",
+  "Log a goal, new workout > Remove Push day",
   "Cardio, run > November 2027",
   "Cardio, run > October 2027",
   "Cardio, run > September 2027",
@@ -1001,112 +1001,40 @@
    "file": "changed/wood-phone/components-woodblock.webp"
   },
   {
-   "view": "Daily goals, steps > Line",
+   "view": "Daily goals, steps",
    "variant": "wood-laptop",
-   "pixels": 315287,
+   "pixels": 320912,
    "box": [
     70,
     816,
     1299,
     1600
    ],
-   "file": "changed/wood-laptop/daily-goals-steps-line.webp"
+   "file": "changed/wood-laptop/daily-goals-steps.webp"
   },
   {
-   "view": "Daily goals, steps > Water",
+   "view": "Daily goals, steps > Day",
    "variant": "wood-laptop",
-   "pixels": 77252,
+   "pixels": 320912,
    "box": [
     70,
-    646,
+    816,
     1299,
-    626
+    1600
    ],
-   "file": "changed/wood-laptop/daily-goals-steps-water.webp"
+   "file": "changed/wood-laptop/daily-goals-steps-day.webp"
   },
   {
-   "view": "Log a goal, cardio",
-   "variant": "poster-narrow",
-   "pixels": 776,
+   "view": "Log a goal, strength > Meal",
+   "variant": "poster-laptop",
+   "pixels": 548,
    "box": [
-    5,
+    93,
     17,
-    740,
-    1007
+    1267,
+    883
    ],
-   "file": "changed/poster-narrow/log-a-goal-cardio.webp"
-  },
-  {
-   "view": "Log a goal, cardio > Strength",
-   "variant": "wood-laptop",
-   "pixels": 1137,
-   "box": [
-    98,
-    17,
-    1262,
-    1398
-   ],
-   "file": "changed/wood-laptop/log-a-goal-cardio-strength.webp"
-  },
-  {
-   "view": "Log a goal, cardio > Strength",
-   "variant": "wood-phone",
-   "pixels": 1037,
-   "box": [
-    7,
-    17,
-    378,
-    1600
-   ],
-   "file": "changed/wood-phone/log-a-goal-cardio-strength.webp"
-  },
-  {
-   "view": "Nutrition",
-   "variant": "wood-laptop",
-   "pixels": 3285,
-   "box": [
-    98,
-    350,
-    1262,
-    1600
-   ],
-   "file": "changed/wood-laptop/nutrition.webp"
-  },
-  {
-   "view": "Nutrition > Line",
-   "variant": "poster-phone",
-   "pixels": 2452,
-   "box": [
-    2,
-    255,
-    372,
-    1600
-   ],
-   "file": "changed/poster-phone/nutrition-line.webp"
-  },
-  {
-   "view": "Nutrition > September 2027, average a day",
-   "variant": "wood-laptop",
-   "pixels": 73,
-   "box": [
-    327,
-    36,
-    992,
-    300
-   ],
-   "file": "changed/wood-laptop/nutrition-september-2027-average-a-day.webp"
-  },
-  {
-   "view": "Nutrition > Week",
-   "variant": "wood-phone",
-   "pixels": 2027,
-   "box": [
-    4,
-    255,
-    373,
-    1600
-   ],
-   "file": "changed/wood-phone/nutrition-week.webp"
+   "file": "changed/poster-laptop/log-a-goal-strength-meal.webp"
   },
   {
    "view": "Page not found",
@@ -1181,28 +1109,16 @@
    "file": "changed/wood-phone/page-not-found.webp"
   },
   {
-   "view": "Setup, 2 on",
-   "variant": "poster-narrow",
-   "pixels": 834,
-   "box": [
-    1,
-    244,
-    761,
-    780
-   ],
-   "file": "changed/poster-narrow/setup-2-on.webp"
-  },
-  {
-   "view": "Strength > All",
+   "view": "Set goals > Open Monday, February 15, 2027",
    "variant": "wood-laptop",
-   "pixels": 1178,
+   "pixels": 1801,
    "box": [
-    391,
-    0,
-    969,
-    900
+    25,
+    24,
+    1411,
+    1132
    ],
-   "file": "changed/wood-laptop/strength-all.webp"
+   "file": "changed/wood-laptop/set-goals-open-monday-february-15-2027.webp"
   }
  ],
  "problems": []
