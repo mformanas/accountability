@@ -8,7 +8,6 @@ import { demoStyle } from "@/lib/demoStyle";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { addScores, type Row } from "./GoalProgressView";
 import s from "./IndiaDash.module.css";
-import { isDemo } from "@/lib/demo";
 import { HabitHero } from "./HabitScene";
 import { isHomeMeal } from "@/lib/activity";
 import { isNewPerson } from "@/lib/session";
@@ -524,10 +523,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
     let raf = 0;
     let dash: SVGGElement | null = null;
     const layers: HTMLElement[] = [];
-    const timers: number[] = [];
-    // Demo only, for checking it on screen: ?tour=1&slow=N plays it N times slower.
-    const slow = (isDemo() && Number(new URLSearchParams(window.location.search).get("slow"))) || 1;
-    const SPEED = 950 / slow; // px a second along the track
+    const SPEED = 950; // px a second along the track
     const SETTLE = 0.88; // share of the run at full speed; the rest eases to a stop
     const clear = () => {
       cancelAnimationFrame(raf);
@@ -608,12 +604,9 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
     // Turning the phone or resizing mid-run: he is back on his own spot at once, never stuck between banners.
     const onResize = () => busy && clear();
     window.addEventListener("resize", onResize);
-    // Demo only, like ?hide=: ?tour=1 plays the run once, two seconds after load, for checking it on screen.
-    if (isDemo() && new URLSearchParams(window.location.search).get("tour") === "1") timers.push(window.setTimeout(tour, 2000));
     return () => {
       mo.disconnect();
       window.removeEventListener("resize", onResize);
-      timers.forEach((x) => window.clearTimeout(x));
       clear();
     };
   }, [root]);
@@ -621,13 +614,11 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
 
 export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSection }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; openSection: (el: HTMLElement, section: "nutrition") => void }) {
   const inkOf = (d: Row, fallback: string) => (d.id === "water" || /water/i.test(d.label) ? WATER : GOAL_INK[d.id]) ?? fallback;
-  // Demo only: ?hide=cardio,strength hides sections, for checking the layout with fewer columns.
-  const hide = typeof window !== "undefined" && isDemo() ? (new URLSearchParams(window.location.search).get("hide") ?? "").split(",") : [];
   // Home meal has no target (view only, his Dec 31 call) but still shows in Daily goals.
   // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Cardio always shows
   // its three, with the week's distance where no goal or plan sets one; someone new sees only what they set up.
   const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "options" || (d.show && d.done > 0) || (d.group === "cardio" && !isOwn(d) && (w?.target || !isNewPerson()))));
-  const g = (gs: string[]) => (gs.some((x) => hide.includes(x === "workouts" ? "strength" : x === "calories" || x === "macros" ? "nutrition" : x)) ? [] : g0(gs));
+  const g = g0;
   const daily = g(["daily"]);
   const cardio = g(["cardio"]);
   const food = g(["calories", "macros"]);
@@ -695,7 +686,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
           </Card>
         )}
         {/* Jan 1: strength days set for other weekdays still show the section, with its Rest day line. */}
-        {(str.length > 0 || (!hide.includes("strength") && pairs.some(({ w }) => w?.group === "workouts" && w.target))) && (
+        {(str.length > 0 || (pairs.some(({ w }) => w?.group === "workouts" && w.target))) && (
           <Card title="Strength" hue={HUE.strength} score={scoreOf(str)} art="workouts">
             {dayPlan.length ? (
               dayPlan.map(({ d }) => (

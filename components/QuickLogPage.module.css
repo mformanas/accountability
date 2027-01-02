@@ -66,8 +66,6 @@
 /* Dec 31 (his call): favorite workouts, and the exercise chart opens on a tap. */
 .saveRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
 .saveRow > button:not(:first-child) { cursor: pointer; }
-.favForm { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-.favForm > button { padding: 6px 14px; font-weight: 700; cursor: pointer; }
 .exercise > button.chartToggle { padding: 4px 10px; font-size: 0.8rem; }
 /* Dec 31 (his call): pick a day to see, edit or add entries; the day's list has Edit and Remove on each. */
 .dayRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; }

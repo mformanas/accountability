@@ -22,12 +22,12 @@
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.range-switch, .period-row) button:is([aria-pressed="true"], [aria-selected="true"], [aria-current="true"]) { background: var(--poster-ink) !important; color: var(--poster-paper) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .record-list li { border-color: rgba(0, 0, 0, 0.3) !important; }
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.tc-chart-col, .tc-chart-dot) { stroke: var(--poster-ink) !important; stroke-width: 1px !important; }
-:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.ot-axis, .chart-tick, .ot-grid) { color: var(--poster-ink); }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.ot-axis, .ot-grid) { color: var(--poster-ink); }
 /* Dec 31 (his call): "In the detail page, the horizontal lines in the graph are not like visible... contrast is so bad."
    Poster's grid lines are a solid ink line at 35%: clear on the cream panel, still quieter than the bars, dots and
    lines. (The shared .ot-grid opacity used to fade them a second time, so it is reset here.) */
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .ot-grid { opacity: 1 !important; }
-:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.ot-grid line, line.chart-grid, line.tc-chart-grid, .chart-grid line, .tc-chart-grid line) { stroke: rgba(20, 20, 20, 0.35) !important; stroke-width: 1px; }
+:root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) :is(.ot-grid line, line.tc-chart-grid, .tc-chart-grid line) { stroke: rgba(20, 20, 20, 0.35) !important; stroke-width: 1px; }
 
 /* ---------------- Woodblock ---------------- */
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]), :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), #ece0c6 fixed !important; }
@@ -49,7 +49,7 @@
    chart's grid in indigo ink at 40%, a short-dash carved line, drawn under the bars and lines; the data and the goal or
    limit line stay darker. */
 :root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) .ot-grid { opacity: 1 !important; }
-:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.ot-grid line, line.chart-grid, line.tc-chart-grid, .chart-grid line, .tc-chart-grid line) { stroke: rgba(34, 49, 77, 0.4) !important; stroke-width: 1.2px; stroke-dasharray: 4 3; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.ot-grid line, line.tc-chart-grid, .tc-chart-grid line) { stroke: rgba(34, 49, 77, 0.4) !important; stroke-width: 1.2px; stroke-dasharray: 4 3; }
 
 /* Fixes after the first look: KPI labels keep their black tag, numbers solid ink on cream; art tinted by a wash. */
 :root[data-demo][data-dtheme="poster"]:not([data-bannerdash]) .stats dt { color: inherit !important; }
@@ -219,15 +219,13 @@
    other animation." On the demo every entrance, tap and impact animation is off: no tilt, stretch, slam, bounce,
    flash or shake. Kept: the numbers' roll (a JS count-up and the dashboard reels), charts growing in plainly,
    the looping banner art, and the slow egg turn he asked for. */
-:root[data-demo] :is(main, main *):not([class*="strip"]):not(.habit-art *):not(.egg-hero *):not(.veg):not(.ink-loader *):not(.ninja-guide *):not(:is(.tc-chart-col, .tc-chart-line, .tc-chart-area, .tc-chart-point, .tc-chart-dot, .trend-bar, .bar, .row-bar, .zone-fill)),
-:root[data-demo] :is(main, main *):not(.habit-art *)::before,
-:root[data-demo] :is(main, main *):not(.habit-art *)::after { animation: none !important; }
+:root[data-demo] :is(main, main *):not([class*="strip"]):not(.habit-art *):not(.egg-hero *):not(.veg):not(.ink-loader *):not(.ninja-guide *):not(:is(.tc-chart-col, .tc-chart-line, .tc-chart-area, .tc-chart-point, .tc-chart-dot, .bar, .row-bar)), :root[data-demo] :is(main, main *):not(.habit-art *)::before, :root[data-demo] :is(main, main *):not(.habit-art *)::after { animation: none !important; }
 
 /* Dec 31 (his call): tapping a banner plays its art again (the Nutrition egg cracks and veggies fly from the tap,
    the swimmer's sea monster leaps, the runner dashes). Only the "pow" word stays off. */
 :root[data-demo] .egg-hero .egg-pow { display: none !important; }
 /* Charts still grow in, but straight up with no overshoot or flash. */
-:root[data-demo] :is(.tc-chart-col, .trend-bar, .bar) { animation-name: m-shoot !important; animation-timing-function: ease-out !important; animation-duration: 0.45s !important; }
+:root[data-demo] :is(.tc-chart-col, .bar) { animation-name: m-shoot !important; animation-timing-function: ease-out !important; animation-duration: 0.45s !important; }
 :root[data-demo] :is(.tc-chart-point, .tc-chart-dot) { animation-timing-function: ease-out !important; }
 
 /* Dec 31: on a phone, a long KPI value ("780,212 kcal", "365 of 365") wrapped onto one line and was cut off.
@@ -405,7 +403,7 @@
 /* Jan 1 (second look): Poster's back button matches its other icon buttons (the dashboard's three dots and day arrows), not the old hard black shadow. */
 :root[data-demo][data-dtheme="poster"] .back-icon { background: var(--poster-cream) !important; color: var(--poster-ink) !important; border: 1.5px solid var(--poster-ink) !important; border-radius: 0 !important; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2) !important; transform: none !important; }
 :root[data-demo][data-dtheme="poster"] .back-icon:hover { background: var(--poster-paper, #fff8e1) !important; }
-:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.range-switch, .type-switch) { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: none !important; }
+:root[data-demo][data-dtheme="wood"]:not([data-bannerdash]) :is(.range-switch) { background: transparent !important; border: 1.5px solid var(--wood-indigo) !important; border-radius: var(--wood-radius-lg) !important; box-shadow: none !important; }
 
 /* Jan 1 (second look): the last plain black-and-white buttons take each look's own button. The dashboard's day arrows
    and Today, its three dots, the menu and its style buttons, every Show more, and the delete box. */
@@ -440,7 +438,7 @@
 :root[data-demo][data-dtheme] .stats dt { font-family: var(--ds-font-body) !important; font-style: normal !important; }
 :root[data-demo][data-dtheme] .app-tabs-name ~ [class*="_day"] { font-family: var(--ds-font-display) !important; font-style: normal !important; letter-spacing: 0.06em; }
 :root[data-demo][data-dtheme] .app-tabs-name ~ [class*="_day"] small { font-family: var(--ds-font-body) !important; font-weight: 700; }
-:root[data-demo][data-dtheme] :is(.period-toggle, .period-list button, .filter-toggle, .range-switch button, .period-row button) { font-family: var(--ds-font-body) !important; font-style: normal !important; }
+:root[data-demo][data-dtheme] :is(.period-toggle, .period-list button, .range-switch button, .period-row button) { font-family: var(--ds-font-body) !important; font-style: normal !important; }
 
 /* Jan 1 (second look): KPI cards sit in even columns, so a last card never stretches across a row, and the row lines up
    with the panels under it (the old 5px room for a hard shadow is gone in both looks). Five or six cards make three

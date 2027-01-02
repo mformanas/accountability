@@ -172,10 +172,9 @@ function QuickLog() {
     setWWarn(false);
   };
   const closeWorkoutEdit = () => (wDirty && !wWarn ? setWWarn(true) : endEdit());
-  // Jan 1 (the switch to his real data): hand-logged water and meals are kept only on the demo until the Sheet's
-  // script can hold them, so the real page leaves them out instead of looking saved. Workout notes save everywhere.
-  // Jan 2 (his call, "Every section should have a way to add a new goal"): an own goal added under Nutrition is logged
-  // on the Meal tab, so the real page shows that tab for those goals alone; the meal form stays on the demo.
+  // Jan 2 (the freeze, his call: "make sure exact this demo code and flow is on the main code"): water and meals are
+  // typed on the real page as on the demo, kept in the Sheet's quick_logs tab. Until the script answers that it has
+  // that tab, the real page leaves them out instead of looking saved (the Meal tab then shows own Nutrition goals only).
   const [demo] = useState(() => isDemo());
   // Jan 2 (his call, "Yes, let them type it"): water can be typed on the real page too. It's kept in the Sheet's
   // quick_logs tab and adds to the day's water from Apple Health, as on the demo. The box shows only once the script
@@ -204,10 +203,10 @@ function QuickLog() {
     };
   }, [demo]);
   useEffect(() => {
-    if (!demo && handOk) api.handLogs(day, day).then((l) => setHand(l.filter((e) => e.kind === "water")), () => {});
+    if (!demo && handOk) api.handLogs(day, day).then((l) => setHand(l.filter((e) => e.kind === "water" || e.kind === "meal")), () => {});
   }, [demo, handOk, day, rev]);
   const ownFood = custom.some((c) => c.section === "nutrition" && c.name.trim() && !isOff(c.off, day));
-  const tabs = TABS.filter(([k]) => (demo || k !== "meal" || ownFood) && (!picks || picks.tabs[k] || k === opened));
+  const tabs = TABS.filter(([k]) => (demo || handOk || k !== "meal" || ownFood) && (!picks || picks.tabs[k] || k === opened));
   const tab = tabs.some(([k]) => k === asked) ? asked : tabs[0]?.[0] ?? "daily";
   const ctx = { demo, handOk, day, today, cats, custom, movesOff, weighs, picks: picks ?? null, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
   const pick = (d: string) => {
@@ -244,7 +243,7 @@ function QuickLog() {
         {note}
       </p>
       {tab === "daily" && <DailyForm key={day} {...ctx} />}
-      {tab === "meal" && demo && (!picks || picks.food || opened === "meal") && <MealForm {...ctx} />}
+      {tab === "meal" && (demo || handOk) && (!picks || picks.food || opened === "meal") && <MealForm {...ctx} />}
       {tab === "cardio" && (!picks || picks.sports.length > 0 || opened === "cardio") && <CardioForm {...ctx} />}
       {tab === "strength" && <StrengthForm {...ctx} />}
       {/* Jan 2 (his call): own goals added under Nutrition, Cardio or Strength are logged on that tab. A strength number
@@ -256,13 +255,13 @@ function QuickLog() {
       <DayHistory
         optionSets={optionSetsOf(cats, custom)}
         units={Object.fromEntries(custom.filter((c) => c.unit.trim()).map((c) => [c.name.trim().toLowerCase(), c.unit.trim()]))}
-        ownOnly={!demo && tab === "meal"}
+        ownOnly={!demo && !handOk && tab === "meal"}
         ownTabs={Object.fromEntries(custom.filter((c) => c.section).map((c) => [c.name.trim().toLowerCase(), c.section === "strength" ? "strength" : c.section === "cardio" ? "cardio" : "meal"] as const))}
         day={day}
         today={today}
         tab={tab}
         cats={cats}
-        entries={demo ? entries : [...entries.filter((e) => e.kind !== "water"), ...hand]}
+        entries={demo ? entries : [...entries.filter((e) => e.kind !== "water" && e.kind !== "meal"), ...hand]}
         workoutCat={workoutCat}
         rev={rev}
         say={(m) => {
@@ -625,7 +624,7 @@ function OwnSectionGoals({ goals, ctx }: { goals: CustomGoal[]; ctx: Ctx }) {
   );
 }
 
-function MealForm({ day, done }: Ctx) {
+function MealForm({ demo, day, done, fail }: Ctx) {
   const [name, setName] = useState("");
   const [kcal, setKcal] = useState("");
   const [protein, setProtein] = useState("");
@@ -642,12 +641,24 @@ function MealForm({ day, done }: Ctx) {
       { metric: "carbs", value: n(carbs), unit: "g" },
       { metric: "fat", value: n(fat), unit: "g" },
     ].filter((h) => h.value > 0);
-    done(addLog({ date: day, kind: "meal", label, detail: parts.join(" · "), health }));
-    setName("");
-    setKcal("");
-    setProtein("");
-    setCarbs("");
-    setFat("");
+    const entry = { date: day, kind: "meal" as const, label, detail: parts.join(" · "), health };
+    const clear = () => {
+      setName("");
+      setKcal("");
+      setProtein("");
+      setCarbs("");
+      setFat("");
+    };
+    // Jan 2: on the real page a meal is kept in the Sheet's quick_logs tab, as water is. A meal also in Apple Health
+    // (MyFitnessPal) counts once by the rule in lib/handLogs.ts.
+    if (demo) {
+      done(addLog(entry));
+      clear();
+    } else
+      api.addHandLog(entry).then((e) => {
+        done(e);
+        clear();
+      }, fail);
   };
   return (
     <section className={s.card}>

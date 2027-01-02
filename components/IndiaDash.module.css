@@ -64,7 +64,7 @@
 .dash[data-look="banner"] .dayRow[data-met] { box-shadow: inset 5px 0 0 var(--hue); }
 
 /* ---- Game HUD lettering (his Dec 31 pick), shared by Poster and Woodblock. ---- */
-.dash[data-font="hud"] { --font-display: "Orbitron", "Rajdhani", sans-serif; --font-body: "Exo 2", system-ui, sans-serif; }
+.dash[data-font="hud"] { --font-display: "Orbitron", sans-serif; --font-body: "Exo 2", system-ui, sans-serif; }
 .dash[data-font="hud"] .bannerWrap :global(.habit-hero-label) { font-family: var(--font-display) !important; }
 .dash[data-font="hud"] .value b, .dash[data-font="hud"] .bannerScore { font-weight: 800; letter-spacing: 0.04em; font-size: 1.15rem; }
 .dash[data-font="hud"] .bannerScore { font-size: 1.45rem; }

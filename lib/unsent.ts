@@ -6,6 +6,15 @@
 import { CACHE_PREFIX, requireUser } from "./session";
 import { demoSessionStorage, isDemo } from "./demo";
 import { getStore } from "./store";
+import { START_CHECKED } from "./store/healthFrom";
+
+const checkedHere = () => {
+  try {
+    return !!sessionStorage.getItem(START_CHECKED);
+  } catch {
+    return true;
+  }
+};
 
 const PREFIX = `${CACHE_PREFIX}unsent:`;
 const box = (): Storage | undefined => {
@@ -65,6 +74,8 @@ async function send(user: string, key: string, k: string, fallback: string) {
 
 /** The kept copy of a setting that hasn't reached the Sheet yet, if any. Sends it again when nothing is sending it. */
 export function keptSetting(key: string): string | null {
+  // Until the start-over check has run in this tab, nothing kept is shown or sent (lib/store/healthFrom.ts).
+  if (!isDemo() && !checkedHere()) return null;
   const k = slot(requireUser().id, key);
   const v = read(k);
   if (v !== null && !queue.has(k)) void keepAndSend(key, v).catch(() => {});

@@ -1,13 +1,12 @@
-// Look and feel. The comic ("manga") look is the app's base look: data-theme="manga" on <html>, styled by
-// app/theme-manga.css on top of app/globals.css. His real data at the root shows it as is. The demo (?demo=1) adds
-// one of the two design systems, Poster or Woodblock, on top (lib/demoStyle.ts, docs/DESIGN-SYSTEMS.md).
+// Look and feel, the same on the demo and the real page: data-theme="manga" on <html> is the shared base
+// (app/theme-manga.css on top of app/globals.css), and data-dtheme is the chosen design system, Poster or Woodblock
+// (lib/demoStyle.ts, app/design-tokens.css, app/demo-styles.css, docs/DESIGN-SYSTEMS.md).
 // ?mode=light or ?mode=dark forces that colour scheme (kept while browsing); ?mode=auto goes back to the device.
 
-/** The looks' fonts, all under the SIL Open Font License. Added by the script below, so the first paint doesn't wait for
- *  them (lib/firstPaint.ts). */
+/** The Game HUD fonts that Poster and Woodblock share (Orbitron, Exo 2), under the SIL Open
+ *  Font License. Added by the script below, so the first paint doesn't wait for them (lib/firstPaint.ts). */
 const FONTS = [
-  "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Rajdhani:wght@600;700&family=Orbitron:wght@600;800&family=Exo+2:wght@500;700&display=swap",
-  "https://fonts.googleapis.com/css2?family=Bangers&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap",
+  "https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@500;700&display=swap",
 ];
 
 /** Runs in <head> before the page paints, so the look and colour scheme show with no flash. Kept tiny and dependency free. */

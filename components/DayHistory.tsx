@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { fromISO } from "@/lib/dates";
 import { allOptions, bitOf, liveOptions, optionsIn, type GoalOption } from "@/lib/goalOptions";
-import { removeLog, timeOf, updateLog, type LogEntry } from "@/lib/quickLog";
+import { timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category, type CheckIn } from "@/lib/store/types";
 import type { WeightEntry } from "@/lib/weight";
 import { workoutApi } from "@/lib/workoutApi";
@@ -324,9 +324,9 @@ export function DayHistory({
             { metric: "carbs", value: n("carbs"), unit: "g" },
             { metric: "fat", value: n("fat"), unit: "g" },
           ].filter((x) => x.value > 0);
-          updateLog(e.id, { label: v.name.trim().slice(0, 60) || "Meal", detail: parts.join(" · "), health });
+          return api.updateHandLog(e.id, { label: v.name.trim().slice(0, 60) || "Meal", detail: parts.join(" · "), health });
         },
-        remove: () => removeLog(e.id),
+        remove: () => api.removeHandLog(e.id),
       });
     } else if (e.kind === "water") {
       const [amt, ...unitBits] = e.detail.split(" ");

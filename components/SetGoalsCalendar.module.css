@@ -150,7 +150,6 @@
 .move .boxed { display: grid; gap: 4px; font-size: 0.85em; font-weight: 700; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
-.actions :global(.quick-note) { margin-right: auto; }
 
 @media (max-width: 640px) {
   .panel { padding: 12px 10px 14px; }
@@ -416,7 +415,7 @@
 :global(:root[data-demo][data-dtheme="wood"]) .drawer { position: fixed; }
 /* The day panel sits outside the page's own box, so its boxes and buttons get the page's look here. */
 :global(:root[data-demo][data-dtheme]) .drawer .session input { background: #fff !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
-:global(:root[data-demo][data-dtheme]) .drawer button:is(:global(.text-button), :global(.secondary-button)) { background: var(--gs-card) !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
+:global(:root[data-demo][data-dtheme]) .drawer button:is(:global(.text-button)) { background: var(--gs-card) !important; color: var(--gs-ink) !important; border: 1.5px solid var(--gs-line) !important; border-radius: var(--gs-radius) !important; box-shadow: none !important; }
 :global(:root[data-demo][data-dtheme]) .drawer :is(div, p, span, label, button) { font-family: var(--ds-font-body); }
 
 /* Jan 1 (last list): the day panel is itself the panel, so the editor inside it has no second box; Woodblock marks the

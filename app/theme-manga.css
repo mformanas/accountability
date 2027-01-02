@@ -1,22 +1,9 @@
-/* Dec 29 (call): in Bangers, 1 and 7 look almost the same. Digits come from Luckiest Guy (SIL Open Font License,
-   self-hosted), whose 1 is an upright slab with a flag and whose 7 has a flat top; letters stay Bangers. */
-@font-face {
-  font-family: "Comic Digits";
-  src: url("/accountability/fonts/luckiest-guy-latin.woff2") format("woff2");
-  unicode-range: U+0030-0039;
-  font-display: swap;
-  /* Bangers' digits stand taller in their em; this keeps the numbers the same height as before. */
-  size-adjust: 122%;
-}
 /* ==========================================================================
-   Manga theme ("Shonen"): the look of an adventure manga and its anime, as an original design.
-   The app's base look: lib/theme.ts sets data-theme="manga" on <html> before the first paint, and his real-data
-   site shows it as is. The demo's two design systems, Poster and Woodblock (app/demo-styles.css), sit on top of it.
-   Everything here is scoped to :root[data-theme="manga"]. Spec: docs/design-system-manga.md; the two demo systems:
-   docs/DESIGN-SYSTEMS.md. No characters, logos, symbols or lettering from any series.
-   Patterns are used only where they mean something: speed lines for the page title, screentone
-   for shading charts and tiles, a burst for a goal met, speech bubbles for chart tooltips.
-   Every text color keeps at least 4.5:1 contrast on its background, in light and dark mode.
+   The shared base under the two design systems, Poster and Woodblock (app/design-tokens.css, app/demo-styles.css,
+   docs/DESIGN-SYSTEMS.md). lib/theme.ts sets data-theme="manga" and data-dtheme (poster or wood) on <html> before the
+   first paint, on the demo and the real page alike, so this file is never seen on its own: it lays out cards, charts
+   and controls, and the chosen system restyles them. Lettering is Game HUD (Orbitron, Exo 2).
+   Every text color keeps at least 4.5:1 contrast on its background.
    ========================================================================== */
 
 :root[data-theme="manga"] {
@@ -61,8 +48,8 @@
   --shadow: 4px 4px 0 var(--m-ink);
   --shadow-sm: 2px 2px 0 var(--m-ink);
 
-  --font-display: "Comic Digits", "Bangers", Impact, "Arial Narrow", sans-serif;
-  --font-body: "M PLUS Rounded 1c", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Orbitron", sans-serif;
+  --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --burst: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22 viewBox=%220 0 100 100%22%3E%3Cpolygon points=%2250.0,0.0 57.1,18.8 70.8,6.8 70.0,25.0 89.1,18.8 78.8,36.1 96.8,39.3 82.0,50.0 98.7,61.1 78.8,63.9 87.5,79.9 70.0,75.0 71.7,95.0 57.1,81.2 50.0,98.0 42.9,81.2 28.3,95.0 30.0,75.0 12.5,79.9 21.2,63.9 1.3,61.1 18.0,50.0 3.2,39.3 21.2,36.1 10.9,18.8 30.0,25.0 29.2,6.8 42.9,18.8%22 fill=%22%23ffd23f%22 stroke=%22%23141414%22 stroke-width=%223.5%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
   color-scheme: light;
 }
@@ -115,7 +102,7 @@
 :root[data-theme="manga"] h1 { font-size: clamp(2rem, 6vw, 2.8rem); }
 
 /* Panel titles sit in a caption box, like narration in the corner of a manga panel. */
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel) h2:not(.visually-hidden) {
+:root[data-theme="manga"] :is(.card) h2:not(.visually-hidden) {
   display: inline-block;
   font-family: var(--font-body);
   font-weight: 800;
@@ -131,7 +118,7 @@
 :root[data-theme="manga"] h3 { font-weight: 800; }
 
 /* Big numbers in sound-effect lettering. */
-:root[data-theme="manga"] :is(.totals strong, .stats dd, .record-list strong, .health-big strong, .detail-rows dd, .board-points, .ring span) {
+:root[data-theme="manga"] :is(.totals strong, .stats dd, .record-list strong, .health-big strong, .detail-rows dd, .ring span) {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.04em;
@@ -141,7 +128,7 @@
 :root[data-theme="manga"] .stats dd { font-size: 1.9rem; }
 :root[data-theme="manga"] .stats dd.stat-sub { font-family: var(--font-body); font-size: 0.85rem; font-weight: 700; letter-spacing: 0; color: var(--muted); }
 :root[data-theme="manga"] .record-list strong { font-size: 1.5rem; }
-:root[data-theme="manga"] :is(.totals .total-label, .stats dt, .detail-rows dt, .record-list li > span:first-child, .hd-weekday, .stat-table thead th) {
+:root[data-theme="manga"] :is(.stats dt, .detail-rows dt, .record-list li > span:first-child, .stat-table thead th) {
   font-weight: 800;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -149,7 +136,7 @@
 }
 
 /* ---------- Panels ---------- */
-:root[data-theme="manga"] :is(.card, .day-panel, .activity-card, .onboarding) {
+:root[data-theme="manga"] :is(.card, .onboarding) {
   position: relative;
   background: var(--m-paper);
   border: 3px solid var(--m-ink);
@@ -194,12 +181,12 @@
 :root[data-theme="manga"] .totals li.met { background: var(--done-soft); border-color: var(--m-ink); border-top-color: var(--m-green); }
 /* A goal met gets an impact burst. */
 
-:root[data-theme="manga"] :is(.checklist li, .hd-list div, .hd-workouts li, .health-days li, .detail-list li, .board li, .trend-panel, .quick-form, .log-list li) { border-radius: var(--radius-sm); }
+:root[data-theme="manga"] :is(.checklist li, .detail-list li, .board li) { border-radius: var(--radius-sm); }
 :root[data-theme="manga"] .checklist li { border: 2px solid var(--m-ink); background: var(--m-paper); }
 :root[data-theme="manga"] .checklist li.checked { background: var(--done-soft); }
 
 /* ---------- Controls ---------- */
-:root[data-theme="manga"] :is(.primary-button, .text-button, .icon-button, .danger-button, .edit-remove, .dots, .cheer, .back-icon, .quick-chip) {
+:root[data-theme="manga"] :is(.primary-button, .text-button, .icon-button, .dots, .cheer, .back-icon, .quick-chip) {
   border-radius: var(--radius-sm);
   font-weight: 800;
 }
@@ -216,7 +203,7 @@
 @media (prefers-color-scheme: dark) { :root[data-theme="manga"] .primary-button { color: #141414; box-shadow: 3px 3px 0 #000; } }
 :root[data-theme="manga"] .primary-button:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--m-ink); }
 :root[data-theme="manga"] .primary-button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--m-ink); }
-:root[data-theme="manga"] :is(.text-button, .icon-button, .danger-button, .back-icon, .dots, .cheer) {
+:root[data-theme="manga"] :is(.text-button, .icon-button, .back-icon, .dots, .cheer) {
   background: var(--m-paper);
   border: 2px solid var(--m-ink);
   box-shadow: 2px 2px 0 var(--m-ink);
@@ -224,7 +211,7 @@
 }
 
 :root[data-theme="manga"] :is(.text-button, .icon-button, .back-icon):hover:not(:disabled) { background: var(--m-yellow-soft); }
-:root[data-theme="manga"] :is(.text-button, .icon-button, .danger-button):active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--m-ink); }
+:root[data-theme="manga"] :is(.text-button, .icon-button):active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--m-ink); }
 :root[data-theme="manga"] :is(input[type="text"], input[type="email"], input[type="number"], input[type="date"], input[type="time"], input:not([type]), select, textarea) {
   border-radius: var(--radius-sm);
   border: 2px solid var(--m-ink);
@@ -232,14 +219,14 @@
   color: var(--m-ink);
 }
 :root[data-theme="manga"] :is(input, select, textarea):focus { box-shadow: 3px 3px 0 var(--m-blue); }
-:root[data-theme="manga"] :is(.range-switch, .type-switch) {
+:root[data-theme="manga"] :is(.range-switch) {
   border-radius: var(--radius-sm);
   background: var(--m-paper);
   border: 2px solid var(--m-ink);
   padding: 3px;
 }
-:root[data-theme="manga"] :is(.range-switch, .type-switch) button { border-radius: 1px; font-weight: 800; }
-:root[data-theme="manga"] :is(.range-switch button[aria-pressed="true"], .type-switch button.on, .type-switch button[aria-pressed="true"]) {
+:root[data-theme="manga"] :is(.range-switch) button { border-radius: 1px; font-weight: 800; }
+:root[data-theme="manga"] :is(.range-switch button[aria-pressed="true"]) {
   background: var(--m-ink);
   color: var(--m-paper);
   box-shadow: none;
@@ -252,25 +239,23 @@
 :root[data-theme="manga"] .quick-chip:hover { background: var(--m-yellow-soft); }
 :root[data-theme="manga"] .quick-chip[aria-expanded="true"] { background: var(--m-yellow); color: #141414; }
 :root[data-theme="manga"] .quick-chip.done { background: var(--done-soft); }
-
-:root[data-theme="manga"] :is(.dots-list, .dots-panel) { border-radius: var(--radius-sm); border: 2px solid var(--m-ink); box-shadow: var(--shadow-sm); background: var(--m-paper); }
 :root[data-theme="manga"] .checklist input { border-radius: 2px; border-color: var(--m-ink); }
 
 /* Leaderboard. */
 :root[data-theme="manga"] .board li.you { background: var(--m-yellow-soft); }
 
 /* ---------- Charts: ink lines with screentone shading ---------- */
-:root[data-theme="manga"] :is(.tc-chart-grid, .chart-grid) { stroke: var(--border); }
-:root[data-theme="manga"] :is(.tc-chart-axis, .chart-tick) { fill: var(--muted); font-family: var(--font-body); font-weight: 700; font-size: 11px; }
-:root[data-theme="manga"] :is(.tc-chart-cross, .chart-cross) { stroke: var(--m-ink); stroke-dasharray: 3 3; }
+:root[data-theme="manga"] :is(.tc-chart-grid) { stroke: var(--border); }
+:root[data-theme="manga"] :is(.tc-chart-axis) { fill: var(--muted); font-family: var(--font-body); font-weight: 700; font-size: 11px; }
+:root[data-theme="manga"] :is(.tc-chart-cross) { stroke: var(--m-ink); stroke-dasharray: 3 3; }
 :root[data-theme="manga"] .tc-chart-col { fill: var(--tone-fill) var(--m-blue); stroke: var(--m-ink); stroke-width: 1.5; }
 :root[data-theme="manga"] .tc-chart-col.is-on { fill: var(--m-blue); }
 :root[data-theme="manga"] .tc-chart-area { fill: var(--tone-fill) var(--m-blue-tint); mask: url(#md-fade); }
-:root[data-theme="manga"] :is(.tc-chart-line, .chart-trend) { stroke: var(--m-ink); stroke-width: 2.75; }
+:root[data-theme="manga"] :is(.tc-chart-line) { stroke: var(--m-ink); stroke-width: 2.75; }
 :root[data-theme="manga"] :is(.tc-chart-point, .tc-chart-focus) { fill: var(--m-paper); stroke: var(--m-ink); stroke-width: 2; }
 :root[data-theme="manga"] .tc-chart-focus { fill: var(--m-yellow); }
-:root[data-theme="manga"] :is(.tc-chart-dot, .chart-dot) { fill: var(--m-blue); stroke: var(--m-ink); stroke-width: 1.25; }
-:root[data-theme="manga"] :is(.tc-chart-dot.is-on, .chart-dot.is-hover) { fill: var(--m-yellow); }
+:root[data-theme="manga"] :is(.tc-chart-dot) { fill: var(--m-blue); stroke: var(--m-ink); stroke-width: 1.25; }
+:root[data-theme="manga"] :is(.tc-chart-dot.is-on) { fill: var(--m-yellow); }
 :root[data-theme="manga"] .tc-chart-average { stroke: var(--m-red); stroke-width: 2.5; stroke-dasharray: 8 4; }
 :root[data-theme="manga"] .tc-legend-key {
   border-radius: 0;
@@ -279,11 +264,11 @@
   background-size: 4px 4px;
   border: 1.5px solid var(--m-ink);
 }
-:root[data-theme="manga"] :is(.tc-legend-key.is-line, .legend-line) { background: var(--m-ink); border: 0; height: 3px; }
+:root[data-theme="manga"] :is(.tc-legend-key.is-line) { background: var(--m-ink); border: 0; height: 3px; }
 :root[data-theme="manga"] .tc-legend-key.is-dot { background: var(--m-blue); border: 1px solid var(--m-ink); }
 :root[data-theme="manga"] .tc-legend-key.is-average { border: 0; background: repeating-linear-gradient(90deg, var(--m-red) 0 6px, transparent 6px 9px); }
 /* Tooltips are speech bubbles. */
-:root[data-theme="manga"] :is(.tc-chart-tip, .chart-tip) {
+:root[data-theme="manga"] :is(.tc-chart-tip) {
   background: var(--m-paper);
   color: var(--m-ink);
   border: 2.5px solid var(--m-ink);
@@ -294,8 +279,8 @@
   padding: 7px 14px 8px;
   overflow: visible;
 }
-:root[data-theme="manga"] :is(.tc-chart-tip, .chart-tip) strong { font-weight: 800; }
-:root[data-theme="manga"] :is(.tc-chart-tip, .chart-tip)::after {
+:root[data-theme="manga"] :is(.tc-chart-tip) strong { font-weight: 800; }
+:root[data-theme="manga"] :is(.tc-chart-tip)::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -310,14 +295,14 @@
 }
 
 /* Bar charts drawn with HTML. */
-:root[data-theme="manga"] :is(.trend-bar, .bar, .row-bar) {
+:root[data-theme="manga"] :is(.bar, .row-bar) {
   background-color: var(--m-blue-tint);
   background-image: radial-gradient(var(--m-blue) 1.1px, transparent 1.4px);
   background-size: 4px 4px;
   border: 1.5px solid var(--m-ink);
   border-radius: 0;
 }
-:root[data-theme="manga"] :is(.trend-bar, .bar).is-zero { border: 0; }
+:root[data-theme="manga"] :is(.bar).is-zero { border: 0; }
 
 :root[data-theme="manga"] :is(.trend-value, .bar-value) { font-family: var(--font-display); font-weight: 400; font-size: 0.95rem; letter-spacing: 0.04em; }
 :root[data-theme="manga"] .row-bars td { font-family: var(--font-display); letter-spacing: 0.04em; }
@@ -327,7 +312,7 @@
 @media (forced-colors: active) {
   
   :root[data-theme="manga"] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-area) { fill: CanvasText; }
-  :root[data-theme="manga"] :is(.trend-bar, .zone-fill, .row-bar, .bar) { background: CanvasText; }
+  :root[data-theme="manga"] :is(.row-bar, .bar) { background: CanvasText; }
 }
 
 /* ==========================================================================
@@ -337,19 +322,19 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* Page titles and the greeting letter in, like text being inked panel by panel. */
-  :root[data-theme="manga"] :is(h1, .hello-line) { animation: m-type 0.55s steps(14, end) 0.1s both; }
+  :root[data-theme="manga"] :is(h1) { animation: m-type 0.55s steps(14, end) 0.1s both; }
 
   /* Pages slide in like turning to the next panel. */
   :root[data-theme="manga"] main > * { animation: m-page 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.05) both; }
 
   /* Panels drop in one after another, with a little overshoot. */
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding) { animation: m-panel 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(2) { animation-delay: 0.06s; }
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(3) { animation-delay: 0.12s; }
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(4) { animation-delay: 0.18s; }
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel):nth-child(n+5) { animation-delay: 0.22s; }
+  :root[data-theme="manga"] :is(.card, .onboarding) { animation: m-panel 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.card):nth-child(2) { animation-delay: 0.06s; }
+  :root[data-theme="manga"] :is(.card):nth-child(3) { animation-delay: 0.12s; }
+  :root[data-theme="manga"] :is(.card):nth-child(4) { animation-delay: 0.18s; }
+  :root[data-theme="manga"] :is(.card):nth-child(n+5) { animation-delay: 0.22s; }
   /* Caption boxes swipe in from the left. */
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel) h2:not(.visually-hidden) { animation: m-caption 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) 0.15s both; }
+  :root[data-theme="manga"] :is(.card) h2:not(.visually-hidden) { animation: m-caption 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) 0.15s both; }
 
   /* Tiles pop in, staggered. */
   :root[data-theme="manga"] :is(.totals li, .stats div, .record-list li) { animation: m-pop 0.38s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
@@ -380,22 +365,22 @@
   :root[data-theme="manga"] .tc-chart-col:nth-of-type(2n) { animation-delay: 0.04s; }
   :root[data-theme="manga"] .tc-chart-col:nth-of-type(3n) { animation-delay: 0.08s; }
   :root[data-theme="manga"] .tc-chart-col:nth-of-type(5n) { animation-delay: 0.12s; }
-  :root[data-theme="manga"] :is(.tc-chart-line, .chart-trend) { stroke-dasharray: 4000; stroke-dashoffset: 4000; animation: m-draw 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.1s forwards; }
+  :root[data-theme="manga"] :is(.tc-chart-line) { stroke-dasharray: 4000; stroke-dashoffset: 4000; animation: m-draw 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.1s forwards; }
   :root[data-theme="manga"] .tc-chart-area { transform-box: fill-box; transform-origin: 50% 100%; animation: m-rise 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-  :root[data-theme="manga"] :is(.tc-chart-point, .tc-chart-dot, .chart-dot) { transform-box: fill-box; transform-origin: center; animation: m-dot 0.3s cubic-bezier(0.2, 2, 0.4, 1) 0.5s both; }
+  :root[data-theme="manga"] :is(.tc-chart-point, .tc-chart-dot) { transform-box: fill-box; transform-origin: center; animation: m-dot 0.3s cubic-bezier(0.2, 2, 0.4, 1) 0.5s both; }
   :root[data-theme="manga"] .tc-chart-average { animation: m-fade 0.4s ease-out 0.7s both; }
-  :root[data-theme="manga"] :is(.trend-bar, .bar) { transform-origin: 50% 100%; animation: m-shoot 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-  :root[data-theme="manga"] :is(.row-bar, .zone-fill, .board-bar span) { transform-origin: 0 50%; animation: m-dash 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-  :root[data-theme="manga"] :is(.zone-bars li, .row-bars tr, .board li):nth-child(2) :is(.zone-fill, .row-bar, .board-bar span) { animation-delay: 0.05s; }
-  :root[data-theme="manga"] :is(.zone-bars li, .row-bars tr, .board li):nth-child(3) :is(.zone-fill, .row-bar, .board-bar span) { animation-delay: 0.1s; }
-  :root[data-theme="manga"] :is(.zone-bars li, .row-bars tr, .board li):nth-child(4) :is(.zone-fill, .row-bar, .board-bar span) { animation-delay: 0.15s; }
-  :root[data-theme="manga"] :is(.zone-bars li, .row-bars tr, .board li):nth-child(n+5) :is(.zone-fill, .row-bar, .board-bar span) { animation-delay: 0.2s; }
+  :root[data-theme="manga"] :is(.bar) { transform-origin: 50% 100%; animation: m-shoot 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.row-bar) { transform-origin: 0 50%; animation: m-dash 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.row-bars tr, .board li):nth-child(2) :is(.row-bar) { animation-delay: 0.05s; }
+  :root[data-theme="manga"] :is(.row-bars tr, .board li):nth-child(3) :is(.row-bar) { animation-delay: 0.1s; }
+  :root[data-theme="manga"] :is(.row-bars tr, .board li):nth-child(4) :is(.row-bar) { animation-delay: 0.15s; }
+  :root[data-theme="manga"] :is(.row-bars tr, .board li):nth-child(n+5) :is(.row-bar) { animation-delay: 0.2s; }
   /* Speech bubbles pop open. */
-  :root[data-theme="manga"] :is(.tc-chart-tip, .chart-tip) { animation: m-bubble 0.18s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.tc-chart-tip) { animation: m-bubble 0.18s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
   
 
   /* Pressing a control is a punch: it squashes, then snaps back. */
-  :root[data-theme="manga"] :is(.primary-button, .quick-chip, .text-button, .icon-button, .app-tab, .range-switch button, .type-switch button):active:not(:disabled) { transform: translate(2px, 2px) scale(0.94); }
+  :root[data-theme="manga"] :is(.primary-button, .quick-chip, .text-button, .icon-button, .range-switch button):active:not(:disabled) { transform: translate(2px, 2px) scale(0.94); }
 
   }
 
@@ -487,22 +472,22 @@
 :root[data-theme="manga"] body { background: transparent; }
 
 /* ---------- Panels: a section color for the caption and a second, colored shadow ---------- */
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding) {
+:root[data-theme="manga"] :is(.card, .onboarding) {
   --sec: var(--m-red);
   --sec-on: var(--on-red);
   background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 9%, var(--m-paper)) 0, var(--m-paper) 140px);
   box-shadow: 4px 4px 0 var(--m-ink), 9px 9px 0 var(--sec);
 }
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding):nth-child(4n+2) { --sec: var(--m-blue); --sec-on: var(--on-blue); }
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding):nth-child(4n+3) { --sec: var(--m-purple); --sec-on: var(--on-purple); }
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding):nth-child(4n+4) { --sec: var(--m-orange); --sec-on: #141414; }
-:root[data-theme="manga"] :is(.card, .activity-card, .day-panel) h2:not(.visually-hidden) {
+:root[data-theme="manga"] :is(.card, .onboarding):nth-child(4n+2) { --sec: var(--m-blue); --sec-on: var(--on-blue); }
+:root[data-theme="manga"] :is(.card, .onboarding):nth-child(4n+3) { --sec: var(--m-purple); --sec-on: var(--on-purple); }
+:root[data-theme="manga"] :is(.card, .onboarding):nth-child(4n+4) { --sec: var(--m-orange); --sec-on: #141414; }
+:root[data-theme="manga"] :is(.card) h2:not(.visually-hidden) {
   background: var(--sec);
   color: var(--sec-on);
   box-shadow: 3px 3px 0 var(--m-ink);
 }
 /* On a habit's own page the captions and charts take that habit's color; shadows and tiles keep the mix. */
-:root[data-theme="manga"] .habit-stats :is(.card, .activity-card) h2:not(.visually-hidden) { background: var(--hc); color: var(--hc-on); }
+:root[data-theme="manga"] .habit-stats :is(.card) h2:not(.visually-hidden) { background: var(--hc); color: var(--hc-on); }
 
 /* Page titles get a colored slash under them. */
 :root[data-theme="manga"] h1 {
@@ -523,7 +508,7 @@
 /* ---------- Controls ---------- */
 :root[data-theme="manga"] .primary-button { background: var(--grad-hot); color: var(--on-grad); }
 :root[data-theme="manga"] .primary-button:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--m-ink), 0 0 0 3px var(--m-gold); }
-:root[data-theme="manga"] :is(.range-switch button[aria-pressed="true"], .type-switch button.on, .type-switch button[aria-pressed="true"]) { background: var(--grad-cool); color: var(--on-grad); }
+:root[data-theme="manga"] :is(.range-switch button[aria-pressed="true"]) { background: var(--grad-cool); color: var(--on-grad); }
 :root[data-theme="manga"] .quick-chip { box-shadow: 2px 2px 0 var(--m-ink), 4px 4px 0 var(--m-cyan); }
 :root[data-theme="manga"] .quick-chip.done { box-shadow: 2px 2px 0 var(--m-ink), 4px 4px 0 var(--m-green); }
 
@@ -533,14 +518,14 @@
 :root[data-theme="manga"] .tc-chart-col { fill: url(#md-power) var(--hc); }
 :root[data-theme="manga"] .tc-chart-col.is-on { fill: url(#md-power-hot) var(--m-red); }
 :root[data-theme="manga"] .tc-chart-area { fill: url(#md-glow) var(--m-blue-tint); mask: none; }
-:root[data-theme="manga"] :is(.tc-chart-line, .chart-trend) { filter: drop-shadow(0 0 3px var(--hc)); }
-:root[data-theme="manga"] :is(.tc-chart-dot, .chart-dot) { fill: var(--hc); }
-:root[data-theme="manga"] :is(.tc-chart-dot.is-on, .chart-dot.is-hover, .tc-chart-focus) { fill: var(--m-gold); }
+:root[data-theme="manga"] :is(.tc-chart-line) { filter: drop-shadow(0 0 3px var(--hc)); }
+:root[data-theme="manga"] :is(.tc-chart-dot) { fill: var(--hc); }
+:root[data-theme="manga"] :is(.tc-chart-dot.is-on, .tc-chart-focus) { fill: var(--m-gold); }
 :root[data-theme="manga"] .tc-chart-average { stroke: var(--m-magenta); }
 :root[data-theme="manga"] .tc-legend-key { background: linear-gradient(180deg, var(--m-gold), var(--hc)); }
 :root[data-theme="manga"] .tc-legend-key.is-average { background: repeating-linear-gradient(90deg, var(--m-magenta) 0 6px, transparent 6px 9px); }
-:root[data-theme="manga"] :is(.tc-chart-tip, .chart-tip) { box-shadow: 3px 3px 0 var(--hc); }
-:root[data-theme="manga"] :is(.trend-bar, .bar) { background: linear-gradient(0deg, var(--hc) 0%, var(--hc) 45%, var(--m-gold) 100%); }
+:root[data-theme="manga"] :is(.tc-chart-tip) { box-shadow: 3px 3px 0 var(--hc); }
+:root[data-theme="manga"] :is(.bar) { background: linear-gradient(0deg, var(--hc) 0%, var(--hc) 45%, var(--m-gold) 100%); }
 
 :root[data-theme="manga"] .row-bar { background: linear-gradient(90deg, var(--hc) 0%, var(--hc) 55%, var(--m-gold) 100%); }
 
@@ -548,7 +533,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* Panels fly in from the side with a hit, and their colored shadow lands after them. */
-  :root[data-theme="manga"] :is(.card, .activity-card, .day-panel, .onboarding) { animation-name: m-panel-hit; animation-duration: 0.5s; }
+  :root[data-theme="manga"] :is(.card, .onboarding) { animation-name: m-panel-hit; animation-duration: 0.5s; }
 
   /* A met goal glows with an energy aura. */
   :root[data-theme="manga"] .totals li.met {
@@ -557,7 +542,7 @@
 
   /* Charts charge up, then blast: bars hold low and glow, then shoot past the top and settle. */
   :root[data-theme="manga"] .tc-chart-col { animation: m-charge 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-  :root[data-theme="manga"] :is(.trend-bar, .bar) { animation: m-charge 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  :root[data-theme="manga"] :is(.bar) { animation: m-charge 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
   :root[data-theme="manga"] .trend-chart::after {
     content: "";
     position: absolute;
@@ -575,7 +560,7 @@
     background: repeating-linear-gradient(0deg, transparent 0 9px, color-mix(in srgb, var(--hc) 45%, transparent) 9px 11px, transparent 11px 17px, color-mix(in srgb, var(--m-gold) 60%, transparent) 17px 18px);
     animation-duration: 0.8s;
   }
-  :root[data-theme="manga"] :is(.tc-chart-line, .chart-trend) { animation-duration: 0.7s; animation-delay: 0.35s; }
+  :root[data-theme="manga"] :is(.tc-chart-line) { animation-duration: 0.7s; animation-delay: 0.35s; }
 
   /* The title's slash swipes in under it. */
   :root[data-theme="manga"] h1 { animation: m-type 0.55s steps(14, end) 0.1s both, m-underline 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) 0.35s both; }
@@ -606,7 +591,7 @@
 
 @media (forced-colors: active) {
   :root[data-theme="manga"] body { background: Canvas; }
-  :root[data-theme="manga"] :is(.trend-bar, .bar, .row-bar) { background: CanvasText; }
+  :root[data-theme="manga"] :is(.bar, .row-bar) { background: CanvasText; }
 }
 
 /* ==========================================================================
@@ -778,7 +763,7 @@
   line-height: 1;
 }
 
-:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) :is(strong, .total-min) { justify-self: end; text-align: end; }
+:root[data-theme="manga"] .totals li:has(> .habit-scene):nth-child(even) :is(strong) { justify-self: end; text-align: end; }
 
 @media (max-width: 759px) {
   :root[data-theme="manga"] .totals:has(.habit-scene) { --cut: 14px; }
@@ -1133,7 +1118,7 @@
 :root[data-theme="manga"][data-theme] :is(.stats div, .detail-rows div, .record-list li) { --tc: var(--strip-gray); }
 
 /* Charts: each bar, dot and point takes its own step; lines and axes stay ink; the average is a dashed ink line. */
-:root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-point, .trend-bar, .row-bar, .bar) { stroke: var(--m-ink); }
+:root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-point, .row-bar, .bar) { stroke: var(--m-ink); }
 :root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-point)[data-heat="1"] { fill: var(--h1); }
 :root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-point)[data-heat="2"] { fill: var(--h2); }
 :root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-point)[data-heat="3"] { fill: var(--h3); }
@@ -1141,20 +1126,20 @@
 :root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-point)[data-heat="5"] { fill: var(--h5); }
 :root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot).is-on { stroke-width: 3; filter: drop-shadow(2px 2px 0 var(--m-ink)); }
 :root[data-theme="manga"][data-theme] .tc-chart-area { fill: color-mix(in srgb, var(--strip-gray) 18%, transparent); mask: none; }
-:root[data-theme="manga"][data-theme] :is(.tc-chart-line, .chart-trend) { stroke: var(--m-ink); }
+:root[data-theme="manga"][data-theme] :is(.tc-chart-line) { stroke: var(--m-ink); }
 :root[data-theme="manga"][data-theme] .tc-chart-average { stroke: var(--m-ink); stroke-dasharray: 6 5; stroke-width: 2; }
 :root[data-theme="manga"][data-theme] .tc-legend-key.is-average { background: none; border-top: 2px dashed var(--m-ink); }
 :root[data-theme="manga"][data-theme] .tc-chart-focus { fill: var(--m-paper); stroke: var(--m-ink); }
-:root[data-theme="manga"][data-theme] :is(.trend-bar, .row-bar, .bar) { background-image: none; background-color: var(--h3); }
-:root[data-theme="manga"][data-theme] :is(.trend-bar, .row-bar, .bar)[data-heat="1"] { background-color: var(--h1); }
-:root[data-theme="manga"][data-theme] :is(.trend-bar, .row-bar, .bar)[data-heat="2"] { background-color: var(--h2); }
-:root[data-theme="manga"][data-theme] :is(.trend-bar, .row-bar, .bar)[data-heat="3"] { background-color: var(--h3); }
-:root[data-theme="manga"][data-theme] :is(.trend-bar, .row-bar, .bar)[data-heat="4"] { background-color: var(--h4); }
-:root[data-theme="manga"][data-theme] :is(.trend-bar, .row-bar, .bar)[data-heat="5"] { background-color: var(--h5); }
+:root[data-theme="manga"][data-theme] :is(.row-bar, .bar) { background-image: none; background-color: var(--h3); }
+:root[data-theme="manga"][data-theme] :is(.row-bar, .bar)[data-heat="1"] { background-color: var(--h1); }
+:root[data-theme="manga"][data-theme] :is(.row-bar, .bar)[data-heat="2"] { background-color: var(--h2); }
+:root[data-theme="manga"][data-theme] :is(.row-bar, .bar)[data-heat="3"] { background-color: var(--h3); }
+:root[data-theme="manga"][data-theme] :is(.row-bar, .bar)[data-heat="4"] { background-color: var(--h4); }
+:root[data-theme="manga"][data-theme] :is(.row-bar, .bar)[data-heat="5"] { background-color: var(--h5); }
 /* Gold means only a personal best, so the picked Day, Week, Month, Year is a black plate with white letters. */
 :root[data-theme="manga"][data-theme] .range-switch button[aria-pressed="true"] { background: var(--m-ink); color: var(--m-page); }
 /* Panels no longer cycle red, blue, purple, orange by position: ink shadows and black title plates. */
-:root[data-theme="manga"][data-theme] :is(.card, .activity-card, .day-panel, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: var(--m-page); }
+:root[data-theme="manga"][data-theme] :is(.card, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: var(--m-page); }
 :root[data-theme="manga"][data-theme] h1 { background-image: linear-gradient(90deg, var(--m-ink), var(--m-ink)); }
 :root[data-theme="manga"][data-theme] .tc-legend-key { background: var(--h3); border: 1px solid var(--m-ink); }
 :root[data-theme="manga"][data-theme] .tc-legend-key.is-dot { background: var(--h3); }
@@ -1234,23 +1219,14 @@
 @keyframes bp-chest { from { transform: translate(0, 0); } to { transform: translate(0, -2px); } }
 
 /* Dec 28 (call): Home's ⋯ menu is a "Set goals" button in the comic look; habits stay fixed. */
-:root[data-theme="manga"][data-theme] .dots.dots-goals {
-  width: auto; padding: 4px 12px; font-family: var(--font-display), Impact, sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; white-space: nowrap;
-}
 
 /* Set goals page */
-:root[data-theme="manga"][data-theme] .dots.dots-goals { display: inline-flex; align-items: center; text-decoration: none; color: var(--m-ink); }
 
 /* Dec 29 (call): the waiting sign. Three quick comic panels on a halftone ground, looping: the ninja running in
    place, a rider biking flat out, a sea monster swimming, with speed lines streaming past. */
 /* Its styles are in lib/firstPaint.ts: every page shows it before the style files are in. */
 
 /* Dec 28: with the Refresh button gone, Set goals sits at the header's right end and Week / Month / Year to its left. */
-
-@media (max-width: 759px) {
-  
-  :root[data-theme="manga"][data-theme] .dots.dots-goals { font-size: 0.9rem; padding: 2px 8px; height: 36px; min-height: 36px; }
-}
 
 /* Dec 29 (call): every Home row answers a hover (and a habit page's top strip does too).
    Running: the ninja runs faster. Swimming: the tentacle sways and water ripples spread. Nutrients: the egg cap
@@ -1346,8 +1322,6 @@
 }
 
 /* Dec 29 (call): a ⋯ beside Set goals opens Settings, for now the theme: follow the device, light or dark. */
-
-:root[data-theme="manga"] .dots.dots-more { color: var(--m-ink); background: var(--m-paper); border: 2px solid var(--m-ink); border-radius: 2px; box-shadow: 2px 2px 0 var(--m-ink); font-size: 1.2rem; }
 
 /* Dec 29 (call): the numbers under a habit page's banner looked out of place as dim gray slabs. They are now
    one row of comic panels: paper panels with a thick ink frame and a hard shadow, a black narration box in
@@ -1776,24 +1750,7 @@ svg.has-hover :is(.ot-now, .ot-prev, .ot-avg) { opacity: 0.45; }
 @keyframes ck-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
 
 /* Dec 30 (his call): comparing sessions. */
-.cmp-pick { list-style: none; margin: 8px 0; padding: 0; max-height: 260px; overflow: auto; border: 2px solid #141414; }
-.cmp-pick li + li { border-top: 1px solid rgba(0, 0, 0, 0.12); }
-.cmp-pick label { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; cursor: pointer; font-weight: 700; }
-.cmp-pick small { font-weight: 600; opacity: 0.75; }
-.cmp-pick input { width: 18px; height: 18px; accent-color: #141414; }
-.cmp-more { display: flex; gap: 16px; margin: 0 0 12px; }
 .cmp-metric { margin: 6px 0 10px; flex-wrap: wrap; }
-.cmp-bars { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
-.cmp-bars button { display: grid; grid-template-columns: minmax(8em, 13em) minmax(0, 1fr) 8.5em; gap: 10px; align-items: center; width: 100%; padding: 4px 6px; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; color: inherit; }
-.cmp-bars button:hover { background: rgba(255, 225, 77, 0.35); }
-.cmp-name { font-weight: 700; font-size: 0.85rem; }
-.cmp-track { height: 16px; border: 2px solid #141414; background: #fffdf7; }
-.cmp-fill { display: block; height: 100%; background: hsl(var(--shade) 70% 55%); border-right: 2px solid #141414; }
-.cmp-val { text-align: right; font-weight: 800; font-size: 0.85rem; }
-.cmp-cards { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; }
-.cmp-cardlet { flex: 0 0 180px; display: flex; flex-direction: column; gap: 3px; padding: 10px; text-align: left; background: #fffdf7; border: 2.5px solid #141414; box-shadow: 3px 3px 0 #141414; font: inherit; font-size: 0.82rem; cursor: pointer; color: inherit; }
-.cmp-cardlet strong { font-size: 0.95rem; }
-@media (max-width: 600px) { .cmp-bars button { grid-template-columns: 1fr auto; } .cmp-track { grid-column: 1 / -1; grid-row: 2; } }
 
 .cmp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cmp-which { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; font-weight: 700; }

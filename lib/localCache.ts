@@ -3,6 +3,7 @@
 // Only the person's own results are kept, under their user id, and "Switch person" clears them.
 import { isDemo } from "./demo";
 import { CACHE_PREFIX, getCurrentUser } from "./session";
+import { START_CHECKED } from "./store/healthFrom";
 
 const VERSION = "v1";
 const MAX_CHARS = 400_000;
@@ -16,6 +17,8 @@ export function readCached<T>(name: string): T | undefined {
   const userId = getCurrentUser()?.id;
   if (!userId) return undefined;
   try {
+    // Nothing kept shows in a tab until the start-over check has run in it (lib/store/healthFrom.ts).
+    if (!sessionStorage.getItem(START_CHECKED)) return undefined;
     const raw = localStorage.getItem(storageKey(userId, name));
     if (!raw) return undefined;
     const v = JSON.parse(raw);

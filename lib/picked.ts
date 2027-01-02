@@ -1,7 +1,6 @@
 // Jan 2 (his call): "if I skip everything, still it shows steps and water in the log option. That should not be there if
 // I skip everything. The log a goal should not be an even option. It should start with set a goal." What someone new can
 // log is what they picked. Everyone from before the setup keeps the whole page, so this answers null for them.
-import { isDemo } from "./demo";
 import { DAILY_MOVES, loadGoals, type Goals } from "./goals";
 import { goalKind, isOff, loadRacePlan, RACES, type CustomGoal, type MoveKey, type SavedPlan } from "./racePlan";
 import { isNewPerson } from "./session";
@@ -41,9 +40,8 @@ export function pickedGoals(g: Goals, p: SavedPlan, today: string): PickedGoals 
   const food = !!(g.kcal || g.protein || g.carbs || g.fat);
   const tabs = {
     daily: !!g.steps || !!p.weight?.target || sections.has("daily"),
-    // Meals are logged on the demo only for now; on the real page food comes from Apple Health. Own nutrition goals
-    // are logged on that tab everywhere (Jan 2, his call).
-    meal: (isDemo() && food) || sections.has("nutrition"),
+    // Meals and own nutrition goals are logged on this tab, on the demo and the real page alike (Jan 2).
+    meal: food || sections.has("nutrition"),
     cardio: sports.length > 0 || sections.has("cardio"),
     strength: workouts || moves.length > 0 || sections.has("strength"),
   };

@@ -160,6 +160,8 @@ const tabReads = new Map<string, { rows: Promise<unknown[][]> }>();
 function forgetTab(tab: unknown) {
   if (typeof tab === "string") tabReads.delete(tab);
 }
+/** Drops the kept copy of one tab, so its next read asks the Sheet (lib/store/healthFrom.ts, before a write). */
+export const forgetSheetRead = (tab: "settings") => forgetTab(tab);
 
 /** Every call goes through here, so writes always drop the copy of the tab they change. */
 async function send(body: Record<string, unknown>) {
@@ -268,10 +270,25 @@ const padCells = (tab: Tab, r: unknown) => {
 };
 
 /** One read of a Health tab, narrowed to this person (and dates or ids). */
+/**
+ * Jan 2: a person's start-over day (settings key health_from, set by lib/store/healthFrom.ts before any read). Every
+ * Health row dated before it is dropped right here, so it never shows, counts, or becomes a workout log.
+ */
+const startDays = new Map<string, string>();
+export function setStartDay(userId: string, day: string | null) {
+  if (day) startDays.set(userId.toLowerCase(), day);
+  else startDays.delete(userId.toLowerCase());
+}
+
 async function healthRead(tab: HealthTab, userId: string, extra: Record<string, unknown>) {
   const data = await call({ action: "read", tab, user: userId, ...extra });
-  const rows = ((data.rows as unknown[][]) ?? []).map((r) => padCells(tab, r)).filter((r) => r[0].toLowerCase() === userId);
-  return { rows, filtered: data.filtered === true, first: typeof data.first === "string" ? data.first : "" };
+  const start = startDays.get(userId) ?? "";
+  const at = HEALTH_DATE_AT[tab];
+  const rows = ((data.rows as unknown[][]) ?? [])
+    .map((r) => padCells(tab, r))
+    .filter((r) => r[0].toLowerCase() === userId && (!start || r[at].slice(0, 10) >= start));
+  const first = typeof data.first === "string" ? data.first : "";
+  return { rows, filtered: data.filtered === true, first: start && first && first < start ? start : first };
 }
 
 const keyOfRow = (tab: HealthTab, r: string[]) =>

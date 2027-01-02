@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Sets the comic look and the colour scheme before the first paint. See lib/theme.ts. */}
+        {/* Sets the design system and the colour scheme before the first paint. See lib/theme.ts. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* The waiting sign, drawn before the style files are in. See lib/firstPaint.ts. */}
         <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />

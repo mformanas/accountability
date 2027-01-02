@@ -1,13 +1,13 @@
 # Design systems: Poster and Woodblock
 
-The app has exactly two design systems, **Poster** and **Woodblock**. They are picked in the dashboard's three-dot
-menu (Style) on the demo (`?demo=1`) and restyle every demo page: the dashboard, the detail pages with their banners,
-KPI tiles and charts, the date pickers, the chart-point side panel, Set goals and the menu itself.
+The app has exactly two design systems, **Poster** and **Woodblock**, the same on the demo (`?demo=1`) and the real
+page (Jan 2 freeze). They are picked in the dashboard's three-dot menu (Style) and restyle every page: the dashboard,
+the detail pages with their banners, KPI tiles and charts, the date pickers, the chart-point side panel, Log a goal,
+Set goals, Connect Apple Health and the menu itself. Lettering is Game HUD: Orbitron for titles and numbers, Exo 2
+for text, the only fonts the site loads.
 
-Underneath both sits the app's base comic look (`data-theme="manga"`, `app/theme-manga.css`, spec in
-`docs/design-system-manga.md`). His real-data site at the root shows that base look as it is, with the comic
-"manga pages" dashboard (`MangaPages` in `components/GoalProgressView.tsx`). Poster and Woodblock are layered on top
-of it, only on the demo.
+Underneath both sits a shared base (`data-theme="manga"`, `app/theme-manga.css` on `app/globals.css`) that lays out
+cards, charts and controls. It is never shown on its own: the boot script sets a design system before the first paint.
 
 ## How a look is picked
 
@@ -32,7 +32,7 @@ All tokens live in **`app/design-tokens.css`**. They are defined both on `:root[
 | `--ds-font-display` | `"Orbitron", sans-serif` | Titles, numbers, labels on plates ("Game HUD") |
 | `--ds-font-body` | `"Exo 2", system-ui, sans-serif` | Body text |
 
-The dashboard also sets `--font-display: "Orbitron", "Rajdhani", sans-serif` and `--font-body: "Exo 2", …` on
+The dashboard also sets `--font-display: "Orbitron", sans-serif` and `--font-body: "Exo 2", …` on
 `.dash[data-font="hud"]` (`components/IndiaDash.module.css`).
 
 ### Poster: a flat fashion poster
