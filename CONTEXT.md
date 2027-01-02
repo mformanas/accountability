@@ -221,8 +221,7 @@ How the numbers work:
   (`components/HabitStatsView.tsx`) and waits for them, so no total comes from part of a period. Figures that look
   at all history (a best streak, the Over time average) say "since" the oldest loaded month until older days are in.
   The first-entry date, "nothing logged yet" checks and Set goals' latest weight search back a year at a time.
-- Workouts load by period the same way once the script narrows `workout_logs` (`docs/NARROW-READS.md`; on the
-  `test` branch, not deployed yet). Pages ask `workoutApi.between(from, to)`; Log a goal's last-used weights and
+- Workouts load by period the same way once the script narrows `workout_logs` (`docs/NARROW-READS.md`). Pages ask `workoutApi.between(from, to)`; Log a goal's last-used weights and
   "Done before" ask for the newest 100 logs, found a year at a time. A script that doesn't narrow the tab sends it
   whole, which is kept as covering every date, as before. Each Apple Health workout not yet in the log is copied into
   it once (`lib/healthImport.ts`): the script's `healthNew` sends only those; without it, every Apple Health workout
