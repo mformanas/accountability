@@ -33,12 +33,17 @@
     const back = kind === "new" || f ? window.Swap.put(win, kind === "new" ? NEW : null, f ? force : undefined) : null;
     still(); const r = list.map((e) => print(win, e)); back?.(); still(); return r;
   }
+  const GEO = /^(width|height|top|left|right|bottom|transform-origin|grid-template-columns|grid-template-rows)$/; let geo = 0;
+  const cls = (e) => e.localName + [...e.classList].map((c) => "." + c.replace(/^_?[\w-]{6}_/, "~")).join("") + (e.closest("dialog") ? "@" + (e.closest("dialog").getAttribute("aria-label") || "dialog") : "");
   function swapCompare(win, list, key) {
     list = list.filter((e) => e.nodeType === 1 && !/^(script|style|link|defs|stop|pattern|br|linearGradient|radialGradient|clipPath|mask)$/.test(e.localName));
     for (const f of [false, true]) {
       const A = swapPrint(win, list, "old", f), Z = swapPrint(win, list, "new", f);
-      A.forEach((x, i) => { if (x === Z[i]) return; const a = x.split("\u0002"), b = Z[i].split("\u0002"), d = []; for (let k = 0; k < Math.max(a.length, b.length); k++) { const p = (a[k] || "").split("\u0001"), q = (b[k] || "").split("\u0001"); PROPS.forEach((n, j) => { if (p[j] !== q[j]) d.push(`${k ? "pe" + k + " " : ""}${n}: ${(p[j] || "-").slice(0, 70)} => ${(q[j] || "-").slice(0, 70)}`); }); }
-        nd++; const c = (f ? "[forced] " : "") + d.join("; ").slice(0, 400); if (!diffs.has(c)) diffs.set(c, [0, key, sig(list[i])]); diffs.get(c)[0]++; });
+      const D = new Map(); // element -> its changed properties
+      A.forEach((x, i) => { if (x === Z[i]) return; const a = new Map(x.split("\u0002").map((v) => { const m = /^(::\w+)?([^]*)$/.exec(v); return [m[1] || "", m[2].split("\u0001")]; })), b = new Map(Z[i].split("\u0002").map((v) => { const m = /^(::\w+)?([^]*)$/.exec(v); return [m[1] || "", m[2].split("\u0001")]; })), d = new Set();
+        for (const k of new Set([...a.keys(), ...b.keys()])) { const p = a.get(k), q = b.get(k); if (!p || !q) { d.add(`${k} ${p ? "gone" : "new"}`); continue; } PROPS.forEach((n, j) => { if (p[j] !== q[j] && !GEO.test(n)) d.add(`${k}${k ? " " : ""}${n}: ${p[j].slice(0, 90)} => ${q[j].slice(0, 90)}`); }); }
+        if (!d.size) { geo++; return; } D.set(list[i], d); });
+      for (const [e, d] of D) for (const c of d) { const up = D.get(e.parentElement); if (up && up.has(c)) continue; nd++; const k = (f ? "[forced] " : "") + c; if (f && diffs.has(c) && [...diffs.get(c)[2]].includes(cls(e))) continue; if (!diffs.has(k)) diffs.set(k, [0, key, new Set()]); const r = diffs.get(k); r[0]++; r[2].add(cls(e)); }
     }
   }
   function cover(win, doc, only) {
@@ -137,6 +142,6 @@
   if (MODE === "cover" || Q.get("keep")) out.textContent += `need=${hex(ids.length, (i) => need.has(ids[i]))}\nseen=${hex(rules.length, (i) => seen.has(i))}\n`;
   if (Q.get("swap")) out.textContent += window.Swap.info() + "\n";
   if (Q.get("mods")) out.textContent += `MODS unseen\n${[...modAll].filter((x) => !modSeen.has(x)).join("\n")}\n`;
-  if (OLD || MODE === "swap") out.textContent += `${nd} different, ${missing} states with no old one\n` + [...diffs].sort((a, b) => b[1][0] - a[1][0]).slice(0, 60).map(([d, [n, k, s]]) => `${n}x ${k} ${s}\n    ${d}`).join("\n");
+  if (OLD || MODE === "swap") out.textContent += MODE === "swap" ? `${nd} different, ${geo} only in size or place\n` + [...diffs].sort((a, b) => b[1][0] - a[1][0]).slice(0, +(Q.get("max") || 250)).map(([d, [n, k, s]]) => `${n}x ${d} | ${[...s].slice(0, 7).join(" ")}${s.size > 7 ? " +" + (s.size - 7) : ""} | ${k.slice(0, 40)}`).join("\n") : `${nd} different, ${missing} states with no old one\n` + [...diffs].sort((a, b) => b[1][0] - a[1][0]).slice(0, 60).map(([d, [n, k, s]]) => `${n}x ${k} ${s}\n    ${d}`).join("\n");
   document.title = "DONE";
 })();
