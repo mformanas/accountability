@@ -21,15 +21,23 @@ function end() {
   if (--sending === 0 && typeof window !== "undefined") window.removeEventListener("beforeunload", askBeforeLeaving);
 }
 
-/** The demo's pretend connection: "slow", "fail" or "" (normal). */
-function demoNet(): string {
-  if (typeof window === "undefined") return "";
+/** The demo's pretend connection, read from the address when the page loads (not at the first write, which may come
+ *  after the page has moved on): "slow", "fail" or "" (normal). */
+function readNet() {
+  if (typeof window === "undefined") return;
   const s = demoSessionStorage();
   try {
     const asked = new URLSearchParams(window.location.search).get("net");
     if (asked === "slow" || asked === "fail") s?.setItem(NET_KEY, asked);
     else if (asked !== null) s?.removeItem(NET_KEY);
-    return s?.getItem(NET_KEY) ?? "";
+  } catch {
+    // Storage blocked: normal connection.
+  }
+}
+readNet();
+function demoNet(): string {
+  try {
+    return demoSessionStorage()?.getItem(NET_KEY) ?? "";
   } catch {
     return "";
   }
