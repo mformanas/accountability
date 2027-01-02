@@ -82,13 +82,13 @@ export function PerBlock({ kind, blocks, children }: { kind: string; blocks: Blo
 }
 
 /** One block with its own period switch (it folds into a filter button on phones). */
-const NOW: Record<StatsRange, string> = { day: "Today", week: "This week", month: "This month", year: "Last 12 months", all: "Now" };
+const NOW: Record<StatsRange, string> = { day: "Today", week: "This week", month: "This month", year: "This year", all: "Now" };
 const nowLabel = (r: StatsRange) => NOW[r];
 
 /** The last day of the period that holds `d`, never after today. */
 function periodEnd(r: StatsRange, d: string, today: string) {
   const t = fromISO(d);
-  const end = r === "day" ? d : r === "week" ? addDays(weekStart(d), 6) : toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0));
+  const end = r === "day" ? d : r === "week" ? addDays(weekStart(d), 6) : r === "year" ? `${d.slice(0, 4)}-12-31` : toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0));
   return end > today ? today : end;
 }
 function periodLabel(r: StatsRange, d: string, today: string) {
@@ -132,8 +132,8 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
   const first = useFirstEntry();
   const emptyText = periodEmptyText(windowFor(r, base, first ?? base).within, r);
   const t = fromISO(base);
-  const prevDay = r === "day" ? addDays(base, -1) : r === "week" ? addDays(weekStart(base), -1) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth(), 0)) : toISO(new Date(t.getFullYear() - 1, t.getMonth() + 1, 0));
-  const nextStart = r === "day" ? addDays(base, 1) : r === "week" ? addDays(weekStart(base), 7) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 1)) : [toISO(new Date(t.getFullYear() + 1, t.getMonth(), 1)), today].sort()[0];
+  const prevDay = r === "day" ? addDays(base, -1) : r === "week" ? addDays(weekStart(base), -1) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth(), 0)) : `${t.getFullYear() - 1}-12-31`;
+  const nextStart = r === "day" ? addDays(base, 1) : r === "week" ? addDays(weekStart(base), 7) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 1)) : `${t.getFullYear() + 1}-01-01`;
   return (
     <div className={css.block} data-block={kind}>
       {filter && (
@@ -143,8 +143,8 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
             <button type="button" className={css.navArrow} onClick={() => go(prevDay)} aria-label="Earlier">
               ‹
             </button>
-            {/* Last 12 months: the calendar picks the month the 12 months end in. */}
-            <PeriodCal mode={r === "year" ? "month" : r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name={r === "year" ? "Month the 12 months end in" : "Period to show"} nowLabel={nowLabel(r)} marked={marked} />
+            {/* Jan 2 (his call): Year is the calendar year, so the calendar lists the years, newest first, back to the first one with data. */}
+            <PeriodCal mode={r} value={base} min={r === "year" && first ? first : undefined} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={nowLabel(r)} marked={marked} />
             <button type="button" className={css.navArrow} onClick={() => go(nextStart)} disabled={nextStart > today || onNow} aria-label="Later">
               ›
             </button>
