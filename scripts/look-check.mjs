@@ -1,19 +1,25 @@
 // The before-and-after picture check (Jan 2, Manas: "Why are you making so many mistakes after creating a design system?").
 // Opens every page and every pop-up of two builds side by side, in Poster and Woodblock, at laptop and phone width (and
-// the pages once more in between), and
-// keeps a picture of every place where the two look different. .github/workflows/look.yml runs it on every push to test,
-// against what the real app has, and docs/DESIGN-SYSTEMS.md says how to read it. It uses the Chrome that is already on
-// GitHub's machines and adds no package:
-//   node scripts/look-check.mjs <before/out> <after/out> <folder for the report> [base path]
+// the pages once more in between), and keeps a picture of every place where the two look different.
+// .github/workflows/look.yml runs it on every push to test, against what the real app has, and docs/DESIGN-SYSTEMS.md says
+// how to read it. It uses the Chrome that is already on GitHub's machines and adds no package:
+//   node scripts/look-check.mjs <before/out> <after/out> <folder for the pictures> [base path]
+//   node scripts/look-check.mjs --report <that folder>     writes the report once every part is in
+// LOOK_PART=2/6 takes every sixth page, so several machines can share the work.
 // Both builds have to be test-site builds (sample data). The clock, the random numbers and the moving drawings are held
 // still, so two builds of the same code give the same pictures.
 import { spawn } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 
+if (process.argv[2] === "--report") {
+  report(process.argv[3]);
+  process.exit(0);
+}
 const [BEFORE, AFTER, OUT, BASE = ""] = process.argv.slice(2);
+const [PART, PARTS] = (process.env.LOOK_PART || "1/1").split("/").map(Number);
 const LANES = +(process.env.LOOK_LANES || 6);
 const ONLY = process.env.LOOK_ONLY ? new RegExp(process.env.LOOK_ONLY) : null;
 const NOW = "2027-01-02T15:30:00";
@@ -43,7 +49,7 @@ const PAGES = [
   { name: "Tour", url: "/?demo=1", then: ["^more$", "take the tour"] },
   ...[1, 2, 3, 4].map((n) => ({ name: `Tour, ${n} on`, url: "/?demo=1", then: ["^more$", "take the tour", ...Array(n).fill("^next$")] })),
   { name: "Components", url: "/design/?demo=1", deep: true },
-].filter((p) => !ONLY || ONLY.test(p.name));
+].filter((p) => !ONLY || ONLY.test(p.name)).filter((_, i) => i % PARTS === PART - 1);
 
 /* ---------- the two sites ---------- */
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".txt": "text/plain", ".glb": "model/gltf-binary", ".ico": "image/x-icon" };
@@ -226,16 +232,24 @@ await pool(jobs, LANES, async ({ v, k }) => {
   } catch (e) { problems.push(`${label}: no picture (${e.message})`); }
 });
 
-/* 3. The report: report.md and report.json, a page of the changed places, and a page of everything. */
-diffs.sort((x, y) => x.view.localeCompare(y.view) || x.variant.localeCompare(y.variant));
-const byView = Object.groupBy(diffs, (d) => d.view);
-const md = [`# Look check`, ``, `${views.length} views, in both styles and ${Object.keys(SIZES).length} widths (${VARIANTS.map((v) => v.key).join(", ")}). ${diffs.length} of ${jobs.length} pictures differ, in ${Object.keys(byView).length} views. ${Math.round((Date.now() - t0) / 1000)}s.`, ``, ...Object.entries(byView).map(([v, l]) => `- **${v}**: ${l.map((d) => `[${d.variant}](${d.file}) ${d.pixels} px at ${d.box.join(",")}${d.onlyIn ? ` (only ${d.onlyIn})` : ""}`).join("; ")}`), ...(problems.length ? ["", "## Could not be checked", "", ...problems.map((p) => `- ${p}`)] : []), ""].join("\n");
-writeFileSync(join(OUT, "report.md"), md);
-writeFileSync(join(OUT, "report.json"), JSON.stringify({ views: views.map((v) => v.name), diffs, problems }, null, 1));
-const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), page = (t, b) => `<!doctype html><meta charset="utf-8"><title>${t}</title><style>body{font:14px system-ui;margin:16px}img{max-width:100%;border:1px solid #999}figure{margin:0 0 24px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}</style>${b}`;
-writeFileSync(join(OUT, "index.html"), page("What changed", `<h1>What changed</h1><p>${diffs.length} of ${jobs.length} pictures differ. <a href="all.html">Every picture</a></p>` + diffs.map((d) => `<figure><figcaption>${esc(d.view)}, ${d.variant}</figcaption><img loading="lazy" src="${d.file}"></figure>`).join("")));
-writeFileSync(join(OUT, "all.html"), page("Every picture", Object.entries(sheet).map(([k, l]) => `<h2>${k}</h2><div class="g">${l.sort().map(([n, f]) => `<figure><figcaption>${esc(n)}</figcaption><a href="${f}"><img loading="lazy" src="${f}"></a></figure>`).join("")}</div>`).join("")));
-if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, md, { flag: "a" });
-console.log(md);
+writeFileSync(join(OUT, `part-${PART}.json`), JSON.stringify({ views: views.map((v) => v.name), pictures: jobs.length, diffs, problems, sheet }));
+console.log(`${jobs.length} pictures, ${diffs.length} differ, ${problems.length} problems, ${Math.round((Date.now() - t0) / 1000)}s`);
 chrome.kill();
 process.exit(0);
+
+/* 3. The report: report.md and report.json, a page of the changed places, and a page of everything. */
+function report(dir) {
+  const parts = readdirSync(dir).filter((f) => /^part-\d+\.json$/.test(f)).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
+  const views = parts.flatMap((p) => p.views), problems = parts.flatMap((p) => p.problems), pictures = parts.reduce((n, p) => n + p.pictures, 0), sheet = {};
+  for (const p of parts) for (const k in p.sheet) (sheet[k] ??= []).push(...p.sheet[k]);
+  const diffs = parts.flatMap((p) => p.diffs).sort((x, y) => x.view.localeCompare(y.view) || x.variant.localeCompare(y.variant)), byView = {};
+  for (const d of diffs) (byView[d.view] ??= []).push(d);
+  const md = ["# Look check", "", `${views.length} views, in both styles and ${Object.keys(sheet).length / 2} widths (${Object.keys(sheet).sort().join(", ")}). ${diffs.length} of ${pictures} pictures differ, in ${Object.keys(byView).length} views.`, "", ...Object.entries(byView).map(([v, l]) => `- **${v}**: ${l.map((d) => `[${d.variant}](${d.file}) ${d.pixels} px at ${d.box.join(",")}${d.onlyIn ? ` (only ${d.onlyIn})` : ""}`).join("; ")}`), ...(problems.length ? ["", "## Could not be checked", "", ...problems.map((p) => `- ${p}`)] : []), ""].join("\n");
+  writeFileSync(join(dir, "report.md"), md);
+  writeFileSync(join(dir, "report.json"), JSON.stringify({ views, diffs, problems }, null, 1));
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), page = (t, b) => `<!doctype html><meta charset="utf-8"><title>${t}</title><style>body{font:14px system-ui;margin:16px}img{max-width:100%;border:1px solid #999}figure{margin:0 0 24px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}</style>${b}`;
+  writeFileSync(join(dir, "index.html"), page("What changed", `<h1>What changed</h1><p>${diffs.length} of ${pictures} pictures differ. <a href="all.html">Every picture</a></p>` + diffs.map((d) => `<figure><figcaption>${esc(d.view)}, ${d.variant}</figcaption><img loading="lazy" src="${d.file}"></figure>`).join("")));
+  writeFileSync(join(dir, "all.html"), page("Every picture", Object.entries(sheet).map(([k, l]) => `<h2>${k}</h2><div class="g">${l.sort().map(([n, f]) => `<figure><figcaption>${esc(n)}</figcaption><a href="${f}"><img loading="lazy" src="${f}"></a></figure>`).join("")}</div>`).join("")));
+  if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, md, { flag: "a" });
+  console.log(md);
+}

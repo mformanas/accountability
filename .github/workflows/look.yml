@@ -19,16 +19,20 @@ concurrency:
   group: look-check
   cancel-in-progress: true
 
+env:
+  NEXT_PUBLIC_SITE: test
+  NEXT_PUBLIC_APPS_SCRIPT_URL: ""
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: ""
+  NEXT_PUBLIC_BASE_PATH: /look
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  look:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      NEXT_PUBLIC_SITE: test
-      NEXT_PUBLIC_APPS_SCRIPT_URL: ""
-      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ""
-      NEXT_PUBLIC_BASE_PATH: /look
-      NEXT_TELEMETRY_DISABLED: "1"
+    timeout-minutes: 10
+    outputs:
+      before: ${{ steps.pick.outputs.before }}
+      only: ${{ steps.pick.outputs.only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,10 +60,53 @@ jobs:
           (build after > after.log 2>&1) & two=$!
           wait $one || { tail -40 before.log; exit 1; }
           wait $two || { tail -40 after.log; exit 1; }
-      - name: Compare
+          mkdir both && mv before/out both/before && mv after/out both/after && cp after/scripts/look-check.mjs both/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: both
+          path: both
+          retention-days: 1
+
+  look:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: both
+      - run: node look-check.mjs before after report /look
         env:
-          LOOK_ONLY: ${{ steps.pick.outputs.only }}
-        run: node after/scripts/look-check.mjs before/out after/out report /look
+          LOOK_ONLY: ${{ needs.build.outputs.only }}
+          LOOK_PART: ${{ matrix.part }}/10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: report
+          retention-days: 1
+
+  report:
+    needs: [build, look]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: after
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: report
+          merge-multiple: true
+      - run: node after/scripts/look-check.mjs --report report
       - uses: actions/upload-artifact@v4
         with:
           name: look-check
@@ -67,16 +114,18 @@ jobs:
           retention-days: 14
       - name: Keep the changed places on the look-check branch
         working-directory: after
+        env:
+          BEFORE: ${{ needs.build.outputs.before }}
         run: |
           if git ls-remote --exit-code --heads origin look-check >/dev/null; then
-            git fetch -q origin look-check && git worktree add -q ../kept FETCH_HEAD
+            git fetch -q origin look-check && git worktree add -q --detach ../kept FETCH_HEAD
           else
             git worktree add -q --detach ../kept && cd ../kept && git checkout -q --orphan look-check && git rm -rfq . && cd ../after
           fi
           cd ../kept
-          git rm -rfq --ignore-unmatch . && mkdir -p changed
-          cp ../report/report.md ../report/report.json . && cp -r ../report/changed . 2>/dev/null || true
-          printf '\nBefore: %s\nAfter: %s\n' "${{ steps.pick.outputs.before }}" "$GITHUB_SHA" >> report.md
+          git rm -rfq --ignore-unmatch .
+          cp ../report/report.md ../report/report.json . && { cp -r ../report/changed . 2>/dev/null || true; }
+          printf '\nBefore: %s\nAfter: %s\n' "$BEFORE" "$GITHUB_SHA" >> report.md
           git add -A
-          git -c user.name="Look check" -c user.email="noreply@github.com" commit -qm "Look check of ${GITHUB_SHA::7} against $(echo "${{ steps.pick.outputs.before }}" | cut -c1-7)"
+          git -c user.name="Look check" -c user.email="noreply@github.com" commit -qm "Look check of ${GITHUB_SHA::7} against ${BEFORE::7}"
           git push -q origin HEAD:refs/heads/look-check
