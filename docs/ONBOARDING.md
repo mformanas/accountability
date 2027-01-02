@@ -38,9 +38,12 @@ Rules it keeps:
 - Only the welcome moves (the ninja runs in), and not for someone who asked for less motion.
 - A race leaves out the cardio screens it trains for (a run: running; a triathlon: all three), and the progress bar
   counts the screens that are left.
+- The race step also asks when the plan starts (Jan 2, his call): today is filled in, and it can be any day up to race day.
+  Nothing is planned before that day, also in a week it starts partway through. Until then the dashboard's Cardio section
+  says "Race plan, Starts Jan 20" (`planAhead` in `lib/racePlan.ts`), and a tap opens the calendar.
 - The race step asks for the race, then, apart from it, "What you do in a normal week now". 0 or an empty box both mean not
   started: the plan then begins at about 2 miles, 5 by bike and 200 m, with walking in the runs and nothing quick.
-- A race plan starts from what they do in a week now (`now` on the race), this week, and adds at most a mile a week to the
+- A race plan starts from what they do in a week now (`now` on the race), and adds at most a mile a week to the
   long run. With too little time it says so and offers the longest race there is time for. Picking another level on Set
   goals drops `now`.
 - The food estimate: Mifflin-St Jeor resting burn (Am J Clin Nutr 1990; 51:241-7) times activity, less or more for the

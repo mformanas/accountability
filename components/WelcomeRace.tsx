@@ -10,7 +10,7 @@ import css from "./Welcome.module.css";
 import { Box, described, Pick, Step } from "./WelcomeStep";
 
 // The setup's race screens: is one coming, its details, then the plan it suggests, with what can be changed right there.
-// The rest (priority, plan start, each day) is on Set goals, where the race is from then on.
+// The rest (priority, each day) is on Set goals, where the race is from then on.
 
 const dayOf = (iso: string) => fromISO(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const shortDay = (iso: string) => fromISO(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -67,6 +67,8 @@ export function RaceDetails({ race, next, skip }: { skip: () => Promise<void>; r
   const [kind, setKind] = useState<string>(race?.kind ?? "");
   const [name, setName] = useState(race?.name ?? "");
   const [date, setDate] = useState(race?.date ?? "");
+  // Jan 2 (his call): "it's not asking from when I should start." Today unless they pick a later day.
+  const [start, setStart] = useState(race?.start && race.start > today ? race.start : today);
   const [run, setRun] = useState(str(race?.now?.run));
   const [ride, setRide] = useState(str(race?.now?.ride));
   const [swim, setSwim] = useState(str(race?.now?.swim));
@@ -77,21 +79,23 @@ export function RaceDetails({ race, next, skip }: { skip: () => Promise<void>; r
     if (!date) return "Pick the day of the race.";
     if (date <= today) return "Pick a day after today.";
     if (date > addDays(today, 730)) return "Pick a day in the next two years.";
+    if (start > date) return "Pick a plan start before race day.";
     // An empty box counts as 0, as the line above the boxes says.
     const now = { run: Number(run || 0), ride: tri ? Number(ride || 0) : 0, swim: tri ? Number(swim || 0) : 0 };
     if (!(now.run >= 0 && now.run <= 200)) return "Type your weekly running from 0 to 200 miles.";
     if (!(now.ride >= 0 && now.ride <= 1000)) return "Type your weekly biking from 0 to 1,000 miles.";
     if (!(now.swim >= 0 && now.swim <= 50000)) return "Type your weekly swimming from 0 to 50,000 meters.";
-    return () => next(raceFrom({ kind: kind as RaceKind, name, date, now }, race, today));
+    return () => next(raceFrom({ kind: kind as RaceKind, name, date, now, start }, race, today));
   };
   return (
-    <Step title="Your race" line="Which race is it, and when?" read={read} skip={skip} next="Suggest a plan">
+    <Step title="Your race" line="Which race is it, when is it, and when do you want to start training?" read={read} skip={skip} next="Suggest a plan">
       {(ids) => (
         <>
-          <div className={css.three}>
+          <div className={css.raceAsk}>
             <div className={css.full}><Pick label="Race" value={kind} onChange={setKind} by={described(ids)} options={RACE_ORDER.map((k) => [k, RACES[k].label])} /></div>
+            <div className={css.full}><Box type="text" label="Name (optional)" value={name} onChange={setName} maxLength={60} /></div>
             <DateField className={log.field} label="Race day" min={addDays(today, 1)} value={date} onChange={setDate} by={described(ids)} />
-            <Box type="text" label="Name (optional)" value={name} onChange={setName} maxLength={60} />
+            <DateField className={log.field} label="Plan starts" min={today} max={date || undefined} value={start} onChange={setStart} by={described(ids)} />
           </div>
           <div className={css.now} role="group" aria-labelledby={`${week}-t`} aria-describedby={`${week}-l`}>
             <div>
@@ -99,7 +103,7 @@ export function RaceDetails({ race, next, skip }: { skip: () => Promise<void>; r
                 What you do in a normal week now
               </h3>
               <p id={`${week}-l`} className={css.line}>
-                Your plan starts from here. 0 is fine if you haven&apos;t started yet.
+                Your plan builds up from here. 0 is fine if you haven&apos;t started yet.
               </p>
             </div>
             <div className={css.three}>
@@ -136,6 +140,7 @@ export function RacePlanStep({ race, change, save, skip }: { race: RaceEntry; ch
   const none = race.now ? [!race.now.run && "running", r.tri && !race.now.ride && "biking", r.tri && !race.now.swim && "swimming"].filter((x): x is string => !!x) : [];
   const walk = none.includes("running") ? " Mix walking into your runs whenever you need to." : "";
   const fromZero = !none.length ? null : none.length === (r.tri ? 3 : 1) ? `You're starting from 0, so the first weeks are short and easy.${walk}` : `Your ${none.join(" and ")} ${none.length > 1 ? "start" : "starts"} from 0, so ${none.length > 1 ? "they begin" : "it begins"} short and easy.${walk}`;
+  const later = look.start > today;
   const thisWeek = look.week[0].date === mondayOf(today);
   return (
     <Step title="Your plan" line={`For ${forRace(race)} on ${dayOf(race.date)}.`} read={() => save} skip={skip} next="Use this plan">
@@ -144,15 +149,16 @@ export function RacePlanStep({ race, change, save, skip }: { race: RaceEntry; ch
           {short && (
             <div className={css.soon} role="note">
               <p>
-                <b>That&apos;s soon.</b>{" "}
+                <b>{later ? "That's a short plan." : "That's soon."}</b>{" "}
                 {look.weeks <= 1
                   ? `There's no time left to build up to ${a(r.label)}, so this is only an easy week before the race. Take it slow on the day, and walk when you need to.`
                   : look.weeks < short.usual
                     ? `A safe build-up to ${a(r.label)} takes ${short.usual} weeks or more, and you have ${look.weeks}. ${less(", so it")} Take it slow on the day, and walk when you need to.`
                     : `From where you are now, ${look.weeks} weeks isn't quite enough to build up to ${a(r.label)} safely. ${less(" and")} Take it slow on the day, and walk when you need to.`}
+                {later && " Starting sooner would give you more time."}
               </p>
               {short.instead && (
-                <button type="button" onClick={() => change(raceFrom({ kind: short.instead!, name: race.name, date: race.date, now: race.now! }, race, today))}>
+                <button type="button" onClick={() => change(raceFrom({ kind: short.instead!, name: race.name, date: race.date, now: race.now!, start: race.start }, race, today))}>
                   Plan for {a(RACES[short.instead].label)} instead
                 </button>
               )}
@@ -178,7 +184,7 @@ export function RacePlanStep({ race, change, save, skip }: { race: RaceEntry; ch
               {look.week.map((d, i) => (
                 <li key={d.date} data-rest={d.sessions.every((x) => x.sport === "rest") || undefined}>
                   <b>{DAYS[i].slice(0, 3)}</b>
-                  <span>{d.sessions.map(sessionLine).join(", ")}</span>
+                  <span>{d.sessions.map(sessionLine).join(", ") || "Before your plan starts"}</span>
                 </li>
               ))}
             </ul>

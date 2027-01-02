@@ -403,8 +403,9 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
       s.start = raceMon;
     }
     const b = buildBlock(s, !!prev);
-    for (const [d, v] of b.days) base.set(d, v);
-    for (const p of b.phases) phases.push({ ...p, race: raceTitle(m) });
+    // Weeks are planned whole, Monday to Sunday, but nothing is planned before the day the plan starts.
+    for (const [d, v] of b.days) if (d >= own.start) base.set(d, v);
+    for (const p of b.phases) phases.push({ ...p, from: p.from < own.start && p.to >= own.start ? own.start : p.from, race: raceTitle(m) });
     if (prev && b.weeks < RACES[m.kind].minWeeks)
       warnings.push(`${raceTitle(m)} has ${b.weeks} ${b.weeks === 1 ? "week" : "weeks"} after your recovery from ${raceTitle(prev)}, so it builds on that fitness with a short plan.`);
     else if (b.warning) warnings.push(`${raceTitle(m)}: ${b.warning}`);
@@ -519,6 +520,17 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
 
 /** Planned run and bike miles and swim meters for the week starting on this Monday (race days count their splits). */
 /** Planned run and bike miles and swim meters from one day to another (inclusive); race days count their splits. */
+/** While the race plan hasn't begun on `day`: when it does, for the dashboard. `first`: it has started, but its first
+ *  training is still to come. Null once there has been any, or with no race ahead. */
+export function planAhead(store: SavedPlan, plan: Plan, day: string): { date: string; first: boolean } | null {
+  const starts = store.races.filter((r) => r.date >= day).map((r) => raceSettingsOf(r, store.shared).start);
+  if (!starts.length) return null;
+  const start = starts.sort()[0];
+  if (start > day) return { date: start, first: false };
+  for (let d = start, n = 0; n < 14; d = addDays(d, 1), n++) if (plan.day(d).generated.some((x) => x.sport !== "rest" && x.sport !== "strength")) return d > day ? { date: d, first: true } : null;
+  return null;
+}
+
 export function plannedBetween(plan: Plan, from: string, to: string) {
   const t = { run: 0, ride: 0, swim: 0 };
   for (let d = from; d <= to; d = addDays(d, 1))
