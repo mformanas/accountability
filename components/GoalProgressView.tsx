@@ -436,13 +436,10 @@ function MangaPages({ canLog, day, week, date, today, onPick, weight, ahead, cou
   const [name, setName] = useState("");
   useEffect(() => {
     setName(rememberedName() || getCurrentUser()?.name || "");
-    // The page's own title row gives way to the row with his name, and the dashboard (IndiaDash) paints its own
-    // page background (IndiaDash.module.css, :root[data-bannerdash]).
+    // The dashboard (IndiaDash) paints its own page background (IndiaDash.module.css, :root[data-bannerdash]).
     const root = document.documentElement;
-    root.setAttribute("data-manga-progress", "");
     root.setAttribute("data-bannerdash", "");
     return () => {
-      root.removeAttribute("data-manga-progress");
       root.removeAttribute("data-bannerdash");
     };
   }, []);

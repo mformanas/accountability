@@ -542,7 +542,7 @@ Known gaps:
   (`components/WelcomeRace.tsx`). By the rules it should be the shared trash icon.
 - Linking or unlinking a typed workout and an Apple Health one by hand has no button. The code for it is there
   (`healthChoices` and `setHealthLink` in `lib/workoutApi.ts`), so don't remove it as unused.
-- A missing page under `/test/` shows the real site's "Not found" page.
+- A missing page under `/test/` shows the real site's "Not found" page. Its title on the slanted plate is on `test` only for now.
 - The calorie estimate, race plans and workout matching have no automated tests.
 
 ## 15. Keeping this up to date

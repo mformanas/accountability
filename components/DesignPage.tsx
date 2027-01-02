@@ -103,10 +103,8 @@ function DashboardPart() {
   useEffect(() => {
     setLook(demoStyle());
     const root = document.documentElement;
-    root.setAttribute("data-manga-progress", "");
     root.setAttribute("data-bannerdash", "");
     return () => {
-      root.removeAttribute("data-manga-progress");
       root.removeAttribute("data-bannerdash");
     };
   }, []);
