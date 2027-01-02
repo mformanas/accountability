@@ -15,11 +15,11 @@ import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import { startTour } from "@/lib/guidedTour";
 import { pickedGoals } from "@/lib/picked";
 import { PeriodCal } from "./PeriodCal";
-import { getCurrentUser, isNewPerson, rememberedName, signOutHere } from "@/lib/session";
+import { getCurrentUser, rememberedName, signOutHere } from "@/lib/session";
 import { googleAccount, googleSignInOn } from "@/lib/googleAuth";
 import { withBase } from "@/lib/paths";
 import { tourHere } from "@/lib/setupOn";
-import { HOME_MEAL, isHomeMeal, isMealGoal, mealItem, rangeStart } from "@/lib/activity";
+import { isHomeMeal, rangeStart } from "@/lib/activity";
 import { allOptions, isOptionsGoal, liveOptions, optionsIn, optionsItem, optionsName, optionsScore, type GoalOption } from "@/lib/goalOptions";
 import { api } from "@/lib/api";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
@@ -319,12 +319,6 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   // only on Jan 1), so no older distance in other units can show.
   const weekly = (k: "runWeek" | "rideWeek" | "swimWeek", v: number): { target: number | null; own?: boolean } =>
     v > 0 ? { target: v } : span === "week" && g[k] ? { target: g[k]!, own: true } : { target: null };
-  // Jan 1 (the switch): his Home meal is logged on his Cooking item from Log a goal; it shows in Daily goals even
-  // with no Home meal goal in Set goals. Someone new sees only what they set up.
-  const homeMeal: Row[] =
-    !isNewPerson() && !loaded.custom.some(isMealGoal) && mealItem(loaded.data.categories, loaded.custom)
-      ? [customRow({ id: "homemeal", name: HOME_MEAL, unit: "" }, from, end, days, loaded.data, loaded.custom)]
-      : [];
   // Water with no goal shows once Apple Health sends some, as the amount with no number to reach.
   const waterMl = health("water");
   const water: Row[] =
@@ -342,7 +336,6 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
   return [
     { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
     ...loaded.custom.filter((c) => !c.section).map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
-    ...homeMeal,
     ...water,
     ...rings,
     { id: "run", group: "cardio", kind: "run", label: "Run", unit: "mi", done: dist("run"), ...weekly("runWeek", p.run), fine: true },

@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { demoParam, isDemo, strengthDraftKey, workoutTabKey } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
-import { HOME_MEAL, isMealGoal, mealItem } from "@/lib/activity";
+import { HOME_MEAL, isMealGoal } from "@/lib/activity";
 import { bitOf, isOptionsGoal, liveOptions, optionsItem, optionsName, type GoalOption } from "@/lib/goalOptions";
 import { buildCalendar, loadRacePlan, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
 import { bumpData } from "@/lib/changes";
@@ -428,7 +428,8 @@ function DailyForm({ demo, handOk, day, today, cats, custom, weighs, picks, done
   const stepsCat = cats.find((c) => isStepsCategory(c.name));
   // Jan 1 (his call): options goals, Home meal among them. Home meal shows when it is one of their goals, or when the
   // checklist has its item from before (his Cooking). Someone new has it only when they picked it, as on their dashboard.
-  const mealGoal = custom.find(isMealGoal) ?? (!isNewPerson() && mealItem(cats, custom) ? { id: "homemeal", name: HOME_MEAL, unit: "" } : undefined);
+  // Jan 2 (the freeze): Home meal shows only for someone who chose it (an own goal), as on the demo.
+  const mealGoal = custom.find(isMealGoal);
   // Jan 2 (his call): own goals sit in the section they were added in; this tab has the Daily goals ones.
   const optionGoals = [...(mealGoal ? [mealGoal] : []), ...custom.filter((c) => !isMealGoal(c) && !c.section && goalKind(c) === "options")];
   const waterGoal = custom.find(isWaterGoal);

@@ -238,7 +238,7 @@ function Section({ id, day }: { id: string; day: string }) {
     if (id === "daily" && (weightGoal || lastWeight)) list.push({ id: "weight", label: "Weight" });
     // Dec 31 (his call): Home meal is a record, not a goal, so it has no target row; it still gets its page.
     // Someone new has it only when they picked it, as on their dashboard.
-    const meal = id === "daily" && own && (!isNewPerson() || own.some(isMealGoal)) ? mealItem(data.categories ?? [], own) : undefined;
+    const meal = id === "daily" && own && own.some(isMealGoal) ? mealItem(data.categories ?? [], own) : undefined;
     if (meal) list.push({ id: "homemeal", label: HOME_MEAL });
     // Jan 1 (his call): each options goal of their own gets its page too, like Home meal.
     for (const c of mine) if (isOptionsGoal(c) && !isMealGoal(c) && !isOff(c.off, day)) list.push({ id: `custom-${c.id}`, label: c.name.trim() });
