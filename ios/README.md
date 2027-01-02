@@ -16,35 +16,34 @@ What it sends (each group can be switched off in its Settings):
   VO2 max, blood oxygen, breathing rate.
 - **Sleep:** each night's time in bed, asleep, and core, deep and REM sleep.
 - **Body:** weight, body fat, BMI, lean mass.
-- **Nutrition and water:** calories eaten, protein, carbs, fat, fiber, sugar, water, caffeine.
+- **Nutrition and water:** calories eaten, protein, carbs, fat, fiber, sugar, water, caffeine, and each meal of the day
+  on its own (metric `meals_json`), when the food app shares them.
 - **Mindful minutes.**
 
 Clinical records aren't read.
 
 Where it goes:
 
-- **Steps** go to the same link the old Send steps Shortcut used, so the 7k steps item and Your
-  habits work as before.
-- **Everything else** goes to three new tabs in the Sheet: `health_daily` (one row per day and
+- **Steps** go to the script's steps link, one count per day, into the `checkins` tab.
+- **Everything else** goes to three tabs in the Sheet: `health_daily` (one row per day and
   metric), `health_workouts` (one row per workout, with every detail) and `health_sleep` (one row per
   night). Sending again replaces rows, so nothing doubles.
-- **Workouts** also show up in the web app's workout log, Workout pages and totals. A workout that's
-  already there that day (typed in the app or synced from Strava) isn't added twice, and existing
-  entries aren't changed. The Strava sync keeps running as it is.
+- **Workouts** also show up in the web app, on the dashboard, the detail pages and Log a goal. One typed in
+  the app at about the same time is joined with it, so it counts once (`lib/healthLink.ts`).
 
 It syncs every time you open it, when you tap **Sync now** or pull down, and in the background when
 iOS allows. Each sync sends the last 7 days. **Settings > History** sends older data once (30 days,
 90 days or a year), or **Send all my history**: everything from your oldest Apple Health sample up to
 now, 30 days at a time. It remembers where it got to after each 30 days, so **Stop**, a closed app or
-a lost connection picks up again with **Carry on sending all my history**. It keeps the screen on while
+a lost connection picks up again with **Carry on sending all my history**. The web app leaves out days before the
+person's start date, if they have one (setting `health_from`). It keeps the screen on while
 it runs, because Health can't be read while the iPhone is locked.
 
-The script link and your user id are typed into the app's Settings, never written into the code.
+The script link and your user id come from the sync link you paste into the app's Settings. They are never in the code.
 
-## Before the first sync: update the Sheet's script (once)
+## The Sheet's script
 
-The new tabs need the script from this repo. Until it's updated, steps still sync, and the app says
-the rest is waiting for the script.
+Already in place for the existing app. For a new copy, or after `apps-script/Code.gs` changes:
 
 1. Open the "Accountability app data" Google Sheet, then **Extensions > Apps Script**.
 2. Replace everything in `Code.gs` with `apps-script/Code.gs` from this repo, and save.
@@ -55,8 +54,7 @@ the rest is waiting for the script.
 
 You need Xcode 16 or newer, a cable, and an iPhone on iOS 17 or newer.
 
-**If you installed Step Sync before:** Health Sync replaces it in place (same app id), so your link
-and settings carry over.
+An update installs over the app you have, so your link and settings carry over.
 
 1. In Terminal, in your copy of the repo: `git checkout -- ios && git pull`. The first part drops the
    team choice Xcode saved into the old project, so the pull goes through.
@@ -64,7 +62,7 @@ and settings carry over.
 2. Open `ios/HealthSync/HealthSync.xcodeproj` in Xcode.
 3. Click **HealthSync** (blue icon) in the sidebar, pick the **HealthSync** target, then
    **Signing & Capabilities**. Set **Team** to *Your Name (Personal Team)*.
-   - If you changed the bundle identifier for Step Sync, set it to the same one again, so the app
+   - If you changed the bundle identifier before, set it to the same one again, so the app
      updates instead of installing a second copy. If Xcode says the identifier isn't available,
      pick something only you would use, such as `com.yourname.healthsync`.
    - **HealthKit** should be listed. If it isn't, press **+ Capability** and add **HealthKit**.
@@ -75,11 +73,11 @@ and settings carry over.
 
 ## Set it up on the iPhone
 
-1. First time only: on the iPhone, open the accountability app in Safari, go to **Apple Health** and
-   tap **Copy my sync link**. In Health Sync, tap the gear, paste it, tap **Use this link**.
-   A newer link carries a private code (code=…). Health Sync keeps it in the iPhone's Keychain, never shows it,
-   and sends it with every sync; the script then turns away syncs for that person without it. A link with no
-   code keeps working as before.
+1. First time only: on the iPhone, open the accountability app in Safari and sign in. In the three-dot
+   menu, open **Connect Apple Health** and tap **Copy link**. In Health Sync, tap the gear, paste it,
+   tap **Use this link**. The link is private to you and carries a private code (code=…). Health Sync keeps it in the iPhone's Keychain, never shows it,
+   and sends it with every sync; the script then turns away syncs for that person without it. An older link with no
+   code works until the first sync with the new one.
 2. Open **Health Sync**. When Apple Health asks, tap **Turn On All**, then **Allow**.
 3. Tap **Sync now**.
 4. To fill in older days, open Settings and tap **Send all my history** (keep the app open and the

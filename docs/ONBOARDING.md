@@ -2,17 +2,18 @@
 
 What someone sees the first time they open the app (his calls, Dec 31 and Jan 1): their name, a race if one is coming,
 goals one habit at a time, goals of their own, Apple Health if they want it, then a short tour that ends on their
-dashboard. On the demo and on the real page, with the same code (Jan 2, his call).
+dashboard. On the test site and on the real app, with the same code (Jan 2, his call). "The demo" below means the test site's
+sample data.
 
-Order: sign in with Google, name, race, run, bike, swim, steps, strength days, daily moves, weight, food, own goals, Apple Health, tour.
+Order: sign in with Google (real app only), name, race, run, bike, swim, steps, strength days, daily moves, weight, food, own goals, Apple Health, tour.
 
-Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside the sample's in the same tab, so
+Try it: **New person** in the Test box on the test site (`/accountability/test/?demo=new`). It keeps its data beside the sample's in the same tab, so
 **Sample data** goes back to the sample as it was. **Start over** begins again from the name.
 
 | Piece | Where |
 | --- | --- |
 | The screens | `components/Welcome.tsx`, at `/welcome/`; their shared card, boxes and lists in `components/WelcomeStep.tsx` |
-| The first screen: one button to continue with Google | `components/SignInCard.tsx`, used by the demo's setup and by the real sign-in page (`components/GoogleSignIn.tsx`) |
+| The sign-in card and the ninja's welcome | `components/SignInCard.tsx`, used by the real sign-in page (`components/GoogleSignIn.tsx`). The test site starts at the name. |
 | The ninja helper and his speech bubble, on every screen | `components/NinjaGuide.tsx` (the figure is the Cardio banner's, `NinjaFigure` in `components/RunArt.tsx`); his lines are `SAY` in `Welcome.tsx` |
 | Race: details, suggested plan | `components/WelcomeRace.tsx`, `lib/raceSetup.ts`; the plan itself is `lib/racePlan.ts` |
 | Food targets worked out from the weight goal | `lib/foodTargets.ts`, on the sum in `lib/weightGoal.ts` |
@@ -28,8 +29,8 @@ Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside
 Rules it keeps:
 
 - It starts with Google (docs/google-sign-in.md), and there is no password or code. The name comes from the Google account;
-  the name screen only checks it, and a change is saved (`setMyName` in `lib/session.ts`). On the demo nobody signs in and
-  nothing is asked of Google: the button carries on with a made-up account.
+  the name screen only checks it, and a change is saved (`setMyName` in `lib/session.ts`). On the test site nobody signs in:
+  a new person starts at their name (Jan 2, his rule).
 - Skip takes that habit's goal out; Back and the browser's Back keep what was typed and saved.
 - No suggested numbers unless they ask for a race plan or a food estimate, or say yes to a daily move. All can be changed
   before they're kept.
@@ -74,11 +75,11 @@ Rules it keeps:
   goes back a page in the tour; a refresh carries on. Someone with no goals gets four stops instead of six.
 - Running, biking and swimming are weekly distances (`runWeek`, `rideWeek`, `swimWeek` in meters for the swim). The
   dashboard's Cardio rows show them for the week; a race plan's own distances come first.
-- Links inside the demo use `demoParam()`, so a tap never switches from one kind of demo to another.
+- Links on the test site use `demoParam()`, so a tap never switches from one kind of sample data to another.
 
 ## On the real page
 
-On for both: `SETUP_ON_REAL` in `lib/setupOn.ts` (`false` puts it back to the demo only). `needsWelcome` in
+On for both: `SETUP_ON_REAL` in `lib/setupOn.ts` (`false` puts it back to the test site only). `needsWelcome` in
 `lib/onboarding.ts` decides who gets the setup, each time a page opens, from the Sheet's own answer:
 
 | Who | What opens |
@@ -94,9 +95,9 @@ On for both: `SETUP_ON_REAL` in `lib/setupOn.ts` (`false` puts it back to the de
 - It runs after the start-over check (`lib/store/healthFrom.ts`), so nothing an old browser kept can decide it or come
   back in it. This device's mark (`setupMark` in `lib/session.ts`) only lets a page open at once; the Sheet has the last word.
 - To send someone through it again, their `onboarding` row has to go too, along with their goals and logs.
-- With Google sign-in off, people type a name, and the setup starts on the name screen. There is no password, so anyone who
+- If Google sign-in is ever switched off, people type a name, and the setup starts on the name screen. There is no password, so anyone who
   types that name sees and can change that person's goals and log.
-- With Google sign-in on (docs/google-sign-in.md), it starts with Continue with Google. A new Google account has its own
+- Google sign-in is on since Jan 2, 2027 (docs/google-sign-in.md), so it starts with Continue with Google. A new Google account has its own
   empty place. Someone who set up under a typed name has to be tied to their Google address in the Sheet first, or they
   start empty.
 - Health Sync isn't in the App Store, so each person needs a Mac with Xcode to install it.

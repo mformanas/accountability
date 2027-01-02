@@ -1,8 +1,12 @@
 # Google sign-in
 
-Off until switched on. With it on, the real page asks people to continue with Google, every call to the Sheet
+**On for the real app since Jan 2, 2027.** The steps below are how it was switched on, kept for a new copy or a change.
+In this repository the client ID in `SignIn.gs` stays empty; the live copy on the Sheet has it filled in, so never paste
+this file over the live one without putting that line back.
+
+With it on, the real page asks people to continue with Google, every call to the Sheet
 script carries their Google ID token, and the script checks it itself (`verifyIdToken_` in `apps-script/SignIn.gs`),
-so each person reads and changes only their own rows. The demo (`?demo=1`, `?demo=new`) never asks to sign in.
+so each person reads and changes only their own rows. The test site never asks to sign in.
 
 Health Sync doesn't sign in. Its sync link carries a private code, made by the script the first time the signed-in
 person opens Connect Apple Health, and handed only to them. The page shows only a Copy link button. Health Sync
@@ -36,8 +40,8 @@ someone new, and the first-time setup starts.
 1. Web: in the repo, Settings > Secrets and variables > Actions > Variables, add `GOOGLE_CLIENT_ID` with the client
    ID, then re-run the Pages workflow and wait for it to finish. The page now has sign-in built in but keeps working
    the old way: on each load it asks the script once whether it checks sign-in, and the current script doesn't.
-2. Script: set `var GOOGLE_CLIENT_ID = "<client ID>";` in `apps-script/SignIn.gs`, add it in the Sheet's Apps
-   Script as a second file named SignIn (next to Code.gs, which stays as it is), save, run **authorizeSignIn** once from the editor and allow the new permission ("Connect to an external
+2. Script: in the Sheet's Apps Script, add a second file named SignIn (next to Code.gs, which stays as it is), paste
+   `apps-script/SignIn.gs`, set `var GOOGLE_CLIENT_ID = "<client ID>";` there (not in this repository), save, run **authorizeSignIn** once from the editor and allow the new permission ("Connect to an external
    service", used to fetch Google's sign-in keys), then Deploy > Manage deployments > edit > New version > Deploy.
 3. Reload the page. It sees the script checking sign-in and opens the sign-in page: Continue with Google, pick the
    account, allow sharing name, email and profile picture with the site. The first sign-in with the address in the
@@ -59,7 +63,7 @@ keeps syncing on the older script, which ignores the code.
 ## 3. Existing people
 
 A new Google account always gets a new random user id, never one picked from a name. To tie an existing person
-(e.g. `manas`) to their Google account, the Sheet's owner adds one row to the `accounts` tab before they sign in:
+to their Google account, the Sheet's owner adds one row to the `accounts` tab before they sign in:
 `google_sub` empty, `user_id` = the existing id, `email` = their Google address. The first sign-in with that
 verified address fills in `google_sub`; after that only that Google account is that person. The app itself can't
 read or write the `accounts` or `sync_codes` tabs.
