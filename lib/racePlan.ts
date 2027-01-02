@@ -91,7 +91,7 @@ export const sectionOf = (c: CustomGoal): GoalSection | "daily" => c.section ?? 
 export type GoalKind = "track" | "check" | "options";
 export const goalKind = (c: CustomGoal): GoalKind => c.kind ?? (isOptionsGoal(c) ? "options" : c.target ? "track" : "check");
 export type SavedPlan = RacePlanStore & { split: SplitDays | null; askedRace?: boolean; weight?: WeightGoal; custom?: CustomGoal[]; movesOff?: Partial<Record<MoveKey, string>>; swimUnit?: "m" };
-/** Weekdays (Monday 0) for each strength and cardio day. */
+/** Weekdays (Monday 0) for each strength day. cardio is kept only so older saved plans still read; it no longer shows (Jan 2). */
 export type SplitDays = { legs: number[]; push: number[]; pull: number[]; cardio: number[] };
 
 type Race = {
@@ -496,7 +496,6 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
     if (split.legs.includes(wd)) add("Leg day", true);
     if (split.push.includes(wd)) add("Push day", false);
     if (split.pull.includes(wd)) add("Pull day", false);
-    if (split.cardio.includes(wd)) out.push({ sport: "cardio", title: "Cardio day" });
     return out;
   };
 

@@ -418,7 +418,7 @@ function demoRacePlan(today: string) {
       { id: "demo-race-2", kind: "10k", name: "City 10K", date: addDays(today, 45), goal: "time", priority: "B" },
     ],
     edits: {},
-    split: { legs: [0, 3], push: [1], pull: [4], cardio: [2] },
+    split: { legs: [0, 3], push: [1], pull: [4], cardio: [] },
     askedRace: true,
     swimUnit: "m",
     // A weight goal: from 182 lb at the start of the year to 168 lb about four months out.

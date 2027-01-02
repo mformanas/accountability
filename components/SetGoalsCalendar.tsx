@@ -1,7 +1,7 @@
 "use client";
 
 // Set goals (Dec 29, his call): one page with a calendar. He answers whether he's training for a race; without one
-// he only sets his daily steps and nutrition and which weekdays are leg, push, pull and cardio days. With races, the
+// he only sets his daily steps and nutrition and which weekdays are leg, push and pull days. With races, the
 // race planner (several races, A/B/C) fills the calendar too. Every day can be edited by hand.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -58,7 +58,7 @@ import { isHomeMeal } from "@/lib/activity";
 const SPORTS: Sport[] = ["run", "bike", "swim", "brick", "cardio", "strength", "race"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const SPLIT_OF_TITLE: Record<string, keyof SplitDays> = { "Leg day": "legs", "Push day": "push", "Pull day": "pull", "Cardio day": "cardio" };
+const SPLIT_OF_TITLE: Record<string, keyof SplitDays> = { "Leg day": "legs", "Push day": "push", "Pull day": "pull" };
 const strip = ({ clash, ...x }: Session): Session => x; // eslint-disable-line @typescript-eslint/no-unused-vars
 const short = (iso: string) => fromISO(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -83,8 +83,9 @@ const SPLITS: { key: keyof SplitDays; label: string }[] = [
   { key: "legs", label: "Leg day" },
   { key: "push", label: "Push day" },
   { key: "pull", label: "Pull day" },
-  { key: "cardio", label: "Cardio day" },
 ];
+// Jan 2 (his call): "do not have Cardio day under Strength, there is a whole cardio section!" Cardio days left over in
+// a saved plan stay stored but no longer show or count.
 
 /** Weeks (Monday first) covering the whole month. */
 function monthWeeks({ year, month }: Month): string[][] {
@@ -573,7 +574,7 @@ export function SetGoalsCalendar() {
   );
   // Goals with nothing saved yet show their fields straight away (Dec 29, his call); once saved they fold into a line.
   const hasMacros = DAILY.some((f) => f.key !== "steps" && goals[f.key]);
-  const hasSplit = Object.values(split).some((d) => d.length > 0);
+  const hasSplit = SPLITS.some((s) => split[s.key].length > 0);
   const stepsVal = stepsDraft ?? (goals.steps ? String(goals.steps) : "");
   const macroVals: Record<string, string> = macroDraft ?? Object.fromEntries(DAILY.filter((f) => f.key !== "steps").map((f) => [f.key, goals[f.key] ? String(goals[f.key]) : ""]));
   const splitVals = splitDraft ?? split;
@@ -1115,7 +1116,7 @@ export function SetGoalsCalendar() {
             setSplitDraft(null);
           },
           () => setSplitDraft(null),
-          hasSplit || Object.values(splitVals).some((d) => d.length > 0),
+          hasSplit || SPLITS.some((s) => splitVals[s.key].length > 0),
           hasSplit,
         )}
         </div>

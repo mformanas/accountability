@@ -172,7 +172,6 @@
   font: inherit; font-size: 0.85em; font-weight: 700; padding: 6px 0; cursor: pointer;
   border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); color: var(--ink);
 }
-.splitRow[data-split="cardio"] .dayToggle { --c: var(--id-steps, #ff8a1f); }
 .dayToggle[aria-pressed="true"] { background: var(--c); color: #141414; box-shadow: 2px 2px 0 var(--ink); }
 .dayToggle:focus-visible { outline: 3px solid var(--m-blue, #1a5fb4); outline-offset: 1px; }
 .ask { display: grid; gap: 10px; }
