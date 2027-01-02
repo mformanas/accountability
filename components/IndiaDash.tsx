@@ -174,6 +174,29 @@ const pageOf = (d: Row) => ({ run: "Running", ride: "Biking", swim: "Swimming" }
 
 /** His Dec 31 call ("maybe combined yes and no goal together"): the yes/no daily goals (cooking,
  *  weighing in) sit together as check tiles, filled in with a big tick once done. */
+/** Jan 2 (his call): own goals can sit in any section: a number shows as a row, yes or no as a tile, options as boxes. */
+const isOwn = (d: Row) => d.id.startsWith("custom-");
+function OwnGoals({ rows, color, open }: { rows: Row[]; color: string; open: Open }) {
+  const checks = rows.filter(isYesNo);
+  return (
+    <>
+      {rows.filter((d) => !isYesNo(d) && d.kind !== "options").map((d) => (
+        <GoalRow key={d.id} d={d} color={color} open={open} />
+      ))}
+      {checks.length > 0 && (
+        <div className={s.checks}>
+          {checks.map((d) => (
+            <CheckTile key={d.id} label={d.label} done={met(d)} color={color} onOpen={(el) => open(el, d)} />
+          ))}
+        </div>
+      )}
+      {rows.filter((d) => d.kind === "options").map((d) => (
+        <OptionBoxes key={d.id} d={d} open={open} />
+      ))}
+    </>
+  );
+}
+
 function CheckTile({ label, done, sub, color, onOpen }: { label: string; done: boolean; sub?: string; color: string; onOpen: (el: HTMLElement) => void }) {
   return (
     <button type="button" data-row={label === "Weigh-in" ? "Weight" : label} className={s.check} data-met={done || undefined} style={{ "--ink": color } as CSSProperties} onClick={(e) => onOpen(e.currentTarget)} aria-label={`${label} ${done ? "Done" : "Not yet"}`}>
@@ -620,7 +643,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
     const t = addScores(daily.map(({ d }) => d));
     return `${t.done + (weight?.now !== undefined ? 1 : 0)}/${t.set + 1}`;
   };
-  const cardioAvg = cardio.filter(({ w }) => w?.target).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));
+  const cardioAvg = cardio.filter(({ d, w }) => w?.target && !isOwn(d)).map(({ w }) => Math.min(100, (w.done / w.target!) * 100));
   const dayName = (id: string) => (id === "legs" ? "Leg day" : id === "push" ? "Push day" : "Pull day");
   const [theme, setTheme] = useState<Look>("poster");
   // The saved look is read after the first paint, so the static page and the browser agree.
@@ -656,17 +679,19 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
         )}
         {food.length > 0 && (
           <Card title="Nutrition" hue={HUE.food} score={scoreOf(food)} art="protein" onBlock={(el) => openSection(el, "nutrition")}>
-            {food.map(({ d }) => (
+            {food.filter(({ d }) => !isOwn(d)).map(({ d }) => (
               <GoalRow key={d.id} d={d} color={inkOf(d, HUE.food)} open={open} />
             ))}
+            <OwnGoals rows={food.filter(({ d }) => isOwn(d)).map(({ d }) => d)} color={HUE.food} open={open} />
           </Card>
         )}
         {/* Dec 31 (his call): "in the cardio banner, it should be only the running ninja, not all three combined together." */}
         {cardio.length > 0 && (
           <Card art="run" title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
-            {cardio.map(({ d, w }) => (
+            {cardio.filter(({ d }) => !isOwn(d)).map(({ d, w }) => (
               <GoalRow key={d.id} d={d} week={w} color={inkOf(d, HUE.cardio)} open={open} />
             ))}
+            <OwnGoals rows={cardio.filter(({ d }) => isOwn(d)).map(({ d }) => d)} color={HUE.cardio} open={open} />
           </Card>
         )}
         {/* Jan 1: strength days set for other weekdays still show the section, with its Rest day line. */}
@@ -685,9 +710,10 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
                 <i>No split planned</i>
               </button>
             )}
-            {reps.map(({ d }) => (
+            {reps.filter(({ d }) => !isOwn(d)).map(({ d }) => (
               <GoalRow key={d.id} d={d} color={HUE.strength} open={open} />
             ))}
+            <OwnGoals rows={reps.filter(({ d }) => isOwn(d)).map(({ d }) => d)} color={HUE.strength} open={open} />
           </Card>
         )}
       </div>

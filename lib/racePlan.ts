@@ -69,7 +69,9 @@ export type CustomGoal = { id: string; name: string; target?: number; unit: stri
   /** An options goal's choices (lib/goalOptions.ts). */
   options?: GoalOption[];
   /** Jan 1 (his call): "I should be able to add more goals under strength as well." These show under Strength, not Daily goals. */
-  section?: "strength";
+  section?: GoalSection;
+  /** Jan 2 (his call): an options goal is done once any option is logged (the default, as Home meal), or only when all are. */
+  count?: "all";
   /** The day it was made inactive. From then on it is on no page but Set goals; what was logged stays. */
   off?: string };
 /** The daily moves the app offers, and the day each was made inactive (Jan 1, his call). One with no day is active. */
@@ -78,6 +80,13 @@ const MOVE_KEYS: MoveKey[] = ["pushups", "pullups", "squats", "hangMin"];
 /** Whether something made inactive on `off` is inactive on this day. */
 export const isOff = (off: string | undefined, day: string) => !!off && day >= off;
 export const isStrengthGoal = (c: CustomGoal) => c.section === "strength";
+/**
+ * Jan 2 (his call): "doesn't matter where I'm adding a new goal in daily, uh, cardio, nutrition, or strength. Every
+ * section should have a way to add a new goal." The dashboard section an own goal shows in; none is Daily goals, as
+ * every goal saved before then is.
+ */
+export type GoalSection = "strength" | "cardio" | "nutrition";
+export const sectionOf = (c: CustomGoal): GoalSection | "daily" => c.section ?? "daily";
 /** Jan 1 (his call): a number to track, a yes or no, or options of their own like Home meal. */
 export type GoalKind = "track" | "check" | "options";
 export const goalKind = (c: CustomGoal): GoalKind => c.kind ?? (isOptionsGoal(c) ? "options" : c.target ? "track" : "check");
@@ -741,7 +750,8 @@ export function cleanStore(raw: unknown): SavedPlan {
         ...(c.kind === "track" || c.kind === "check" || c.kind === "options" ? { kind: c.kind as GoalKind } : {}),
         ...(cleanOptions(c.options) ? { options: cleanOptions(c.options) } : {}),
         ...(typeof c.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.since) ? { since: c.since } : {}),
-        ...(c.section === "strength" ? { section: "strength" as const } : {}),
+        ...(c.section === "strength" || c.section === "cardio" || c.section === "nutrition" ? { section: c.section as GoalSection } : {}),
+        ...(c.count === "all" ? { count: "all" as const } : {}),
         ...(isDate(c.off) ? { off: c.off } : {}),
       }))
       .slice(0, 20);

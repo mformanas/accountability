@@ -103,7 +103,7 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
     // Over a week, month or year: how many times each option was logged (Dec 31 call).
     const counts = days > 1 ? opts.map((o) => had.filter((x) => ((x.value ?? 0) >> o.bit) & 1).length) : undefined;
     const mask = days > 1 ? had.reduce((n, x) => n | (x.value ?? 0), 0) : r?.value ?? 0;
-    return { id: `custom-${c.id}`, kind: "options", group: "daily", label: optionsName(c), unit: "", done: 0, target: null, score: optionsScore(had.map((x) => x.value ?? 0), opts, live), picks: { options: opts, mask, unnamed: days <= 1 && !!r && !optionsIn(allOptions(c), r.value).length, counts } };
+    return { id: `custom-${c.id}`, kind: "options", group: groupOf(c), label: optionsName(c), unit: "", done: 0, target: null, score: optionsScore(had.map((x) => x.value ?? 0), opts, live, c.count ?? "any"), picks: { options: opts, mask, unnamed: days <= 1 && !!r && !optionsIn(allOptions(c), r.value).length, counts } };
   }
   let done = 0;
   let tracked = !!cat;
@@ -122,7 +122,7 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
     const check = goalKind(c) === "check";
     if (check && cat) done = data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date) && r.done).length;
     return {
-      id: `custom-${c.id}`, kind: "custom", group: isStrengthGoal(c) ? "workouts" : "daily", label: name, unit: check ? "days" : unit,
+      id: `custom-${c.id}`, kind: "custom", group: groupOf(c), label: name, unit: check ? "days" : unit,
       done, target: !live ? null : check ? live : (c.target ?? 1) * live, fine: !check && (!!c.target && c.target % 1 !== 0 || /^l/i.test(unit)),
     };
   }
@@ -131,6 +131,9 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
     done, target: tracked && live ? (c.target ?? 1) * live : null, fine: !!c.target && c.target % 1 !== 0 || /^l/i.test(unit),
   };
 }
+
+/** The dashboard section an own goal shows in (Jan 2, his call: every section can add one). */
+const groupOf = (c: CustomGoal): Group => (c.section === "strength" ? "workouts" : c.section === "cardio" ? "cardio" : c.section === "nutrition" ? "macros" : "daily");
 
 let lastLoaded: { demo: boolean; data: Loaded } | null = null;
 
@@ -334,7 +337,7 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
     : [];
   return [
     { id: "steps", group: "daily", kind: "steps", label: "Steps", unit: "steps", done: steps.steps ?? 0, target: daily(g.steps) },
-    ...loaded.custom.filter((c) => !isStrengthGoal(c)).map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
+    ...loaded.custom.filter((c) => !c.section).map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
     ...homeMeal,
     ...water,
     ...rings,
@@ -350,10 +353,13 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
     { id: "hang", group: "workouts", kind: "workouts", label: "Dead hang", unit: "min", done: gym.hangMin ?? 0, target: move("hangMin"), fine: true },
     // Their own strength goals, after the moves.
     ...loaded.custom.filter((c) => isStrengthGoal(c) && !isOff(c.off, shown)).map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
+    // Jan 2 (his call): own goals in Cardio and Nutrition, after that section's own rows.
+    ...loaded.custom.filter((c) => c.section === "cardio").map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
     { id: "kcal", limit: true, group: "calories", kind: "protein", label: "Calories", unit: "kcal", done: food.kcal ?? 0, target: daily(g.kcal) },
     { id: "protein", group: "macros", kind: "protein", label: "Protein", unit: "g", done: food.protein ?? 0, target: daily(g.protein) },
     { id: "carbs", limit: true, group: "macros", kind: "protein", label: "Carbs", unit: "g", done: food.carbs ?? 0, target: daily(g.carbs) },
     { id: "fat", limit: true, group: "macros", kind: "protein", label: "Fat", unit: "g", done: food.fat ?? 0, target: daily(g.fat) },
+    ...loaded.custom.filter((c) => c.section === "nutrition").map((c) => customRow(c, from, end, days, loaded.data, loaded.custom)),
   ];
 }
 
@@ -420,7 +426,7 @@ export const INK: Record<string, string> = {
 const SECTION_OF: Record<Group, string> = { daily: "daily", cardio: "cardio", workouts: "strength", calories: "nutrition", macros: "nutrition" };
 /** Keeps the demo link on the demo, and his own link on his real data. */
 const dq = () => (isDemo() ? `&demo=${demoParam()}` : "");
-const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${d.group === "calories" || d.group === "macros" ? "" : `&item=${encodeURIComponent(d.kind === "options" && isHomeMeal(d.label) ? "homemeal" : d.id)}`}&day=${date}${dq()}`;
+const itemHref = (d: Row, date: string) => `/progress/section/?s=${SECTION_OF[d.group]}${(d.group === "calories" || d.group === "macros") && !d.id.startsWith("custom-") ? "" : `&item=${encodeURIComponent(d.kind === "options" && isHomeMeal(d.label) ? "homemeal" : d.id)}`}&day=${date}${dq()}`;
 
 type Counts = (month: string) => Promise<Record<string, { done: number; set: number }>>;
 /** How many goals a day has and how many were done: every goal with a target, and the weigh-in when a weight goal is set. */

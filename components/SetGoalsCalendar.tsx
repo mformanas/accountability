@@ -34,6 +34,7 @@ import {
   goalKind,
   isOff,
   isStrengthGoal,
+  type GoalSection,
   type MoveKey,
   type Session,
   type Shared,
@@ -196,7 +197,12 @@ export function SetGoalsCalendar() {
   const [splitDraft, setSplitDraft] = useState<SplitDays | null>(null);
   // A daily move whose amount is being set: on its own, or as it's turned on for the first time.
   const [moveEdit, setMoveEdit] = useState<{ key: MoveKey; val: string } | null>(null);
-  const [customEdit, setCustomEdit] = useState<{ goal: CustomGoal; isNew: boolean } | null>(null);
+  // Jan 2 (his call, after "there is no add your own goal"): each own-goal form is open on its own, by goal (or "new"
+  // for each panel), so opening one never hides an add button or drops what is typed in another.
+  type Edit = { goal: CustomGoal; isNew: boolean };
+  const [edits, setEdits] = useState<Record<string, Edit>>({});
+  const openEdit = (slot: string, e: Edit) => setEdits((m) => ({ ...m, [slot]: e }));
+  const closeEdit = (slot: string) => setEdits(({ [slot]: _, ...rest }) => rest);
   const [raceSnap, setRaceSnap] = useState<{ id: string; prev: RaceEntry | null } | null>(null);
   const [showAllClashes, setShowAllClashes] = useState(false);
   // Two tabs (Dec 29, his call): Setup (races, weight, daily goals, workout days) and Calendar. The address keeps the
@@ -571,9 +577,10 @@ export function SetGoalsCalendar() {
   const stepsVal = stepsDraft ?? (goals.steps ? String(goals.steps) : "");
   const macroVals: Record<string, string> = macroDraft ?? Object.fromEntries(DAILY.filter((f) => f.key !== "steps").map((f) => [f.key, goals[f.key] ? String(goals[f.key]) : ""]));
   const splitVals = splitDraft ?? split;
-  const customForm = () => {
-    if (!customEdit) return null;
-    const { goal, isNew } = customEdit;
+  const customForm = (slot: string) => {
+    const e = edits[slot];
+    if (!e) return null;
+    const { goal, isNew } = e;
     return (
       <OwnGoalForm
         key={goal.id}
@@ -582,10 +589,52 @@ export function SetGoalsCalendar() {
         taken={[...custom.filter((x) => x.id !== goal.id).map((x) => x.name), ...(isStrengthGoal(goal) ? TAKEN : [])]}
         onSave={(g) => {
           patch({ custom: isNew ? [...custom, g] : custom.map((x) => (x.id === g.id ? g : x)) });
-          setCustomEdit(null);
+          closeEdit(slot);
         }}
-        onCancel={() => setCustomEdit(null)}
+        onCancel={() => closeEdit(slot)}
       />
+    );
+  };
+  /** One section's own goals, each with its own form when open, then "Add your own goal" (Jan 2, his calls). */
+  const ownList = (section: GoalSection | undefined) => {
+    const slot = `new-${section ?? "daily"}`;
+    return (
+      <>
+        {custom
+          .filter((c) => c.section === section)
+          .map((c) =>
+            edits[c.id]
+              ? customForm(c.id)
+              : goalLine(
+                  c.id,
+                  c.name || "your goal",
+                  <>
+                    <b>{c.name || "Untitled goal"}</b>
+                    {goalKind(c) === "options" ? (
+                      <span> · {optionNames(c)}{c.count === "all" ? ", all of them" : ""}</span>
+                    ) : goalKind(c) === "check" ? (
+                      <span> · yes or no, each day</span>
+                    ) : (
+                      <span>{c.target ? ` · ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : ""} a day</span>
+                    )}
+                  </>,
+                  () => openEdit(c.id, { goal: { ...c }, isNew: false }),
+                  () => patch({ custom: custom.filter((x) => x.id !== c.id) }),
+                  // Jan 1 (his call): a strength goal can sit here inactive, and be turned on when they want it.
+                  section === "strength" ? { on: !isOff(c.off, today), set: (on) => patch({ custom: custom.map((x) => (x.id === c.id ? { ...x, off: on ? undefined : today } : x)) }) } : undefined,
+                ),
+          )}
+        {customForm(slot)}
+        {!edits[slot] && (
+          <button
+            type="button"
+            className={`text-button ${styles.start}`}
+            onClick={() => openEdit(slot, { goal: { id: newRaceId(), name: "", unit: section === "strength" ? "reps" : "", kind: "track" as const, ...(section ? { section } : {}) }, isNew: true })}
+          >
+            Add your own goal
+          </button>
+        )}
+      </>
     );
   };
   const numField = (label: string, unit: string, value: number | undefined, onChange: (v: number | undefined) => void) => (
@@ -601,7 +650,7 @@ export function SetGoalsCalendar() {
   const custom = store.custom ?? [];
   const dailyLine = [
     ...DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`),
-    ...custom.filter((c) => c.name.trim() && !isStrengthGoal(c) && (c.target || goalKind(c) === "check") && !isHomeMeal(c.name)).map((c) => (c.target ? `${c.name.trim()} ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : c.name.trim())),
+    ...custom.filter((c) => c.name.trim() && !c.section && (c.target || goalKind(c) === "check") && !isHomeMeal(c.name)).map((c) => (c.target ? `${c.name.trim()} ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : c.name.trim())),
   ];
   const editCount = Object.keys(store.edits).length;
   const pickedDay: PlanDay | undefined = picked ? plan.day(picked) : undefined;
@@ -940,12 +989,16 @@ export function SetGoalsCalendar() {
           )}
           <p className={styles.note}>{hasMacros ? "Saving your weight goal fills these in. Use the edit icon to set your own." : "Saving your weight goal fills these in, or type your own."}</p>
         </div>
+        {/* Jan 2 (his call): Nutrition gets "Add your own goal" too; the goals show in the dashboard's Nutrition. */}
+        <p className={styles.headline}>Your own nutrition goals</p>
+        <div className={styles.customList}>{ownList("nutrition")}</div>
         </div>
       </section>
 
       <section className={styles.panel} aria-labelledby="daily-title">
+        {/* Jan 2 (his call): "instead of say every day, say daily goals, just like on the dashboard". */}
         <h2 id="daily-title" className={styles.title}>
-          Every day
+          Daily goals
         </h2>
         <div className={styles.customList}>
           {stepsDraft === null && goals.steps ? (
@@ -972,38 +1025,15 @@ export function SetGoalsCalendar() {
               )}
             </div>
           )}
-          {custom.filter((c) => !isStrengthGoal(c)).map((c) =>
-            customEdit && !customEdit.isNew && customEdit.goal.id === c.id
-              ? customForm()
-              : goalLine(
-                  c.id,
-                  c.name || "your goal",
-                  <>
-                    <b>{c.name || "Untitled goal"}</b>
-                    {goalKind(c) === "options" ? (
-                      <span> · {optionNames(c)}</span>
-                    ) : goalKind(c) === "check" ? (
-                      <span> · yes or no, each day</span>
-                    ) : (
-                      <span>{c.target ? ` · ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : ""} a day</span>
-                    )}
-                  </>,
-                  () => setCustomEdit({ goal: { ...c }, isNew: false }),
-                  () => patch({ custom: custom.filter((x) => x.id !== c.id) }),
-                ),
-          )}
-          {customEdit?.isNew && !isStrengthGoal(customEdit.goal) && customForm()}
-          {!customEdit && (
-            <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "", kind: "track" as const }, isNew: true })}>
-              Add your own goal
-            </button>
-          )}
+          {ownList(undefined)}
         </div>
       </section>
 
       <section className={styles.panel} aria-labelledby="week-title">
+        {/* Jan 2: named Cardio, like the dashboard section it fills ("so that it's matching the words", his call for Daily
+            goals); it holds the weekly distances and, since his call that every section gets "Add your own goal", those. */}
         <h2 id="week-title" className={styles.title}>
-          Every week
+          Cardio
         </h2>
         <p className={styles.note}>In a week your race plan sets running, biking or swimming, the plan&rsquo;s distance counts instead.</p>
         <div className={styles.customList}>
@@ -1038,6 +1068,7 @@ export function SetGoalsCalendar() {
               </div>
             );
           })}
+          {ownList("cardio")}
         </div>
       </section>
 
@@ -1134,24 +1165,7 @@ export function SetGoalsCalendar() {
               </div>
             );
           })}
-          {custom.filter(isStrengthGoal).map((c) =>
-            customEdit && !customEdit.isNew && customEdit.goal.id === c.id
-              ? customForm()
-              : goalLine(
-                  c.id,
-                  c.name,
-                  <><b>{c.name}</b><span> · {fmt(c.target ?? 0)} {c.unit} a day</span></>,
-                  () => setCustomEdit({ goal: { ...c }, isNew: false }),
-                  () => patch({ custom: custom.filter((x) => x.id !== c.id) }),
-                  { on: !isOff(c.off, today), set: (on) => patch({ custom: custom.map((x) => (x.id === c.id ? { ...x, off: on ? undefined : today } : x)) }) },
-                ),
-          )}
-          {customEdit?.isNew && isStrengthGoal(customEdit.goal) && customForm()}
-          {!customEdit && (
-            <button type="button" className={`text-button ${styles.start}`} onClick={() => setCustomEdit({ goal: { id: newRaceId(), name: "", unit: "reps", kind: "track" as const, section: "strength" as const }, isNew: true })}>
-              Add a strength goal
-            </button>
-          )}
+          {ownList("strength")}
         </div>
       </section>
 
@@ -1179,7 +1193,7 @@ export function SetGoalsCalendar() {
         </h2>
         {(dailyLine.length > 0 || thisWeek.planned) && (
           <div className={styles.summary}>
-            {dailyLine.length > 0 && <p className={styles.note}>Every day: {dailyLine.join(" · ")}</p>}
+            {dailyLine.length > 0 && <p className={styles.note}>Daily goals: {dailyLine.join(" · ")}</p>}
             {thisWeek.planned && <p className={styles.note}>This week&rsquo;s plan: {weekLine(thisWeek)}</p>}
           </div>
         )}

@@ -189,10 +189,16 @@ function QuickLog() {
       {tab === "meal" && <MealForm {...ctx} />}
       {tab === "cardio" && <CardioForm {...ctx} />}
       {tab === "strength" && <StrengthForm {...ctx} />}
+      {/* Jan 2 (his call): own goals added under Nutrition, Cardio or Strength are logged on that tab. A strength number
+          stays with the daily moves above; yes or no and options come here. */}
+      {(() => {
+        const mine = custom.filter((c) => !isOff(c.off, day) && (tab === "meal" ? c.section === "nutrition" : tab === "cardio" ? c.section === "cardio" : tab === "strength" ? c.section === "strength" && goalKind(c) !== "track" : false));
+        return mine.length > 0 && <div className={`${s.grid} ${s.ownGoals}`}><OwnSectionGoals goals={mine} ctx={ctx} /></div>;
+      })()}
       <DayHistory
         optionSets={optionSetsOf(cats, custom)}
         units={Object.fromEntries(custom.filter((c) => c.unit.trim()).map((c) => [c.name.trim().toLowerCase(), c.unit.trim()]))}
-        strength={custom.filter(isStrengthGoal).map((c) => c.name.trim().toLowerCase())}
+        ownTabs={Object.fromEntries(custom.filter((c) => c.section).map((c) => [c.name.trim().toLowerCase(), c.section === "strength" ? "strength" : c.section === "cardio" ? "cardio" : "meal"] as const))}
         day={day}
         today={today}
         tab={tab}
@@ -342,7 +348,7 @@ function OptionsCard({ goal, own, cats, day, today, done, fail, addCat }: { goal
 
 /** The options goals that log to an item on the checklist, Home meal among them, for the day's list. */
 function optionSetsOf(cats: Category[], custom: CustomGoal[]): OptionSets {
-  const goals = [...custom.filter((c) => isOptionsGoal(c) && !isStrengthGoal(c)), ...(custom.some(isMealGoal) ? [] : [{ id: "homemeal", name: HOME_MEAL, unit: "" } as CustomGoal])];
+  const goals = [...custom.filter((c) => isOptionsGoal(c)), ...(custom.some(isMealGoal) ? [] : [{ id: "homemeal", name: HOME_MEAL, unit: "" } as CustomGoal])];
   const out: OptionSets = {};
   for (const g of goals) {
     const item = optionsItem(cats, g, custom);
@@ -355,33 +361,17 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
   const [steps, setSteps] = useState("");
   const [water, setWater] = useState("");
   const [weight, setWeight] = useState("");
-  const [vals, setVals] = useState<Record<string, string>>({});
   const stepsCat = cats.find((c) => isStepsCategory(c.name));
   // Jan 1 (his call): options goals, Home meal among them. Home meal shows when it is one of their goals, or when the
   // checklist has its item from before (his Cooking). Someone new has it only when they picked it, as on their dashboard.
   const mealGoal = custom.find(isMealGoal) ?? (!isNewPerson() && mealItem(cats, custom) ? { id: "homemeal", name: HOME_MEAL, unit: "" } : undefined);
-  const optionGoals = [...(mealGoal ? [mealGoal] : []), ...custom.filter((c) => !isMealGoal(c) && !isStrengthGoal(c) && goalKind(c) === "options")];
-  const isWater = (c: CustomGoal) => /water/i.test(c.name) && goalKind(c) === "track" && !isStrengthGoal(c);
+  // Jan 2 (his call): own goals sit in the section they were added in; this tab has the Daily goals ones.
+  const optionGoals = [...(mealGoal ? [mealGoal] : []), ...custom.filter((c) => !isMealGoal(c) && !c.section && goalKind(c) === "options")];
+  const isWater = (c: CustomGoal) => /water/i.test(c.name) && goalKind(c) === "track" && !c.section;
   const waterGoal = custom.find(isWater);
-  const others = custom.filter((c) => !isWater(c) && !isOptionsGoal(c) && !isStrengthGoal(c));
+  const others = custom.filter((c) => !isWater(c) && !isOptionsGoal(c) && !c.section);
   const waterUnit = waterGoal?.unit?.trim() || "L";
   const toMl = (v: number) => (/^l/i.test(waterUnit) ? v * 1000 : /oz/i.test(waterUnit) ? v * 29.5735 : /cup/i.test(waterUnit) ? v * 236.6 : v);
-
-  // Which yes or no goals are already done on this day, with the time each was logged.
-  const [checked, setChecked] = useState<Record<string, string>>({});
-  useEffect(() => {
-    const ids = new Set(cats.filter((c) => others.some((g) => goalKind(g) === "check" && g.name.trim().toLowerCase() === c.name.trim().toLowerCase())).map((c) => c.id));
-    if (!ids.size) return setChecked({});
-    const read = () =>
-      api.checkIns(day, day).then(
-        (rows) => setChecked(Object.fromEntries(rows.filter((r) => ids.has(r.categoryId) && r.done).map((r) => [r.categoryId, r.updatedAt ?? ""]))),
-        () => {},
-      );
-    read();
-    window.addEventListener("quicklog-changed", read);
-    return () => window.removeEventListener("quicklog-changed", read);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [day, cats, custom]);
 
   const run = async (work: () => Promise<unknown>, entry: Omit<LogEntry, "id" | "at">, clear: () => void) => {
     try {
@@ -442,80 +432,120 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
       {optionGoals.map((g) => (
         <OptionsCard key={g.id} goal={g} own={custom} cats={cats} day={day} today={today} done={done} fail={fail} addCat={addCat} />
       ))}
-      {others.map((g) => {
-        const cat = cats.find((c) => c.name.trim().toLowerCase() === g.name.trim().toLowerCase());
-        const v = vals[g.id] ?? "";
-        const set = (x: string) => setVals((p) => ({ ...p, [g.id]: x }));
-        const ensure = async () => {
-          if (cat) return cat;
-          const c = await api.addCategory(g.name);
-          addCat(c);
-          return c;
-        };
-        return (
-          <section key={g.id} className={s.card}>
-            <h2>{g.name}</h2>
-            {goalKind(g) === "track" ? (
-              <>
-                <Field label={`Add ${g.unit || "amount"}`} value={v} onChange={set} unit={g.unit} />
-                <button
-                  type="button"
-                  className="primary-button"
-                  disabled={!(num(v) > 0)}
-                  onClick={() =>
-                    run(
-                      async () => {
-                        const c = await ensure();
-                        const before = (await api.checkIns(day, day)).find((r) => r.categoryId === c.id)?.value ?? 0;
-                        await api.setAmount(day, c.id, before + num(v));
-                      },
-                      { date: day, kind: "goal", label: g.name, detail: `${fmt(num(v))} ${g.unit}`.trim() },
-                      () => set(""),
-                    )
-                  }
-                >
-                  Log {g.name.toLowerCase()}
-                </button>
-              </>
-            ) : (
-              // Jan 1 (his call): a yes or no goal, "I did this today". One button marks the day done; once logged it
-              // just says Done, like a home meal ("If I've already logged, it means it's done").
-              <>
-              <p className={s.ask}>{day === today ? "Done today?" : "Done that day?"}</p>
-              <div className={s.pair}>
-                {cat && checked[cat.id] !== undefined ? (
-                  <span className={`${s.meal} ${s.mealHad} meal-had`} aria-label={`${g.name} done`}>
-                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                      <path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    Done
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="primary-button"
-                    onClick={() =>
-                      run(
-                        async () => {
-                          const c = await ensure();
-                          await api.setCheckIn(day, c.id, true);
-                          setChecked((p) => ({ ...p, [c.id]: new Date().toISOString() }));
-                        },
-                        { date: day, kind: "goal", label: g.name, detail: "Done" },
-                        () => {},
-                      )
-                    }
-                  >
-                    Mark done
-                  </button>
-                )}
-              </div>
-              </>
-            )}
-          </section>
-        );
-      })}
+      {others.map((g) => (
+        <OwnGoalCard key={g.id} goal={g} cats={cats} day={day} today={today} done={done} fail={fail} addCat={addCat} />
+      ))}
     </div>
+  );
+}
+
+/**
+ * One own goal that is a number or a yes or no, on whichever tab its section is (Jan 2, his call: every section can
+ * add one). A number adds to the day's amount; a yes or no has one Mark done button, and once logged it just says Done.
+ */
+function OwnGoalCard({ goal: g, cats, day, today, done, fail, addCat }: { goal: CustomGoal; cats: Category[]; day: string; today: string; done: Ctx["done"]; fail: Ctx["fail"]; addCat: Ctx["addCat"] }) {
+  const cat = cats.find((c) => c.name.trim().toLowerCase() === g.name.trim().toLowerCase());
+  const [v, set] = useState("");
+  const [checked, setChecked] = useState(false);
+  const check = goalKind(g) === "check";
+  useEffect(() => {
+    if (!check || !cat) return setChecked(false);
+    const read = () => api.checkIns(day, day).then((rows) => setChecked(rows.some((r) => r.categoryId === cat.id && r.done)), () => {});
+    read();
+    window.addEventListener("quicklog-changed", read);
+    return () => window.removeEventListener("quicklog-changed", read);
+  }, [check, cat, day]);
+  const ensure = async () => {
+    if (cat) return cat;
+    const c = await api.addCategory(g.name);
+    addCat(c);
+    return c;
+  };
+  const run = async (work: () => Promise<unknown>, entry: Omit<LogEntry, "id" | "at">, clear: () => void) => {
+    try {
+      await work();
+      done(addLog(entry));
+      clear();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  return (
+    <section className={s.card}>
+      <h2>{g.name}</h2>
+      {!check ? (
+        <>
+          <Field label={`Add ${g.unit || "amount"}`} value={v} onChange={set} unit={g.unit} />
+          <button
+            type="button"
+            className="primary-button"
+            disabled={!(num(v) > 0)}
+            onClick={() =>
+              run(
+                async () => {
+                  const c = await ensure();
+                  const before = (await api.checkIns(day, day)).find((r) => r.categoryId === c.id)?.value ?? 0;
+                  await api.setAmount(day, c.id, before + num(v));
+                },
+                { date: day, kind: "goal", label: g.name, detail: `${fmt(num(v))} ${g.unit}`.trim() },
+                () => set(""),
+              )
+            }
+          >
+            Log {g.name.toLowerCase()}
+          </button>
+        </>
+      ) : (
+        // Jan 1 (his call): a yes or no goal, "I did this today". One button marks the day done; once logged it just
+        // says Done, like a home meal ("If I've already logged, it means it's done").
+        <>
+          <p className={s.ask}>{day === today ? "Done today?" : "Done that day?"}</p>
+          <div className={s.pair}>
+            {checked ? (
+              <span className={`${s.meal} ${s.mealHad} meal-had`} aria-label={`${g.name} done`}>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Done
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() =>
+                  run(
+                    async () => {
+                      const c = await ensure();
+                      await api.setCheckIn(day, c.id, true);
+                      setChecked(true);
+                    },
+                    { date: day, kind: "goal", label: g.name, detail: "Done" },
+                    () => {},
+                  )
+                }
+              >
+                Mark done
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The own goals of one section on its tab: numbers and yes or no first, then options (Jan 2, his call). */
+function OwnSectionGoals({ goals, ctx }: { goals: CustomGoal[]; ctx: Ctx }) {
+  const { cats, custom, day, today, done, fail, addCat } = ctx;
+  return (
+    <>
+      {goals.filter((g) => goalKind(g) !== "options").map((g) => (
+        <OwnGoalCard key={g.id} goal={g} cats={cats} day={day} today={today} done={done} fail={fail} addCat={addCat} />
+      ))}
+      {goals.filter((g) => goalKind(g) === "options").map((g) => (
+        <OptionsCard key={g.id} goal={g} own={custom} cats={cats} day={day} today={today} done={done} fail={fail} addCat={addCat} />
+      ))}
+    </>
   );
 }
 
@@ -803,7 +833,7 @@ function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, addC
 
   // Jan 1 (his call): an inactive move is not here, and their own strength goals are.
   const dayMoves = movesOff === null ? [] : DAILY_MOVES.filter((m) => !isOff(movesOff?.[m.key], day));
-  const strengthGoals = ownGoals.filter((c) => isStrengthGoal(c) && !isOff(c.off, day));
+  const strengthGoals = ownGoals.filter((c) => isStrengthGoal(c) && goalKind(c) === "track" && !isOff(c.off, day));
   const logOwn = async (g: CustomGoal) => {
     const v = num(moves[g.id] ?? "");
     if (!(v > 0)) return;

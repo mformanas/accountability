@@ -63,7 +63,7 @@ export function DayHistory({
   onEditKeyUsed,
   units,
   optionSets,
-  strength = [],
+  ownTabs = {},
 }: {
   day: string;
   today: string;
@@ -81,8 +81,9 @@ export function DayHistory({
   units?: Record<string, string>;
   /** The item home meals are kept on. */
   optionSets?: OptionSets;
-  /** Their own strength goals' names in lower case: what was logged for one sits on the Strength tab. */
-  strength?: string[];
+  /** Their own goals' tabs by name in lower case (Jan 2: an own goal added under Strength, Cardio or Nutrition is logged on
+   *  that tab, and what was logged for it sits there too). */
+  ownTabs?: Record<string, LogTab>;
 }) {
   const [checks, setChecks] = useState<CheckIn[]>([]);
   const [weight, setWeight] = useState<WeightEntry | undefined>();
@@ -166,10 +167,10 @@ export function DayHistory({
       const kind = set.meal ? "cooking" : "goal";
       const removeOne = (o: GoalOption) => (mask & ~bitOf(o) ? api.setAmount(day, c.categoryId, mask & ~bitOf(o), true) : api.setCheckIn(day, c.categoryId, false));
       if (!had.length)
-        items.push({ tab: "daily", key: `c-${c.categoryId}`, time: timeFor(kind, undefined, c.updatedAt), label: set.name, detail: set.meal ? "Meal not noted" : "Not noted", ...optionEdit(c.categoryId, set, 0), remove: () => api.setCheckIn(day, c.categoryId, false) });
+        items.push({ tab: ownTabs[set.name.trim().toLowerCase()] ?? "daily", key: `c-${c.categoryId}`, time: timeFor(kind, undefined, c.updatedAt), label: set.name, detail: set.meal ? "Meal not noted" : "Not noted", ...optionEdit(c.categoryId, set, 0), remove: () => api.setCheckIn(day, c.categoryId, false) });
       for (const o of had)
         items.push({
-          tab: "daily",
+          tab: ownTabs[set.name.trim().toLowerCase()] ?? "daily",
           key: `c-${c.categoryId}-${o.label}`,
           // One save time is kept per day, so it can only stand for the one option logged.
           time: timeFor(kind, `${set.name}: ${o.label}`, had.length === 1 ? c.updatedAt : undefined),
@@ -195,7 +196,7 @@ export function DayHistory({
     } else if (c.value) {
       items.push({
         // Protein, calories, carbs and fat goals sit with the meals.
-        tab: strength.includes(name.trim().toLowerCase()) ? "strength" : /protein|calorie|carb|fat/i.test(name) ? "meal" : "daily",
+        tab: ownTabs[name.trim().toLowerCase()] ?? (/protein|calorie|carb|fat/i.test(name) ? "meal" : "daily"),
         key: `c-${c.categoryId}`,
         time: timeFor("goal", name, c.updatedAt),
         label: name,
@@ -210,7 +211,7 @@ export function DayHistory({
       // with no not-done wording; "if it's logged, just say done in front of it, like cooking done." Removing it takes
       // the log away.
       items.push({
-        tab: "daily",
+        tab: ownTabs[name.trim().toLowerCase()] ?? "daily",
         key: `c-${c.categoryId}`,
         time: timeFor("goal", name, c.updatedAt),
         label: name,

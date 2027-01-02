@@ -22,7 +22,7 @@ export function OwnGoalForm({ start, isNew, taken = [], onSave, onCancel }: { st
   const [g, setGoal] = useState(start);
   const id = useId();
   const setG = (p: Partial<CustomGoal>) => setGoal((x) => ({ ...x, ...p }));
-  // Jan 1 (his call): a strength goal is counted by reps or by time, like the daily moves; there is no yes or no kind.
+  // Jan 1 (his call): a strength goal's number is reps or minutes, like the daily moves.
   const strength = isStrengthGoal(start);
   const meal = isHomeMeal(start.name);
   const kind = meal ? "options" : goalKind(g);
@@ -53,31 +53,32 @@ export function OwnGoalForm({ start, isNew, taken = [], onSave, onCancel }: { st
       unit: check || options ? "" : g.unit.trim(),
       kind,
       target: check || options ? undefined : g.target,
-      ...(options ? { options: kept } : { options: undefined }),
+      ...(options ? { options: kept, count: g.count } : { options: undefined, count: undefined }),
       ...(isNew ? { since: todayISO() } : {}),
     });
   };
   return (
     <div className={styles.editBox}>
-      {strength &&
-        (isNew ? (
-          <div role="tablist" aria-label="How to count it" className={styles.kindTabs}>
-            <button type="button" role="tab" aria-selected={g.unit !== "min"} onClick={() => setG({ unit: "reps" })}>
-              By reps
-            </button>
-            <button type="button" role="tab" aria-selected={g.unit === "min"} onClick={() => setG({ unit: "min" })}>
-              By time
-            </button>
-          </div>
-        ) : (
-          <p className={styles.note}>Counted {g.unit === "min" ? "in minutes" : "in reps"}. To change that, delete this goal and add a new one.</p>
-        ))}
-      {!meal && !strength &&
+      {/* Jan 2 (his call): "In the strength, setting up new goal, it should not be just only by rep or time. It can be yes
+          or no. It can be options." Strength keeps By reps and By time for a number, and adds the same Yes or no and
+          Options as a daily goal. */}
+      {!meal &&
         (isNew ? (
           <div role="tablist" aria-label="Kind of goal" className={styles.kindTabs}>
-            <button type="button" role="tab" aria-selected={kind === "track"} onClick={() => setG({ kind: "track" })}>
-              Track a number
-            </button>
+            {strength ? (
+              <>
+                <button type="button" role="tab" aria-selected={kind === "track" && g.unit !== "min"} onClick={() => setG({ kind: "track", unit: "reps" })}>
+                  By reps
+                </button>
+                <button type="button" role="tab" aria-selected={kind === "track" && g.unit === "min"} onClick={() => setG({ kind: "track", unit: "min" })}>
+                  By time
+                </button>
+              </>
+            ) : (
+              <button type="button" role="tab" aria-selected={kind === "track"} onClick={() => setG({ kind: "track" })}>
+                Track a number
+              </button>
+            )}
             <button type="button" role="tab" aria-selected={kind === "check"} onClick={() => setG({ kind: "check", target: undefined, unit: "" })}>
               Yes or no
             </button>
@@ -94,12 +95,14 @@ export function OwnGoalForm({ start, isNew, taken = [], onSave, onCancel }: { st
             </button>
           </div>
         ) : (
-          <p className={styles.note}>{kind === "check" ? "Yes or no each day." : kind === "options" ? "Options you pick each day." : "Tracks a number each day."} To change the type, delete this goal and add a new one.</p>
+          <p className={styles.note}>
+            {kind === "check" ? "Yes or no each day." : kind === "options" ? "Options you pick each day." : strength ? `Counted ${g.unit === "min" ? "in minutes" : "in reps"}.` : "Tracks a number each day."} To change the type, delete this goal and add a new one.
+          </p>
         ))}
       <div className={styles.customRow} data-kind={check || options ? "check" : strength ? "strength" : undefined} role="group" aria-label={g.name || "Your goal"}>
         <label>
           <span>Goal</span>
-          <input type="text" value={g.name} readOnly={meal} placeholder={strength ? (g.unit === "min" ? "Like Plank" : "Like Sit-ups") : check ? "Like Meditate or Floss" : options ? "Like Workout time" : "Like Water or Read"} maxLength={40} autoFocus={!meal} aria-describedby={twice ? id : undefined} onChange={(e) => setG({ name: e.target.value })} />
+          <input type="text" value={g.name} readOnly={meal} placeholder={strength ? (check ? "Like Stretch" : options ? "Like Warm-up" : g.unit === "min" ? "Like Plank" : "Like Sit-ups") : check ? "Like Meditate or Floss" : options ? "Like Workout time" : "Like Water or Read"} maxLength={40} autoFocus={!meal} aria-describedby={twice ? id : undefined} onChange={(e) => setG({ name: e.target.value })} />
         </label>
         {!check && !options && (
           <>
@@ -137,7 +140,21 @@ export function OwnGoalForm({ start, isNew, taken = [], onSave, onCancel }: { st
               Add option
             </button>
           )}
-          <p className={styles.note}>{sameOption ? "Two options have the same name." : "Each is logged once a day and shows as a box. The goal is done for the day once any one is logged."}</p>
+          {/* Jan 2 (his call): "there should be an option that if you mark it once, like any of the option, should it mark
+              as done, or when you mark all of the option, only then it should mark done." Any one is the default, as
+              Home meal ("Any meal"). */}
+          <div className={styles.showsIn}>
+            <span id={`${id}-when`}>Done for the day when</span>
+            <div role="tablist" aria-labelledby={`${id}-when`} className={styles.kindTabs}>
+              <button type="button" role="tab" aria-selected={g.count !== "all"} onClick={() => setG({ count: undefined })}>
+                Any one is logged
+              </button>
+              <button type="button" role="tab" aria-selected={g.count === "all"} onClick={() => setG({ count: "all" })}>
+                All are logged
+              </button>
+            </div>
+          </div>
+          <p className={styles.note}>{sameOption ? "Two options have the same name." : "Each is logged once a day and shows as a box."}</p>
         </div>
       )}
       {twice && (

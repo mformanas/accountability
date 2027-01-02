@@ -217,7 +217,13 @@ function Section({ id, day }: { id: string; day: string }) {
   const others = useMemo(() => (id === "strength" && data.logs ? withoutSports(data.logs).filter((l) => splitsOf(l).size === 0) : []), [id, data.logs]);
   // The goals this section's filter offers; Nutrition always shows as a whole (his Dec 30 call).
   const items = useMemo<Item[]>(() => {
-    if (id === "nutrition") return [];
+    // Jan 2 (his call): "all of these goal should have a detail page where you can track them. With history." An own
+    // goal added under Nutrition gets its page beside the nutrients, which stay one page.
+    const mine = (own ?? []).filter((c) => (c.section ?? "daily") === id);
+    if (id === "nutrition") {
+      const extra = [...series.filter((x) => x.row.id.startsWith("custom-")).map((x) => ({ id: x.row.id, label: x.row.label })), ...mine.filter((c) => isOptionsGoal(c)).map((c) => ({ id: `custom-${c.id}`, label: c.name.trim() }))];
+      return extra.length ? [{ id: "nutrients", label: "Nutrients" }, ...extra] : [];
+    }
     // Dec 30 (his call): no All here; the page is always one goal.
     const list: Item[] = [];
     for (const x of series) {
@@ -230,13 +236,13 @@ function Section({ id, day }: { id: string; day: string }) {
     const meal = id === "daily" && own && (!isNewPerson() || own.some(isMealGoal)) ? mealItem(data.categories ?? [], own) : undefined;
     if (meal) list.push({ id: "homemeal", label: HOME_MEAL });
     // Jan 1 (his call): each options goal of their own gets its page too, like Home meal.
-    if (id === "daily") for (const c of own ?? []) if (isOptionsGoal(c) && !isMealGoal(c) && !isStrengthGoal(c)) list.push({ id: `custom-${c.id}`, label: c.name.trim() });
+    for (const c of mine) if (isOptionsGoal(c) && !isMealGoal(c) && !isOff(c.off, day)) list.push({ id: `custom-${c.id}`, label: c.name.trim() });
     if (others.length) list.push({ id: "others", label: "Others" });
     return list;
-  }, [id, series, others, data.categories, own]);
+  }, [id, series, others, data.categories, own, day]);
   const pick = items.some((x) => x.id === item) ? item : (items[0]?.id ?? "all");
   const one = pick === "all" ? null : series.find((x) => x.row.id === pick) ?? null;
-  const shown = pick === "all" ? series : one ? [one] : [];
+  const shown = pick === "all" ? series : pick === "nutrients" ? series.filter((x) => !x.row.id.startsWith("custom-")) : one ? [one] : [];
   const headline = useMemo(() => {
     let met = 0;
     let set = 0;
@@ -306,6 +312,9 @@ function Section({ id, day }: { id: string; day: string }) {
     if (id === "cardio")
       for (const x of ["run", "ride", "swim"] as const)
         if ((pick === "all" || pick === x) && series.some((s) => s.row.id === x)) out.push({ key: x, label: SPORT_TITLE[x], body: <SportBlocks sport={x} logs={data.logs!} today={day} /> });
+    // Jan 2 (his call): own goals in Cardio and Nutrition, a number or a yes or no, with the same blocks as a daily one.
+    if (id === "cardio" || id === "nutrition")
+      for (const x of series) if (x.row.id.startsWith("custom-") && (pick === x.row.id || (id === "cardio" && pick === "all"))) out.push({ key: x.row.id, label: x.row.label, body: goalBody(x.row) });
     if (id === "daily")
       for (const s of series) {
         if (s.row.kind === "ring") {
@@ -348,12 +357,12 @@ function Section({ id, day }: { id: string; day: string }) {
           ),
         });
     }
-    if (id === "daily") {
-      const goal = pick === "homemeal" ? (own ?? []).find(isMealGoal) ?? { id: "homemeal", name: HOME_MEAL, unit: "" } : (own ?? []).find((c) => `custom-${c.id}` === pick && isOptionsGoal(c));
+    {
+      const goal = pick === "homemeal" ? (id === "daily" ? (own ?? []).find(isMealGoal) ?? { id: "homemeal", name: HOME_MEAL, unit: "" } : undefined) : (own ?? []).find((c) => `custom-${c.id}` === pick && isOptionsGoal(c));
       const c = goal && optionsItem(cats, goal, own ?? []);
       if (goal) out.push({ key: pick, label: optionsName(goal), body: <OptionsHistory goal={goal} catId={c?.id} checkIns={c ? data.checkIns!.filter((r) => r.categoryId === c.id && r.done) : []} day={day} /> });
     }
-    if (id === "nutrition") {
+    if (id === "nutrition" && (pick === "all" || pick === "nutrients")) {
       const c = cats.find((x) => /protein/i.test(x.name));
       if (c) out.push({ key: "nutrients", label: "Nutrients", body: forCat(c, "protein") });
     }
@@ -375,7 +384,9 @@ function Section({ id, day }: { id: string; day: string }) {
           : pick === "all"
       ? BANNER[id].kind
       : id === "cardio"
-        ? pick
+        ? (["run", "ride", "swim"].includes(pick) ? pick : "run")
+        : id === "nutrition"
+          ? "protein"
         : id === "strength"
           ? "workouts"
           : pick === "steps"

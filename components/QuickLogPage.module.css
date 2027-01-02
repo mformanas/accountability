@@ -236,3 +236,5 @@
 :global(:root[data-demo][data-dtheme]) .picker.picker .pickerToggle.pickerToggle { margin-left: 0; background: transparent !important; color: var(--gs-ink) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 :global(:root[data-demo][data-dtheme]) .picker.picker .pickerToggle.pickerToggle:hover { background: var(--gs-soft) !important; }
 :global(:root[data-demo][data-dtheme]) .picker.picker > .input.input:focus-within { outline: 2px solid var(--gs-line); outline-offset: 1px; }
+/* Jan 2: own goals on the Nutrition, Cardio and Strength tabs sit under that tab's own cards. */
+.ownGoals { margin-top: 16px; }

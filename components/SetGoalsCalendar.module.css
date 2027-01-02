@@ -428,3 +428,6 @@
 /* Jan 1 (last list): on a phone the panels have 10px of side padding, so the slanted titles move in by the same amount and
    meet the panel's left border instead of sticking out past it. */
 @media (max-width: 640px) { :global(:root[data-demo][data-dtheme]) .panel > .title { margin-left: -10px !important; } }
+/* Jan 2: a labelled row of choices inside a goal form, like when an options goal counts as done. */
+.showsIn { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.showsIn > span { font-size: 0.82rem; font-weight: 700; }
