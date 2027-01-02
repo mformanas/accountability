@@ -8,7 +8,7 @@
 export const BAR = { poster: "#f1c40f", wood: "#dcd0b8" } as const;
 
 /** The Game HUD fonts that Poster and Woodblock share (Orbitron, Exo 2), and Bangers, the comic lettering of the
- *  person's name on the dashboard and nothing else (--ds-font-name). All under the SIL Open Font
+ *  dashboard's top row and nothing else (--ds-font-comic in app/design-tokens.css). All under the SIL Open Font
  *  License. Added by the script below, so the first paint doesn't wait for them (lib/firstPaint.ts). */
 const FONTS = [
   "https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@500;700&family=Bangers&display=swap",

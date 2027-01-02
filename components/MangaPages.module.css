@@ -13,7 +13,7 @@
 /* Today's count sits right beside the date picker, at the right end (his Dec 29 call). */
 .head .day { margin-left: auto; }
 
-.day { font-family: var(--font-display), Impact, sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; text-transform: uppercase; color: #141414; }
+.day { font-family: var(--ds-font-comic); font-size: 1.5rem; letter-spacing: 0.05em; text-transform: uppercase; color: #141414; }
 .day small { margin-left: 6px; font-size: 0.62em; opacity: 0.7; }
 
 /* Phones. */
