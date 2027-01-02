@@ -35,23 +35,21 @@ export type Window = {
 };
 
 /**
- * Dec 31 (his answer): Year means the last 12 months, ending today, not the calendar year. The 12 months are whole
- * months: this month so far and the 11 before it, one bar each.
+ * Jan 2 (his call, replacing Dec 31's last 12 months): "when I select year, it should only show calendar year. Not last
+ * 12 months." Year is January 1 to December 31, one bar a month; the months still to come are empty bars.
  */
-const monthName = (d: string) => fromISO(d).toLocaleDateString(undefined, { month: "short", year: "numeric" });
-/** The first day of the 12 months that end in d's month. */
+/** January 1 of d's year. */
 export function yearStart(d: string) {
-  const t = fromISO(d);
-  return toISO(new Date(t.getFullYear(), t.getMonth() - 11, 1));
+  return `${d.slice(0, 4)}-01-01`;
 }
 /** The same date a year before (Feb 29 becomes Feb 28). */
 function yearBefore(d: string) {
   const t = fromISO(d);
   return toISO(new Date(t.getFullYear() - 1, t.getMonth(), Math.min(t.getDate(), new Date(t.getFullYear() - 1, t.getMonth() + 1, 0).getDate())));
 }
-/** "Last 12 months", or "Feb 2025 to Jan 2026" for an earlier stretch. */
+/** "This year", or the year's number for an earlier one. */
 export function yearLabel(d: string, today: string) {
-  return d.slice(0, 7) === today.slice(0, 7) ? "Last 12 months" : `${monthName(yearStart(d))} to ${monthName(d)}`;
+  return d.slice(0, 4) === today.slice(0, 4) ? "This year" : d.slice(0, 4);
 }
 
 const daysBetween = (a: string, b: string) => Math.round((fromISO(b).getTime() - fromISO(a).getTime()) / 86_400_000);
@@ -101,8 +99,8 @@ function rawWindow(range: StatsRange, today: string, first: string): Window {
       range,
       start,
       end: today,
-      within: todayISO().slice(0, 7) === today.slice(0, 7) ? "in the last 12 months" : `in the 12 months to ${monthName(today)}`,
-      prev: { start: yearStart(prevEnd), end: prevEnd, words: "the 12 months before" },
+      within: todayISO().slice(0, 4) === today.slice(0, 4) ? "this year" : `in ${today.slice(0, 4)}`,
+      prev: { start: yearStart(prevEnd), end: prevEnd, words: "the same days last year" },
       days: daysBetween(start, today) + 1,
     };
   }
@@ -172,7 +170,7 @@ export function bucketsFor(w: Window, today: string, coarse = false): Bucket[] {
     const last = toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0));
     return coarse ? weeks(w.start, last, today) : days(w.start, last, today);
   }
-  if (w.range === "year") return months(w.start, toISO(new Date(t.getFullYear(), t.getMonth() + 1, 0)), today);
+  if (w.range === "year") return months(w.start, `${w.start.slice(0, 4)}-12-31`, today);
   const all = months(w.start, today, today);
   if (all.length <= 36) return all;
   const out: Bucket[] = [];
