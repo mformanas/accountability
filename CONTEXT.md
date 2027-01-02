@@ -202,6 +202,16 @@ How the numbers work:
   what keeps them from counting.
 - Once a page is loaded it doesn't fetch again by itself. A browser refresh does. Your own change shows at once
   (`lib/changes.ts`).
+- Apple Health tabs are read by date, never whole: the script narrows each read to the person and dates asked for,
+  and the browser keeps what came until a refresh, fetching only days it doesn't have (`lib/store/sheets.ts`).
+  Detail pages load the daily numbers from Jan 1 of last year, which covers every chart's default Year and what it's
+  compared with. A chart set to All or to an older period asks for older days through `DataSpan`
+  (`components/HabitStatsView.tsx`) and waits for them, so no total comes from part of a period. Figures that look
+  at all history (a best streak, the Over time average) say "since" the oldest loaded month until older days are in.
+  The first-entry date, "nothing logged yet" checks and Set goals' latest weight search back a year at a time.
+- Workouts are the exception: `workout_logs` is read whole, since the script only narrows Apple Health tabs. Each
+  Apple Health workout not yet in the log is copied into it once (`lib/healthImport.ts`), with its details; the
+  check reads every Apple Health workout without its details. Narrowing these needs a script change.
 - Two browser stores matter on the real app: unsent goal changes survive a reload, and so does a half-typed workout.
 
 ## 6. The Sheet script

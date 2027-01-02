@@ -168,7 +168,7 @@ export function useData(withHealth: boolean, attempt: number) {
   }));
   const [error, setError] = useState<string | null>(null);
   // The oldest day asked for, and the oldest day whose numbers have come.
-  const [want, setWant] = useState(() => (process.env.NEXT_PUBLIC_SITE === "test" && /^\d{4}-\d{2}-\d{2}$/.test(new URLSearchParams(window.location.search).get("span") ?? "") ? new URLSearchParams(window.location.search).get("span")! : `${Number(today.slice(0, 4)) - 1}-01-01`));
+  const [want, setWant] = useState(() => `${Number(today.slice(0, 4)) - 1}-01-01`);
   const [from, setFrom] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
