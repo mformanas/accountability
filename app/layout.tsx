@@ -15,7 +15,7 @@ import "./design-tokens.css";
 import "./demo-styles.css";
 
 export const metadata: Metadata = {
-  title: "Accountability",
+  title: "Accountability (test probe)",
   description: "Track your habits, log in seconds and cheer on friends.",
 };
 
