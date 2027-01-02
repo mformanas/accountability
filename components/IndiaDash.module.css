@@ -223,13 +223,14 @@
 /* Dec 31 (his call): slot-machine digits that spin on every date change (the only motion on a date change). */
 .slot { display: inline-flex; align-items: flex-end; white-space: nowrap; }
 .reel { display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom; padding: 0 1px; margin: 0 -1px; }
-.strip { display: flex; flex-direction: column; transform: translateY(calc((10 + var(--d)) * -1.2em)); animation: slotSpin calc(0.7s + var(--i) * 0.09s) cubic-bezier(0.15, 0.8, 0.25, 1.06) backwards; }
+.strip { display: flex; flex-direction: column; margin-top: calc((10 + var(--d)) * -1.2em); animation: slotSpin calc(0.7s + var(--i) * 0.09s) cubic-bezier(0.15, 0.8, 0.25, 1.06) backwards; }
 .strip > span { display: block; height: 1.2em; line-height: 1.2em; text-align: center; }
 /* Jan 2: no blur while spinning. A blur on every small reel could paint as plain grey boxes over the banner and the
    numbers while they spun (seen in a screenshot); only the number moves now. The spin no longer holds its last frame
    ("backwards", not "both"): the resting place is the plain transform above, so once a number stops, its strip is an
-   ordinary element again. Dozens of held strips stayed as separate layers and could still paint grey boxes. */
-@keyframes slotSpin { from { transform: translateY(0); } to { transform: translateY(calc((10 + var(--d)) * -1.2em)); } }
+   ordinary element again. Dozens of held strips stayed as separate layers and could still paint grey boxes. The spin
+   moves margin-top, not transform, so no strip becomes a layer even while it spins (grey boxes still showed mid-spin). */
+@keyframes slotSpin { from { margin-top: 0; } to { margin-top: calc((10 + var(--d)) * -1.2em); } }
 @media (prefers-reduced-motion: reduce) { .strip { animation: none; } }
 /* The section cards always fill the row: 3, 2 or 1 cards stretch evenly instead of leaving a gap at the side. */
 @media (min-width: 1081px) {
