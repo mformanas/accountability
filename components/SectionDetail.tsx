@@ -1,5 +1,6 @@
 "use client";
 
+import { weighIns } from "@/lib/weighIns";
 import { EditEntry, SourceTag } from "@/components/SourceTag";
 import { editHref } from "@/lib/entrySource";
 import Link from "next/link";
@@ -155,9 +156,12 @@ function Section({ id, day }: { id: string; day: string }) {
   const [cardio, setCardio] = useState<string[]>([]);
   // Jan 1 (his call): a strength goal that is inactive on this day has no page; what was logged comes back with it.
   const [off, setOff] = useState<string[]>([]);
+  // Jan 2 (his call): weight is tracked once a weight goal is set up.
+  const [weightGoal, setWeightGoal] = useState(false);
   useEffect(() => {
     Promise.all([loadRacePlan().catch(() => null), loadGoals().catch(() => null)]).then(([p, g]) => {
       setOwn(p?.custom ?? []);
+      setWeightGoal(!!p?.weight?.target);
       const moves = { pushups: "pushups", pullups: "pullups", squats: "squats", hangMin: "hang" } as const;
       setOff([
         ...(Object.keys(moves) as (keyof typeof moves)[]).filter((k) => isOff(p?.movesOff?.[k], day)).map((k) => moves[k]),
@@ -180,7 +184,7 @@ function Section({ id, day }: { id: string; day: string }) {
   useEffect(() => {
     if (id !== "daily") return;
     let live = true;
-    api.weights(addDays(day, -90), day).then(
+    weighIns(addDays(day, -90), day).then(
       (x) => live && setLastWeight([...x].sort((a, b) => (a.date < b.date ? -1 : 1)).pop() ?? null),
       () => live && setLastWeight(null),
     );
@@ -230,7 +234,8 @@ function Section({ id, day }: { id: string; day: string }) {
       if (x.row.kind !== "ring") list.push({ id: x.row.id, label: x.row.label });
       else if (!list.some((y) => y.id === "rings")) list.push({ id: "rings", label: RINGS_LABEL });
     }
-    if (id === "daily") list.push({ id: "weight", label: "Weight" });
+    // With no weight goal the page stays for someone who has weighed in, so their history is still there.
+    if (id === "daily" && (weightGoal || lastWeight)) list.push({ id: "weight", label: "Weight" });
     // Dec 31 (his call): Home meal is a record, not a goal, so it has no target row; it still gets its page.
     // Someone new has it only when they picked it, as on their dashboard.
     const meal = id === "daily" && own && (!isNewPerson() || own.some(isMealGoal)) ? mealItem(data.categories ?? [], own) : undefined;
@@ -239,7 +244,7 @@ function Section({ id, day }: { id: string; day: string }) {
     for (const c of mine) if (isOptionsGoal(c) && !isMealGoal(c) && !isOff(c.off, day)) list.push({ id: `custom-${c.id}`, label: c.name.trim() });
     if (others.length) list.push({ id: "others", label: "Others" });
     return list;
-  }, [id, series, others, data.categories, own, day]);
+  }, [id, series, others, data.categories, own, day, weightGoal, lastWeight]);
   const pick = items.some((x) => x.id === item) ? item : (items[0]?.id ?? "all");
   const one = pick === "all" ? null : series.find((x) => x.row.id === pick) ?? null;
   const shown = pick === "all" ? series : pick === "nutrients" ? series.filter((x) => !x.row.id.startsWith("custom-")) : one ? [one] : [];
@@ -670,7 +675,7 @@ function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) 
     let live = true;
     setList(null);
     if (waiting) return;
-    api.weights(w.start, w.end).then(
+    weighIns(w.start, w.end).then(
       (x) => live && setList(x),
       () => live && setList([]),
     );
@@ -683,7 +688,7 @@ function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) 
   useEffect(() => {
     let live = true;
     if (!first) return;
-    api.weights(first, todayISO()).then(
+    weighIns(first, todayISO()).then(
       (x) => live && setEver(x.some((e) => e.lb > 0)),
       () => live && setEver(true),
     );

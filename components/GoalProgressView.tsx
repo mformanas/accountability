@@ -4,6 +4,7 @@
 // screen without scrolling. Steps and calories, protein, carbs and fat come from the goals on the Goals page; run,
 // bike and swim targets come from the race plan there. Each goal is one row in its habit's color; a tap shows the
 // numbers behind its bars.
+import { weighIns } from "@/lib/weighIns";
 import Link from "next/link";
 import { getPick, setPick } from "@/lib/sessionPick";
 import { useEffect, useRef, useState } from "react";
@@ -184,7 +185,7 @@ function LiveProgress() {
       withRings(api.healthRows(from, last)),
       loadGoals(),
       loadRacePlan().catch(() => null),
-      api.weights(addDays(today, -60), today).catch(() => [] as WeightEntry[]),
+      weighIns(addDays(today, -60), today).catch(() => [] as WeightEntry[]),
     ]).then(
       ([categories, checkIns, logs, { daily: healthDaily, rings }, g, rp, weights]) => {
         const plan = rp ? buildCalendar(rp, rp.split) : null;

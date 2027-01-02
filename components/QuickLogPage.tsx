@@ -109,6 +109,8 @@ function QuickLog() {
   const [custom, setCustom] = useState<CustomGoal[]>([]);
   // Which daily moves are inactive; null until it's known, so an inactive one never flashes up.
   const [movesOff, setMovesOff] = useState<SavedPlan["movesOff"] | null>(null);
+  // Jan 2 (his call): weight is tracked once a weight goal is set up; with none, Log a goal doesn't ask for it.
+  const [weighs, setWeighs] = useState(false);
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
   const [note, setNote] = useState("");
   const [rev, setRev] = useState(0);
@@ -120,6 +122,7 @@ function QuickLog() {
       (p) => {
         setCustom((p.custom ?? []).filter((c) => c.name.trim()));
         setMovesOff(p.movesOff);
+        setWeighs(!!p.weight?.target);
       },
       () => setMovesOff({}),
     );
@@ -159,7 +162,7 @@ function QuickLog() {
   // script can hold them, so the real page leaves them out instead of looking saved. Workout notes save everywhere.
   const [demo] = useState(() => isDemo());
   const tabs = demo ? TABS : TABS.filter(([k]) => k !== "meal");
-  const ctx = { demo, day, today, cats, custom, movesOff, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
+  const ctx = { demo, day, today, cats, custom, movesOff, weighs, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
   const pick = (d: string) => {
     setDay(d > today ? today : d);
     setEditLog(null);
@@ -246,6 +249,8 @@ type Ctx = {
   cats: Category[];
   custom: CustomGoal[];
   movesOff: SavedPlan["movesOff"] | null;
+  /** A weight goal is set, so weight is tracked (Jan 2, his call). */
+  weighs: boolean;
   logs: WorkoutLog[];
   workoutCat?: Category;
   done: (e: LogEntry, msg?: string) => void;
@@ -357,7 +362,7 @@ function optionSetsOf(cats: Category[], custom: CustomGoal[]): OptionSets {
   return out;
 }
 
-function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) {
+function DailyForm({ demo, day, today, cats, custom, weighs, done, fail, addCat }: Ctx) {
   const [steps, setSteps] = useState("");
   const [water, setWater] = useState("");
   const [weight, setWeight] = useState("");
@@ -417,6 +422,7 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
           <p className={`${s.ask} ${s.lead}`}>Water comes in from Apple Health.</p>
         )}
       </section>
+      {weighs && (
       <section className={s.card}>
         <h2>Weight</h2>
         <Field label="Weight" value={weight} onChange={setWeight} unit="lb" />
@@ -429,6 +435,7 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
           Log weight
         </button>
       </section>
+      )}
       {optionGoals.map((g) => (
         <OptionsCard key={g.id} goal={g} own={custom} cats={cats} day={day} today={today} done={done} fail={fail} addCat={addCat} />
       ))}

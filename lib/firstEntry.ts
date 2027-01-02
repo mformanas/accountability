@@ -2,6 +2,7 @@
 
 // Jan 1 (his words): "the webapp should be able to access all the data avaialble." All on every chart starts at his
 // first entry of any kind, with no fixed cut-off, and everything older than a fixed number of days is read too.
+import { weighIns } from "./weighIns";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { todayISO } from "./dates";
@@ -25,7 +26,7 @@ export function firstEntry(): Promise<string> {
     // The oldest Health date comes from the script, so finding it doesn't load years of Health rows.
     api.healthFirstDate().then((d) => (d ? [d] : []), () => []),
     workoutApi.history().then(dates, () => []),
-    api.weights(EARLIEST, today).then(dates, () => []),
+    weighIns(EARLIEST, today).then(dates, () => []),
   ]).then((lists) => lists.flat().reduce((m, d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < m ? d : m), today));
   p.catch(() => (kept = null));
   kept = { demo, today, p };
