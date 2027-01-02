@@ -373,7 +373,6 @@ function Daily({ ids }: { ids: Ids }) {
         <path d="M372,206 A58,58 0 0 1 430,148" fill="none" stroke={PAPER} strokeWidth="5" strokeLinecap="round" opacity="0.8" />
       </g>
       <path d="M0,214 C140,200 300,196 640,206 L640,320 L0,320 Z" fill={INK} />
-      <path d="M0,232 C160,220 320,218 640,226 L640,320 L0,320 Z" fill={`url(#${ids.tone})`} opacity="0.5" />
       <g className="art-bob art-figure art-tick-set">
         <path className="art-tick-shadow" d={tick} transform="translate(8 8)" fill="var(--tc)" opacity="0.55" />
         <path d={tick} fill={INK} />
