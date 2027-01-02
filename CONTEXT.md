@@ -532,8 +532,7 @@ Waiting on the owner:
 - Which change in Set goals didn't show in the Calendar until a refresh? Weekly goals now show there, but a race change that
   needed one was never reproduced.
 
-Being worked on (see [docs/WORKING-ON.md](docs/WORKING-ON.md)): loading one year of numbers at a time (section 5
-describes it; on `test`, not yet on `main`).
+What is being worked on right now is in [docs/WORKING-ON.md](docs/WORKING-ON.md).
 
 Known gaps:
 
@@ -541,8 +540,9 @@ Known gaps:
 - A typed 0.75 L of water shows as 0.8 L in the day's list. The total is right.
 - In the first-time setup, **Remove it** on the race step removes the race without asking first
   (`components/WelcomeRace.tsx`). By the rules it should be the shared trash icon.
+- Linking or unlinking a typed workout and an Apple Health one by hand has no button. The code for it is there
+  (`healthChoices` and `setHealthLink` in `lib/workoutApi.ts`), so don't remove it as unused.
 - A missing page under `/test/` shows the real site's "Not found" page.
-- With a long Apple Health history, the first load can take up to a minute until the one-year loading above is live.
 - The calorie estimate, race plans and workout matching have no automated tests.
 
 ## 15. Keeping this up to date
