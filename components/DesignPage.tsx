@@ -9,6 +9,7 @@ import { KpiTiles } from "@/components/KpiTiles";
 import { DateField } from "@/components/DateField";
 import { type Row, DayPicker, NoGoalsCard } from "@/components/GoalProgressView";
 import { NinjaGuide } from "@/components/NinjaGuide";
+import { PerBlock } from "@/components/BlockStats";
 import { OverTime } from "@/components/OverTime";
 import { PeriodCal } from "@/components/PeriodCal";
 import { PeriodPicker } from "@/components/PeriodPicker";
@@ -20,7 +21,8 @@ import { Box, Step } from "@/components/WelcomeStep";
 import { SidePanel } from "@/components/workout/DetailPanel";
 import { ConfirmDelete, IconAction } from "@/components/workout/IconAction";
 import { TrendChart } from "@/components/workout/TrendChart";
-import { addDays, todayISO } from "@/lib/dates";
+import { addDays, fromISO, todayISO } from "@/lib/dates";
+import type { StatsRange } from "@/lib/habitStats";
 import { demoStyle, setDemoStyle } from "@/lib/demoStyle";
 import log from "./QuickLogPage.module.css";
 import welcome from "./Welcome.module.css";
@@ -117,9 +119,14 @@ export function DesignPage() {
     const c = getComputedStyle(document.documentElement);
     setValues(Object.fromEntries(COLORS[look].map(([t]) => [t, c.getPropertyValue(t).trim()])));
   }, [look]);
-  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const steps = [7200, 8800, 4100, 10620, 9240, 6900, 8130];
-  const points = week.map((d, i) => ({ key: d, label: d.slice(5), fullLabel: d, date: d, value: steps[i] }));
+  /** Made-up bars for the chart, one per day or per month of the period picked on it. */
+  const points = (range: StatsRange) => {
+    const months = range === "year" || range === "all", n = range === "day" ? 1 : range === "week" ? 7 : range === "month" ? 30 : 12;
+    return Array.from({ length: n }, (_, i) => {
+      const d = addDays(today, (i + 1 - n) * (months ? 30 : 1)), label = fromISO(d).toLocaleDateString("en-US", months ? { month: "short" } : { month: "short", day: "numeric" });
+      return { key: d, label, fullLabel: label, date: d, value: [7200, 8800, 4100, 10620, 9240, 6900, 8130][i % 7] };
+    });
+  };
   return (
     <div className={css.page}>
       <div className={`goals-page ${css.form}`}>
@@ -234,7 +241,7 @@ export function DesignPage() {
       </Part>
 
       <Part id="lists" name="Lists and tags" use={<>Newest first, a tag for where it came from, and the pencil on what was typed: <code>SessionList</code>, <code>SourceTag</code>. A tap opens it in the side panel.</>}>
-        <div className={`habit-stats ${css.wide}`}>
+        <div className={`habit-stats ${css.wide}`} data-kind="run">
           <section className="card stat-card">
             <h2>Your runs</h2>
             <SessionList
@@ -264,15 +271,21 @@ export function DesignPage() {
       </Part>
 
       <Part id="kpis" name="KPI cards" use={<>The numbers at the top of a detail page: <code>KpiTiles</code>. One with nothing to show drops out. Two across on a phone.</>}>
-        <div className={`habit-stats ${css.wide}`}>
-          <KpiTiles label="Steps" tiles={[{ label: "Total", value: "54,990" }, { label: "Daily average steps", value: "7,856", sub: "over 7 days logged" }, { label: "Best day", value: "10,620", sub: "Thu, Feb 5" }]} />
+        <div className={`habit-stats ${css.wide}`} data-kind="steps">
+          <KpiTiles label="Steps" tiles={[{ label: "Total", value: "54,990" }, { label: "Daily average steps", value: "7,856", sub: "over 7 days logged" }, { label: "Best day", value: "10,620", sub: "Wed, Dec 30" }]} />
         </div>
       </Part>
 
-      <Part id="charts" name="Charts" use={<>Bars, dots or a line, picked with the icons beside the title, never an area: <code>TrendChart</code>. A dashed line for the goal or limit. <code>OverTime</code> lays this period over the last one and the average.</>}>
-        <div className={`habit-stats ${css.wide}`}>
-          <TrendChart title="Daily average steps" summary="Your steps this week." points={points} kind="columns" format={(v) => `${Math.round(v).toLocaleString("en-US")} steps`} average={points.map(() => 8000)} averageLabel="Your daily minimum" seriesLabel="Steps" zeroBased columnLabel="Day" valueLabel="Steps" />
-          <OverTime entries={Array.from({ length: 60 }, (_, i) => [addDays(today, -i), 2 + (i % 5)] as [string, number])} today={today} what="Distance (mi)" format={(v) => `${Math.round(v * 10) / 10} mi`} />
+      <Part id="charts" name="Charts" use={<>Each chart has its own period: <code>PerBlock</code>. Bars, dots or a line, picked with the icons beside the title, never an area: <code>TrendChart</code>. A dashed line for the goal or limit. <code>OverTime</code> lays this period over the last one and the average.</>}>
+        <div className={`habit-stats ${css.wide}`} data-kind="steps">
+          <PerBlock kind="steps" blocks={[{ key: "steps", filter: true }]}>
+            {(r) => <TrendChart title="Daily average steps" summary="Your steps in the period picked here." points={points(r)} kind="columns" format={(v) => `${Math.round(v).toLocaleString("en-US")} steps`} average={points(r).map(() => 8000)} averageLabel="Your daily minimum" seriesLabel="Steps" zeroBased columnLabel="Day" valueLabel="Steps" />}
+          </PerBlock>
+          </div>
+          <div className={`habit-stats ${css.wide}`} data-kind="run">
+          <PerBlock kind="run" blocks={[{ key: "overtime", filter: false }]}>
+            {() => <OverTime entries={Array.from({ length: 60 }, (_, i) => [addDays(today, -i), 2 + (i % 5)] as [string, number])} today={today} what="Distance (mi)" format={(v) => `${Math.round(v * 10) / 10} mi`} />}
+          </PerBlock>
         </div>
       </Part>
 

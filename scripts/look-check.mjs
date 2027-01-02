@@ -218,13 +218,16 @@ await pool(jobs, LANES, async ({ v, k }) => {
   };
   try {
     let a, b, r;
-    // A difference has to be there three times running: a picture taken a moment too early is not one.
-    for (let go = 0; go < 3 && (!r || r.pair); go++) {
+    // A difference has to show again in a second picture: one taken a moment too early is not one. Past eight minutes
+    // the rest is taken once, so the machine finishes in time.
+    for (let go = 0; go < 3 && (!r || r.pair) && !(go && Date.now() - t0 > 480000); go++) {
       [a, b] = await Promise.all([take("before"), take("after")]);
       const t = await Tab.open();
       const now = await t.eval(`(${COMPARE})(${JSON.stringify(a.data)},${JSON.stringify(b.data)})`);
       await t.close();
+      const same = r && Math.abs(now.n - r.n) < 5;
       if (!r || now.n < r.n) r = now;
+      if (same) break;
     }
     if (b.miss && k.size === "laptop" && !v.then) problems.push(`${label}: nothing called "${b.miss}" to press`);
     const f = `${k.key}/${slug(v.name)}.webp`;
