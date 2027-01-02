@@ -1535,9 +1535,8 @@ function DayEditor({
             <span>Notes</span>
             <input type="text" value={x.note ?? ""} maxLength={300} onChange={(e) => update(i, { note: e.target.value || undefined })} />
           </label>
-          <button type="button" className="text-button" onClick={() => commit(list.filter((_, j) => j !== i))}>
-            Delete session
-          </button>
+          {/* Remove is the shared trash icon, which asks before it deletes (his rules: edit and remove are icons; delete confirms). */}
+          <IconAction kind="remove" label={`Remove ${x.title || "session"}`} className={styles.sessionRemove} onClick={() => commit(list.filter((_, j) => j !== i))} />
         </div>
       ))}
       <div className={styles.editorActions}>
