@@ -6,7 +6,6 @@ import { CACHE_PREFIX, getCurrentUser } from "./session";
 import { START_CHECKED } from "./store/healthFrom";
 
 const VERSION = "v1";
-const MAX_CHARS = 400_000;
 
 const storageKey = (userId: string, name: string) => `${CACHE_PREFIX}${VERSION}:${userId}:${name}`;
 
@@ -26,47 +25,4 @@ export function readCached<T>(name: string): T | undefined {
   } catch {
     return undefined;
   }
-}
-
-/** Keeps a copy of `data` for this person. Quietly does nothing if storage is blocked or full. */
-export function writeCached(name: string, data: unknown) {
-  if (isDemo()) return;
-  const userId = getCurrentUser()?.id;
-  if (!userId) return;
-  try {
-    const raw = JSON.stringify({ at: new Date().toISOString(), data });
-    if (raw.length > MAX_CHARS) return;
-    localStorage.setItem(storageKey(userId, name), raw);
-  } catch {
-    // Storage blocked or full: the screen just waits for the Sheet, as before.
-  }
-}
-
-/**
- * Shows this person's last copy at once (fresh = false), then asks the Sheet and shows that
- * (fresh = true) and keeps it. `fail` hears about errors, and whether a copy was already showing.
- * Returns a function that stops any later updates (for effect clean-up).
- */
-export function loadWithCache<T>(
-  name: string,
-  load: () => Promise<T>,
-  show: (data: T, fresh: boolean) => void,
-  fail: (error: Error, hadCopy: boolean) => void,
-): () => void {
-  let live = true;
-  const who = getCurrentUser()?.id;
-  const copy = readCached<T>(name);
-  if (copy !== undefined) show(copy, false);
-  load().then(
-    (data) => {
-      if (getCurrentUser()?.id === who) writeCached(name, data);
-      if (live) show(data, true);
-    },
-    (e: Error) => {
-      if (live) fail(e, copy !== undefined);
-    },
-  );
-  return () => {
-    live = false;
-  };
 }

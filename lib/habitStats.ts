@@ -4,9 +4,6 @@ import { addDays, fromISO, toISO, todayISO } from "./dates";
 import { convert, paceOf, weekStart, workoutMinutes } from "./workoutStats";
 import { elevationUnit, getExercise, type Sport, UNITS, unitOf, type WorkoutItem, type WorkoutLog } from "./workouts";
 
-/** Which page a card opens: one of the workout cards, or an item's own numbers or days. */
-export type HabitView = "workouts" | Sport | "amount" | "days";
-
 export type StatsRange = "day" | "week" | "month" | "year" | "all";
 export const STATS_RANGES: { id: StatsRange; label: string }[] = [
   { id: "day", label: "Day" },
@@ -15,12 +12,6 @@ export const STATS_RANGES: { id: StatsRange; label: string }[] = [
   { id: "year", label: "Year" },
   { id: "all", label: "All" },
 ];
-
-/** The address of a habit's stats page. Home's Day switch opens the week. */
-export function habitHref(categoryId: string, view: HabitView | null, range: string) {
-  const r = STATS_RANGES.some((x) => x.id === range) ? range : "week";
-  return `/habit/?id=${encodeURIComponent(categoryId)}${view && view !== "amount" && view !== "days" ? `&view=${view}` : ""}&range=${r}`;
-}
 
 /** What the page covers: start to today, the same stretch before it to compare with, and words for both. */
 export type Window = {

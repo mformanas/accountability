@@ -53,24 +53,6 @@ export function addLog(e: Omit<LogEntry, "id" | "at">): LogEntry {
   return entry;
 }
 
-export function clearLog() {
-  try {
-    storage()?.removeItem(key());
-  } catch {
-    // Nothing to clear.
-  }
-}
-
-/** Daily rows (like the Health Sync rows) for water and meals logged between from and to. */
-export function healthOverlay(from: string, to: string): Record<string, string>[] {
-  const out: Record<string, string>[] = [];
-  for (const e of readLog()) {
-    if (!e.health || e.date < from || e.date > to) continue;
-    for (const h of e.health) out.push({ date: e.date, metric: h.metric, value: String(h.value), unit: h.unit, updated_at: e.at, created_at: e.at });
-  }
-  return out;
-}
-
 /** "9:42 AM" in the person's own clock. */
 export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 

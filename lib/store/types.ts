@@ -3,7 +3,7 @@ import type { HealthRecord } from "../healthLink";
 
 /** An Apple Health workout someone can link a log to, and the log it's with now, if any. */
 export type HealthChoice = HealthRecord & { linkedTo?: string; linkedToName?: string };
-import { WEIGHT_ROW_ID, type WeightEntry } from "../weight";
+import { type WeightEntry } from "../weight";
 import type { HealthSteps } from "../steps";
 
 /** Rows Health Sync wrote, one record per row, keyed by the tab's column names (see SCHEMA in sheets.ts). */
@@ -195,7 +195,6 @@ export const categoryName = (name: string) => (isStepsCategory(name) ? STEPS_CAT
 
 /** The Weight item: a real checklist item whose id matches the weight rows in checkins. */
 export const WEIGHT_ITEM_NAME = "Weight";
-export const isWeightItem = (c: { id: string }) => c.id === WEIGHT_ROW_ID;
 export const isWeightName = (name: string) => /^weight$/i.test(name.trim());
 
 /** Items that count toward the day unless the person chose otherwise: Workout, Protein and steps. */

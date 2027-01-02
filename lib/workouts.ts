@@ -176,48 +176,10 @@ export const EXERCISES = exercisesData.exercises as Exercise[];
 export const QUICK_WORKOUTS = quickData.workouts as QuickWorkout[];
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
-
-/** Equipment groups for the Manual list, in the order they are shown. */
-export const KITS = [
-  "Bodyweight",
-  "Cardio",
-  "Dumbbells",
-  "Kettlebell",
-  "Barbell",
-  "Smith machine",
-  "Cable machine",
-  "Machines",
-  "Resistance band",
-  "Fitness ball",
-  "Other",
-] as const;
-export type Kit = (typeof KITS)[number];
-
-/** Which equipment group an exercise belongs to, read from its equipment text. */
-export function kitOf(e: Exercise): Kit {
-  if (e.group === "Cardio") return "Cardio";
-  const q = e.equipment.toLowerCase();
-  if (q.includes("kettlebell")) return "Kettlebell";
-  if (q.includes("smith")) return "Smith machine";
-  if (/barbell|ez bar|trap bar|landmine/.test(q)) return "Barbell";
-  if (q.includes("cable")) return "Cable machine";
-  if (q.includes("machine")) return "Machines";
-  if (q.includes("dumbbell")) return "Dumbbells";
-  if (q.includes("band")) return "Resistance band";
-  if (q.includes("ball")) return "Fitness ball";
-  if (/bodyweight|none|step|pull-up bar/.test(q)) return "Bodyweight";
-  return "Other";
-}
 export const getExercise = (id: string) => byId.get(id);
-
-/** Cardio moves (Focus: Cardio in the Exercises search) and everything else (weights, bodyweight, HIIT, yoga). */
-export const isCardio = (e: Exercise) => e.group === "Cardio";
-export const STRENGTH_EXERCISES = EXERCISES.filter((e) => !isCardio(e));
-export const CARDIO_EXERCISES = EXERCISES.filter(isCardio);
 
 /** Units a sport's distance can be logged in; the first is the default (US units). */
 export const UNITS: Record<Sport, DistanceUnit[]> = { run: ["mi", "km"], ride: ["mi", "km"], swim: ["m", "yd"] };
-export const UNIT_NAME: Record<DistanceUnit, string> = { mi: "miles", km: "kilometres", yd: "yards", m: "metres" };
 export const sportOf = (exerciseId: string) => getExercise(exerciseId)?.sport;
 export const hasElevation = (sport?: Sport) => sport === "run" || sport === "ride";
 /** The unit an item's distance is in: its own, else the sport's default. */
@@ -570,16 +532,6 @@ export function cleanName(input: unknown, fallback = ""): string | null {
   if (!name || name.length > 60) return null;
   return name;
 }
-
-/** A workout left unnamed is called Cardio when every move in it is cardio, else Workout. */
-export const defaultLogName = (items: WorkoutItem[]) =>
-  items.length > 0 &&
-  items.every((i) => {
-    const e = getExercise(i.exerciseId);
-    return !!e && isCardio(e);
-  })
-    ? "Cardio"
-    : "Workout";
 
 /**
  * Dec 29 (his call): runs, rides and swims count under Running, Biking and Swimming only, never as Workouts.

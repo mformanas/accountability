@@ -49,9 +49,6 @@ export function setPick(key: string, value: string) {
   }
 }
 
-/** The shared period filter (Day, Week, Month, Year, All) for Home, the habit pages and Goals. */
-export const PERIOD_KEY = "period";
-
 /** Where on the app this is (page plus the item in its address), so each page's charts keep their own picks. */
 export function pickScope(): string {
   if (typeof window === "undefined") return "";

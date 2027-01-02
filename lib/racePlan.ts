@@ -89,7 +89,6 @@ export const isStrengthGoal = (c: CustomGoal) => c.section === "strength";
  * every goal saved before then is.
  */
 export type GoalSection = "strength" | "cardio" | "nutrition";
-export const sectionOf = (c: CustomGoal): GoalSection | "daily" => c.section ?? "daily";
 /** Jan 1 (his call): a number to track, a yes or no, or options of their own like Home meal. */
 export type GoalKind = "track" | "check" | "options";
 export const goalKind = (c: CustomGoal): GoalKind => c.kind ?? (isOptionsGoal(c) ? "options" : c.target ? "track" : "check");

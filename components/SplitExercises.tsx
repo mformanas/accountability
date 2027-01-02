@@ -6,7 +6,7 @@ import { BlockDay, OnlyBlocks, useSureEmpty, WorkoutStats } from "@/components/H
 import { InkLoader } from "@/components/InkLoader";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { describeBest } from "@/lib/exerciseHistory";
-import { addDays, fromISO } from "@/lib/dates";
+import { fromISO } from "@/lib/dates";
 import { splitOf, splitsOf, type Split } from "@/lib/goals";
 import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
 import { pickScope, useKept } from "@/lib/sessionPick";

@@ -78,17 +78,6 @@ function useRunner(canvas: HTMLCanvasElement | null, textEl: HTMLElement | null,
   }, [canvas, textEl, hitEl, kind, hero, open]);
 }
 
-/** A scene behind a habit card on Home. The card's own number is drawn by the scene as dots. */
-export function HabitScene({ kind }: { kind: string }) {
-  const on = useManga();
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
-  const card = canvas?.parentElement ?? null;
-  const text = (card?.querySelector(":scope > strong") as HTMLElement | null) ?? null;
-  useRunner(canvas, text, card, kind, false);
-  if (!on) return null;
-  return <canvas ref={setCanvas} className="habit-scene" aria-hidden="true" />;
-}
-
 /**
  * The big scene at the top of a habit's own page. It shows the page's first stat (its label and number),
  * read from the tiles below, as a scene you can tap and drag.

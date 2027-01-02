@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { ConnectHealthSteps } from "@/components/HealthRoute";
 import { PageLoader } from "@/components/PageLoader";
 import { addDays, fromISO, todayISO } from "@/lib/dates";

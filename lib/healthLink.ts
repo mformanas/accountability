@@ -235,16 +235,3 @@ export function mergedForStats(logs: WorkoutLog[]): WorkoutLog[] {
     return { ...l, items, ...(minutes ? { minutes } : {}) };
   });
 }
-
-/** "6:02 PM" in this device's time zone, or "" without a time. */
-export function clockTime(iso?: string) {
-  const t = ms(iso);
-  return t === undefined ? "" : new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-}
-
-/** "Traditional strength training, 6:02 to 6:58 PM". */
-export function healthLabel(h: { name: string; start?: string; end?: string }) {
-  const a = clockTime(h.start);
-  const b = clockTime(h.end);
-  return a && b ? `${h.name}, ${a} to ${b}` : a ? `${h.name}, ${a}` : h.name;
-}

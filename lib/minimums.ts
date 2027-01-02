@@ -45,22 +45,3 @@ export const minimumFor = (c: Category, mins: Minimums) => {
 export async function loadMinimums(): Promise<Minimums> {
   return cleanMinimums(await getStore().getSetting(requireUser().id, "minimums"));
 }
-
-export async function saveMinimums(m: Minimums): Promise<void> {
-  await getStore().setSetting(requireUser().id, "minimums", JSON.stringify(cleanMinimums(m)));
-}
-
-/** Numbers hidden from Your numbers (keys of the totals), saved per person (key "hidden_totals"). */
-export async function loadHidden(): Promise<Set<string>> {
-  const v = await getStore().getSetting(requireUser().id, "hidden_totals");
-  try {
-    const list = v ? JSON.parse(v) : [];
-    return new Set(Array.isArray(list) ? list.filter((x: unknown) => typeof x === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-
-export async function saveHidden(keys: Set<string>): Promise<void> {
-  await getStore().setSetting(requireUser().id, "hidden_totals", JSON.stringify([...keys]));
-}
