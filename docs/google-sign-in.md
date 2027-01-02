@@ -1,7 +1,7 @@
 # Google sign-in
 
 Off until switched on. With it on, the real page asks people to continue with Google, every call to the Sheet
-script carries their Google ID token, and the script checks it itself (`verifyIdToken_` in `apps-script/Code.gs`),
+script carries their Google ID token, and the script checks it itself (`verifyIdToken_` in `apps-script/SignIn.gs`),
 so each person reads and changes only their own rows. The demo (`?demo=1`, `?demo=new`) never asks to sign in.
 
 Health Sync doesn't sign in. Its sync link carries a private code, made by the script the first time the signed-in
