@@ -297,6 +297,9 @@ These are standing decisions. Follow them without being asked again.
   design work. A page on the test site that shows every shared component is being built, and that file will link it.
 - Build from the shared components. The detail page is the standard for titles, panels and buttons.
 - Every page except the dashboard has its back arrow and title at the top left. The person's name shows only on the dashboard.
+- The comic lettering (`--ds-font-comic`) is in three places: the dashboard's name, "Today" and done count; Poster's
+  fold-out filter buttons on detail pages; and Woodblock's KPI titles. Don't swap a font while cleaning up: compare every
+  page before and after.
 - The dashboard stays simple: name, date, and the four sections. No KPI row on top. Columns fill the full width.
 - Date pickers sit at the right, in the row of the tabs or title they belong to.
 - Edit and delete are always icons. On hover only the color changes, and delete turns red.

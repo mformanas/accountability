@@ -437,9 +437,13 @@
 :root[data-demo] .habit-sessions + .text-button { margin-top: 12px; }
 
 /* Jan 1 (second look): type. Labels and small caps use the look's body face (Exo 2), headings its display face
-   (Orbitron). The comic face is only in the dashboard's top row: the name, the day and its count (--ds-font-comic). */
+   (Orbitron). The comic face (--ds-font-comic) is in the dashboard's top row (the name, the day and its count) and in the two places below. */
 :root[data-demo][data-dtheme] .stats dt { font-family: var(--ds-font-body) !important; font-style: normal !important; }
-:root[data-demo][data-dtheme] :is(.period-toggle, .period-list button, .range-switch button, .period-row button) { font-family: var(--ds-font-body) !important; font-style: normal !important; }
+/* Jan 2 (Manas: "Back to comic"): on the detail pages Poster's fold-out filter buttons and Woodblock's box titles. */
+:root[data-demo][data-dtheme="wood"] .habit-stats .habit-tiles dt { font-family: var(--ds-font-comic) !important; }
+:root[data-demo][data-dtheme="poster"] :is(.period-toggle, .period-list button) { font-family: var(--ds-font-comic) !important; font-style: normal !important; }
+:root[data-demo][data-dtheme="wood"] :is(.period-toggle, .period-list button) { font-family: var(--ds-font-body) !important; font-style: normal !important; }
+:root[data-demo][data-dtheme] :is(.range-switch button, .period-row button) { font-family: var(--ds-font-body) !important; font-style: normal !important; }
 
 /* Jan 1 (second look): KPI cards sit in even columns, so a last card never stretches across a row, and the row lines up
    with the panels under it (the old 5px room for a hard shadow is gone in both looks). Five or six cards make three

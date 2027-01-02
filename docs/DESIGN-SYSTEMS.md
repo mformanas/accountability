@@ -3,11 +3,23 @@
 The app has exactly two design systems, **Poster** and **Woodblock**, the same on the demo (`?demo=1`) and the real
 page (Jan 2 freeze). They are picked in the dashboard's three-dot menu (Style) and restyle every page: the dashboard,
 the detail pages with their banners, KPI tiles and charts, the date pickers, the chart-point side panel, Log a goal,
-Set goals, Connect Apple Health and the menu itself. Lettering is Game HUD: Orbitron for titles and numbers, Exo 2
-for text, the only fonts the site loads.
+Set goals, Connect Apple Health and the menu itself. Lettering is under Fonts.
 
 Underneath both sits a shared base (`data-theme="manga"`, `app/theme-manga.css` on `app/globals.css`) that lays out
 cards, charts and controls. It is never shown on its own: the boot script sets a design system before the first paint.
+
+## Fonts
+
+Lettering is Game HUD in both styles: Orbitron for titles and numbers, Exo 2 for everything else. The exceptions are
+all here. Anything not in this table uses one of the first two.
+
+| Font | Where | Why |
+| --- | --- | --- |
+| Orbitron (`--ds-font-display`) | Titles on plates, KPI values, scores, stamps | Manas picked Game HUD (Dec 31) |
+| Exo 2 (`--ds-font-body`) | Body text, labels, buttons, tabs, fields, chart axes, dates | The same pick |
+| Bangers, with its digits from Luckiest Guy (`--ds-font-comic`, `"Comic Digits"`) | The dashboard's top row: the name, the day ("Today") and the done count. On detail pages: in Poster the fold-out filter buttons and their lists (`.period-toggle`, `.period-list`), in Woodblock the titles of the KPI cards (`.habit-tiles dt`). Nowhere else | Manas wants them as they were: changed by mistake with the old fonts, asked back on Jan 2. Bangers' own 1 and 7 look alike, so the digits come from Luckiest Guy. **Don't remove it as an unused or old font** |
+| Roboto | Inside Google's own sign-in button | Google's rules for that button |
+| The device's own font | The × on a compare chip | It is a sign, not lettering |
 
 ## How a look is picked
 
