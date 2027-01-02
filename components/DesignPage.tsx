@@ -233,9 +233,10 @@ function AllParts() {
         </div>
       </Part>
 
-      <Part form id="icons" name="Icon buttons" use={<>Edit, delete and calendar are always icons, never words: <code>IconAction</code>. Only the color changes under the pointer. Delete always asks first. The back button is top left on every page but the dashboard.</>}>
+      <Part form id="icons" name="Icon buttons" use={<>Edit, link, delete and calendar are always icons, never words: <code>IconAction</code>. Only the color changes under the pointer. Delete always asks first. The back button is top left on every page but the dashboard.</>}>
         <button type="button" className="back-icon" aria-label="Back"><span aria-hidden="true">←</span></button>
         <IconAction kind="edit" label="Edit Steps" />
+        <IconAction kind="link" label="Link with Apple Health" />
         <IconAction kind="calendar" label="See it in the calendar" />
         <IconAction kind="remove" label="Delete Steps" onClick={nothing} />
         <IconAction kind="edit" label="Edit Steps, off" disabled />

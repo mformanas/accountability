@@ -235,3 +235,18 @@ export function mergedForStats(logs: WorkoutLog[]): WorkoutLog[] {
     return { ...l, items, ...(minutes ? { minutes } : {}) };
   });
 }
+
+/**
+ * The Apple Health workouts dated from..to, earliest first, each with the typed workout it is now with (if any) and
+ * whether that is by time or by hand. For the panel that links them by hand (components/workout/HealthLinkPanel.tsx).
+ */
+export function choicesFrom(records: HealthRecord[], owner: Map<string, string>, logs: WorkoutLog[], from: string, to: string) {
+  const byId = new Map(logs.map((l) => [l.id, l]));
+  return records
+    .filter((r) => r.date >= from && r.date <= to)
+    .sort((a, b) => (a.date + (a.start ?? "")).localeCompare(b.date + (b.start ?? "")))
+    .map((r) => {
+      const with_ = byId.get(owner.get(r.healthId) ?? "");
+      return { ...r, linkedTo: with_?.id, linkedToName: with_?.name, auto: with_?.health?.find((h) => h.healthId === r.healthId)?.auto };
+    });
+}

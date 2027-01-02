@@ -264,14 +264,14 @@
 /* Dec 31 (his call): "the icons for edit and delete, on hovering, the color should change." Colour only, no movement;
    keyboard focus gets the same colours; touch screens have no hover, so a tap never leaves them coloured. */
 @media (any-hover: hover) {
-  :root[data-demo][data-dtheme="poster"] .icon-action.is-edit:not(:disabled):hover { background: #ffa04a !important; color: #141414 !important; }
+  :root[data-demo][data-dtheme="poster"] .icon-action:is(.is-edit, .is-link):not(:disabled):hover { background: #ffa04a !important; color: #141414 !important; }
   :root[data-demo][data-dtheme="poster"] .icon-action.is-remove:not(:disabled):hover { background: #e0412b !important; color: #fff8e1 !important; }
-  :root[data-demo][data-dtheme="wood"] .icon-action.is-edit:not(:disabled):hover { background: var(--wood-indigo-deep, #1f3a5f) !important; color: var(--wood-paper, #f4ead2) !important; }
+  :root[data-demo][data-dtheme="wood"] .icon-action:is(.is-edit, .is-link):not(:disabled):hover { background: var(--wood-indigo-deep, #1f3a5f) !important; color: var(--wood-paper, #f4ead2) !important; }
   :root[data-demo][data-dtheme="wood"] .icon-action.is-remove:not(:disabled):hover { background: #b5452e !important; color: var(--wood-paper, #f4ead2) !important; border-color: #b5452e !important; }
 }
-:root[data-demo][data-dtheme="poster"] .icon-action.is-edit:focus-visible { background: #ffa04a !important; color: #141414 !important; }
+:root[data-demo][data-dtheme="poster"] .icon-action:is(.is-edit, .is-link):focus-visible { background: #ffa04a !important; color: #141414 !important; }
 :root[data-demo][data-dtheme="poster"] .icon-action.is-remove:focus-visible { background: #e0412b !important; color: #fff8e1 !important; }
-:root[data-demo][data-dtheme="wood"] .icon-action.is-edit:focus-visible { background: var(--wood-indigo-deep, #1f3a5f) !important; color: var(--wood-paper, #f4ead2) !important; }
+:root[data-demo][data-dtheme="wood"] .icon-action:is(.is-edit, .is-link):focus-visible { background: var(--wood-indigo-deep, #1f3a5f) !important; color: var(--wood-paper, #f4ead2) !important; }
 :root[data-demo][data-dtheme="wood"] .icon-action.is-remove:focus-visible { background: #b5452e !important; color: var(--wood-paper, #f4ead2) !important; border-color: #b5452e !important; }
 
 /* The main button of a pair (Log workout, Delete, Update) is filled; the other stays an outline (his Dec 31 call:

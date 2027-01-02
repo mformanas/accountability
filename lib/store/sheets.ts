@@ -2,7 +2,7 @@ import { newId as randomUUID } from "../id";
 import { Category, CheckIn, DEFAULT_CATEGORIES, type HealthRows, Store, User, categoryName, countsByDefault, isStepsCategory, WEIGHT_ITEM_NAME } from "./types";
 import { NOTE_MAX, type FavoriteWorkout, type WorkoutItem, type WorkoutLog } from "../workouts";
 import { HEALTH_WORKOUT_COLUMNS, planHealthImport } from "../healthImport";
-import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../healthLink";
+import { choicesFrom, healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../healthLink";
 import { handRows } from "../handLogs";
 import type { LogEntry } from "../quickLog";
 import { cleanMinutes } from "../duration";
@@ -685,7 +685,7 @@ async function saveWrites(writes: { action: "upsert"; tab: string; keyColumns: n
  * This person's logs, newest first, each typed workout joined with the Apple Health workouts recorded at the same
  * time (healthLink.ts), plus the Health workouts themselves. Without the Health tab, the logs come back as they are.
  */
-async function linkedLogs(userId: string, alsoDate?: string, period?: [string, string]): Promise<{ logs: WorkoutLog[]; records: HealthRecord[]; owner: Map<string, string> }> {
+async function linkedLogs(userId: string, alsoDays?: [string, string], period?: [string, string]): Promise<{ logs: WorkoutLog[]; records: HealthRecord[]; owner: Map<string, string> }> {
   void importHealthWorkouts(userId);
   // With a period, only that period's logs are read (and paired), so a page reads a year, not every workout. The
   // period's Apple Health workouts are asked for at the same time: whole rows for a month or less (the dashboard's
@@ -715,7 +715,7 @@ async function linkedLogs(userId: string, alsoDate?: string, period?: [string, s
     // Pairing looks only at Health workouts on a day with a typed workout, or linked to one by hand.
     const typed = input.filter(({ log }) => !isHealthLog(log)).map(({ log }) => log);
     const days = new Set(typed.map((l) => l.date));
-    if (alsoDate) days.add(alsoDate);
+    if (alsoDays) for (let d = alsoDays[0]; d <= alsoDays[1]; d = dayShift(d, 1)) days.add(d);
     const linkedIds = new Set(typed.flatMap((l) => l.healthLinks ?? []));
     // A period pairs from that period's Apple Health workouts (and any linked by hand), never every one.
     let rows: string[][];
@@ -1180,13 +1180,11 @@ export const sheetsStore: Store = {
     return logs.filter((l) => l.date >= from && l.date <= to);
   },
 
-  async listHealthWorkouts(userId, date) {
-    const { records, owner, logs } = await linkedLogs(userId, date);
-    const names = new Map(logs.map((l) => [l.id, l.name]));
-    return records
-      .filter((r) => r.date === date)
-      .sort((a, b) => (a.start ?? "").localeCompare(b.start ?? ""))
-      .map((r) => ({ ...r, linkedTo: owner.get(r.healthId), linkedToName: names.get(owner.get(r.healthId) ?? "") }));
+  async listHealthWorkouts(userId, from, to = from) {
+    // Jan 2 (linking by hand, back at his ask): only these days are read, with a day either side for the typed
+    // workouts, so one linked by hand from the next or previous day still shows as taken.
+    const { records, owner, logs } = await linkedLogs(userId, [from, to], [dayShift(from, -1), dayShift(to, 1)]);
+    return choicesFrom(records, owner, logs, from, to);
   },
 
   async setHealthLink(userId, logId, healthId, link) {

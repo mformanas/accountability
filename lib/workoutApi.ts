@@ -1,6 +1,7 @@
 // Data calls for the Workout page, straight to the Sheet's script from the browser.
 import { cleanMinutes } from "./duration";
 import { isDate, requireUser } from "./session";
+import { bumpData } from "./changes";
 import { getStore } from "./store";
 import { cleanName, LOOSE_NAME, parseItems, NOTE_MAX } from "./workouts";
 import type { FavoriteWorkout, WorkoutItem, WorkoutLog } from "./workouts";
@@ -173,16 +174,17 @@ export const workoutApi = {
     return saved;
   },
 
-  /** Apple Health workouts on a day, for linking one to a logged workout by hand. */
-  healthChoices: (date: string) => getStore().listHealthWorkouts(requireUser().id, date),
+  /** Apple Health workouts dated from..to, for linking one to a logged workout by hand. */
+  healthChoices: (from: string, to?: string) => getStore().listHealthWorkouts(requireUser().id, from, to),
 
   /**
    * Links (or unlinks) an Apple Health workout and a logged workout, by hand; that always wins over the match by
-   * time. Returns every log as it now reads, since the Health workout's own entry hides or comes back.
+   * time, and an unlinked pair stays apart. Open pages add up again at once (the Health workout's own entry hides or
+   * comes back), whatever year the workout is in.
    */
-  async setHealthLink(log: WorkoutLog, healthId: string, link: boolean): Promise<WorkoutLog[]> {
+  async setHealthLink(log: Pick<WorkoutLog, "id">, healthId: string, link: boolean): Promise<void> {
     const user = requireUser();
     if (!(await getStore().setHealthLink(user.id, log.id, healthId, link))) throw new Error("That workout was removed, so it can't be linked.");
-    return getStore().listWorkoutLogs(user.id, ALL_LOGS);
+    bumpData();
   },
 };
