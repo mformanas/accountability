@@ -8,6 +8,9 @@
 // that isn't ready asks for it with components/PageLoader.tsx, so it never changes place, also when the browser opens the
 // same page a second time, as it does when the app was updated since the dashboard was opened. The pages with a back
 // button have that here too, right where the page's own will be.
+//
+// Jan 2 (his call): the loading drawing is black ink, as in light mode, also when a phone is in dark mode (it used to
+// follow the old dark-mode colours and turn white).
 import { TOUR_KEY } from "./demo";
 import { BASE_PATH } from "./paths";
 
@@ -28,7 +31,7 @@ ${W} #first-paint{--card:#f6eddb;--ink:#22314d;--round:4px 10px 5px 9px;--back:#
 @media (max-width:640px){#first-paint .fp-back{left:16px}:root[data-back="banner"] #first-paint .fp-back{top:10px}}
 #first-paint .visually-hidden{display:none}
 #first-paint .ink-loader{position:absolute;inset:0 0 auto;height:min(calc(100vh - 220px),620px);min-height:0}
-.ink-loader{display:grid;place-items:center;min-height:calc(100vh - 220px);min-height:calc(100dvh - 220px);color:var(--m-ink,#111114)}
+.ink-loader{display:grid;place-items:center;min-height:calc(100vh - 220px);min-height:calc(100dvh - 220px);color:#141414;--m-paper:#fffdf7}
 .ink-loader svg{width:min(340px,84vw);height:auto}
 .ink-loader .il-scarf{fill:#ff5a36}
 .ink-loader .il-legB,.ink-loader .il-scene{opacity:0}
