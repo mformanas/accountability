@@ -26,7 +26,7 @@ import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { goalDone, loadGoals, type GoalData, type Goals } from "@/lib/goals";
 import { withoutSports } from "@/lib/workouts";
 import { mergedForStats } from "@/lib/healthLink";
-import { buildCalendar, loadRacePlan, plannedBetween, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
+import { buildCalendar, loadRacePlan, planAhead, plannedBetween, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
 import type { WeightEntry } from "@/lib/weight";
 import type { WeightGoal } from "@/lib/weightGoal";
 import { workoutApi } from "@/lib/workoutApi";
@@ -50,7 +50,7 @@ export type Row = { id: string; kind: string; group: Group; label: string; unit:
   own?: boolean;
   /** Shown with no target: an amount to see, with no number to reach (water with no goal). */
   show?: boolean };
-type Loaded = { canLog?: boolean; rings: boolean; day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; movesOff?: SavedPlan["movesOff"]; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
+type Loaded = { canLog?: boolean; rings: boolean; day: string; goals: Goals; data: GoalData; weightGoal?: WeightGoal; weights: WeightEntry[]; strengthToday: Set<string>; custom: CustomGoal[]; movesOff?: SavedPlan["movesOff"]; ahead?: ReturnType<typeof planAhead>; planned: { day: { run: number; ride: number; swim: number }; week: { run: number; ride: number; swim: number } } };
 
 /**
  * Jan 1 (his Dec 29 rule, and the switch check): a goal is done when it reaches its target; a limit (calories, carbs,
@@ -201,6 +201,7 @@ function LiveProgress() {
           // Leg, push and pull days on today's Goals calendar (his weekly days, with any moves he made).
           custom: (rp?.custom ?? []).filter((c) => c.name.trim()),
           movesOff: rp?.movesOff,
+          ahead: rp && plan ? planAhead(rp, plan, today) : null,
           weightGoal: rp?.weight,
           weights,
           strengthToday: new Set(plan ? plan.day(today).sessions.filter((x) => x.sport === "strength").map((x) => x.title) : []),
@@ -235,7 +236,7 @@ function LiveProgress() {
     return out;
   };
 
-  return <MangaPages canLog={loaded.canLog !== false} day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} counts={counts} />;
+  return <MangaPages canLog={loaded.canLog !== false} day={rowsFor("day")} week={rowsFor("week")} date={shown} today={realToday} onPick={pick} weight={weightView(loaded.weightGoal, loaded.weights, shown)} ahead={loaded.ahead} counts={counts} />;
 }
 
 /** Each day's goal rows from `from` to `last`, worked out the same way as the page itself (calendar, detail pages). */
@@ -361,6 +362,7 @@ function buildRows(span: "day" | "week", shown: string, realToday: string, loade
 }
 
 
+const shortDay = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const dayLabel = (d: string) => fromISO(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
 /** Back a day, forward a day (not past today), or any earlier date from the calendar. */
@@ -431,7 +433,7 @@ function dayScore(rows: Row[], weight?: WeightView) {
   const t = addScores(rows);
   return { done: t.done + (weight?.now !== undefined ? 1 : 0), set: t.set + (weight ? 1 : 0) };
 }
-function MangaPages({ canLog, day, week, date, today, onPick, weight, counts }: { canLog: boolean; day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
+function MangaPages({ canLog, day, week, date, today, onPick, weight, ahead, counts }: { ahead?: Loaded["ahead"]; canLog: boolean; day: Row[]; week: Row[]; date: string; today: string; onPick: (d: string) => void; weight?: WeightView; counts?: Counts }) {
   const router = useRouter();
   const [name, setName] = useState("");
   useEffect(() => {
@@ -451,7 +453,7 @@ function MangaPages({ canLog, day, week, date, today, onPick, weight, counts }: 
   // The day's count takes in every goal the banners count, limits and the weigh-in too, so the two always agree.
   const { done, set: setCount } = dayScore(day, weight);
   // Jan 1: a goal counts as set however it is kept: for the day, for the week, a weigh-in or a record.
-  const nothing = !day.some((r) => r.target || r.picks) && !week.some((r) => r.target) && !weight;
+  const nothing = !day.some((r) => r.target || r.picks) && !week.some((r) => r.target) && !weight && !ahead;
   // Dec 31 (his call): "When I click on any of the detail on dashboard to go into the detail page, I don't like the
   // zoom in zoom out animation anymore." A plain switch to the page.
   const go = (href: string) => router.push(href);
@@ -476,6 +478,8 @@ function MangaPages({ canLog, day, week, date, today, onPick, weight, counts }: 
           <IndiaDash
             pairs={pairs}
             weight={weight}
+            ahead={ahead ? `${ahead.first ? "First training" : "Starts"} ${shortDay(ahead.date)}` : undefined}
+            openPlan={() => go(`/goals/${isDemo() ? `?demo=${demoParam()}` : ""}#calendar`)}
             open={(_el, d) => go(itemHref(d, date))}
             openWeight={() => go(`/progress/section/?s=daily&item=weight&day=${date}${dq()}`)}
             openRest={() => go(`/progress/section/?s=strength&day=${date}${dq()}`)}
