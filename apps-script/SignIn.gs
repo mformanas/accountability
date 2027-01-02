@@ -37,11 +37,14 @@ function signedIn_(req, lock) {
     var fast = readNoLock_(ownReq_(req, me));
     if (fast) return ownRows_(req.tab, fast, me);
   }
+  // Always the signed-in person's own workouts, whatever user the request names.
+  if (req.action === "healthNew" && me) return healthNew_(me);
   lock.waitLock(20000);
   try {
     if (!me) me = claimAccount_(who);
     if (req.action === "whoami") return { ok: true, user_id: me, name: displayName_(me, who), email: who.email };
     if (req.action === "syncCode") return { ok: true, user_id: me, code: syncCodeFor_(me) };
+    if (req.action === "healthNew") return healthNew_(me);
     var tab = req.tab;
     if (!SCHEMA.hasOwnProperty(tab)) throw new Error("Unknown tab: " + tab);
     var col = SCHEMA[tab].indexOf("user_id");

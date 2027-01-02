@@ -241,11 +241,30 @@ The script runs inside the owner's Google account. **Pushing to GitHub doesn't u
 
 | File | What it does | On the Sheet now |
 | --- | --- | --- |
-| `apps-script/Code.gs` | Reads and writes rows, and takes Health Sync's data | Yes |
-| `apps-script/SignIn.gs` | Checks Google sign-in and limits each person to their own rows | Yes, with the client ID filled in |
+| `apps-script/Code.gs` | Reads and writes rows, and takes Health Sync's data | Version 9. The narrow reads below are on `test` only. |
+| `apps-script/SignIn.gs` | Checks Google sign-in and limits each person to their own rows | Version 9, with the client ID filled in. `healthNew` is on `test` only. |
 | `apps-script/SheetSize.gs` | Emails the owner when the Sheet is 90% full | Yes. It runs by itself every Monday. In the repository it is on `test` only for now. |
 
-To change it:
+### What a read can ask for
+
+A read of `health_daily`, `health_workouts`, `health_sleep` or `workout_logs` can carry `user`, `from`, `to`, `ids`
+(Health workout ids, or log ids in `workout_logs`) and `omit` (columns sent blank, such as `details_json`). It then
+answers `filtered: true` with `first` and `last`, the person's oldest and newest date in the tab. Any other read answers
+the whole tab, as before. With sign-in on, `user` is always the signed-in person.
+
+On `test`, a narrowed read reads only the user and date columns, then only the matching rows in runs of rows next to each
+other, leaving omitted columns out. Past 40 runs, or when more than half the rows match, it reads the whole tab once
+instead. The answer is the same rows, in Sheet order, either way (`readAnswer_`, `rowsAt_`).
+
+`healthNew` (on `test`) answers the person's Apple Health workouts that have no `health-<id>` row in `workout_logs` yet,
+whole and at most 300 at a time, with `more: true` when there are more. A removed log still counts as there, so a removed
+workout stays removed. It's read-only and takes no lock. The live script answers it with "Unknown tab", so the web app
+falls back to its own check.
+
+Writes (`append`, `update`, `upsert`, `upsertMany`, Health Sync's `health`) take the lock and read the whole tab to find
+rows, so they wait behind each other. Send many rows with `upsertMany`.
+
+### Changing it
 
 1. Edit the file here and push it, so the repository stays the source.
 2. The owner opens the Sheet, then **Extensions > Apps Script**, pastes the file over the one with the same name, and saves.
@@ -263,10 +282,10 @@ Deploying is for calls from the web app and Health Sync. Triggers, like the week
 code, so they need no deploy.
 
 The web app must keep working while the live script is older than the code, because deploys are done by hand. New calls
-need a fallback: see `canSaveHandLogs` for an example.
+need a fallback: see `canSaveHandLogs`, and `healthNew`'s "Unknown tab" answer.
 
-The script answers a call in about a second, mostly Google's start-up time. Read a range of days, not a whole tab, and
-send many rows with `upsertMany`.
+Each call costs about a second of Google's start-up time, plus time for the cells it reads. Since the full Apple Health
+history came in (Jan 2: about 40,000 daily rows from 2017), a whole-tab read of `health_daily` is about 270,000 cells.
 
 ## 7. Google sign-in
 

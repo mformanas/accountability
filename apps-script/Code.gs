@@ -75,8 +75,16 @@ var CODES_HEADER = ["user_id", "code", "required", "created_at", "updated_at"];
 /** Key columns per Health tab: rows with the same keys are replaced, not added again. */
 var HEALTH_KEYS = { health_daily: [0, 1, 2], health_workouts: [0, 1], health_sleep: [0, 1] };
 
-/** The date column of each Health tab (health_sleep files a night under the date it ends on). */
-var HEALTH_DATE_COL = { health_daily: 1, health_workouts: 2, health_sleep: 1 };
+/** The date column of each tab a read can narrow (health_sleep files a night under the date it ends on). */
+var DATE_COL = { health_daily: 1, health_workouts: 2, health_sleep: 1, workout_logs: 2 };
+/** The same, under its old name: SignIn.gs uses it to pin these reads to the signed-in person. */
+var HEALTH_DATE_COL = DATE_COL;
+/** The column a read's ids pick by: the Health workout id, or the log id. */
+var ID_COL = { health_workouts: 1, workout_logs: 0 };
+/** Past this many separate runs of matching rows, a narrowed read reads the whole tab instead (one call is faster). */
+var NARROW_MAX_RUNS = 40;
+/** The most rows healthNew sends at once; more: true says there are more. */
+var HEALTH_NEW_MAX = 300;
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -137,6 +145,7 @@ function doPost(e) {
       return json_(signedIn_(req, lock));
     }
     // Reads don't wait behind other calls, so screens load faster. Writes still go one at a time.
+    if (req.action === "healthNew") return json_(healthNew_(req.user));
     if (req.action === "read") {
       var fast = readNoLock_(req);
       if (fast) return json_(fast);
@@ -164,29 +173,35 @@ function readNoLock_(req) {
   var header = SCHEMA[tab];
   var current = sheet.getRange(1, 1, 1, header.length).getDisplayValues()[0];
   if (current.join("\u0001") !== header.join("\u0001")) return null;
-  return readAnswer_(tab, readRows_(sheet, header.length), req);
+  return readAnswer_(tab, sheet, req);
 }
 
 /**
- * The answer to a read. A Health tab's read may ask for only part of it, so the web app loads recent days first
- * and older years only when a page needs them:
+ * The answer to a read. A read of a Health tab or of workout_logs may ask for only part of it, so the web app loads
+ * recent days first and older years only when a page needs them:
  *   user   only this person's rows (case ignored)
  *   from   only rows dated on or after this day (YYYY-MM-DD)
  *   to     only rows dated on or before this day
- *   ids    health_workouts only: only these workout ids
+ *   ids    only these ids: Health workout ids in health_workouts, log ids in workout_logs
  *   omit   column names sent blank, such as ["details_json"] (rows keep every column, so nothing shifts)
  * Such an answer carries filtered: true, and first and last: the person's oldest and newest date in the tab,
  * whatever the dates asked for. A read with none of these, or of another tab, answers exactly as before.
+ *
+ * A narrowed read reads only the columns it narrows by, then only the matching rows, in runs of rows next to each
+ * other (Jan 2: a whole-tab read of ten years took seconds). Past NARROW_MAX_RUNS runs it reads the whole tab once
+ * instead. Either way the answer is the same rows, in Sheet order, as reading everything and filtering it.
  */
-function readAnswer_(tab, rows, req) {
+function readAnswer_(tab, sheet, req) {
+  var width = SCHEMA[tab].length;
   var asked = req.user || req.from || req.to || req.ids || req.omit;
-  if (!HEALTH_DATE_COL.hasOwnProperty(tab) || !asked) return { ok: true, rows: rows };
-  var at = HEALTH_DATE_COL[tab];
+  if (!DATE_COL.hasOwnProperty(tab) || !asked) return { ok: true, rows: readRows_(sheet, width) };
+  var userCol = SCHEMA[tab].indexOf("user_id");
+  var at = DATE_COL[tab];
   var user = req.user ? String(req.user).trim().toLowerCase() : "";
   var from = /^\d{4}-\d{2}-\d{2}$/.test(req.from || "") ? req.from : "";
   var to = /^\d{4}-\d{2}-\d{2}$/.test(req.to || "") ? req.to : "";
   var ids = null;
-  if (req.ids && tab === "health_workouts") {
+  if (req.ids && ID_COL.hasOwnProperty(tab)) {
     ids = {};
     for (var k = 0; k < req.ids.length; k++) ids[String(req.ids[k])] = true;
   }
@@ -196,27 +211,120 @@ function readAnswer_(tab, rows, req) {
     var col = SCHEMA[tab].indexOf(String(omit[c]));
     if (col > 0) blank.push(col);
   }
-  var out = [];
+  var n = sheet.getLastRow() - 1;
+  if (n < 1) return { ok: true, rows: [], filtered: true, first: "", last: "" };
+  var column = function (i) {
+    return sheet.getRange(2, i + 1, n, 1).getDisplayValues().map(function (r) { return String(r[0]); });
+  };
+  // Only omit was asked: every row is in the answer, blank rows too, as before.
+  var all = !user && !from && !to && !ids;
+  var users = user ? column(userCol) : null;
+  var days = column(at);
+  var idsAt = ids ? column(ID_COL[tab]) : null;
+  var keep = [];
   var first = "";
   var last = "";
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    if (user && r[0].toLowerCase() !== user) continue;
-    var day = r[at].slice(0, 10);
+  for (var i = 0; i < n; i++) {
+    if (users && users[i].toLowerCase() !== user) continue;
+    var day = days[i].slice(0, 10);
     if (/^\d{4}-\d{2}-\d{2}$/.test(day)) {
       if (!first || day < first) first = day;
       if (!last || day > last) last = day;
     }
-    if (from && !(day >= from)) continue;
-    if (to && !(day <= to)) continue;
-    if (ids && !ids[r[1]]) continue;
-    if (blank.length) {
-      r = r.slice();
-      for (var b = 0; b < blank.length; b++) r[blank[b]] = "";
+    if (!all) {
+      if (from && !(day >= from)) continue;
+      if (to && !(day <= to)) continue;
+      if (ids && !ids[idsAt[i]]) continue;
     }
-    out.push(r);
+    keep.push(i);
   }
-  return { ok: true, rows: out, filtered: true, first: first, last: last };
+  var rows = rowsAt_(sheet, width, keep, blank, n);
+  return { ok: true, rows: rows, filtered: true, first: first, last: last };
+}
+
+/**
+ * The rows at these positions (0 = the first row under the header), in order, as text. Reads each run of rows next
+ * to each other with one call, leaving the blank columns out of the read, or the whole tab (total rows) when there
+ * are too many runs or more than half the rows are wanted anyway.
+ */
+function rowsAt_(sheet, width, keep, blank, total) {
+  if (!keep.length) return [];
+  var runs = [];
+  for (var i = 0; i < keep.length; i++) {
+    var r = runs[runs.length - 1];
+    if (r && keep[i] === r.start + r.length) r.length++;
+    else runs.push({ start: keep[i], length: 1 });
+  }
+  var parts = [];
+  var from = 0;
+  var cuts = blank.slice().sort(function (a, b) { return a - b; });
+  for (var b = 0; b < cuts.length; b++) {
+    if (cuts[b] > from) parts.push([from, cuts[b] - from]);
+    from = cuts[b] + 1;
+  }
+  if (from < width) parts.push([from, width - from]);
+  var blankRow = function () {
+    var out = [];
+    for (var j = 0; j < width; j++) out.push("");
+    return out;
+  };
+  if (runs.length * parts.length > NARROW_MAX_RUNS || keep.length * 2 > total) {
+    var whole = readRows_(sheet, width);
+    return keep.map(function (p) {
+      var row = whole[p];
+      for (var q = 0; q < blank.length; q++) row[blank[q]] = "";
+      return row;
+    });
+  }
+  var out = [];
+  runs.forEach(function (run) {
+    var rows = [];
+    for (var j = 0; j < run.length; j++) rows.push(blankRow());
+    parts.forEach(function (part) {
+      var got = sheet.getRange(run.start + 2, part[0] + 1, run.length, part[1]).getDisplayValues();
+      for (var j = 0; j < run.length; j++) for (var c = 0; c < part[1]; c++) rows[j][part[0] + c] = String(got[j][c]);
+    });
+    out.push.apply(out, rows);
+  });
+  return out;
+}
+
+/**
+ * The person's Apple Health workouts that aren't in their workout log yet, for the web app to add (lib/healthImport.ts).
+ * Read-only and without the lock, like read. A log row with id "health-<workout id>" counts as there even when it was
+ * removed in the app, so a removed one stays removed. Rows come whole (details_json too), at most HEALTH_NEW_MAX at a
+ * time, in Sheet order; more: true when there are more, so the web app asks again after saving these. Saving twice is
+ * harmless: the web app upserts by log id.
+ */
+function healthNew_(who) {
+  var user = String(who || "").trim().toLowerCase();
+  if (!user) throw new Error("Missing user.");
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var health = ss.getSheetByName("health_workouts");
+  if (!health || health.getLastRow() < 2) return { ok: true, rows: [], more: false };
+  var head = SCHEMA.health_workouts;
+  var top = health.getRange(1, 1, 1, head.length).getDisplayValues()[0];
+  if (top.join("\u0001") !== head.join("\u0001")) throw new Error("The health_workouts tab's header isn't as expected.");
+  var have = {};
+  var logs = ss.getSheetByName("workout_logs");
+  if (logs && logs.getLastRow() >= 2) {
+    var logHead = logs.getRange(1, 1, 1, 2).getDisplayValues()[0];
+    if (logHead[0] !== "id" || logHead[1] !== "user_id") throw new Error("The workout_logs tab's header isn't as expected.");
+    logs.getRange(2, 1, logs.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) {
+      if (String(r[1]).toLowerCase() === user) have[String(r[0])] = true;
+    });
+  }
+  var keys = health.getRange(2, 1, health.getLastRow() - 1, 2).getDisplayValues();
+  var keep = [];
+  var seen = {};
+  for (var i = 0; i < keys.length; i++) {
+    var id = String(keys[i][1]);
+    if (String(keys[i][0]).toLowerCase() !== user || !id || have["health-" + id] || seen[id]) continue;
+    seen[id] = true;
+    keep.push(i);
+  }
+  var more = keep.length > HEALTH_NEW_MAX;
+  return { ok: true, rows: rowsAt_(health, head.length, keep.slice(0, HEALTH_NEW_MAX), [], keys.length), more: more, total: keep.length };
 }
 
 function handle_(req) {
@@ -227,7 +335,7 @@ function handle_(req) {
 
   switch (req.action) {
     case "read":
-      return readAnswer_(tab, readRows_(sheet, width), req);
+      return readAnswer_(tab, sheet, req);
 
     case "append": {
       var now = nowIso_();

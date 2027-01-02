@@ -1,8 +1,22 @@
 # Reading a year at a time: the script change
 
-Status (Jan 2, 2027): proposal for the Health Sync thread, which owns `apps-script/`. Nothing here is in the live
-script. The web side that uses it is on the `test` branch only, and works with the current script and the new one.
-A deploy needs the owner's yes and their own press of Deploy.
+Status (Jan 2, 2027): the script side is built in `apps-script/Code.gs` and `apps-script/SignIn.gs` on `test`, and
+checked against the old answers on made-up data of the real size. Nothing here is in the live script yet. The web side
+that uses it is on `test` only, and works with the current script and the new one. A deploy needs the owner's yes and
+their own press of Deploy.
+
+## What the review changed (Health Sync thread, owner of `apps-script/`)
+
+- **The user column isn't always first.** `readAnswer_` compared `user` with column 0, which is right for the Health
+  tabs but not for `workout_logs` (its `user_id` is column 1). It now uses each tab's own `user_id` column.
+- **The old script answers `healthNew` with "Unknown tab: undefined"**, not "Unknown action", signed in or not. The
+  web app's fallback must catch both.
+- **A narrowed read that matches most of the tab** (a whole-history read of one person) reads the whole tab once, as
+  does one with more than 40 separate runs of rows. Both give the same answer as before.
+- **`healthNew` counts `total`** (every new workout, not only the 300 sent) and never repeats a workout id.
+- **Two tabs at once:** both may get the same new workouts from `healthNew`. That's safe because the web app saves them
+  with `upsertMany` by log id, which replaces rather than adds. As today, a log removed in one tab between the other
+  tab's check and its save could come back; the window is a few seconds and only on a first import.
 
 ## Why
 
