@@ -2,7 +2,7 @@
 /* ?u=/page&style=poster|wood&w=&h=&tap=a|b : left, the page with the styles and fonts from just before they were taken out (Jan 1, 22:11); right, as it is now */
 setTimeout(async()=>{document.getElementById("wait").remove();const q=new URLSearchParams(location.search),B=location.pathname.replace(/\/audit\/.*$/,""),sleep=n=>new Promise(r=>setTimeout(r,n)),out=document.getElementById("out");
 await new Promise(r=>{const e=document.createElement("script");e.src="swap.js?"+Date.now();e.onload=r;document.head.append(e)});
-const set=await(await fetch("before.json?"+Date.now())).json();set.g=set.g.map(t=>t.replaceAll("/accountability/fonts/luckiest-guy-latin.woff2",B+"/audit/before.woff2"));
+const set=await(await fetch((q.get("b")||"before")+".json?"+Date.now())).json();set.g=set.g.map(t=>t.replaceAll("/accountability/fonts/luckiest-guy-latin.woff2",B+"/audit/before.woff2"));
 const mk=()=>new Promise(r=>{const f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.style.cssText="width:"+(q.get("w")||390)+"px;height:"+(q.get("h")||800)+"px;flex:none;border:1px solid #888";const u=q.get("u")||"/?demo=1";f.src=B+u+(u.includes("?")?"&":"?")+"style="+(q.get("style")||"poster");f.onload=()=>r(f);document.getElementById("f").append(f)});
 if(q.get("col"))document.getElementById("f").style.flexDirection="column";
 const fs=await Promise.all([mk(),mk()]);for(let i=0;i<60;i++){await sleep(150);if(fs.every(f=>f.contentDocument.documentElement.hasAttribute("data-up")&&!f.contentDocument.querySelector(".page-loading")))break}
