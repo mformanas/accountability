@@ -143,9 +143,34 @@ export async function googleWhoAmI(): Promise<{ id: string; name: string; email:
 }
 
 /** The signed-in person's private Apple Health code, made by the script the first time (sign-in on only). */
-export async function googleSyncCode(): Promise<{ id: string; code: string }> {
-  const r = await callScript({ action: "syncCode" });
-  return { id: String(r.user_id ?? ""), code: String(r.code ?? "") };
+export function googleSyncCode(): Promise<{ id: string; code: string }> {
+  // One request at a time for the whole page (Jan 2: the page asked twice at once; the first made the code and the
+  // second, which couldn't see the new tab yet, failed). A failure clears it, so Try again asks afresh.
+  if (!syncCodeAsk) {
+    syncCodeAsk = askSyncCode().catch((err) => {
+      syncCodeAsk = null;
+      throw err;
+    });
+  }
+  return syncCodeAsk;
+}
+
+let syncCodeAsk: Promise<{ id: string; code: string }> | null = null;
+
+/** Asks the script, and again up to twice when it fails for a reason other than sign-in (a slow or busy script). */
+async function askSyncCode(): Promise<{ id: string; code: string }> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await callScript({ action: "syncCode" });
+      const out = { id: String(r.user_id ?? ""), code: String(r.code ?? "") };
+      if (!out.id || !out.code) throw new Error("The Sheet script sent back no code.");
+      return out;
+    } catch (err) {
+      const signIn = err instanceof Error && /Sign in/.test(err.message);
+      if (signIn || attempt >= 2) throw err;
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
 }
 
 /*
