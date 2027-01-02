@@ -65,7 +65,7 @@ function HealthSessions({ split, logs, day }: { split: Split; logs: WorkoutLog[]
       <p className="hint">Exercises show here once you log them in Log a goal. Until then, these are your strength workouts from Apple Health.</p>
       {sessions.length > 0 && (
         <PerBlock kind="workouts" blocks={BLOCKS_OTHERS.filter((b) => b.key !== "kinds")}>
-          {(r) => <WorkoutStats logs={sessions} categoryId="" today={day} range={r} />}
+          {(r) => <WorkoutStats logs={sessions} today={day} range={r} />}
         </PerBlock>
       )}
     </>
@@ -246,7 +246,7 @@ function Progress({ id, sessions, within }: { id: string; sessions: Session[]; w
  * Dec 30 (his ask): "Others" on the Strength page lists every workout that isn't a leg, push or pull day and has data,
  * with Week, Month, Year and All. A picker narrows it to one kind of workout (core, yoga…).
  */
-export function OtherWorkouts({ logs, categoryId, day }: { logs: WorkoutLog[]; categoryId: string; day: string }) {
+export function OtherWorkouts({ logs, day }: { logs: WorkoutLog[]; day: string }) {
   const [scope] = useState(pickScope);
   const kinds = [...new Set(logs.map((l) => l.name.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const [pick, setPick] = useKept<string>(`others:${scope}`, "all", (v) => v === "all" || kinds.includes(v));
@@ -258,7 +258,7 @@ export function OtherWorkouts({ logs, categoryId, day }: { logs: WorkoutLog[]; c
         <SelectField className="split-pick" label="Workout" value={pick} onChange={setPick} options={[["all", "All others"], ...kinds.map((k) => [k, k] as const)]} />
       )}
       <PerBlock key={pick} kind="workouts" blocks={blocks}>
-        {(r) => <WorkoutStats logs={shown} categoryId={categoryId} today={day} range={r} />}
+        {(r) => <WorkoutStats logs={shown} today={day} range={r} />}
       </PerBlock>
     </>
   );

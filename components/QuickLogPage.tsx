@@ -804,7 +804,7 @@ export function readStrengthDraft(): StrengthDraft | null {
   }
 }
 
-function StrengthForm({ demo, day, today, cats, custom: ownGoals, movesOff, picks, addCat, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
+function StrengthForm({ day, today, cats, custom: ownGoals, movesOff, picks, addCat, logs, workoutCat, done, fail, refreshLogs, say, editLog, endEdit, inPanel, onDirty }: Ctx & { inPanel?: boolean; onDirty?: (d: boolean) => void }) {
   const [draft] = useState(() => (inPanel ? null : readStrengthDraft()));
   const [moves, setMoves] = useState<Record<string, string>>({});
   // Dec 31 (his call): "When I hit log workout, show a pop-up message that this will end the workout. And save it."

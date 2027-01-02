@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
 import { currentTheme } from "@/lib/theme";
 
 /**
@@ -11,7 +10,7 @@ import { currentTheme } from "@/lib/theme";
  */
 
 const NUMBER_SELECTOR =
-  ".totals strong, .stats dd:not(.stat-sub), .record-list strong, .health-big strong, .detail-rows dd, .trend-value, .bar-value";
+  ".stats dd:not(.stat-sub), .record-list strong, .detail-rows dd";
 const SIMPLE_NUMBER = /^([\d,]*\d)(\.\d+)?(\D*)$/;
 const COUNT_MS = 650;
 
@@ -20,33 +19,6 @@ type Count = { written: string; frame: number; timer: number };
 const motionOn = () => currentTheme() === "manga" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function MangaMotion() {
-  const pathname = usePathname();
-
-  // Home fits every habit on one screen: tell the CSS where the habit list starts and how many habits it holds.
-  useEffect(() => {
-    const root = document.documentElement;
-    let raf = 0;
-    const fit = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const list = document.querySelector(".totals");
-        if (!list) return;
-        const top = Math.round(list.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(list).translate.split(" ")[1] || "0") || 0));
-        if (root.style.getPropertyValue("--totals-top") !== `${top}px`) root.style.setProperty("--totals-top", `${top}px`);
-        root.style.setProperty("--habit-count", String(list.children.length));
-      });
-    };
-    fit();
-    const mo = new MutationObserver(fit);
-    mo.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("resize", fit);
-    return () => {
-      cancelAnimationFrame(raf);
-      mo.disconnect();
-      window.removeEventListener("resize", fit);
-    };
-  }, [pathname]);
-
   useEffect(() => {
     if (!motionOn()) return;
 
@@ -64,8 +36,6 @@ export function MangaMotion() {
 
     const countUp = (el: Element) => {
       if (el.childNodes.length !== 1 || el.firstChild?.nodeType !== Node.TEXT_NODE) return;
-      // A number drawn by a habit scene flies in as dots instead (lib/mangaScenes.ts).
-      if (el.matches(".totals li > strong")) return;
       const original = el.textContent ?? "";
       const text = original.trim();
       const running = counts.get(el);

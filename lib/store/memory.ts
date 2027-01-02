@@ -12,7 +12,6 @@ export type MemoryData = {
   checkIns: StoredCheckIn[];
   favorites: (FavoriteWorkout & { userId: string })[];
   logs: (WorkoutLog & { userId: string })[];
-  watching: { userId: string; otherId: string; createdAt: string }[];
   weights: (WeightEntry & { userId: string })[];
   settings: { userId: string; key: string; value: string }[];
 };
@@ -25,7 +24,6 @@ export const emptyData = (): Data => ({
   checkIns: [],
   favorites: [],
   logs: [],
-  watching: [],
   weights: [],
   settings: [],
 });

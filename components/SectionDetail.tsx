@@ -4,7 +4,7 @@ import { weighIns } from "@/lib/weighIns";
 import { EditEntry, SourceTag } from "@/components/SourceTag";
 import { editHref, type LogTabId } from "@/lib/entrySource";
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { BLOCKS, PageDay, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
@@ -353,8 +353,7 @@ function Section({ id, day }: { id: string; day: string }) {
         });
       }
     if (id === "strength" && pick === "others" && others.length) {
-      const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
-      out.push({ key: "others", label: "Others", body: <DataSpan.Provider value={span}><OtherWorkouts logs={others} categoryId={c?.id ?? ""} day={day} /></DataSpan.Provider> });
+      out.push({ key: "others", label: "Others", body: <DataSpan.Provider value={span}><OtherWorkouts logs={others} day={day} /></DataSpan.Provider> });
     }
     if (id === "strength" && pick !== "all" && one)
       out.push({
@@ -372,7 +371,7 @@ function Section({ id, day }: { id: string; day: string }) {
           body: (
             <DataSpan.Provider value={span}>
               <PerBlock kind="workouts" blocks={BLOCKS.workouts}>
-                {(r) => <WorkoutStats logs={withoutSports(data.logs!)} categoryId={c.id} today={day} range={r} />}
+                {(r) => <WorkoutStats logs={withoutSports(data.logs!)} today={day} range={r} />}
               </PerBlock>
             </DataSpan.Provider>
           ),

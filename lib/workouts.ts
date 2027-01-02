@@ -108,7 +108,7 @@ export type WorkoutItem = {
 export type FavoriteWorkout = {
   id: string;
   name: string;
-  /** "quick" points at a routine in quick-workouts.json; "custom" stores its own items. */
+  /** "custom" stores its own items. "quick" is a saved guided routine from before Dec 31; there are no guided routines any more. */
   source: "quick" | "custom";
   quickId: string | null;
   items: WorkoutItem[];

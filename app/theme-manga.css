@@ -203,7 +203,6 @@
 :root[data-theme="manga"] .tc-chart-cross { stroke: var(--m-ink); stroke-dasharray: 3 3; }
 :root[data-theme="manga"] .tc-chart-col { fill: var(--tone-fill) var(--m-blue); stroke: var(--m-ink); stroke-width: 1.5; }
 :root[data-theme="manga"] .tc-chart-col.is-on { fill: var(--m-blue); }
-:root[data-theme="manga"] .tc-chart-area { fill: var(--tone-fill) var(--m-blue-tint); mask: url(#md-fade); }
 :root[data-theme="manga"] .tc-chart-line { stroke: var(--m-ink); stroke-width: 2.75; }
 :root[data-theme="manga"] :is(.tc-chart-point, .tc-chart-focus) { fill: var(--m-paper); stroke: var(--m-ink); stroke-width: 2; }
 :root[data-theme="manga"] .tc-chart-focus { fill: var(--m-yellow); }
@@ -261,7 +260,7 @@
 
 @media (forced-colors: active) {
   
-  :root[data-theme="manga"] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-area) { fill: CanvasText; }
+  :root[data-theme="manga"] :is(.tc-chart-col, .tc-chart-dot) { fill: CanvasText; }
   :root[data-theme="manga"] .row-bar { background: CanvasText; }
 }
 
@@ -313,7 +312,6 @@
   :root[data-theme="manga"] .tc-chart-col:nth-of-type(3n) { animation-delay: 0.08s; }
   :root[data-theme="manga"] .tc-chart-col:nth-of-type(5n) { animation-delay: 0.12s; }
   :root[data-theme="manga"] .tc-chart-line { stroke-dasharray: 4000; stroke-dashoffset: 4000; animation: m-draw 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.1s forwards; }
-  :root[data-theme="manga"] .tc-chart-area { transform-box: fill-box; transform-origin: 50% 100%; animation: m-rise 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
   :root[data-theme="manga"] :is(.tc-chart-point, .tc-chart-dot) { transform-box: fill-box; transform-origin: center; animation: m-dot 0.3s cubic-bezier(0.2, 2, 0.4, 1) 0.5s both; }
   :root[data-theme="manga"] .tc-chart-average { animation: m-fade 0.4s ease-out 0.7s both; }
   :root[data-theme="manga"] .row-bar { transform-origin: 0 50%; animation: m-dash 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
@@ -336,7 +334,6 @@
 @keyframes m-pop { from { opacity: 0; transform: scale(0.6) rotate(-3deg); } to { opacity: 1; transform: none; } }
 @keyframes m-speed { 0% { opacity: 0; transform: translateX(-30px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateX(30px); } }
 @keyframes m-shoot { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes m-rise { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
 @keyframes m-dash { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes m-draw { to { stroke-dashoffset: 0; } }
 @keyframes m-dot { from { transform: scale(0); } to { transform: scale(1); } }
@@ -438,7 +435,6 @@
 /* ---------- Charts: energy gradients in the color of what they measure ---------- */
 :root[data-theme="manga"] .tc-chart-col { fill: url(#md-power) var(--hc); }
 :root[data-theme="manga"] .tc-chart-col.is-on { fill: url(#md-power-hot) var(--m-red); }
-:root[data-theme="manga"] .tc-chart-area { fill: url(#md-glow) var(--m-blue-tint); mask: none; }
 :root[data-theme="manga"] .tc-chart-line { filter: drop-shadow(0 0 3px var(--hc)); }
 :root[data-theme="manga"] .tc-chart-dot { fill: var(--hc); }
 :root[data-theme="manga"] :is(.tc-chart-dot.is-on, .tc-chart-focus) { fill: var(--m-gold); }
@@ -791,7 +787,6 @@
 :root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-point)[data-heat="4"] { fill: var(--h4); }
 :root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot, .tc-chart-point)[data-heat="5"] { fill: var(--h5); }
 :root[data-theme="manga"][data-theme] :is(.tc-chart-col, .tc-chart-dot).is-on { stroke-width: 3; filter: drop-shadow(2px 2px 0 var(--m-ink)); }
-:root[data-theme="manga"][data-theme] .tc-chart-area { fill: color-mix(in srgb, var(--strip-gray) 18%, transparent); mask: none; }
 :root[data-theme="manga"][data-theme] .tc-chart-line { stroke: var(--m-ink); }
 :root[data-theme="manga"][data-theme] .tc-chart-average { stroke: var(--m-ink); stroke-dasharray: 6 5; stroke-width: 2; }
 :root[data-theme="manga"][data-theme] .tc-legend-key.is-average { background: none; border-top: 2px dashed var(--m-ink); }
