@@ -50,8 +50,11 @@ export function OwnGoals({ goals, change, next }: { goals: CustomGoal[]; change:
     if (form) return setError("Save or cancel the goal you're adding first.");
     void next();
   };
+  const sets = goals.filter(isOptionsGoal);
+  const all = sets.some((g) => g.count === "all");
+  const any = sets.some((g) => g.count !== "all");
   const about = (g: CustomGoal) =>
-    isOptionsGoal(g) ? optionNames(g) : goalKind(g) === "check" ? "yes or no, each day" : `${(g.target ?? 0).toLocaleString("en-US")}${g.unit.trim() ? ` ${g.unit.trim()}` : ""} a day`;
+    isOptionsGoal(g) ? `${optionNames(g)}${g.count === "all" ? ", all of them" : ""}` : goalKind(g) === "check" ? "yes or no, each day" : `${(g.target ?? 0).toLocaleString("en-US")}${g.unit.trim() ? ` ${g.unit.trim()}` : ""} a day`;
   return (
     <section className={`${log.card} ${css.card}`} aria-labelledby={id}>
       <h2 id={id} ref={title} tabIndex={-1}>
@@ -75,7 +78,7 @@ export function OwnGoals({ goals, change, next }: { goals: CustomGoal[]; change:
           )}
         </div>
       )}
-      {!form && goals.some(isOptionsGoal) && <p className={css.small}>Options show as boxes on your dashboard. The goal is done for the day once you log any one of them.</p>}
+      {!form && sets.length > 0 && <p className={css.small}>Options show as boxes on your dashboard. The goal is done for the day once you log {any && all ? "any one of them, or all where it says so" : all ? "all of them" : "any one of them"}.</p>}
       {form ? (
         <OwnGoalForm
           key={form.goal.id}
