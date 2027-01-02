@@ -53,7 +53,7 @@ const TITLE: Record<GoalStep, string> = { race: "Race", own: "Your own goals", s
 const SAY: Record<Exclude<WelcomeStep, "signin">, string> = {
   name: "Nice to meet you! Check your name, and then we'll set your goals one at a time.",
   race: "Is a race coming up? Tell me about it and I'll suggest a training plan that builds up to it.",
-  "race-details": "First the race. Then tell me what you do in a normal week now, and your plan starts from there. 0 is fine.",
+  "race-details": "First the race, and the day you want to start training. Then tell me what you do in a normal week now, and your plan builds from there. 0 is fine.",
   "race-plan": "Here's a plan that builds up to race day. Change anything that doesn't fit your week.",
   own: "Anything else you want to do every day? It can be a number, a yes or no, or a few options to pick from, like home meals.",
   steps: "Steps are a goal for every day, so they're an easy one to keep up.",

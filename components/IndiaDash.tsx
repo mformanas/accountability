@@ -612,7 +612,7 @@ function useNinjaTour(root: React.RefObject<HTMLDivElement | null>) {
   }, [root]);
 }
 
-export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSection }: { pairs: { d: Row; w: Row }[]; weight?: W; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; openSection: (el: HTMLElement, section: "nutrition") => void }) {
+export function IndiaDash({ pairs, weight, ahead, open, openWeight, openRest, openPlan, openSection }: { pairs: { d: Row; w: Row }[]; weight?: W; ahead?: string; openPlan: () => void; open: Open; openWeight: (el: HTMLElement) => void; openRest: (el: HTMLElement) => void; openSection: (el: HTMLElement, section: "nutrition") => void }) {
   const inkOf = (d: Row, fallback: string) => (d.id === "water" || /water/i.test(d.label) ? WATER : GOAL_INK[d.id]) ?? fallback;
   // Home meal has no target (view only, his Dec 31 call) but still shows in Daily goals.
   // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Cardio always shows
@@ -677,8 +677,15 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
           </Card>
         )}
         {/* Dec 31 (his call): "in the cardio banner, it should be only the running ninja, not all three combined together." */}
-        {cardio.length > 0 && (
+        {(cardio.length > 0 || ahead) && (
           <Card art="run" title="Cardio" hue={HUE.cardio} score={cardioAvg.length ? `${Math.round(cardioAvg.reduce((a, b) => a + b, 0) / cardioAvg.length)}%` : "–"}>
+            {/* Jan 2: a race plan can start later, so the days before it say when it does. */}
+            {ahead && (
+              <button type="button" className={s.dayRow} onClick={openPlan}>
+                <span className={s.label}>Race plan</span>
+                <i>{ahead}</i>
+              </button>
+            )}
             {cardio.filter(({ d }) => !isOwn(d)).map(({ d, w }) => (
               <GoalRow key={d.id} d={d} week={w} color={inkOf(d, HUE.cardio)} open={open} />
             ))}

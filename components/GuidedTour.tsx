@@ -58,7 +58,7 @@ const ROW = '[data-tour="dashboard"] [data-row]';
 const item = (href: string) => `[role="menu"] a[href*="${href}"]`;
 const goalName = (c: Ctx) => c.goal || "your goal";
 const STEPS: Step[] = [
-  { path: "/", stop: 1, top: true, whole: true, target: ['[data-tour="dashboard"] [data-look="banner"]', '[data-tour="dashboard"] section'], title: "This is your dashboard", line: (c) => (c.bare ? "Your goals will show here once you set one, and fill up as you log." : "Your goals show here, and each one fills up as you log.") },
+  { path: "/", stop: 1, top: true, whole: true, target: ['[data-tour="dashboard"] [data-look="banner"]', '[data-tour="dashboard"] section'], title: "This is your dashboard", line: (c) => (c.bare && $("#no-goals") ? "Your goals will show here once you set one, and fill up as you log." : "Your goals show here, and each one fills up as you log.") },
   { path: "/", stop: 1, goal: true, target: [ROW], title: "A page for each goal", line: (c) => `Tap ${goalName(c)} here and its page opens.`, go: (c) => `Open ${goalName(c)}` },
   { path: "/progress/section", stop: 2, goal: true, top: true, target: [".habit-stats .habit-hero"], title: (c) => (c.goal ? `This is the ${c.goal} page` : "This is the goal's page"), line: "Everything on it is about this one goal." },
   { path: "/progress/section", stop: 2, goal: true, target: [".habit-stats .stats-empty", ".habit-stats [data-block]"], title: () => ($(".habit-stats .stats-empty") ? "Your totals and charts" : "Your totals"), line: "They build up here as you log." },
@@ -349,8 +349,8 @@ export function GuidedTour() {
         while (STEPS[n].menu || skips(STEPS[n], spot)) n--;
         return put({ ...spot, at: n });
       }
-      // No goals yet: the dashboard has one card that says so, and no goal page to open.
-      const bare = spot.at < 2 && s.path === "/" ? !!$("#no-goals") : spot.bare;
+      // No goals yet, or only a race plan that starts later: there's no goal page to open.
+      const bare = spot.at < 2 && s.path === "/" ? !!$("#no-goals") || (!!$('[data-tour="dashboard"] [data-look="banner"]') && !$(ROW)) : spot.bare;
       const nolog = spot.at < 2 && s.path === "/" ? !!$("[data-nolog]") : !!spot.nolog;
       const goal = (spot.at < 2 && $(ROW)?.dataset.row) || spot.goal;
       if (bare !== spot.bare || goal !== spot.goal || nolog !== !!spot.nolog) return put({ ...spot, at: bare && s.goal ? 0 : spot.at, bare, goal, nolog });
