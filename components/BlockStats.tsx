@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useId, useState } from "react";
-import { BlockDates, BlockDay, OnlyBlocks, type Place, PLACES, SportStats } from "@/components/HabitStatsView";
+import { BlockDates, BlockDay, OnlyBlocks, type Place, PLACES, SportStats, useCovers } from "@/components/HabitStatsView";
 import { PeriodCal } from "@/components/PeriodCal";
 import { addDays, fromISO, toISO, todayISO } from "@/lib/dates";
 import { weekStart } from "@/lib/workoutStats";
@@ -11,6 +11,7 @@ import { useFirstEntry } from "@/lib/firstEntry";
 import { periodEmptyText } from "@/components/StatsEmpty";
 import { getPick, pickScope, useKept } from "@/lib/sessionPick";
 import type { WorkoutLog } from "@/lib/workouts";
+import { InkLoader } from "@/components/InkLoader";
 import css from "./BlockStats.module.css";
 
 /**
@@ -130,7 +131,11 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
   const onNow = periodEnd(r, base, today) === periodEnd(r, today, today);
   // Jan 1 (his call): a block with nothing to show says so in the same words as every other block.
   const first = useFirstEntry();
-  const emptyText = periodEmptyText(windowFor(r, base, first ?? base).within, r);
+  const shown = windowFor(r, base, first ?? base);
+  const emptyText = periodEmptyText(shown.within, r);
+  // Jan 2 (his call): a page loads a year at a time, so a block on All, or on an older period, waits for its days
+  // (and the period it is compared with) to come before it adds anything up.
+  const ready = useCovers(r === "all" ? first : (shown.prev?.start ?? shown.start));
   const t = fromISO(base);
   const prevDay = r === "day" ? addDays(base, -1) : r === "week" ? addDays(weekStart(base), -1) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth(), 0)) : `${t.getFullYear() - 1}-12-31`;
   const nextStart = r === "day" ? addDays(base, 1) : r === "week" ? addDays(weekStart(base), 7) : r === "month" ? toISO(new Date(t.getFullYear(), t.getMonth() + 1, 1)) : `${t.getFullYear() + 1}-01-01`;
@@ -161,7 +166,7 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
       )}
       <BlockDates.Provider value={setMarked}>
         <BlockDay.Provider value={at ?? (start === today ? null : start)}>
-          <div className={css.blockBody} data-empty={emptyText}>{children(r)}</div>
+          <div className={css.blockBody} data-empty={emptyText}>{ready ? children(r) : <InkLoader label="Adding it up" />}</div>
         </BlockDay.Provider>
       </BlockDates.Provider>
     </div>

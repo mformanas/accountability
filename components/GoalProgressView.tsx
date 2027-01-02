@@ -68,9 +68,9 @@ export const num = (n: number, fine = false) => (fine ? (Math.round(n * 10) / 10
 
 /** A range's Apple Health rows, and whether Apple Health has ever sent anything: the days asked for answer it when they
  *  hold any, and only when they are empty is the first date looked up. If it can't be told, the rings stay. */
-async function withRings(rows: Promise<{ daily: Record<string, string>[] }>) {
+async function withRings(rows: Promise<Record<string, string>[]>) {
   try {
-    const { daily } = await rows;
+    const daily = await rows;
     const sent = daily.some((r) => r.source !== "manual");
     return { daily, rings: sent || (!isNewDemo() && !isEmptyDemo() && (await api.healthFirstDate()) !== null) };
   } catch {
@@ -184,7 +184,7 @@ function LiveProgress() {
       api.categories(),
       api.checkIns(from, last),
       workoutApi.history(),
-      withRings(api.healthRows(from, last)),
+      withRings(api.healthDaily(from, last)),
       loadGoals(),
       loadRacePlan().catch(() => null),
       weighIns(addDays(today, -60), today).catch(() => [] as WeightEntry[]),
@@ -249,7 +249,7 @@ export async function loadDayRows(from: string, last: string, realToday: string)
     api.categories(),
     api.checkIns(wFrom, last),
     workoutApi.history(),
-    withRings(api.healthRows(wFrom, last)),
+    withRings(api.healthDaily(wFrom, last)),
     loadGoals(),
     loadRacePlan().catch(() => null),
   ]);

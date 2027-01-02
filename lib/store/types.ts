@@ -99,6 +99,16 @@ export interface Store {
   listHealthRows(userId: string, from: string, to: string): Promise<HealthRows>;
   /** The oldest date Health Sync sent anything for, or null. Optional: a store without it is asked for every row. */
   firstHealthDate?(userId: string): Promise<string | null>;
+  /**
+   * Only the health_daily rows (plus water and meals typed by hand) for these dates, without the day's Apple Health
+   * workouts and sleep, for the many pages that use just the daily numbers. Optional: listHealthRows().daily otherwise.
+   */
+  listHealthDaily?(userId: string, from: string, to: string): Promise<HealthRows["daily"]>;
+  /**
+   * The oldest date the person logged anything in the app itself (a check-in, a weigh-in, a workout, water or a meal),
+   * read without any Apple Health tab. Optional: the check-ins and weigh-ins from 2000 on are read otherwise.
+   */
+  firstTypedDate?(userId: string): Promise<string | null>;
   // Water and meals logged by hand on Log a goal (lib/handLogs.ts). Optional: a store without them keeps the entries
   // in the browser tab (lib/quickLog.ts), as the demo does.
   /** This person's hand entries dated from..to, newest first (removed ones left out). */

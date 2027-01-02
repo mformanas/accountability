@@ -2,14 +2,14 @@
 
 import { heatOf } from "@/lib/heat";
 import Link from "next/link";
-import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useId, useMemo, useState } from "react";
+import { createContext, type CSSProperties, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
 import { DetailPanel, type ChartDetail } from "@/components/workout/DetailPanel";
 import { monthFigures, TrendChart } from "@/components/workout/TrendChart";
 import { PeriodCal } from "@/components/PeriodCal";
 import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
-import { EARLIEST } from "@/lib/firstEntry";
-import { fromISO, todayISO } from "@/lib/dates";
+import { useFirstEntry } from "@/lib/firstEntry";
+import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { mergedForStats } from "@/lib/healthLink";
 import {
   amountTotals,
@@ -93,9 +93,68 @@ function amountWords(a: Amount) {
 
 type Data = { categories: Category[] | null; checkIns: CheckIn[] | null; logs: WorkoutLog[] | null; mins: Minimums | null; health: HealthRows | null };
 
-/** Everything a habit page reads, loaded once when the page opens. */
+/**
+ * Jan 2 (his call, once the full Apple Health history came): "it will load only 1 year data at time". The daily numbers
+ * (steps, nutrients, typed check-ins) load from Jan 1 of last year, which covers every block's default Year and what it
+ * is compared with. A block set to All, or to an older day, week, month or year, asks for older days through DataSpan;
+ * only the days not kept yet are fetched, and the block waits for them, so a total never comes from part of a period.
+ * What has come stays until a browser refresh.
+ */
+export type Span = {
+  /** The oldest day loaded (null while the first load runs). */
+  from: string | null;
+  /** The person's first entry, from lib/firstEntry (null while it is found). */
+  first: string | null;
+  /** Ask for every day from `day` on; the span grows once they have come. */
+  ask: (day: string) => void;
+};
+export const DataSpan = createContext<Span | null>(null);
+
+/** Whether the loaded days reach back to `day` (always true outside a page that loads by span). */
+export function useCovers(day: string | null): boolean {
+  const span = useContext(DataSpan);
+  const ok = !span || (!!day && span.from !== null && day >= span.from);
+  useEffect(() => {
+    if (span && day && !ok) span.ask(day);
+  }, [span, day, ok]);
+  return ok;
+}
+
+/** Whether "nothing logged yet" can be said: the loaded days reach back to the first entry, or older ones are asked for. */
+export function useSureEmpty(): boolean {
+  const span = useContext(DataSpan);
+  return useCovers(span ? span.first : null) || !span;
+}
+
+/** Asks for older days and renders nothing (for a figure found to reach past the loaded days). */
+function NeedOlder({ day }: { day: string }) {
+  useCovers(day);
+  return null;
+}
+
+/**
+ * The all-time figures on a page that loads by span (a best streak, the Over time average) cover only the loaded days
+ * until older ones are asked for; this says from when, as "since Jan 2026". Empty when every day is loaded.
+ */
+function sinceWords(span: Span | null): string {
+  if (!span || !span.from || !span.first || span.from <= span.first) return "";
+  return `since ${fromISO(span.from).toLocaleDateString(undefined, { month: "short", year: "numeric" })}`;
+}
+
+/**
+ * A current streak that reaches back to the oldest loaded day may be longer: the day a year before it is asked for,
+ * so the count shown is never cut short. Null when the streak is whole.
+ */
+function streakNeeds(span: Span | null, days: Set<string>, today: string, current: number): string | null {
+  if (!current || !span || !span.from || !span.first || span.from <= span.first) return null;
+  const runStart = addDays(days.has(today) ? today : addDays(today, -1), -(current - 1));
+  return runStart <= span.from ? addDays(span.from, -366) : null;
+}
+
+/** Everything a habit page reads. The daily numbers load by span (above); the rest once when the page opens. */
 export function useData(withHealth: boolean, attempt: number) {
   const today = todayISO();
+  const first = useFirstEntry();
   const [data, setData] = useState<Data>(() => ({
     categories: readCached<Category[]>("categories") ?? null,
     checkIns: null,
@@ -104,14 +163,15 @@ export function useData(withHealth: boolean, attempt: number) {
     health: null,
   }));
   const [error, setError] = useState<string | null>(null);
+  // The oldest day asked for, and the oldest day whose numbers have come.
+  const [want, setWant] = useState(() => `${Number(today.slice(0, 4)) - 1}-01-01`);
+  const [from, setFrom] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     const set = (patch: Partial<Data>) => live && setData((d) => ({ ...d, ...patch }));
     const fail = (e: Error) => live && setError(e.message);
     setError(null);
     api.categories().then((categories) => set({ categories }), fail);
-    // Everything he has logged, for the All range (Jan 1, his words: "access all the data available").
-    api.checkIns(EARLIEST, today).then((checkIns) => set({ checkIns }), fail);
     workoutApi
       .history()
       .then((ls) => set({ logs: mergedForStats(ls.filter((l) => l.items.length > 0 && !l.open)) }), fail);
@@ -123,18 +183,27 @@ export function useData(withHealth: boolean, attempt: number) {
     };
   }, [today, attempt]);
   useEffect(() => {
-    if (!withHealth) return;
     let live = true;
-    // Extra numbers for steps, and calories, protein, carbs and fat for Nutrients; the page works without them.
-    api.healthRows(EARLIEST, today).then(
-      (health) => live && setData((d) => ({ ...d, health })),
-      () => live && setData((d) => ({ ...d, health: { daily: [], workouts: [], sleep: [] } })),
+    // Check-ins (with Apple Health's steps) and, for steps and Nutrients, the rest of the daily numbers. Both come
+    // together, so the span moves only once every number for its days is in.
+    Promise.all([
+      api.checkIns(want, today),
+      withHealth ? api.healthDaily(want, today).catch(() => []) : Promise.resolve([]),
+    ]).then(
+      ([checkIns, daily]) => {
+        if (!live) return;
+        setData((d) => ({ ...d, checkIns, health: { daily, workouts: [], sleep: [] } }));
+        setFrom(want);
+      },
+      (e: Error) => live && setError(e.message),
     );
     return () => {
       live = false;
     };
-  }, [withHealth, today, attempt]);
-  return { data, error, today };
+  }, [want, withHealth, today, attempt]);
+  const ask = useCallback((day: string) => setWant((w) => (day < w ? day : w)), []);
+  const span = useMemo<Span>(() => ({ from, first, ask }), [from, first, ask]);
+  return { data, error, today, span };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1088,8 +1157,11 @@ export function AmountStats({
     return typed?.src ?? "manual";
   };
   const name = a.kind === "steps" ? "steps" : categoryName(category.name).toLowerCase();
+  const span = useContext(DataSpan);
+  const sure = useSureEmpty();
   if (nutrients && !health) return <InkLoader label="Loading your nutrients" />;
   const kcalDays = nutrients ? healthByDay(health, "dietary_energy") : new Map<string, number>();
+  if (!dates.length && !kcalDays.size && !sure) return <InkLoader label="Adding it up" />;
   if (!dates.length && !kcalDays.size)
     return (
       <StatsEmpty
@@ -1109,6 +1181,15 @@ export function AmountStats({
   const before = w.prev ? amountTotals(values, w.prev.start, w.prev.end, min) : null;
   const metDays = new Set([...values].filter(([, v]) => v >= min).map(([d]) => d));
   const st = streaks(metDays, today);
+  const older = streakNeeds(span, metDays, today, st.current);
+  if (older)
+    return (
+      <>
+        <NeedOlder day={older} />
+        <InkLoader label="Adding it up" />
+      </>
+    );
+  const since = sinceWords(span);
   const buckets = bucketsFor(w, today);
   const daily = buckets[0] && buckets[0].start === buckets[0].end;
   const per = bucketWord(buckets, w);
@@ -1156,7 +1237,7 @@ export function AmountStats({
           // with a number, the same rule as the charts.
           { label: food.length ? "Days at your protein minimum" : "Days at your minimum", value: `${whole(t.atMin)} of ${whole(t.logged)}`, sub: `Days logged · minimum ${words.show(min)} a day` },
           ...(t.best ? [{ label: food.length ? "Best protein day" : "Best day", value: words.show(t.best.value), sub: dayDate(t.best.date) }] : []),
-          { label: food.length ? "Protein streak at minimum" : "Streak at minimum", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
+          { label: food.length ? "Protein streak at minimum" : "Streak at minimum", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}${since ? ` ${since}` : ""}` },
           ...(walk != null ? [{ label: "Walking and running", value: `${one(walk / 1609.344)} mi` }] : []),
           ...(flights != null ? [{ label: "Flights climbed", value: whole(flights) }] : []),
         ]}
@@ -1165,9 +1246,9 @@ export function AmountStats({
       </Part>
       <Part k="overtime">
       {nutrients && kcalDays.size > 0 ? (
-        <OverTime entries={[...kcalDays].filter(([, v]) => v > 0)} today={today} what="Calories, average a day" format={(v) => `${whole(v)} kcal`} axisFormat={(v) => whole(v)} perDay />
+        <OverTime entries={[...kcalDays].filter(([, v]) => v > 0)} today={today} what="Calories, average a day" format={(v) => `${whole(v)} kcal`} axisFormat={(v) => whole(v)} perDay since={since} />
       ) : (
-        <OverTime entries={[...values]} today={today} what={`${cap(words.noun)}, average a day`} format={words.show} axisFormat={words.axis} perDay />
+        <OverTime entries={[...values]} today={today} what={`${cap(words.noun)}, average a day`} format={words.show} axisFormat={words.axis} perDay since={since} />
       )}
       </Part>
       <Part k="chart">
@@ -1274,6 +1355,9 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
   const cooking = /cook/i.test(category.name);
   const noun = cooking ? "home-cooked day" : `day of ${category.name}`;
   const nouns = cooking ? "home-cooked days" : `days of ${category.name}`;
+  const span = useContext(DataSpan);
+  const sure = useSureEmpty();
+  if (!dates.length && !sure) return <InkLoader label="Adding it up" />;
   if (!dates.length)
     return (
       <StatsEmpty how={`Mark ${category.name} done in Log a goal and your days, streaks and favorite days of the week show up here.`} />
@@ -1282,6 +1366,15 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
   const inW = dates.filter((d) => d >= w.start && d <= w.end);
   const before = w.prev ? dates.filter((d) => d >= w.prev!.start && d <= w.prev!.end).length : 0;
   const st = streaks(done, today);
+  const older = streakNeeds(span, done, today, st.current);
+  if (older)
+    return (
+      <>
+        <NeedOlder day={older} />
+        <InkLoader label="Adding it up" />
+      </>
+    );
+  const since = sinceWords(span);
   const buckets = bucketsFor(w, today, true);
   const per = bucketWord(buckets, w);
   const wd = byWeekday(
@@ -1299,14 +1392,14 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
         tiles={[
           { label: cap(nouns.replace(` of ${category.name}`, "")), value: whole(inW.length), sub: `of ${plural(w.days, "day")}` },
           { label: "Share of days", value: `${Math.round((inW.length / w.days) * 100)}%` },
-          { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
-          { label: "All time", value: whole(dates.length), sub: `since ${mediumDate(dates[0])}` },
+          { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}${since ? ` ${since}` : ""}` },
+          { label: since ? "Total" : "All time", value: whole(dates.length), sub: `since ${mediumDate(dates[0])}` },
         ]}
       />
       {w.prev && <Compare w={w} now={inW.length} before={before} show={(v) => plural(v, "day")} what={nouns} />}
       </Part>
       <Part k="overtime">
-      <OverTime entries={dates.map((d) => [d, 1] as [string, number])} today={today} what="Days" format={(v) => plural(v, "day")} axisFormat={(v) => String(v)} />
+      <OverTime entries={dates.map((d) => [d, 1] as [string, number])} today={today} what="Days" format={(v) => plural(v, "day")} axisFormat={(v) => String(v)} since={since} />
       </Part>
       <Part k="chart">
       <TrendChart

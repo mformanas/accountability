@@ -106,7 +106,7 @@ export function DayHistory({
       api.checkIns(day, day).catch(() => [] as CheckIn[]),
       api.weights(day, day).catch(() => [] as WeightEntry[]),
       workoutApi.history().catch(() => [] as WorkoutLog[]),
-      api.healthRows(day, day).catch(() => ({ daily: [] as Record<string, string>[] })),
+      api.healthDaily(day, day).catch(() => [] as Record<string, string>[]),
     ]).then(([c, w, l, h]) => {
       if (!live) return;
       setChecks(c);
@@ -114,7 +114,7 @@ export function DayHistory({
       setWeight(w.find((x) => x.date === day));
       setLogs(l.filter((x) => x.date === day && x.items.length > 0));
       const t: Record<string, number> = {};
-      for (const r of (h as { daily: Record<string, string>[] }).daily ?? []) if (r.date === day) t[r.metric] = (t[r.metric] ?? 0) + (Number(r.value) || 0);
+      for (const r of h) if (r.date === day) t[r.metric] = (t[r.metric] ?? 0) + (Number(r.value) || 0);
       setTotals(t);
     });
     return () => {

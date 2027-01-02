@@ -7,7 +7,7 @@ import { withSources, type HandEntry } from "./handLogs";
 import { newId } from "./id";
 import { addLog, readLog, removeLog, updateLog, type LogEntry } from "./quickLog";
 import { parseWeight, type WeightEntry } from "./weight";
-import { STEPS_CATEGORY, categoryName, isRetiredCategory, isWeightName, type Category, type CheckIn, type Finisher, type User } from "./store/types";
+import { STEPS_CATEGORY, categoryName, isRetiredCategory, isWeightName, type Category, type CheckIn, type Finisher, type HealthRows, type User } from "./store/types";
 
 // Once per page load per person: give people who joined before Steps or the Weight item existed
 // those items. One they removed stays removed (both checks also look at removed ones).
@@ -139,6 +139,24 @@ export const api = {
   healthRows(from: string, to: string) {
     if (!isDate(from) || !isDate(to)) return Promise.reject(new Error("Dates must be YYYY-MM-DD."));
     return getStore().listHealthRows(requireUser().id, from, to);
+  },
+
+  /** Only the daily Apple Health numbers (and water and meals typed by hand) for these dates. Never shared. */
+  async healthDaily(from: string, to: string): Promise<HealthRows["daily"]> {
+    if (!isDate(from) || !isDate(to)) throw new Error("Dates must be YYYY-MM-DD.");
+    const store = getStore();
+    const id = requireUser().id;
+    return store.listHealthDaily ? store.listHealthDaily(id, from, to) : (await store.listHealthRows(id, from, to)).daily;
+  },
+
+  /** The oldest date anything was logged in the app itself (no Apple Health tab is read for it). Null when nothing was. */
+  async typedFirstDate(): Promise<string | null> {
+    const store = getStore();
+    const id = requireUser().id;
+    if (store.firstTypedDate) return store.firstTypedDate(id);
+    const today = new Date().toISOString().slice(0, 10);
+    const [c, w, l] = await Promise.all([store.listCheckIns(id, "2000-01-01", today), store.listWeights(id, "2000-01-01", today), store.listWorkoutLogs(id, Number.MAX_SAFE_INTEGER)]);
+    return [...c, ...w, ...l].map((x) => x.date).filter((d) => isDate(d)).sort()[0] ?? null;
   },
 
   /** The oldest date Health Sync sent anything for (null when nothing came yet), without loading every row. */

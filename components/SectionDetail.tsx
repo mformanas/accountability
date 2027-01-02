@@ -8,7 +8,7 @@ import { type CSSProperties, type ReactNode, useContext, useEffect, useLayoutEff
 import { Block, BLOCKS, PageDay, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, BlockDay, Card as StatCard, DayStats, OnlyBlocks, SessionList, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, BlockDay, Card as StatCard, DataSpan, DayStats, OnlyBlocks, SessionList, useData, useSureEmpty, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodEmpty, StatsEmpty } from "@/components/StatsEmpty";
 import { PageLoader } from "@/components/PageLoader";
@@ -21,6 +21,7 @@ import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
 import { bucketsFor, type StatsRange, windowFor } from "@/lib/habitStats";
 import { useFirstEntry } from "@/lib/firstEntry";
+import { latestDaily } from "@/lib/healthLatest";
 import { monthFigures, TrendChart } from "@/components/workout/TrendChart";
 import { OverTime } from "@/components/OverTime";
 import { amountOf } from "@/lib/minimums";
@@ -80,7 +81,9 @@ function dayRows(from: string, last: string, today: string) {
 }
 /**
  * Jan 1 (his call): a goal that has never had a number shows the one "Nothing logged yet" card, as Steps does, not a
- * line for each block. Null while it is being found.
+ * line for each block. Null while it is being found. Jan 2 (his call, "it will load only 1 year data at time"): it looks
+ * one calendar year at a time, this year first, and stops at the first year with a number, so a goal he logs doesn't
+ * load his older years for it (the current year is the one every block opens on, so it is usually loaded already).
  */
 function useEverLogged(ids: string[]): boolean | null {
   const first = useFirstEntry();
@@ -91,8 +94,14 @@ function useEverLogged(ids: string[]): boolean | null {
     if (!first) return;
     const t = todayISO();
     const want = new Set(key.split(","));
-    dayRows(first, t, t).then(
-      (r) => live && setEver(Object.values(r).some((rows) => rows.some((y) => want.has(y.id) && y.done > 0))),
+    (async () => {
+      for (let y = Number(t.slice(0, 4)); y >= Number(first.slice(0, 4)); y--) {
+        const r = await dayRows(`${y}-01-01`, `${y}-12-31` > t ? t : `${y}-12-31`, t);
+        if (Object.values(r).some((rows) => rows.some((x) => want.has(x.id) && x.done > 0))) return true;
+      }
+      return false;
+    })().then(
+      (v) => live && setEver(v),
       () => live && setEver(true),
     );
     return () => {
@@ -216,7 +225,7 @@ function Section({ id, day }: { id: string; day: string }) {
     return [...byId.values()].filter((s) => !off.includes(s.row.id)).filter((s) => s.points.some((p) => p.target) || (s.row.group === "cardio" && (!isNewPerson() || cardio.includes(s.row.id))) || ((s.row.group === "cardio" || s.row.show) && s.points.some((p) => p.done > 0)));
   }, [rows, sec, cardio, off]);
   // Everything the habit pages read, so each goal gets all of their KPI cards and charts.
-  const { data } = useData(true, 0);
+  const { data, span } = useData(true, 0);
   // Dec 30 (his ask): Strength's Others holds every workout that is no leg, push or pull day (core, yoga, mobility…).
   const others = useMemo(() => (id === "strength" && data.logs ? withoutSports(data.logs).filter((l) => splitsOf(l).size === 0) : []), [id, data.logs]);
   // The goals this section's filter offers; Nutrition always shows as a whole (his Dec 30 call).
@@ -303,16 +312,20 @@ function Section({ id, day }: { id: string; day: string }) {
     // Dec 31 (his call): Nutrition shows carb and fat trends with protein's, right under its chart (demo only for now).
     const macroLimits = { carbs: rows?.[day]?.find((x) => x.id === "carbs")?.target ?? null, fat: rows?.[day]?.find((x) => x.id === "fat")?.target ?? null };
     const nutritionBlocks = BLOCKS.amount.flatMap((b) => (b.key === "chart" ? [b, { key: "carbs", filter: true }, { key: "fat", filter: true }] : [b]));
-    const forCat = (c: (typeof cats)[number], kind: string) =>
-      amountOf(c) ? (
-        <PerBlock kind={kind} blocks={id === "nutrition" ? nutritionBlocks : BLOCKS.amount}>
-          {(r) => <AmountStats category={c} checkIns={data.checkIns!} mins={data.mins!} health={data.health} today={day} range={r} limits={id === "nutrition" ? macroLimits : undefined} />}
-        </PerBlock>
-      ) : (
-        <PerBlock kind={kind} blocks={BLOCKS.days}>
-          {(r) => <DayStats category={c} checkIns={data.checkIns!} today={day} range={r} />}
-        </PerBlock>
-      );
+    // Jan 2 (his call): these read the daily numbers, which load a year at a time (DataSpan in HabitStatsView).
+    const forCat = (c: (typeof cats)[number], kind: string) => (
+      <DataSpan.Provider value={span}>
+        {amountOf(c) ? (
+          <PerBlock kind={kind} blocks={id === "nutrition" ? nutritionBlocks : BLOCKS.amount}>
+            {(r) => <AmountStats category={c} checkIns={data.checkIns!} mins={data.mins!} health={data.health} today={day} range={r} limits={id === "nutrition" ? macroLimits : undefined} />}
+          </PerBlock>
+        ) : (
+          <PerBlock kind={kind} blocks={BLOCKS.days}>
+            {(r) => <DayStats category={c} checkIns={data.checkIns!} today={day} range={r} />}
+          </PerBlock>
+        )}
+      </DataSpan.Provider>
+    );
     // Jan 2 (his call, "With history."): an own goal's page lists every day it was logged, each with its edit icon.
     const catOf = (r: Row) => (r.kind === "custom" ? cats.find((x) => x.name.trim().toLowerCase() === r.label.trim().toLowerCase())?.id : undefined);
     const goalBody = (r: Row) => <GoalBlocks row={r} day={day} catId={catOf(r)} />;
@@ -367,14 +380,19 @@ function Section({ id, day }: { id: string; day: string }) {
     {
       const goal = pick === "homemeal" ? (id === "daily" ? (own ?? []).find(isMealGoal) ?? { id: "homemeal", name: HOME_MEAL, unit: "" } : undefined) : (own ?? []).find((c) => `custom-${c.id}` === pick && isOptionsGoal(c));
       const c = goal && optionsItem(cats, goal, own ?? []);
-      if (goal) out.push({ key: pick, label: optionsName(goal), body: <OptionsHistory goal={goal} catId={c?.id} checkIns={c ? data.checkIns!.filter((r) => r.categoryId === c.id && r.done) : []} day={day} /> });
+      if (goal) out.push({ key: pick, label: optionsName(goal), body: (
+            <DataSpan.Provider value={span}>
+              <OptionsHistory goal={goal} catId={c?.id} checkIns={c ? data.checkIns!.filter((r) => r.categoryId === c.id && r.done) : []} day={day} />
+            </DataSpan.Provider>
+          ),
+        });
     }
     if (id === "nutrition" && (pick === "all" || pick === "nutrients")) {
       const c = cats.find((x) => /protein/i.test(x.name));
       if (c) out.push({ key: "nutrients", label: "Nutrients", body: forCat(c, "protein") });
     }
     return out;
-  }, [ready, data, id, series, day, pick, one, others, rows, own]);
+  }, [ready, data, id, series, day, pick, one, others, rows, own, span]);
 
   // The banner: the goal's own habit drawing, or the section's (Cardio's three when showing all).
   // Dec 30 (his call): weight, water and cooking have banners of their own.
@@ -711,12 +729,16 @@ function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) 
     };
   }, [w.start, w.end, waiting]);
   // Jan 1 (his call): never weighed in shows the one card Steps shows; weighed in before shows one line for the period.
+  // Jan 2: typed weigh-ins come from one small read; Apple Health's are looked for a year at a time, newest first.
   const [ever, setEver] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
     if (!first) return;
-    weighIns(first, todayISO()).then(
-      (x) => live && setEver(x.some((e) => e.lb > 0)),
+    (async () => {
+      if ((await api.weights(first, todayISO())).some((e) => e.lb > 0)) return true;
+      return !!(await latestDaily(["weight"] as const)).found.weight;
+    })().then(
+      (v) => live && setEver(v),
       () => live && setEver(true),
     );
     return () => {
@@ -818,6 +840,8 @@ function OptionsStats({ goal, checkIns, day: dayProp, range }: { goal: CustomGoa
   const meal = isMealGoal(goal);
   const name = optionsName(goal);
   const all = allOptions(goal);
+  const sure = useSureEmpty();
+  if (!checkIns.length && !sure) return <InkLoader label="Adding it up" />;
   if (!checkIns.length) return <StatsEmpty how={meal ? "Log breakfast, lunch or dinner at home from Log a goal and your home meals show up here." : `Log ${name} from Log a goal and it shows up here.`} />;
   const first = checkIns.map((r) => r.date).sort()[0] ?? day;
   const w = windowFor(range, day, first);

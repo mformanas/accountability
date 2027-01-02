@@ -102,6 +102,11 @@ export function withStartOver(store: Store, forget?: () => void, onDay?: (userId
     if (!day) return r;
     return { daily: r.daily.filter((x) => after(day, x.date)), workouts: r.workouts.filter((x) => after(day, x.date)), sleep: r.sleep.filter((x) => after(day, x.night)) };
   };
+  if (store.listHealthDaily)
+    out.listHealthDaily = async (userId, from, to) => {
+      const day = await startDay(store, userId, false, forget, onDay);
+      return (await store.listHealthDaily!(userId, day && from < day ? day : from, to)).filter((x) => after(day, x.date));
+    };
   out.listHealthSteps = async (userId, from, to) => {
     const day = await startDay(store, userId, false, forget, onDay);
     return (await store.listHealthSteps(userId, day && from < day ? day : from, to)).filter((x) => after(day, x.date));

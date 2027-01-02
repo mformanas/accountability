@@ -13,7 +13,7 @@ const KG_TO_LB = 2.20462;
 export async function weighIns(from: string, to: string): Promise<WeighIn[]> {
   const [typed, health] = await Promise.all([
     api.weights(from, to),
-    api.healthRows(from, to).then((h) => h.daily, () => []),
+    api.healthDaily(from, to).catch(() => []),
   ]);
   const have = new Set(typed.map((w) => w.date));
   const synced: WeighIn[] = [];

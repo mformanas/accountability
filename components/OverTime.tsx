@@ -16,11 +16,22 @@ type Series = (number | null)[];
 /**
  * Dec 29 (his call): "how I'm doing this week compared to last week", and the same for months, plus the overall
  * average. Each chart lays this period over the last one, day by day from the start, with a third line for his
- * average week or month across all his history.
+ * average week or month across all his history (Jan 2: on a page that loads a year at a time, across the loaded days,
+ * and the line says from when).
  * Totals (distance, workouts, days) run up as a running total. For steps and nutrients, where a total says little,
  * `perDay` charts the running daily average instead.
  */
-type Metric = { label: string; entries: [string, number][]; what: string; format: (v: number) => string; axisFormat?: (v: number) => string; perDay?: boolean; lowerBetter?: boolean };
+type Metric = {
+  label: string;
+  entries: [string, number][];
+  what: string;
+  format: (v: number) => string;
+  axisFormat?: (v: number) => string;
+  perDay?: boolean;
+  lowerBetter?: boolean;
+  /** Jan 2: on a page that loads a year at a time, the average covers only the loaded days; this says from when ("since Jan 2026"). */
+  since?: string;
+};
 
 /** Dec 30 (his call): with a second measure (pace beside distance), a switch picks which one both charts show. */
 export function OverTime(props: Omit<Metric, "label"> & { today: string; label?: string; alt?: Metric }) {
@@ -50,6 +61,7 @@ function OverTimeOne({
   axisFormat,
   perDay = false,
   lowerBetter = false,
+  since,
   toggle,
 }: {
   entries: [string, number][];
@@ -59,6 +71,7 @@ function OverTimeOne({
   axisFormat?: (v: number) => string;
   perDay?: boolean;
   lowerBetter?: boolean;
+  since?: string;
   toggle?: React.ReactNode;
 }) {
   if (!entries.length) return null;
@@ -139,7 +152,7 @@ function OverTimeOne({
 
   return (
     <section className="over-time" aria-label={`${what}: this week and this month against the last one and your average`}>
-      <CompareChart toggle={toggle} what={what} lowerBetter={lowerBetter} marked={marked} title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} />
+      <CompareChart toggle={toggle} what={what} lowerBetter={lowerBetter} marked={marked} title="Week over week" unit="week" choices={weeks} avg={average(pastWeeks, 7)} labels={WEEKDAYS} format={format} axisFormat={axisFormat ?? format} perDay={perDay} since={since} />
       <CompareChart
         toggle={toggle}
         what={what}
@@ -153,6 +166,7 @@ function OverTimeOne({
         format={format}
         axisFormat={axisFormat ?? format}
         perDay={perDay}
+        since={since}
       />
     </section>
   );
@@ -184,6 +198,7 @@ function CompareChart({
   format,
   axisFormat,
   perDay,
+  since,
 }: {
   toggle?: React.ReactNode;
   what: string;
@@ -197,6 +212,7 @@ function CompareChart({
   perDay: boolean;
   marked: Set<string>;
   lowerBetter: boolean;
+  since?: string;
 }) {
   const id = useId();
   const wrap = useRef<HTMLDivElement>(null);
@@ -221,7 +237,7 @@ function CompareChart({
   const prevAt = data.prev[Math.min(data.at, data.prev.length - 1)] ?? data.prev.filter((v) => v != null).pop() ?? null;
   const avgAt = data.avg[data.at] ?? null;
   const so = main === choices[0] ? `${main.label} so far` : main.label;
-  const parts = [versus(now, prevAt, other.words, format, lowerBetter), versus(now, avgAt, `your average ${unit}`, format, lowerBetter)].filter(Boolean);
+  const parts = [versus(now, prevAt, other.words, format, lowerBetter), versus(now, avgAt, `your average ${unit}${since ? ` ${since}` : ""}`, format, lowerBetter)].filter(Boolean);
   const summary = `${so}${perDay ? ", average a day" : ""}: ${format(now)}${parts.length ? `, ${parts.join(", and ")}` : ""}.`;
   // Dec 30 (his call): pick the week or month on a calendar, so he sees which one it is.
   const lastDay = addDays(choices[0].key, choices[0].at);
@@ -290,7 +306,7 @@ function CompareChart({
     const rows = [
       { label: main.label, value: a != null ? format(a) : "Not yet" },
       { label: other.label, value: b != null ? format(b) : "No data" },
-      { label: `Your average ${unit}`, value: c != null ? format(c) : "No data" },
+      { label: `Your average ${unit}${since ? ` ${since}` : ""}`, value: c != null ? format(c) : "No data" },
     ];
     const word = (x: number, y: number) => (lowerBetter ? (x <= y ? "Faster" : "Slower") : x >= y ? "Ahead" : "Behind");
     if (a != null && b != null) rows.push({ label: `Against ${other.label.toLowerCase()}`, value: `${word(a, b)} by ${format(Math.abs(a - b))}` });
@@ -318,7 +334,7 @@ function CompareChart({
           <i className="ot-key ot-key-prev" /> {other.label}
         </li>
         <li>
-          <i className="ot-key ot-key-avg" /> Your average {unit}
+          <i className="ot-key ot-key-avg" /> Your average {unit}{since ? ` ${since}` : ""}
         </li>
       </ul>
       <div ref={wrap} className="ot-plot">
