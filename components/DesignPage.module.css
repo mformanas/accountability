@@ -1,6 +1,6 @@
 /* The design page (test site only, components/DesignPage.tsx): only its own layout. Everything shown on it is styled where
    the app styles it. */
-.page { width: min(1240px, calc(100vw - 32px)); margin: 0 auto; padding-bottom: 48px; }
+.page { width: min(1240px, calc(100vw - 32px)); margin-inline: calc((100% - min(1240px, calc(100vw - 32px))) / 2); padding-bottom: 48px; }
 :global(:root[data-demo][data-dtheme]) .form.form.form { width: 100% !important; margin: 0 !important; padding: 0 !important; }
 .part { margin: 0 0 28px; }
 .name { margin: 0 0 4px; font-family: var(--ds-font-display); font-size: 1.2rem; }

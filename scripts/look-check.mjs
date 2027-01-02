@@ -42,7 +42,7 @@ const PAGES = [
   { name: "Set goals", url: "/goals/?demo=1", deep: true },
   { name: "Set goals, calendar", url: "/goals/?demo=1#calendar", then: ["^calendar$"], deep: true },
   { name: "Connect Apple Health", url: "/health/?demo=1" },
-  { name: "Sign in", url: "/signin/?demo=1" },
+  { name: "Sign in", url: "/signin/?plain=1" },
   { name: "Page not found", url: "/nope/?demo=1" },
   { name: "Setup, start", url: "/welcome/?demo=new", deep: true },
   ...[1, 2, 3, 4, 5].map((n) => ({ name: `Setup, ${n} on`, url: "/welcome/?demo=new", then: Array(n).fill("continue with google|^next$|^skip$|^not now$|^i don't|^no race") })),
