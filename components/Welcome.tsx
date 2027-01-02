@@ -319,7 +319,7 @@ const withGoals = (g: Goals, change: Partial<Record<GoalKey, number | undefined>
 };
 
 /** The made-up Google account's name on the demo. */
-const DEMO_GOOGLE_NAME = "Leah Park";
+const DEMO_GOOGLE_NAME = "Manas";
 
 /** Jan 1 (his call): with Google sign-in the name comes from there, so it's only checked, or changed, here. */
 function NameStep({ onNext }: { onNext: (name: string) => Promise<void> }) {
