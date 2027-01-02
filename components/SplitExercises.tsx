@@ -2,7 +2,8 @@
 
 import { useContext, useState } from "react";
 import { PerBlock } from "@/components/BlockStats";
-import { BlockDay, OnlyBlocks, WorkoutStats } from "@/components/HabitStatsView";
+import { BlockDay, OnlyBlocks, useSureEmpty, WorkoutStats } from "@/components/HabitStatsView";
+import { InkLoader } from "@/components/InkLoader";
 import { TrendChart } from "@/components/workout/TrendChart";
 import { describeBest } from "@/lib/exerciseHistory";
 import { addDays, fromISO } from "@/lib/dates";
@@ -49,6 +50,9 @@ export function SplitBlocks({ split, logs, day }: { split: Split; logs: WorkoutL
  */
 function HealthSessions({ split, logs, day }: { split: Split; logs: WorkoutLog[]; day: string }) {
   const sessions = logs.filter((l) => l.items.some((i) => i.exerciseId === "strength-session"));
+  // Jan 2: the logs cover the loaded years, so "nothing yet" waits until every year is in.
+  const sure = useSureEmpty(!sessions.length);
+  if (!sessions.length && !sure) return <InkLoader label="Adding it up" />;
   // Jan 1 (his call): nothing at all yet is the one card Steps shows.
   if (!sessions.length)
     return (
@@ -86,7 +90,9 @@ function SplitStats({ split, logs, day: dayProp, range, pick }: { split: Split; 
     })
     .filter((s) => s.items.length && (pick !== "all" || splitsOf(logs.find((l) => l.date === s.date)!).has(split) || s.sets.length >= 3))
     .sort((a, b) => (a.date < b.date ? -1 : 1));
+  const sure = useSureEmpty(!all.length);
   // Jan 1 (his call): never logged shows the one card Steps shows; logged before shows one line for the period.
+  if (!all.length && !sure) return <InkLoader label="Adding it up" />;
   if (!all.length) return <StatsEmpty how={`Log ${pick === "all" ? `a ${SPLIT_WORD[split] ?? "strength"} workout` : name(pick)} from Log a goal and your sessions, sets and reps show up here.`} />;
   const sessions = all.filter((x) => x.date >= w.start && x.date <= w.end);
   const sets = sessions.reduce((a, s) => a + s.sets.length, 0);

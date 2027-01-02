@@ -330,7 +330,7 @@ function Section({ id, day }: { id: string; day: string }) {
     const goalBody = (r: Row) => <GoalBlocks row={r} day={day} catId={catOf(r)} />;
     if (id === "cardio")
       for (const x of ["run", "ride", "swim"] as const)
-        if ((pick === "all" || pick === x) && series.some((s) => s.row.id === x)) out.push({ key: x, label: SPORT_TITLE[x], body: <SportBlocks sport={x} logs={data.logs!} today={day} /> });
+        if ((pick === "all" || pick === x) && series.some((s) => s.row.id === x)) out.push({ key: x, label: SPORT_TITLE[x], body: <DataSpan.Provider value={span}><SportBlocks sport={x} logs={data.logs!} today={day} /></DataSpan.Provider> });
     // Jan 2 (his call): own goals in Cardio and Nutrition, a number or a yes or no, with the same blocks as a daily one.
     if (id === "cardio" || id === "nutrition")
       for (const x of series) if (x.row.id.startsWith("custom-") && (pick === x.row.id || (id === "cardio" && pick === "all"))) out.push({ key: x.row.id, label: x.row.label, body: goalBody(x.row) });
@@ -354,14 +354,14 @@ function Section({ id, day }: { id: string; day: string }) {
       }
     if (id === "strength" && pick === "others" && others.length) {
       const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
-      out.push({ key: "others", label: "Others", body: <OtherWorkouts logs={others} categoryId={c?.id ?? ""} day={day} /> });
+      out.push({ key: "others", label: "Others", body: <DataSpan.Provider value={span}><OtherWorkouts logs={others} categoryId={c?.id ?? ""} day={day} /></DataSpan.Provider> });
     }
     if (id === "strength" && pick !== "all" && one)
       out.push({
         key: one.row.id,
         label: one.row.label,
         // Dec 30 (his call): leg, push and pull days can narrow to one exercise.
-        body: ["legs", "push", "pull"].includes(one.row.id) && data.logs ? <SplitBlocks split={one.row.id as "legs" | "push" | "pull"} logs={withoutSports(data.logs)} day={day} /> : goalBody(one.row),
+        body: ["legs", "push", "pull"].includes(one.row.id) && data.logs ? <DataSpan.Provider value={span}><SplitBlocks split={one.row.id as "legs" | "push" | "pull"} logs={withoutSports(data.logs)} day={day} /></DataSpan.Provider> : goalBody(one.row),
       });
     if (id === "strength" && pick === "all") {
       const c = cats.find((x) => /^\s*workout\s*$/i.test(x.name));
@@ -370,9 +370,11 @@ function Section({ id, day }: { id: string; day: string }) {
           key: "workouts",
           label: "Workouts",
           body: (
-            <PerBlock kind="workouts" blocks={BLOCKS.workouts}>
-              {(r) => <WorkoutStats logs={withoutSports(data.logs!)} categoryId={c.id} today={day} range={r} />}
-            </PerBlock>
+            <DataSpan.Provider value={span}>
+              <PerBlock kind="workouts" blocks={BLOCKS.workouts}>
+                {(r) => <WorkoutStats logs={withoutSports(data.logs!)} categoryId={c.id} today={day} range={r} />}
+              </PerBlock>
+            </DataSpan.Provider>
           ),
         });
     }

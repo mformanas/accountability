@@ -155,7 +155,7 @@ export const api = {
     const id = requireUser().id;
     if (store.firstTypedDate) return store.firstTypedDate(id);
     const today = new Date().toISOString().slice(0, 10);
-    const [c, w, l] = await Promise.all([store.listCheckIns(id, "2000-01-01", today), store.listWeights(id, "2000-01-01", today), store.listWorkoutLogs(id, Number.MAX_SAFE_INTEGER)]);
+    const [c, w, l] = await Promise.all([store.listCheckIns(id, "2000-01-01", today), store.listWeights(id, "2000-01-01", today), store.listWorkoutLogs(id, Number.POSITIVE_INFINITY)]);
     return [...c, ...w, ...l].map((x) => x.date).filter((d) => isDate(d)).sort()[0] ?? null;
   },
 

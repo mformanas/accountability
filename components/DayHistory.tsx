@@ -105,7 +105,7 @@ export function DayHistory({
     Promise.all([
       api.checkIns(day, day).catch(() => [] as CheckIn[]),
       api.weights(day, day).catch(() => [] as WeightEntry[]),
-      workoutApi.history().catch(() => [] as WorkoutLog[]),
+      workoutApi.between(day, day).catch(() => [] as WorkoutLog[]),
       api.healthDaily(day, day).catch(() => [] as Record<string, string>[]),
     ]).then(([c, w, l, h]) => {
       if (!live) return;

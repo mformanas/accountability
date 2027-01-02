@@ -221,9 +221,12 @@ How the numbers work:
   (`components/HabitStatsView.tsx`) and waits for them, so no total comes from part of a period. Figures that look
   at all history (a best streak, the Over time average) say "since" the oldest loaded month until older days are in.
   The first-entry date, "nothing logged yet" checks and Set goals' latest weight search back a year at a time.
-- Workouts are the exception: `workout_logs` is read whole, since the script only narrows Apple Health tabs. Each
-  Apple Health workout not yet in the log is copied into it once (`lib/healthImport.ts`), with its details; the
-  check reads every Apple Health workout without its details. Narrowing these needs a script change.
+- Workouts load by period the same way once the script narrows `workout_logs` (`docs/NARROW-READS.md`; on the
+  `test` branch, not deployed yet). Pages ask `workoutApi.between(from, to)`; Log a goal's last-used weights and
+  "Done before" ask for the newest 100 logs, found a year at a time. A script that doesn't narrow the tab sends it
+  whole, which is kept as covering every date, as before. Each Apple Health workout not yet in the log is copied into
+  it once (`lib/healthImport.ts`): the script's `healthNew` sends only those; without it, every Apple Health workout
+  is compared with the log.
 - Two browser stores matter on the real app: unsent goal changes survive a reload, and so does a half-typed workout.
 
 How race plans work (`lib/racePlan.ts`):
