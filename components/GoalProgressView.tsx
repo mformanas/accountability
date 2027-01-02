@@ -183,7 +183,7 @@ function LiveProgress() {
     Promise.all([
       api.categories(),
       api.checkIns(from, last),
-      workoutApi.history(),
+      workoutApi.between(from, last),
       withRings(api.healthDaily(from, last)),
       loadGoals(),
       loadRacePlan().catch(() => null),
@@ -248,7 +248,7 @@ export async function loadDayRows(from: string, last: string, realToday: string)
   const [categories, checkIns, logs, { daily: healthDaily, rings }, g, rp] = await Promise.all([
     api.categories(),
     api.checkIns(wFrom, last),
-    workoutApi.history(),
+    workoutApi.between(wFrom, last),
     withRings(api.healthDaily(wFrom, last)),
     loadGoals(),
     loadRacePlan().catch(() => null),

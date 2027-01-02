@@ -77,6 +77,14 @@ export const workoutApi = {
   /** Every logged workout, newest first, for the Stats tab. */
   history: (): Promise<WorkoutLog[]> => getStore().listWorkoutLogs(requireUser().id, ALL_LOGS),
 
+  /** The workouts dated from..to, newest first (Jan 2: a page reads the days it shows, not every workout). */
+  async between(from: string, to: string): Promise<WorkoutLog[]> {
+    const store = getStore();
+    const id = requireUser().id;
+    if (store.listWorkoutLogsBetween) return store.listWorkoutLogsBetween(id, from, to);
+    return (await store.listWorkoutLogs(id, ALL_LOGS)).filter((l) => l.date >= from && l.date <= to);
+  },
+
   /** Saves the workout and ticks the workout category for that day. */
   async log(body: {
     date: string;
@@ -114,7 +122,8 @@ export const workoutApi = {
     // Each script call takes a second or two, so the reads run alongside the removal.
     const [removed, logs, ticks] = await Promise.all([
       store.removeWorkoutLog(user.id, log.id),
-      categoryId ? store.listWorkoutLogs(user.id, ALL_LOGS) : Promise.resolve([]),
+      // Only that day's logs matter for the day's tick.
+      categoryId ? workoutApi.between(log.date, log.date) : Promise.resolve([]),
       categoryId ? store.listCheckIns(user.id, log.date, log.date) : Promise.resolve([]),
     ]);
     if (!removed) throw new Error("That workout was already removed.");
@@ -183,7 +192,7 @@ export const workoutApi = {
     const user = requireUser();
     const store = getStore();
     const [logs, ticks] = await Promise.all([
-      store.listWorkoutLogs(user.id, ALL_LOGS),
+      workoutApi.between(log.date, log.date),
       store.listCheckIns(user.id, log.date, log.date),
     ]);
     if (logs.some((l) => l.id !== log.id && l.date === log.date && l.items.length > 0)) return { unticked: false };

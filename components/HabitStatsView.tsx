@@ -176,9 +176,6 @@ export function useData(withHealth: boolean, attempt: number) {
     const fail = (e: Error) => live && setError(e.message);
     setError(null);
     api.categories().then((categories) => set({ categories }), fail);
-    workoutApi
-      .history()
-      .then((ls) => set({ logs: mergedForStats(ls.filter((l) => l.items.length > 0 && !l.open)) }), fail);
     Promise.all([loadMinimums().catch(() => ({}) as Minimums), loadGoals().then((g) => g.goals, () => ({}) as Goals)]).then(([m, g]) =>
       set({ mins: { ...m, ...(g.steps ? { "goal:steps": g.steps } : {}), ...(g.protein ? { "goal:protein": g.protein } : {}) } }),
     );
@@ -188,15 +185,16 @@ export function useData(withHealth: boolean, attempt: number) {
   }, [today, attempt]);
   useEffect(() => {
     let live = true;
-    // Check-ins (with Apple Health's steps) and, for steps and Nutrients, the rest of the daily numbers. Both come
-    // together, so the span moves only once every number for its days is in.
+    // Check-ins (with Apple Health's steps), for steps and Nutrients the rest of the daily numbers, and the workouts.
+    // All come together, so the span moves only once everything for its days is in.
     Promise.all([
       api.checkIns(want, today),
       withHealth ? api.healthDaily(want, today).catch(() => []) : Promise.resolve([]),
+      workoutApi.between(want, today),
     ]).then(
-      ([checkIns, daily]) => {
+      ([checkIns, daily, ls]) => {
         if (!live) return;
-        setData((d) => ({ ...d, checkIns, health: { daily, workouts: [], sleep: [] } }));
+        setData((d) => ({ ...d, checkIns, health: { daily, workouts: [], sleep: [] }, logs: mergedForStats(ls.filter((l) => l.items.length > 0 && !l.open)) }));
         setFrom(want);
       },
       (e: Error) => live && setError(e.message),
@@ -238,12 +236,12 @@ function Part({ k, children }: { k: string; children: ReactNode }) {
 type Tile = Kpi;
 
 
-function BandBests({ rows }: { rows: { label: string; time: string; sub: string; detail: ChartDetail }[] }) {
+function BandBests({ rows, since }: { rows: { label: string; time: string; sub: string; detail: ChartDetail }[]; since?: string }) {
   const [open, setOpen] = useState<ChartDetail | null>(null);
   if (!rows.length) return null;
   return (
     <>
-      <h3 className="band-bests-title">Your best times</h3>
+      <h3 className="band-bests-title">Your best times{since ? ` ${since}` : ""}</h3>
       <ul className="record-list band-bests">
         {rows.map((r) => (
           <li key={r.label}>
@@ -419,6 +417,9 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
     </div>
   );
   const names = SPORT[sport];
+  const span = useContext(DataSpan);
+  const sure = useSureEmpty(!all.length);
+  if (!all.length && !sure) return <InkLoader label="Adding it up" />;
   if (!all.length)
     return (
       <>
@@ -428,6 +429,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
     );
 
   const w = windowFor(range, today, all[0].date);
+  const since = sinceWords(span);
   const inW = all.filter((o) => o.date >= w.start && o.date <= w.end);
   const t = outingTotals(sport, inW);
   const before = w.prev ? outingTotals(sport, all.filter((o) => o.date >= w.prev!.start && o.date <= w.prev!.end)) : null;
@@ -537,6 +539,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
           what={`Distance (${distUnit(sport)})`}
           format={(v) => distText(sport, v)}
           axisFormat={(v) => (sport === "swim" ? whole(v) : String(v))}
+          since={since}
           // Dec 30 (his call): switch the comparison between distance and pace (speed on a bike).
           alt={{
             label: speed ? "Speed" : "Pace",
@@ -546,6 +549,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
             axisFormat: (v) => (speed ? one(v) : clock(v)),
             perDay: true,
             lowerBetter: !speed,
+            since,
           }}
         />
       )}
@@ -723,14 +727,20 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
                   return { label: b.label, time: raceTime(best.minutes!), sub: `${distText(sport, best.distance)} at ${paceText(sport, best.pace!)}, ${mediumDate(best.date)}`, detail: detailFor(best) };
                 })
                 .filter((r): r is NonNullable<typeof r> => !!r)}
+              since={since}
             />
           </Card>
         );
       })()}
 
       {show("bests") && (
-      <Card title="Your bests" id="habit-records">
-        <p className="hint">All time: {distText(sport, allTime.distance)} over {plural(allTime.count, names.noun, names.plural)} since {mediumDate(all[0].date)}.</p>
+      <Card title={`Your bests${since ? ` ${since}` : ""}`} id="habit-records">
+        {/* Jan 2: until older years are loaded, these cover the loaded ones and say so. */}
+        <p className="hint">
+          {since ? `${cap(since)}: ` : "All time: "}
+          {distText(sport, allTime.distance)} over {plural(allTime.count, names.noun, names.plural)}
+          {since ? "" : ` since ${mediumDate(all[0].date)}`}.
+        </p>
         <ul className="record-list">
           {rec.longest && (
             <li>
@@ -807,7 +817,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
       </Card>
       )}
 
-      {show("compare") && every.length > 1 && <CompareSessions sport={sport} list={all} names={names} speed={speed} detail={detailFor} />}
+      {show("compare") && every.length > 1 && <CompareSessions sport={sport} list={all} names={names} speed={speed} detail={detailFor} since={since} />}
     </>
   );
 }
@@ -816,7 +826,7 @@ export function SportStats({ sport, logs, today: todayProp, range, only, placeAs
  * Dec 30 (his call): pick any number of runs (or rides, or swims) and see them side by side, with bars for the
  * measure he picks. Only sessions of this one sport. The picks stay until a browser refresh.
  */
-function CompareSessions({ sport, list, names, speed, detail }: { sport: "run" | "ride" | "swim"; list: Outing[]; names: { noun: string; plural: string; title: string }; speed: boolean; detail: (o: Outing) => ChartDetail }) {
+function CompareSessions({ sport, list, names, speed, detail, since }: { sport: "run" | "ride" | "swim"; list: Outing[]; names: { noun: string; plural: string; title: string }; speed: boolean; detail: (o: Outing) => ChartDetail; since?: string }) {
   // Dec 30 (his calls): add sessions with the date picker (days with one are marked), any number of them, shown in
   // the same dotted chart as the rest of the page. Picks stay until a browser refresh.
   const [scope] = useState(pickScope);
@@ -858,7 +868,7 @@ function CompareSessions({ sport, list, names, speed, detail }: { sport: "run" |
   return (
     <section className="card stat-card compare-card" aria-labelledby={`cmp-${sport}`}>
       <div className="cmp-head">
-        <h2 id={`cmp-${sport}`}>Compare {names.plural}</h2>
+        <h2 id={`cmp-${sport}`}>Compare {names.plural}{since ? ` ${since}` : ""}</h2>
         <PeriodCal mode="day" value={last || today} max={todayISO()} onPick={pick} label={`Add a ${names.noun}`} name={`Add a ${names.noun} to compare`} marked={marked} selected={new Set(chosen.map((o) => o.date))} />
       </div>
       {day && onDay.length > 1 && (
@@ -922,6 +932,9 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
   const today = useContext(BlockDay) ?? todayProp;
   const sorted = useMemo(() => [...logs].sort((a, b) => a.date.localeCompare(b.date)), [logs]);
   useMarkDates(useMemo(() => sorted.map((l) => l.date), [sorted]));
+  const span = useContext(DataSpan);
+  const sure = useSureEmpty(!sorted.length);
+  if (!sorted.length && !sure) return <InkLoader label="Adding it up" />;
   if (!sorted.length)
     return (
       <StatsEmpty how="Log a workout from Log a goal, or let Health Sync bring them in from your Apple Watch, and your numbers show up here." />
@@ -932,6 +945,15 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
   const before = w.prev ? workoutTotals(sorted.filter((l) => l.date >= w.prev!.start && l.date <= w.prev!.end)) : null;
   const allDays = new Set(sorted.map((l) => l.date));
   const st = streaks(allDays, today);
+  const older = streakNeeds(span, allDays, today, st.current);
+  if (older)
+    return (
+      <>
+        <NeedOlder day={older} />
+        <InkLoader label="Adding it up" />
+      </>
+    );
+  const since = sinceWords(span);
   const weeks = Math.max(1, w.days / 7);
   const buckets = bucketsFor(w, today);
   const per = bucketWord(buckets, w);
@@ -986,12 +1008,12 @@ export function WorkoutStats({ logs, categoryId, today: todayProp, range }: { lo
           ...(t.minutes ? [{ label: "Time", value: timeTotal(t.minutes) }] : []),
           ...(t.calories ? [{ label: "Active calories", value: `${whole(t.calories)} kcal` }] : []),
           ...(w.range !== "week" ? [{ label: "Per week", value: one(t.count / weeks), sub: "workouts on average" }] : []),
-          { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}` },
+          { label: "Streak", value: plural(st.current, "day"), sub: `Best ${plural(st.best, "day")}${since ? ` ${since}` : ""}` },
         ]}
       />
       </Part>
       <Part k="overtime">
-      <OverTime entries={sorted.map((l) => [l.date, 1] as [string, number])} today={today} what="Workouts" format={(v) => plural(Math.round(v * 10) / 10, "workout")} axisFormat={(v) => String(v)} />
+      <OverTime entries={sorted.map((l) => [l.date, 1] as [string, number])} today={today} what="Workouts" format={(v) => plural(Math.round(v * 10) / 10, "workout")} axisFormat={(v) => String(v)} since={since} />
       </Part>
       <Part k="tiles">
       {before && <Compare w={w} now={t.count} before={before.count} show={(v) => plural(v, "workout")} what="workouts" />}

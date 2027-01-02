@@ -146,6 +146,8 @@ export interface Store {
   restoreFavorite(userId: string, fav: FavoriteWorkout): Promise<void>;
   /** Newest first. */
   listWorkoutLogs(userId: string, limit: number): Promise<WorkoutLog[]>;
+  /** This person's logs dated from..to, newest first. Optional: listWorkoutLogs' every log, filtered, otherwise. */
+  listWorkoutLogsBetween?(userId: string, from: string, to: string): Promise<WorkoutLog[]>;
   addWorkoutLog(userId: string, log: Omit<WorkoutLog, "id" | "createdAt">): Promise<WorkoutLog>;
   /** Hides one of this person's logs (kept in the Sheet, marked removed). False if it isn't theirs or is gone. */
   removeWorkoutLog(userId: string, id: string): Promise<boolean>;
