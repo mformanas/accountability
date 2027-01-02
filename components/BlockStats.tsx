@@ -143,8 +143,8 @@ export function Block({ kind, filter, noDay, children }: { kind: string; filter:
             <button type="button" className={css.navArrow} onClick={() => go(prevDay)} aria-label="Earlier">
               ‹
             </button>
-            {/* Jan 2 (his call): Year is the calendar year, so the calendar picks a year. */}
-            <PeriodCal mode={r} value={base} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={nowLabel(r)} marked={marked} />
+            {/* Jan 2 (his call): Year is the calendar year, so the calendar lists the years, newest first, back to the first one with data. */}
+            <PeriodCal mode={r} value={base} min={r === "year" && first ? first : undefined} max={today} onPick={(d) => go(d)} label={periodLabel(r, base, today)} name="Period to show" nowLabel={nowLabel(r)} marked={marked} />
             <button type="button" className={css.navArrow} onClick={() => go(nextStart)} disabled={nextStart > today || onNow} aria-label="Later">
               ›
             </button>
