@@ -8,6 +8,7 @@ import { weighIns } from "@/lib/weighIns";
 import Link from "next/link";
 import { getPick, setPick } from "@/lib/sessionPick";
 import { useEffect, useRef, useState } from "react";
+import { useDataChanged } from "@/lib/changes";
 import { useRouter } from "next/navigation";
 import { PageLoader } from "@/components/PageLoader";
 import { demoParam, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
@@ -168,14 +169,12 @@ function LiveProgress() {
   const [failed, setFailed] = useState(false);
   const monthCache = useRef(new Map<string, Record<string, { done: number; set: number }>>());
 
-  // Jan 2: a log that finishes after Log a goal was left reaches the open dashboard too.
-  const [changed, setChanged] = useState(0);
+  // Jan 2: a log that finishes after Log a goal was left, or Apple Health workouts added beside the page, reach the
+  // open dashboard too: it adds up again and keeps showing the day until the new numbers are in.
+  const changed = useDataChanged();
   useEffect(() => {
-    const on = () => setChanged((n) => n + 1);
-    window.addEventListener("data-changed", on);
-    return () => window.removeEventListener("data-changed", on);
-  }, []);
-  useEffect(() => {
+    // The calendar's day counts are added up again as well.
+    monthCache.current.clear();
     const from = rangeStart("week", today);
     const to = addDays(from, 6);
     const last = to < realToday ? to : realToday;

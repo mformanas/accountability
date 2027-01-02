@@ -8,6 +8,7 @@ import { monthFigures, TrendChart } from "@/components/workout/TrendChart";
 import { PeriodCal } from "@/components/PeriodCal";
 import { OverTime } from "@/components/OverTime";
 import { api } from "@/lib/api";
+import { useDataChanged } from "@/lib/changes";
 import { useFirstEntry } from "@/lib/firstEntry";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { mergedForStats } from "@/lib/healthLink";
@@ -170,6 +171,8 @@ export function useData(withHealth: boolean, attempt: number) {
   // The oldest day asked for, and the oldest day whose numbers have come.
   const [want, setWant] = useState(() => `${Number(today.slice(0, 4)) - 1}-01-01`);
   const [from, setFrom] = useState<string | null>(null);
+  // Data that changes while the page is open (Apple Health workouts added beside it) is added up again, in place.
+  const changed = useDataChanged();
   useEffect(() => {
     let live = true;
     const set = (patch: Partial<Data>) => live && setData((d) => ({ ...d, ...patch }));
@@ -202,7 +205,7 @@ export function useData(withHealth: boolean, attempt: number) {
     return () => {
       live = false;
     };
-  }, [want, withHealth, today, attempt]);
+  }, [want, withHealth, today, attempt, changed]);
   const ask = useCallback((day: string) => setWant((w) => (day < w ? day : w)), []);
   const span = useMemo<Span>(() => ({ from, first, ask }), [from, first, ask]);
   return { data, error, today, span };
