@@ -90,7 +90,8 @@ const name=e=>(e.getAttribute("aria-label")||e.innerText||e.textContent||"").rep
 const top=()=>[...document.querySelectorAll("dialog[open],[role=dialog],[role=menu],[role=listbox],[popover]")].filter(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1}).pop();
 const all=(w)=>[...(w||document).querySelectorAll("button,[role=tab],[role=option],[role=menuitem],[role=menuitemradio],summary,input[type=date],.tc-chart-col,tr.row-open")].filter(vis);
 const sig=()=>{const t=top();return (t?name(t).slice(0,40)+t.className:"")+"|"+document.querySelectorAll("main *").length};
-return{vis,name,top,sig,list:()=>{const seen=new Set(),r=[];for(const e of all()){const n=name(e),k=n.replace(/\\d+/g,"#");if(!n||seen.has(k)||/sign out|take the tour|^show:|continue with google/i.test(n))continue;seen.add(k);r.push(n)}return r},
+const html=()=>document.querySelector("main").innerHTML.length+document.body.innerText;
+return{vis,name,top,sig,html,list:()=>{const seen=new Set(),r=[];for(const e of all()){const n=name(e),k=n.replace(/\\d+/g,"#");if(!n||seen.has(k)||/sign out|take the tour|^show:|continue with google/i.test(n))continue;seen.add(k);r.push(n)}return r},
 press:(t,exact)=>{const re=exact?null:new RegExp(t,"i"),w=top(),hit=x=>[...x].find(e=>vis(e)&&(exact?name(e)===t:re.test(name(e)))),e=hit((w||document).querySelectorAll("button,a,[role=tab],[role=option],[role=menuitem],[role=menuitemradio],summary,.tc-chart-col,tr.row-open"))||hit(document.querySelectorAll("button,a,[role=tab],[role=menuitem]"));if(!e)return false;e.scrollIntoView({block:"center"});e.click?e.click():e.dispatchEvent(new MouseEvent("click",{bubbles:true}));return true},
 rest:async()=>{await document.fonts.ready;for(const a of document.getAnimations())try{const t=a.effect.getComputedTiming();if(t.endTime===Infinity){a.pause();a.currentTime=0}else a.finish()}catch{}document.activeElement?.blur?.();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}}})();`;
 
@@ -170,11 +171,11 @@ await pool(PAGES.filter((p) => p.deep), LANES, async (p) => {
     await start();
     const from = await t.eval("location.pathname"), names = (await t.eval("window.__look.list()")).slice(0, 45);
     for (const n of names) {
-      const was = await t.eval("window.__look.sig()");
+      const was = await t.eval("[window.__look.sig(),window.__look.html()]");
       if (!(await t.press(n, true))) continue;
-      const here = (await t.eval("location.pathname")) === from, is = here ? await t.eval(`${TOOLS}window.__look.sig()`) : was;
-      if (here && is !== was) views.push({ ...p, name: `${p.name} > ${n}`, press: [n] });
-      if (!here || is !== was) await start();
+      const here = (await t.eval("location.pathname")) === from, is = here ? await t.eval(`${TOOLS}[window.__look.sig(),window.__look.html()]`) : was;
+      if (here && is[0] !== was[0]) views.push({ ...p, name: `${p.name} > ${n}`, press: [n] });
+      if (!here || is[0] !== was[0] || is[1] !== was[1]) await start();
     }
   } catch (e) { problems.push(`${p.name}: could not be walked (${e.message})`); }
   await t.close();
