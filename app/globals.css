@@ -777,7 +777,9 @@ input[type="password"] {
 /* A save that didn't go through, on any page (lib/unsent.ts, Jan 2). Same shape as Set goals' Saving… note. */
 .save-note {
   position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 70;
-  display: flex; align-items: center; gap: 12px; padding: 10px 16px; max-width: calc(100vw - 32px);
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; padding: 10px 16px;
+  /* Jan 2: max-content lets the note use the width of the screen; left: 50% alone squeezed it to half a phone. */
+  width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
   border: 2px solid var(--m-ink, #141414); border-radius: 8px; box-shadow: 3px 3px 0 var(--m-ink, #141414);
   background: var(--m-red, #c8102e); color: #fff; font-weight: 800;
 }
