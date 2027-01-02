@@ -301,7 +301,7 @@ function healthNew_(who) {
   if (!user) throw new Error("Missing user.");
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var health = ss.getSheetByName("health_workouts");
-  if (!health || health.getLastRow() < 2) return { ok: true, rows: [], more: false };
+  if (!health || health.getLastRow() < 2) return { ok: true, rows: [], more: false, total: 0 };
   var head = SCHEMA.health_workouts;
   var top = health.getRange(1, 1, 1, head.length).getDisplayValues()[0];
   if (top.join("\u0001") !== head.join("\u0001")) throw new Error("The health_workouts tab's header isn't as expected.");
@@ -314,17 +314,39 @@ function healthNew_(who) {
       if (String(r[1]).toLowerCase() === user) have[String(r[0])] = true;
     });
   }
-  var keys = health.getRange(2, 1, health.getLastRow() - 1, 2).getDisplayValues();
-  var keep = [];
+  var from = healthFrom_(ss, user);
+  // user_id, workout_id, date: the same three the web app's import checks (lib/healthImport.ts).
+  var keys = health.getRange(2, 1, health.getLastRow() - 1, 3).getDisplayValues();
+  var found = [];
   var seen = {};
   for (var i = 0; i < keys.length; i++) {
     var id = String(keys[i][1]);
+    var date = String(keys[i][2]);
     if (String(keys[i][0]).toLowerCase() !== user || !id || have["health-" + id] || seen[id]) continue;
+    // The web app never logs these, so sending them would only crowd out newer ones.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || (from && date < from)) continue;
     seen[id] = true;
-    keep.push(i);
+    found.push({ at: i, date: date });
   }
-  var more = keep.length > HEALTH_NEW_MAX;
-  return { ok: true, rows: rowsAt_(health, head.length, keep.slice(0, HEALTH_NEW_MAX), [], keys.length), more: more, total: keep.length };
+  // Newest first when there are more than fit, so new workouts always come through; sent in Sheet order.
+  var pick = found.slice();
+  if (pick.length > HEALTH_NEW_MAX) {
+    pick.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : a.at - b.at; });
+    pick = pick.slice(0, HEALTH_NEW_MAX);
+  }
+  var keep = pick.map(function (p) { return p.at; }).sort(function (a, b) { return a - b; });
+  return { ok: true, rows: rowsAt_(health, head.length, keep, [], keys.length), more: found.length > HEALTH_NEW_MAX, total: found.length };
+}
+
+/** The person's start-over day (settings key health_from, YYYY-MM-DD), or "". The last matching row wins, as on the web. */
+function healthFrom_(ss, user) {
+  var sheet = ss.getSheetByName("settings");
+  if (!sheet || sheet.getLastRow() < 2) return "";
+  var day = "";
+  sheet.getRange(2, 1, sheet.getLastRow() - 1, 3).getDisplayValues().forEach(function (r) {
+    if (String(r[0]).toLowerCase() === user && r[1] === "health_from") day = String(r[2]);
+  });
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "";
 }
 
 function handle_(req) {

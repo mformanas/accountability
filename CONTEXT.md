@@ -258,8 +258,8 @@ The script runs inside the owner's Google account. **Pushing to GitHub doesn't u
 
 | File | What it does | On the Sheet now |
 | --- | --- | --- |
-| `apps-script/Code.gs` | Reads and writes rows, and takes Health Sync's data | Version 9. The narrow reads below are on `test` only. |
-| `apps-script/SignIn.gs` | Checks Google sign-in and limits each person to their own rows | Version 9, with the client ID filled in. `healthNew` is on `test` only. |
+| `apps-script/Code.gs` | Reads and writes rows, and takes Health Sync's data | Version 10 (Jan 2), with the narrow reads below. `healthNew`'s start-day fix is on `test` only. |
+| `apps-script/SignIn.gs` | Checks Google sign-in and limits each person to their own rows | Version 10, with the client ID filled in. |
 | `apps-script/SheetSize.gs` | Emails the owner when the Sheet is 90% full | Yes. It runs by itself every Monday. In the repository it is on `test` only for now. |
 
 ### What a read can ask for
@@ -273,10 +273,12 @@ On `test`, a narrowed read reads only the user and date columns, then only the m
 other, leaving omitted columns out. Past 40 runs, or when more than half the rows match, it reads the whole tab once
 instead. The answer is the same rows, in Sheet order, either way (`readAnswer_`, `rowsAt_`).
 
-`healthNew` (on `test`) answers the person's Apple Health workouts that have no `health-<id>` row in `workout_logs` yet,
-whole and at most 300 at a time, with `more: true` when there are more. A removed log still counts as there, so a removed
-workout stays removed. It's read-only and takes no lock. The live script answers it with "Unknown tab", so the web app
-falls back to its own check.
+`healthNew` answers the person's Apple Health workouts that have no `health-<id>` row in `workout_logs` yet, whole and
+at most 300 at a time, with `more: true` and `total` when there are more. A removed log still counts as there, so a
+removed workout stays removed. It's read-only and takes no lock. On `test` only (not yet live): it leaves out workouts the
+web app never logs, those dated before the person's `health_from` start day or without a YYYY-MM-DD date, and past
+300 it sends the newest, so new workouts always come through. Version 9 and older answer it with "Unknown tab", so the
+web app falls back to its own check. `node scripts/script-check.cjs` checks it on made-up data.
 
 Writes (`append`, `update`, `upsert`, `upsertMany`, Health Sync's `health`) take the lock and read the whole tab to find
 rows, so they wait behind each other. Send many rows with `upsertMany`.
@@ -290,7 +292,7 @@ rows, so they wait behind each other. Send many rows with `upsertMany`.
    note at the top of `Code.gs` says "New deployment". That is only for a brand-new copy of the app.)
 4. Afterwards, check on the real app, looking only.
 
-To go back, pick the earlier version in the same place. Version 9 is the live one.
+To go back, pick the earlier version in the same place. Version 10 is the live one, and Version 9 is the one before.
 
 > **Careful with `SignIn.gs`.** In this repository `GOOGLE_CLIENT_ID` is empty. Pasting the file as it is and deploying
 > would switch sign-in off and open everyone's rows. Keep the client ID line from the live copy.
