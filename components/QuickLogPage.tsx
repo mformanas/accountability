@@ -15,6 +15,7 @@ import { bitOf, isOptionsGoal, liveOptions, optionsItem, optionsName, type GoalO
 import { buildCalendar, loadRacePlan, goalKind, isOff, isStrengthGoal, type CustomGoal, type SavedPlan } from "@/lib/racePlan";
 import { bumpData } from "@/lib/changes";
 import { setPick } from "@/lib/sessionPick";
+import { isNewPerson } from "@/lib/session";
 import { DAILY_MOVES } from "@/lib/goals";
 import { addLog, readLog, timeOf, type LogEntry } from "@/lib/quickLog";
 import { isStepsCategory, type Category } from "@/lib/store/types";
@@ -357,8 +358,8 @@ function DailyForm({ demo, day, today, cats, custom, done, fail, addCat }: Ctx) 
   const [vals, setVals] = useState<Record<string, string>>({});
   const stepsCat = cats.find((c) => isStepsCategory(c.name));
   // Jan 1 (his call): options goals, Home meal among them. Home meal shows when it is one of their goals, or when the
-  // checklist has its item from before (his Cooking).
-  const mealGoal = custom.find(isMealGoal) ?? (mealItem(cats, custom) ? { id: "homemeal", name: HOME_MEAL, unit: "" } : undefined);
+  // checklist has its item from before (his Cooking). Someone new has it only when they picked it, as on their dashboard.
+  const mealGoal = custom.find(isMealGoal) ?? (!isNewPerson() && mealItem(cats, custom) ? { id: "homemeal", name: HOME_MEAL, unit: "" } : undefined);
   const optionGoals = [...(mealGoal ? [mealGoal] : []), ...custom.filter((c) => !isMealGoal(c) && !isStrengthGoal(c) && goalKind(c) === "options")];
   const isWater = (c: CustomGoal) => /water/i.test(c.name) && goalKind(c) === "track" && !isStrengthGoal(c);
   const waterGoal = custom.find(isWater);
