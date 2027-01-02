@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { forgetNewPerson, isDemo, isEmptyDemo, isNewDemo, leaveDemo } from "@/lib/demo";
+import { forgetNewPerson, isDemo, isEmptyDemo, isNewDemo } from "@/lib/demo";
 import { withBase } from "@/lib/paths";
 import { applyDemoStyle } from "@/lib/demoStyle";
 
 /**
- * The look's shared drawing parts (ink filters) on every page, and, while the demo is on, a strip with the way back
- * to your own data and a switch between the sample data and an empty demo (each switch starts that demo afresh).
+ * The look's shared drawing parts (ink filters) on every page, and, on the test site (lib/site.ts), the Test box: a new
+ * person's walk-through and a switch between the sample data and an empty start (each switch starts afresh).
  */
 export function DemoBanner() {
   const [on, setOn] = useState(false);
@@ -60,10 +60,11 @@ export function DemoBanner() {
         </g>
       </mask>
     </svg>
-    {on && (
-    <div className="demo-banner" role="region" aria-label="Demo">
+    {/* Written out (not IS_TEST) so the real build drops the box altogether. */}
+    {process.env.NEXT_PUBLIC_SITE === "test" && on && (
+    <div className="demo-banner" role="region" aria-label="Test">
       <p>
-        <strong>Demo</strong>{" "}
+        <strong>Test</strong>{" "}
         <span>{fresh ? "As someone new." : empty ? "Empty, to try things from scratch." : "Sample workouts."} Nothing here touches your log.</span>
       </p>
       <div className="demo-banner-actions">
@@ -90,17 +91,7 @@ export function DemoBanner() {
           }}
         >
           {/* Dec 31 (his call): emptied, the box offers a refill with the whole year of sample data. */}
-          {fresh ? "Sample data" : empty ? "Refill the demo" : "Empty the demo"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            leaveDemo();
-            // Home, to your own data (the demo's pages and ids mean nothing outside it).
-            window.location.assign(withBase("/"));
-          }}
-        >
-          Leave demo
+          {fresh ? "Sample data" : empty ? "Refill" : "Empty"}
         </button>
       </div>
     </div>

@@ -1,0 +1,19 @@
+# After a push to the test branch, asks the Pages workflow (which always runs from main) to rebuild both sites, so the
+# test site shows the new work and the real app stays as main has it. See pages.yml and docs/BRANCHES.md.
+name: Test site
+
+on:
+  push:
+    branches: [test]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

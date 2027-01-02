@@ -7,6 +7,8 @@ import { MangaMotion } from "@/components/MangaMotion";
 import { FIRST_PAINT_CSS } from "@/lib/firstPaint";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { STALE_FILES_SCRIPT } from "@/lib/staleFiles";
+import { BASE_PATH } from "@/lib/paths";
+import { IS_TEST } from "@/lib/site";
 import "./globals.css";
 import "./theme-manga.css";
 import "./design-tokens.css";
@@ -17,10 +19,15 @@ export const metadata: Metadata = {
   description: "Track your habits, log in seconds and cheer on friends.",
 };
 
+// Jan 2 (his call): the real app has no demo. An old ?demo= address goes to the same page on the test site, and a
+// test-site mark left in this tab is dropped.
+const OLD_DEMO_SCRIPT = `(function(){try{var q=new URLSearchParams(location.search).get("demo");if(q&&q!=="0")location.replace(${JSON.stringify(BASE_PATH + "/test")}+location.pathname.slice(${BASE_PATH.length})+location.search+location.hash);else sessionStorage.removeItem("accountability:demo")}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {!IS_TEST && <script dangerouslySetInnerHTML={{ __html: OLD_DEMO_SCRIPT }} />}
         {/* Sets the design system and the colour scheme before the first paint. See lib/theme.ts. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* The waiting sign, drawn before the style files are in. See lib/firstPaint.ts. */}

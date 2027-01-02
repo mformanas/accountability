@@ -1,4 +1,8 @@
-# Builds the app as plain files and publishes it to GitHub Pages on every push to main.
+# Builds the two sites and publishes them together to GitHub Pages (Jan 2, Manas's call):
+#   - the real app from the main branch, at /<repo>/ (the Sheet and Google sign-in settings go into this build only);
+#   - the test site from the test branch, at /<repo>/test/, on sample data only (no Sheet address, no sign-in).
+# It runs on every push to main, by hand, and when test-push.yml asks for it after a push to test. It always runs
+# from main, so both parts are rebuilt from their own branch and a push to one never changes the other.
 # The Sheet script's web app URL comes from the repository variable APPS_SCRIPT_URL
 # (Settings > Secrets and variables > Actions > Variables). It ends up in the published site.
 name: Deploy to GitHub Pages
@@ -22,6 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -35,15 +41,39 @@ jobs:
             echo "::error::Add the repository variable APPS_SCRIPT_URL (Settings > Secrets and variables > Actions > Variables)."
             exit 1
           fi
-      - run: npm run build
+      - name: Build the real app (main)
+        run: npm run build
         env:
+          NEXT_PUBLIC_SITE: real
           NEXT_PUBLIC_APPS_SCRIPT_URL: ${{ vars.APPS_SCRIPT_URL }}
           # Google sign-in stays off until the repository variable GOOGLE_CLIENT_ID is added (docs/google-sign-in.md).
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      - run: mv out site
+      - name: Check out the test branch
+        id: test
+        run: |
+          if git ls-remote --exit-code --heads origin test >/dev/null; then echo "has=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.test.outputs.has == '1'
+        with:
+          ref: test
+          path: test-src
+      - name: Build the test site (test, sample data only)
+        if: steps.test.outputs.has == '1'
+        working-directory: test-src
+        run: |
+          npm ci
+          npm run build
+          mv out ../site/test
+        env:
+          NEXT_PUBLIC_SITE: test
+          NEXT_PUBLIC_APPS_SCRIPT_URL: ""
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ""
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}/test
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: out
+          path: site
 
   deploy:
     needs: build

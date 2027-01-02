@@ -1,12 +1,13 @@
 // Demo mode: the app shows made-up sample data kept in this browser tab only, so the screens (Stats above
 // all) can be seen full. It never reads or writes the Google Sheet or the person's own copies on this device.
 //
-// Turned on by opening any page with ?demo=1 (it then stays on in this tab as you move around),
-// turned off with ?demo=0 or the "Leave demo" button. Closing the tab ends it too.
+// Jan 2: only the test site (built from the test branch, lib/site.ts) has it, always on; the real app has none.
 // ?demo=empty opens an empty demo instead: the same checklist with no workouts, ticks or weigh-ins, to try
 // things from scratch. ?demo=1 brings the sample data back. Switching between the two starts the demo afresh.
 // ?demo=new (Jan 1) walks through the app as someone who has never used it: the name page, the first-time setup, then
 // their own dashboard. It keeps its data beside the sample's, so going back with ?demo=1 finds the sample as it was.
+
+import { IS_TEST } from "./site";
 
 const FLAG = "accountability:demo";
 /** Set while the demo is the empty one. */
@@ -41,6 +42,8 @@ const session = (): Storage | undefined => {
 
 /** Whether this tab is showing the demo. Reads ?demo=1 / ?demo=0 in the address first. */
 export function isDemo(): boolean {
+  // Jan 2 (his call): no demo on the real app; the test site (built from the test branch) is always sample data.
+  if (!IS_TEST) return false;
   if (typeof window === "undefined") return false;
   let asked: string | null = null;
   try {
@@ -75,15 +78,13 @@ export function isDemo(): boolean {
     }
     return true;
   }
-  if (asked === "0") {
-    leaveDemo();
-    return false;
-  }
+  // The test site has no way out of the sample data: it never reads or writes the Sheet.
   try {
-    return s?.getItem(FLAG) === "1";
+    s?.setItem(FLAG, "1");
   } catch {
-    return false;
+    // Storage blocked: still sample data.
   }
+  return true;
 }
 
 /** Demo goal changes not yet saved (lib/unsent.ts keeps them under this start) go with the demo's data. */

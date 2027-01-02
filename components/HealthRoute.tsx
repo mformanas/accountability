@@ -78,7 +78,7 @@ export function ConnectHealthSteps() {
     <>
       <section className={s.card} aria-labelledby="connect-link">
         <h2 id="connect-link" tabIndex={-1}>Your sync link</h2>
-        {demo && <p className={s.connectNote}>Example link for the demo. The real page shows your own link.</p>}
+        {demo && <p className={s.connectNote}>Example link for the test site. The real app shows your own link.</p>}
         {link ? (
           <>
             <p className={s.connectNote}>{demo ? "Copy it to try the steps." : "It's private to you, so paste it only into your own phone."}</p>
