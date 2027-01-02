@@ -84,3 +84,14 @@
 
 /* Google draws its own button in here (40px high); the room is kept so the card doesn't grow when it comes. */
 .google { min-height: 44px; min-width: 200px; display: flex; justify-content: flex-end; align-items: center; }
+/* Google's own dark "Continue with Google" button, as its sign-in branding rules set it out: the G, Roboto Medium,
+   #131314 with a #8E918F edge. It sends the page to Google and back (no popup). */
+.googleButton {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px;
+  border: 1px solid #8e918f; border-radius: 4px; background: #131314; color: #e3e3e3;
+  font: 500 14px/20px Roboto, "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.25px; cursor: pointer;
+}
+.googleButton:hover { background: #1f1f20; }
+.googleButton:focus-visible { outline: 3px solid var(--title-hue, #ffa04a); outline-offset: 2px; }
+.googleButton:disabled { opacity: 0.6; cursor: default; }
+.googleMark { flex: none; display: block; }
