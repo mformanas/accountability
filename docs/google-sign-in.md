@@ -26,8 +26,8 @@ while the app is still in Testing, without adding test users.
 1. Web: in the repo, Settings > Secrets and variables > Actions > Variables, add `GOOGLE_CLIENT_ID` with the client
    ID, then re-run the Pages workflow and wait for it to finish. The page now has sign-in built in but keeps working
    the old way: on each load it asks the script once whether it checks sign-in, and the current script doesn't.
-2. Script: set `var GOOGLE_CLIENT_ID = "<client ID>";` in `apps-script/Code.gs`, paste it into the Sheet's Apps
-   Script, save, run **authorizeSignIn** once from the editor and allow the new permission ("Connect to an external
+2. Script: set `var GOOGLE_CLIENT_ID = "<client ID>";` in `apps-script/SignIn.gs`, add it in the Sheet's Apps
+   Script as a second file named SignIn (next to Code.gs, which stays as it is), save, run **authorizeSignIn** once from the editor and allow the new permission ("Connect to an external
    service", used to fetch Google's sign-in keys), then Deploy > Manage deployments > edit > New version > Deploy.
 3. Reload the page. It sees the script checking sign-in and opens the sign-in page: Continue with Google, pick the
    account, allow sharing name, email and profile picture with the site. The first sign-in with the address in the
@@ -39,7 +39,7 @@ open from before step 1 shows errors after step 2 until it is reloaded.
 
 ## Going back
 
-1. Script: Deploy > Manage deployments > edit > pick the previous version > Deploy. Everything opens up as before;
+1. Script: Deploy > Manage deployments > edit > pick the previous version (the one before SignIn was added) > Deploy. Everything opens up as before;
    browsers already signed in keep working, and a new sign-in sees the older script and falls back to the name page.
 2. Web: delete the `GOOGLE_CLIENT_ID` variable and re-run the Pages workflow.
 
