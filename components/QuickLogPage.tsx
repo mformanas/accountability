@@ -106,7 +106,7 @@ function QuickLog() {
     }
     const q = new URLSearchParams(window.location.search);
     const t = q.get("tab");
-    if (t && TABS.some(([k]) => k === t) && (t !== "meal" || isDemo())) setTab(t as Tab);
+    if (t && TABS.some(([k]) => k === t)) setTab(t as Tab);
     const e = q.get("edit");
     if (e) {
       setEditKey(e);
@@ -174,8 +174,11 @@ function QuickLog() {
   const closeWorkoutEdit = () => (wDirty && !wWarn ? setWWarn(true) : endEdit());
   // Jan 1 (the switch to his real data): hand-logged water and meals are kept only on the demo until the Sheet's
   // script can hold them, so the real page leaves them out instead of looking saved. Workout notes save everywhere.
+  // Jan 2 (his call, "Every section should have a way to add a new goal"): an own goal added under Nutrition is logged
+  // on the Meal tab, so the real page shows that tab for those goals alone; the meal form stays on the demo.
   const [demo] = useState(() => isDemo());
-  const tabs = TABS.filter(([k]) => (demo || k !== "meal") && (!picks || picks.tabs[k] || k === opened));
+  const ownFood = custom.some((c) => c.section === "nutrition" && c.name.trim() && !isOff(c.off, day));
+  const tabs = TABS.filter(([k]) => (demo || k !== "meal" || ownFood) && (!picks || picks.tabs[k] || k === opened));
   const tab = tabs.some(([k]) => k === asked) ? asked : tabs[0]?.[0] ?? "daily";
   const ctx = { demo, day, today, cats, custom, movesOff, weighs, picks: picks ?? null, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
   const pick = (d: string) => {
@@ -212,7 +215,7 @@ function QuickLog() {
         {note}
       </p>
       {tab === "daily" && <DailyForm key={day} {...ctx} />}
-      {tab === "meal" && (!picks || picks.food || opened === "meal") && <MealForm {...ctx} />}
+      {tab === "meal" && demo && (!picks || picks.food || opened === "meal") && <MealForm {...ctx} />}
       {tab === "cardio" && (!picks || picks.sports.length > 0 || opened === "cardio") && <CardioForm {...ctx} />}
       {tab === "strength" && <StrengthForm {...ctx} />}
       {/* Jan 2 (his call): own goals added under Nutrition, Cardio or Strength are logged on that tab. A strength number
@@ -224,6 +227,7 @@ function QuickLog() {
       <DayHistory
         optionSets={optionSetsOf(cats, custom)}
         units={Object.fromEntries(custom.filter((c) => c.unit.trim()).map((c) => [c.name.trim().toLowerCase(), c.unit.trim()]))}
+        ownOnly={!demo && tab === "meal"}
         ownTabs={Object.fromEntries(custom.filter((c) => c.section).map((c) => [c.name.trim().toLowerCase(), c.section === "strength" ? "strength" : c.section === "cardio" ? "cardio" : "meal"] as const))}
         day={day}
         today={today}

@@ -41,8 +41,9 @@ export function pickedGoals(g: Goals, p: SavedPlan, today: string): PickedGoals 
   const food = !!(g.kcal || g.protein || g.carbs || g.fat);
   const tabs = {
     daily: !!g.steps || !!p.weight?.target || sections.has("daily"),
-    // Meals are logged on the demo only for now; on the real page food comes from Apple Health.
-    meal: isDemo() && (food || sections.has("nutrition")),
+    // Meals are logged on the demo only for now; on the real page food comes from Apple Health. Own nutrition goals
+    // are logged on that tab everywhere (Jan 2, his call).
+    meal: (isDemo() && food) || sections.has("nutrition"),
     cardio: sports.length > 0 || sections.has("cardio"),
     strength: workouts || moves.length > 0 || sections.has("strength"),
   };

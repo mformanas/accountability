@@ -64,6 +64,7 @@ export function DayHistory({
   units,
   optionSets,
   ownTabs = {},
+  ownOnly,
 }: {
   day: string;
   today: string;
@@ -84,6 +85,8 @@ export function DayHistory({
   /** Their own goals' tabs by name in lower case (Jan 2: an own goal added under Strength, Cardio or Nutrition is logged on
    *  that tab, and what was logged for it sits there too). */
   ownTabs?: Record<string, LogTab>;
+  /** Only their own goals' entries on this tab, with no day totals (the real page's Meal tab, Jan 2). */
+  ownOnly?: boolean;
 }) {
   const [checks, setChecks] = useState<CheckIn[]>([]);
   const [weight, setWeight] = useState<WeightEntry | undefined>();
@@ -360,7 +363,7 @@ export function DayHistory({
     }
   };
   // Dec 31 (his call): the list follows the tab he is on: "if I'm in daily goals, it should only show daily goals".
-  const shown = items.filter((it) => it.tab === tab);
+  const shown = items.filter((it) => it.tab === tab && (!ownOnly || ownTabs[it.label.trim().toLowerCase()] === tab));
   const startEdit = (it: Item) => {
     const v = Object.fromEntries((it.fields ?? []).map((f) => [f.k, f.value]));
     setEditing(it.key);
@@ -400,7 +403,7 @@ export function DayHistory({
   return (
     <section className={s.history} aria-labelledby="ql-day">
       <h2 id="ql-day">Logged {day === today ? "today" : `on ${dayName}`}</h2>
-      {sum.length > 0 && <p className={s.dayTotals}>Day totals from Apple Health and your logs: {sum.join(" · ")}</p>}
+      {sum.length > 0 && !ownOnly && <p className={s.dayTotals}>Day totals from Apple Health and your logs: {sum.join(" · ")}</p>}
       {shown.length === 0 ? (
         <p className={s.empty}>Nothing logged {day === today ? "yet today" : `on ${dayName}`}.</p>
       ) : (
