@@ -1,15 +1,18 @@
-// Demo mode: the app shows made-up sample data kept in this browser tab only, so the screens (Stats above
-// all) can be seen full. It never reads or writes the Google Sheet or the person's own copies on this device.
+// The test site's sample data ("demo" in the code): made-up data kept in this browser tab only, so the screens (Stats
+// above all) can be seen full. It never reads or writes the Google Sheet or the person's own copies on this device.
 //
 // Jan 2: only the test site (built from the test branch, lib/site.ts) has it, always on; the real app has none.
-// ?demo=empty opens an empty demo instead: the same checklist with no workouts, ticks or weigh-ins, to try
-// things from scratch. ?demo=1 brings the sample data back. Switching between the two starts the demo afresh.
-// ?demo=new (Jan 1) walks through the app as someone who has never used it: the name page, the first-time setup, then
-// their own dashboard. It keeps its data beside the sample's, so going back with ?demo=1 finds the sample as it was.
+// Jan 2 (his words): "remove the demo from the test link... there is no need to put demo as well. It's confusing." So no
+// link says it: the plain address shows the sample data, and the Test box's pick is kept in this tab (showSample below).
+// - empty: the same checklist with no workouts, ticks or weigh-ins, to try things from scratch. Switching between the
+//   sample and the empty one starts afresh.
+// - new (Jan 1): walks through the app as someone who has never used it: the name page, the first-time setup, then their
+//   own dashboard. It keeps its data beside the sample's, so going back finds the sample as it was.
+// An address can still ask for one (?show=sample, ?show=empty, ?show=new, or an old ?demo=1, empty or new link):
+// TEST_LINK_SCRIPT takes it out of the address before the page starts.
 
 import { IS_TEST } from "./site";
 
-const FLAG = "accountability:demo";
 /** Set while the demo is the empty one. */
 const EMPTY = "accountability:demo-empty";
 /** The demo's own data, kept in this tab's session storage (lib/store/demo.ts). */
@@ -24,11 +27,14 @@ const NEW_NAME = "accountability:demo-new-name";
 /** The new person's quick logs (lib/quickLog.ts). */
 const NEW_LOG = "accountability:demo-quicklog:new";
 
+/** Goal changes not yet saved start with this (lib/unsent.ts). */
+const UNSENT = "accountability:cache:unsent:";
+
 /** Where the ninja's tour of the app is (lib/guidedTour.ts). */
 export const TOUR_KEY = "accountability:demo-tour";
 
 /** The made-up person the demo shows. */
-export const DEMO_USER = { id: "demo", name: "Demo" } as const;
+export const DEMO_USER = { id: "demo", name: "Test" } as const;
 /** Fixed id of the demo's Workout item, so a link can open its page straight away. */
 export const DEMO_WORKOUT_ID = "demo-workout";
 
@@ -40,84 +46,44 @@ const session = (): Storage | undefined => {
   }
 };
 
-/** Whether this tab is showing the demo. Reads ?demo=1 / ?demo=0 in the address first. */
-export function isDemo(): boolean {
-  // Jan 2 (his call): no demo on the real app; the test site (built from the test branch) is always sample data.
-  if (!IS_TEST) return false;
-  if (typeof window === "undefined") return false;
-  let asked: string | null = null;
-  try {
-    asked = new URLSearchParams(window.location.search).get("demo");
-  } catch {
-    // No address to read.
-  }
+/** Whether this copy shows the sample data. Jan 2 (his call): the test site always does, the real app never does. */
+export const isDemo = (): boolean => IS_TEST && typeof window !== "undefined";
+
+export type Sample = "sample" | "empty" | "new";
+
+/** Which of the three the tab shows from now on. Storage blocked: it stays the sample. */
+export function showSample(kind: Sample) {
   const s = session();
-  if (asked === "new") {
-    try {
-      s?.setItem(NEW, "1");
-      s?.setItem(FLAG, "1");
-    } catch {
-      // Storage blocked: the demo shows while ?demo=new stays in the address.
-    }
-    return true;
-  }
-  if (asked === "1" || asked === "empty") {
-    try {
-      s?.removeItem(NEW);
-      const wantEmpty = asked === "empty";
-      if ((s?.getItem(EMPTY) === "1") !== wantEmpty) {
-        // Switching between the sample and the empty demo: start afresh.
-        s?.removeItem(DEMO_DATA_KEY);
-        dropUnsent(s);
-        if (wantEmpty) s?.setItem(EMPTY, "1");
-        else s?.removeItem(EMPTY);
-      }
-      s?.setItem(FLAG, "1");
-    } catch {
-      // Storage blocked: the demo shows while ?demo=1 stays in the address.
-    }
-    return true;
-  }
-  // The test site has no way out of the sample data: it never reads or writes the Sheet.
   try {
-    s?.setItem(FLAG, "1");
+    if (kind === "new") return s?.setItem(NEW, "1");
+    s?.removeItem(NEW);
+    const wantEmpty = kind === "empty";
+    if ((s?.getItem(EMPTY) === "1") === wantEmpty) return;
+    // Switching between the sample and the empty one: start afresh.
+    s?.removeItem(DEMO_DATA_KEY);
+    dropUnsent(s);
+    if (wantEmpty) s?.setItem(EMPTY, "1");
+    else s?.removeItem(EMPTY);
   } catch {
-    // Storage blocked: still sample data.
+    // Storage blocked.
   }
-  return true;
 }
+
+/** Runs in <head> on the test site only: does what showSample does for an address that asks for one, then takes the ask
+ *  out of the address, so the links and the address bar stay plain. */
+export const TEST_LINK_SCRIPT = `(function(){try{var u=new URL(location.href),p=u.searchParams,q=p.get("show")||p.get("demo"),s=sessionStorage;if(!q)return;if(q==="new")s.setItem("${NEW}","1");else if(q!=="0"){s.removeItem("${NEW}");var e=q==="empty";if((s.getItem("${EMPTY}")==="1")!==e){s.removeItem("${DEMO_DATA_KEY}");Object.keys(s).forEach(function(k){if(k.indexOf("${UNSENT}")===0)s.removeItem(k)});if(e)s.setItem("${EMPTY}","1");else s.removeItem("${EMPTY}")}}p.delete("show");p.delete("demo");history.replaceState(history.state,"",u.pathname+u.search+u.hash)}catch(e){}})();`;
 
 /** Demo goal changes not yet saved (lib/unsent.ts keeps them under this start) go with the demo's data. */
 function dropUnsent(s: Storage | undefined) {
   if (!s) return;
   const keys: string[] = [];
-  for (let i = 0; i < s.length; i++) if (s.key(i)?.startsWith("accountability:cache:unsent:")) keys.push(s.key(i)!);
+  for (let i = 0; i < s.length; i++) if (s.key(i)?.startsWith(UNSENT)) keys.push(s.key(i)!);
   for (const k of keys) s.removeItem(k);
 }
 
-/** Ends the demo in this tab and throws away its sample data. */
-export function leaveDemo() {
-  const s = session();
-  try {
-    s?.removeItem(FLAG);
-    s?.removeItem(EMPTY);
-    s?.removeItem(DEMO_DATA_KEY);
-    s?.removeItem(NEW);
-    dropUnsent(s);
-  } catch {
-    // Nothing stored.
-  }
-  forgetNewPerson();
-}
-
-/** Whether the demo is showing the app to someone new (?demo=new). */
+/** Whether the demo is showing the app to someone new. */
 export function isNewDemo(): boolean {
   if (!isDemo()) return false;
-  try {
-    if (new URLSearchParams(window.location.search).get("demo") === "new") return true;
-  } catch {
-    // No address to read.
-  }
   try {
     return session()?.getItem(NEW) === "1";
   } catch {
@@ -157,25 +123,15 @@ export function forgetNewPerson() {
   }
 }
 
-/** The ?demo= value for links inside the demo, so a tap never switches from one kind of demo to another. */
-export function demoParam(): "1" | "empty" | "new" {
-  return isNewDemo() ? "new" : isEmptyDemo() ? "empty" : "1";
-}
-
 /** For keys of things kept on this device: one set for real use, one for the demo, one for the demo's new person. */
 export const deviceScope = () => (!isDemo() ? "real" : isNewDemo() ? "demo-new" : "demo");
 /** Where an unfinished strength workout, and the Log a workout tab last used, are kept on this device. */
 export const strengthDraftKey = (scope = deviceScope()) => `accountability:strength-draft:${scope}`;
 export const workoutTabKey = (scope = deviceScope()) => `accountability:workout-tab:${scope}`;
 
-/** Whether the demo is the empty one (?demo=empty). */
+/** Whether the demo is the empty one. */
 export function isEmptyDemo(): boolean {
   if (!isDemo()) return false;
-  try {
-    if (new URLSearchParams(window.location.search).get("demo") === "empty") return true;
-  } catch {
-    // No address to read.
-  }
   try {
     return session()?.getItem(EMPTY) === "1";
   } catch {

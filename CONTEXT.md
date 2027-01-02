@@ -54,8 +54,8 @@ Addresses also take `/?day=` (the dashboard on a past day), `/log/?edit=` (an en
 - **Split**: leg, push and pull days. **Daily moves**: push-ups, pull-ups, squats, dead hang.
 - **His call**, with a date, in a comment: the owner asked for exactly this. Don't undo it without asking.
 
-Some comments are older than the code around them. They may still say "demo only", "the real page keeps the old pages"
-or `?demo=1`. Since Jan 2, 2027 both sites run the same code, apart from the test site's sample data.
+Some comments are older than the code around them. They may still say "demo only" or "the real page keeps the old
+pages". Since Jan 2, 2027 both sites run the same code, apart from the test site's sample data.
 
 ## 2. Start here
 
@@ -85,8 +85,10 @@ In a fresh clone, build (or start `npm run dev`) first. That makes `next-env.d.t
   app's code path with an empty store, without the first-time setup.
 - **Don't point a local copy at the real script to try things.** What you log there lands in the owner's Sheet.
 - The framework is Next.js 16 and differs from older versions. Read the note at the top of [AGENTS.md](AGENTS.md).
-- Useful addresses on the test site: `?style=poster` or `?style=wood` picks the look, `?demo=new`, `?demo=empty` and
-  `?demo=1` switch the sample data, and `?net=slow`, `?net=fail` or `?net=ok` pretends a bad connection.
+- Useful addresses on the test site: `?style=poster` or `?style=wood` picks the look, and `?net=slow`, `?net=fail`
+  or `?net=ok` pretends a bad connection. The plain address shows the sample data. The Test box's pick (New person, Empty)
+  is kept in the browser tab, so no link carries it; `?show=new`, `?show=empty` or `?show=sample` opens one directly.
+  Old `?demo=` links still work on both sites.
 
 ## 3. Branches and publishing
 

@@ -5,7 +5,7 @@
 // got to is saved per person (the settings tab, under "onboarding"), so leaving midway and coming back carries on from
 // there. Only someone who started the setup has that row.
 //
-// The demo's new person (?demo=new) gets it, and on the real page anyone with no goals and nothing logged
+// The demo's new person gets it, and on the real page anyone with no goals and nothing logged
 // (needsWelcome). Someone with any of it never does. See docs/ONBOARDING.md.
 import { isDemo, isNewDemo } from "./demo";
 import { getCurrentUser, markSetup, setupMark, type SetupMark } from "./session";

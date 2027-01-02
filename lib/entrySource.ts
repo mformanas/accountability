@@ -3,7 +3,6 @@
 // data, also mention that." / "If it was manually entered, have a edit icon next to it and then that edit icon will
 // take you to the log detail page."
 
-import { isDemo } from "./demo";
 import { isHealthLog } from "./healthLink";
 import type { WorkoutLog } from "./workouts";
 
@@ -31,6 +30,5 @@ export type LogTabId = "daily" | "meal" | "cardio" | "strength";
 /** The Log a goal page on that day and tab, with that entry open for editing (key as DayHistory names it). */
 export function editHref(day: string, tab: LogTabId, key: string): string {
   const q = new URLSearchParams({ day, tab, edit: key });
-  if (isDemo()) q.set("demo", "1");
   return `/log/?${q.toString()}`;
 }

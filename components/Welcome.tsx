@@ -5,7 +5,7 @@ import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, u
 import { ConnectHealthSteps } from "@/components/HealthRoute";
 import { PageLoader } from "@/components/PageLoader";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
-import { demoParam, isDemo } from "@/lib/demo";
+import { isDemo } from "@/lib/demo";
 import { foodEstimate, type FoodAnswers, type FoodEstimate } from "@/lib/foodTargets";
 import { startTour } from "@/lib/guidedTour";
 import { cleanGoals, GOAL_FIELDS, loadGoals, saveGoals, type GoalKey, type Goals } from "@/lib/goals";
@@ -109,7 +109,7 @@ export function Welcome() {
   const [blank] = useState(newDraft);
   const page = useRef<HTMLDivElement>(null);
 
-  const home = () => router.replace(`/${isDemo() ? `?demo=${demoParam()}` : ""}`);
+  const home = () => router.replace("/");
 
   /** What they have set so far; someone new has nothing, not the app's built-in numbers. */
   const load = async () => {

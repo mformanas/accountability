@@ -15,7 +15,6 @@ import { PageLoader } from "@/components/PageLoader";
 import { KpiTiles } from "@/components/KpiTiles";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { api } from "@/lib/api";
-import { demoParam, isDemo } from "@/lib/demo";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
 import { categoryEmoji } from "@/lib/fun";
 import { habitKind } from "@/lib/habitKind";
@@ -426,7 +425,7 @@ function Section({ id, day }: { id: string; day: string }) {
     <div className={`${css.wrap} ${css.onBanner}`}>
       {/* Dec 30 (his call): the banner starts the page; his name, the back arrow and the switcher sit on it. */}
       <div className={css.head}>
-        <Link href={`/?day=${day}${isDemo() ? `&demo=${demoParam()}` : ""}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
+        <Link href={`/?day=${day}`} className={`back-icon ${css.back}`} aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
         {/* Dec 31 (his call): "Show the name only on the dashboard. Remove it from any other page." */}

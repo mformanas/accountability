@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { demoParam, isDemo } from "@/lib/demo";
+import { isDemo } from "@/lib/demo";
 import { useCurrentUser } from "@/lib/session";
 import { RequireUser } from "@/components/RequireUser";
 import { checkScriptSignIn } from "@/lib/googleAuth";
@@ -30,12 +30,10 @@ const EXAMPLE_LINK = "https://script.google.com/macros/s/EXAMPLE-ONLY/exec?actio
  */
 function ConnectHealth() {
   const latest = useHealthConnected();
-  const [back, setBack] = useState("/");
-  useEffect(() => setBack(isDemo() ? `/?demo=${demoParam()}` : "/"), []);
   return (
     <div className="goals-page">
       <div className="goals-page-head">
-        <Link href={back} className="back-icon" aria-label="Back to Goal progress">
+        <Link href="/" className="back-icon" aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
         <h1 className="goals-page-title" data-long>{latest ? "Apple Health connected" : "Connect Apple Health"}</h1>

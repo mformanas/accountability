@@ -7,7 +7,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { showProblem } from "@/lib/unsent";
 import { api } from "@/lib/api";
-import { demoParam, isDemo, strengthDraftKey, workoutTabKey } from "@/lib/demo";
+import { isDemo, strengthDraftKey, workoutTabKey } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
 import { exerciseHistory } from "@/lib/exerciseHistory";
 import { HOME_MEAL, isMealGoal } from "@/lib/activity";
@@ -73,7 +73,7 @@ export function QuickLogPage() {
     <RequireUser>
       <div className="goals-page">
         <div className="goals-page-head">
-          <Link href={demo ? `/?demo=${demoParam()}` : "/"} className="back-icon" aria-label="Back to Goal progress">
+          <Link href="/" className="back-icon" aria-label="Back to Goal progress">
             <span aria-hidden="true">←</span>
           </Link>
           <h1 className="goals-page-title">Log a goal</h1>

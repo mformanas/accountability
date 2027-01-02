@@ -2,7 +2,6 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { demoParam, isDemo } from "@/lib/demo";
 import { tourHere } from "@/lib/setupOn";
 import { keepInStep } from "@/lib/firstPaint";
 import { keepTour, onTourStart, tourSpot, type TourSpot } from "@/lib/guidedTour";
@@ -118,8 +117,8 @@ type Ninja = "stand" | "go" | "away" | "in" | "wait";
 const RUN = 520;
 const GAP = 12;
 
-/** A page's address, in the demo when this is the demo. */
-const pageAt = (path: string) => `${path === "/" ? "/" : `${path}/`}${isDemo() ? `?demo=${demoParam()}` : ""}`;
+/** A page's address. */
+const pageAt = (path: string) => `${path === "/" ? "/" : `${path}/`}`;
 
 export function GuidedTour() {
   const router = useRouter();

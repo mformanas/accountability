@@ -25,7 +25,7 @@ export function RequireUser({ children }: { children: React.ReactNode }) {
     needsWelcome().then(
       (needs) => {
         if (!live) return;
-        if (needs) router.replace(isNewDemo() ? "/welcome/?demo=new" : "/welcome/");
+        if (needs) router.replace("/welcome/");
         else setStands(knownStanding() ?? "done");
       },
       // Couldn't tell (no connection): the page opens and says what it can't load.
@@ -46,7 +46,7 @@ export function SkipIfSignedIn() {
   const router = useRouter();
   useEffect(() => {
     if (user) router.replace("/");
-    else if (user === null && isNewDemo()) router.replace("/welcome/?demo=new");
+    else if (user === null && isNewDemo()) router.replace("/welcome/");
   }, [user, router]);
   return null;
 }
