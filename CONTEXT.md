@@ -220,11 +220,22 @@ How the numbers work:
   (`components/HabitStatsView.tsx`) and waits for them, so no total comes from part of a period. Figures that look
   at all history (a best streak, the Over time average) say "since" the oldest loaded month until older days are in.
   The first-entry date, "nothing logged yet" checks and Set goals' latest weight search back a year at a time.
-- Workouts load by period the same way once the script narrows `workout_logs` (`docs/NARROW-READS.md`). Pages ask `workoutApi.between(from, to)`; Log a goal's last-used weights and
-  "Done before" ask for the newest 100 logs, found a year at a time. A script that doesn't narrow the tab sends it
-  whole, which is kept as covering every date, as before. Each Apple Health workout not yet in the log is copied into
-  it once (`lib/healthImport.ts`): the script's `healthNew` sends only those; without it, every Apple Health workout
-  is compared with the log.
+- Workouts load by period the same way (`docs/NARROW-READS.md`). Pages ask `workoutApi.between(from, to)`; Log a goal's
+  last-used weights and "Done before" ask for the newest 100 logs, found a year at a time. A script that doesn't narrow
+  the tab sends it whole, which is kept as covering every date. A period's Apple Health workouts are read together with
+  its logs (whole rows for a month or less, rows without details for longer), so pairing adds no round of its own.
+- Each Apple Health workout not yet in the log is copied into it once (`lib/healthImport.ts`), beside the page, not in
+  front of it: once per page load, after the start-over check, one browser tab at a time (Web Locks). The script's
+  `healthNew` sends only those; without it, every Apple Health workout is compared with the log. When it adds any,
+  `bumpData` tells the open page (`useDataChanged` in `lib/changes.ts`), which adds up again and keeps showing what it
+  has until the new numbers are in. A failed check changes nothing on the page. Log ids are `health-<id>`, saved by
+  upsert, so a workout can't be added twice.
+- Opening a page is one round of calls: reads go out together with the start-over check (`withStartOver` in
+  `lib/store/healthFrom.ts`) and are handed over only once it has passed; a new start day reloads the page first, so
+  nothing old shows. Apple Health reads hold their rows until the check answers (`startKnown` in `lib/store/sheets.ts`),
+  and days not yet asked for go out at once even while another read is on its way. Writes still wait for the check.
+  On a browser that hasn't opened the app before, the setup check (`lib/onboarding.ts`) comes first, so that visit
+  takes one more round.
 - Two browser stores matter on the real app: unsent goal changes survive a reload, and so does a half-typed workout.
 
 How race plans work (`lib/racePlan.ts`):

@@ -1,6 +1,6 @@
 import { memoryStore } from "./memory";
 import { withStartOver } from "./healthFrom";
-import { forgetSheetRead, setStartDay, sheetsStore } from "./sheets";
+import { forgetSheetRead, setStartDay, sheetsStore, startChecking } from "./sheets";
 import type { Store } from "./types";
 import { watched } from "./watch";
 
@@ -10,7 +10,7 @@ import { watched } from "./watch";
  * build time, or, in development only, keeps data in this browser so the app can be tried without any Google setup.
  */
 /** The real page's store: the Sheet, with a person's start-over day applied (lib/store/healthFrom.ts). */
-const realStore = withStartOver(sheetsStore, () => forgetSheetRead("settings"), setStartDay);
+const realStore = withStartOver(sheetsStore, () => forgetSheetRead("settings"), setStartDay, startChecking);
 
 export function getStore(): Store {
   // Written out (not IS_TEST from lib/site.ts) so the real build drops the sample data altogether.

@@ -6,6 +6,7 @@ import { healthRecords, isHealthLog, linkHealth, type HealthRecord } from "../he
 import { handRows } from "../handLogs";
 import type { LogEntry } from "../quickLog";
 import { cleanMinutes } from "../duration";
+import { bumpData } from "../changes";
 import { checkScriptSignIn, googleBuiltIn, idToken, needSignIn } from "../googleAuth";
 import { withBase } from "../paths";
 import { readWeightCell, WEIGHT_ROW_ID, type WeightEntry } from "../weight";
@@ -295,13 +296,30 @@ const padCells = (tab: Tab, r: unknown) => {
  * Health row dated before it is dropped right here, so it never shows, counts, or becomes a workout log.
  */
 const startDays = new Map<string, string>();
+/*
+ * Jan 2 (his call, a faster opening): reads go out while the start-over check is still being asked, instead of after
+ * it. What comes back is held until the check has answered, so a Health row dated before the start day is still never
+ * kept or shown. startChecking marks the check as asked; setStartDay, its answer, lets the held rows through. A check
+ * that ends in a reload (a new start day) never answers, so nothing held is used.
+ */
+const startChecks = new Map<string, { asked: Promise<void>; answered: () => void }>();
+export function startChecking(userId: string) {
+  const id = userId.toLowerCase();
+  if (startChecks.has(id)) return;
+  let answered = () => {};
+  const asked = new Promise<void>((done) => (answered = done));
+  startChecks.set(id, { asked, answered });
+}
+const startKnown = (userId: string) => startChecks.get(userId.toLowerCase())?.asked ?? Promise.resolve();
 export function setStartDay(userId: string, day: string | null) {
   if (day) startDays.set(userId.toLowerCase(), day);
   else startDays.delete(userId.toLowerCase());
+  startChecking(userId);
+  startChecks.get(userId.toLowerCase())!.answered();
 }
 
 async function healthRead(tab: HealthTab, userId: string, extra: Record<string, unknown>) {
-  const data = await call({ action: "read", tab, user: userId, ...extra });
+  const [data] = await Promise.all([call({ action: "read", tab, user: userId, ...extra }), startKnown(userId)]);
   const start = startDays.get(userId) ?? "";
   const at = HEALTH_DATE_AT[tab];
   const rows = ((data.rows as unknown[][]) ?? [])
@@ -314,20 +332,31 @@ async function healthRead(tab: HealthTab, userId: string, extra: Record<string, 
 const keyOfRow = (tab: HealthTab, r: string[]) =>
   tab === "health_daily" ? `${r[1]}|${r[2]}` : tab === "health_workouts" ? r[1] : r[1];
 
-/** This person's rows of a Health tab dated from..to, fetching only the days not kept yet. */
+/** The days of each Health tab asked for so far this page load, reads still on their way included. */
+const askedDays = new Map<string, { lo: string; hi: string }>();
+
+/**
+ * This person's rows of a Health tab dated from..to, fetching only the days not kept yet. Jan 2: days that no read has
+ * asked for go out at once, even while another read is still on its way (the dashboard asks for a week and for 60
+ * days together), and the two are put together when both are back.
+ */
 function healthRange(tab: HealthTab, userId: string, from: string, to: string): Promise<string[][]> {
   const key = `${tab}|${userId}`;
+  const at = HEALTH_DATE_AT[tab];
+  const within = (span: Span) => span.rows.filter((r) => r[at].slice(0, 10) >= from && r[at].slice(0, 10) <= to);
   const before = spans.get(key) ?? Promise.resolve<Span>({ rows: [], lo: null, hi: null, whole: false, first: "" });
-  const next = before.then(async (span) => {
-    if (span.whole || (span.lo !== null && span.hi !== null && from >= span.lo && to <= span.hi)) return span;
-    const asks: [string, string][] =
-      span.lo === null || span.hi === null
-        ? [[from, to]]
-        : [
-            ...(from < span.lo ? [[from, dayShift(span.lo, -1)] as [string, string]] : []),
-            ...(to > span.hi ? [[dayShift(span.hi, 1), to] as [string, string]] : []),
-          ];
-    const got = await Promise.all(asks.map(([f, t]) => healthRead(tab, userId, { from: f, to: t })));
+  const had = askedDays.get(key);
+  const asks: [string, string][] = !had
+    ? [[from, to]]
+    : [
+        ...(from < had.lo ? [[from, dayShift(had.lo, -1)] as [string, string]] : []),
+        ...(to > had.hi ? [[dayShift(had.hi, 1), to] as [string, string]] : []),
+      ];
+  if (!asks.length) return before.then(within);
+  askedDays.set(key, { lo: had && had.lo < from ? had.lo : from, hi: had && had.hi > to ? had.hi : to });
+  const reads = Promise.all(asks.map(([f, t]) => healthRead(tab, userId, { from: f, to: t })));
+  const next = Promise.all([before, reads]).then(([span, got]): Span => {
+    if (span.whole) return span;
     if (got.some((g) => !g.filtered)) {
       const all = got.find((g) => !g.filtered)!;
       return { rows: all.rows, lo: null, hi: null, whole: true, first: "" };
@@ -343,12 +372,14 @@ function healthRange(tab: HealthTab, userId: string, from: string, to: string): 
     };
   });
   spans.set(key, next);
-  // A failed read isn't kept, so the next ask tries again from what was there before.
+  // A failed read isn't kept: the next ask starts again from nothing, so it never waits on a failed one.
   next.catch(() => {
-    if (spans.get(key) === next) spans.set(key, before);
+    if (spans.get(key) === next) {
+      spans.delete(key);
+      askedDays.delete(key);
+    }
   });
-  const at = HEALTH_DATE_AT[tab];
-  return next.then((span) => span.rows.filter((r) => r[at].slice(0, 10) >= from && r[at].slice(0, 10) <= to));
+  return next.then(within);
 }
 
 /** The person's oldest date in a Health tab, without reading the tab whole (a one-day read reports it). */
@@ -441,6 +472,24 @@ function healthLiteIn(userId: string, from: string, to: string): Promise<string[
 
 /** Full health_workouts rows by id, fetching only those not kept yet. */
 const fullById = new Map<string, Map<string, string[]>>();
+
+/** A short period's Apple Health workouts with their details, kept by id too, so pairing needs no second call. */
+const fullReads = new Map<string, Promise<string[][]>>();
+function healthFullIn(userId: string, from: string, to: string): Promise<string[][]> {
+  const key = `${userId}|${from}|${to}`;
+  let p = fullReads.get(key);
+  if (!p) {
+    p = healthRead("health_workouts", userId, { from, to }).then(({ rows }) => {
+      const kept = fullById.get(userId) ?? new Map<string, string[]>();
+      fullById.set(userId, kept);
+      for (const r of rows) kept.set(r[1], r);
+      return rows.filter((r) => r[2].slice(0, 10) >= from && r[2].slice(0, 10) <= to);
+    });
+    p.catch(() => fullReads.delete(key));
+    fullReads.set(key, p);
+  }
+  return p;
+}
 async function healthFullByIds(userId: string, ids: string[]): Promise<string[][]> {
   const kept = fullById.get(userId) ?? new Map<string, string[]>();
   fullById.set(userId, kept);
@@ -469,7 +518,10 @@ function healthWorkoutLite(userId: string): Promise<WorkoutRows> {
   const p = healthRead("health_workouts", userId, { omit: ["details_json"] }).then(({ rows, filtered }) => {
     // An older script sent every full row: keep them for date reads of the tab too, so it isn't read twice.
     const key = `health_workouts|${userId}`;
-    if (!filtered && !spans.has(key)) spans.set(key, Promise.resolve({ rows, lo: null, hi: null, whole: true, first: "" }));
+    if (!filtered && !spans.has(key)) {
+      spans.set(key, Promise.resolve({ rows, lo: null, hi: null, whole: true, first: "" }));
+      askedDays.set(key, { lo: "0000-01-01", hi: "9999-12-31" });
+    }
     return { lite: rows, whole: !filtered, full: filtered ? new Map<string, string[]>() : new Map(rows.map((r) => [r[1], r])) };
   });
   workoutRows.set(userId, p);
@@ -530,60 +582,80 @@ async function healthSteps(userId: string, from: string, to: string): Promise<Ma
 }
 
 /*
- * Apple Health workouts (health_workouts, from the Health Sync iPhone app) become workout logs the first time
- * the logs are read after they arrive (see healthImport.ts): once per page load per person, and again after
- * Refresh. Its reads share the kept tab copies, so it adds no calls of its own unless it has rows to save.
+ * Apple Health workouts (health_workouts, from the Health Sync iPhone app) become workout logs (see healthImport.ts):
+ * once per page load per person. Jan 2 (his call, a faster opening): the check runs beside the page, not in front
+ * of it. It starts with the first read of the logs, waits for the start-over check (so nothing from before the start
+ * day is ever added), and when it added something, the open page adds up again (lib/changes.ts), keeping what it
+ * shows until the new numbers are in. Two tabs of the same browser take turns, so the second finds nothing left to
+ * add; the log ids are fixed by the Apple Health id anyway, so a row can only ever be saved once. A failed check
+ * changes nothing on the page and is tried again on the next page load.
  * A script deployed before the Health tabs existed answers "Unknown tab"; the logs then load as before.
  */
 const healthChecks = new Map<string, Promise<void>>();
+
+/** Runs `job` while holding this browser's lock for the import, so two tabs never import at the same time. */
+async function oneTabAtATime(userId: string, job: () => Promise<boolean>): Promise<boolean> {
+  const locks = typeof navigator !== "undefined" ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  if (!locks) return job();
+  return (await locks.request(`accountability:health-import:${userId}`, job)) as unknown as boolean;
+}
 
 function importHealthWorkouts(userId: string): Promise<void> {
   const last = healthChecks.get(userId);
   if (last) return last;
   const run = (async () => {
-    const rowsOf = (rows: unknown[][]) => rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "")) : []));
-    // A script with healthNew (docs/NARROW-READS.md) sends only the Apple Health workouts not in the log yet, so
-    // nothing else is read. Without it, every Apple Health workout is compared with the log, as before.
-    if (await importNew(userId, rowsOf)) return;
-    const { lite } = await healthWorkoutLite(userId);
-    if (!lite.length) return;
-    const [logs, cats] = await Promise.all([readRows("workout_logs"), readRows("categories")]);
-    // Only the Health workouts not in the log yet need their full row (planHealthImport skips the rest anyway).
-    const logged = new Set(rowsOf(logs).filter((r) => String(r[1]).toLowerCase() === userId).map((r) => r[0]));
-    const healthRows = await healthWorkoutsFull(userId, (r) => !logged.has(`health-${r[1]}`));
-    if (!healthRows.length) return;
-    const { writes } = planHealthImport({
-      healthRows,
-      logRows: rowsOf(logs),
-      categoryRows: rowsOf(cats),
-      userId,
+    await startKnown(userId);
+    const added = await oneTabAtATime(userId, async () => {
+      const rowsOf = (rows: unknown[][]) => rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "")) : []));
+      // A script with healthNew (docs/NARROW-READS.md) sends only the Apple Health workouts not in the log yet, so
+      // nothing else is read. Without it, every Apple Health workout is compared with the log, as before.
+      const viaNew = await importNew(userId, rowsOf);
+      if (viaNew !== null) return viaNew;
+      const { lite } = await healthWorkoutLite(userId);
+      if (!lite.length) return false;
+      // Every log, through the same read the pages use (a script that doesn't narrow the tab sends it whole once).
+      const [logs, cats] = await Promise.all([logRange(userId, "0000-01-01", "9999-12-31"), readRows("categories")]);
+      // Only the Health workouts not in the log yet need their full row (planHealthImport skips the rest anyway).
+      const logged = new Set(logs.rows.map((r) => r[0]));
+      const healthRows = await healthWorkoutsFull(userId, (r) => !logged.has(`health-${r[1]}`));
+      if (!healthRows.length) return false;
+      const { writes } = planHealthImport({ healthRows, logRows: logs.rows, categoryRows: rowsOf(cats), userId });
+      await saveWrites(writes);
+      return writes.length > 0;
     });
-    await saveWrites(writes);
+    if (added) bumpData();
   })().catch(() => {});
   healthChecks.set(userId, run);
   return run;
 }
 
-/** The import through the script's healthNew: true when the script has it (whatever it found), false otherwise. */
-async function importNew(userId: string, rowsOf: (rows: unknown[][]) => string[][]): Promise<boolean> {
+/** The import through the script's healthNew: whether it added anything, or null when the script doesn't have it. */
+async function importNew(userId: string, rowsOf: (rows: unknown[][]) => string[][]): Promise<boolean | null> {
   let cats: string[][] | null = null;
+  let added = false;
+  const start = startDays.get(userId) ?? "";
   // At most 300 come per answer; after a big history send, a few rounds bring the rest in.
   for (let round = 0; round < 20; round++) {
     let data: Record<string, unknown>;
     try {
       data = await call({ action: "healthNew", tab: "health_workouts", user: userId });
     } catch (e) {
-      if (/Unknown (action|tab)/i.test(String(e))) return false;
+      if (/Unknown (action|tab)/i.test(String(e))) return null;
       throw e;
     }
-    const rows = rowsOf((data.rows as unknown[][]) ?? []).map((r) => padCells("health_workouts", r));
-    if (!rows.length) return true;
-    cats ??= rowsOf(await readRows("categories"));
-    const { writes } = planHealthImport({ healthRows: rows, logRows: [], categoryRows: cats, userId });
-    await saveWrites(writes);
-    if (data.more !== true) return true;
+    const sent = rowsOf((data.rows as unknown[][]) ?? []).map((r) => padCells("health_workouts", r));
+    // Workouts from before the start-over day are never added (healthNew keeps sending them, as they have no log).
+    const rows = sent.filter((r) => !start || r[HEALTH_DATE_AT.health_workouts].slice(0, 10) >= start);
+    if (rows.length) {
+      cats ??= rowsOf(await readRows("categories"));
+      const { writes } = planHealthImport({ healthRows: rows, logRows: [], categoryRows: cats, userId });
+      await saveWrites(writes);
+      added ||= writes.length > 0;
+    }
+    // Rows from before the start day come back every time (they never get a log), so a round with none left stops.
+    if (data.more !== true || !rows.length) return added;
   }
-  return true;
+  return added;
 }
 
 /**
@@ -614,9 +686,15 @@ async function saveWrites(writes: { action: "upsert"; tab: string; keyColumns: n
  * time (healthLink.ts), plus the Health workouts themselves. Without the Health tab, the logs come back as they are.
  */
 async function linkedLogs(userId: string, alsoDate?: string, period?: [string, string]): Promise<{ logs: WorkoutLog[]; records: HealthRecord[]; owner: Map<string, string> }> {
-  await importHealthWorkouts(userId);
-  // With a period, only that period's logs are read (and paired), so a page reads a year, not every workout.
-  const ranged = period ? await logRange(userId, period[0], period[1]) : null;
+  void importHealthWorkouts(userId);
+  // With a period, only that period's logs are read (and paired), so a page reads a year, not every workout. The
+  // period's Apple Health workouts are asked for at the same time: whole rows for a month or less (the dashboard's
+  // week, a calendar month), rows without details for longer, with the full rows then fetched for the days paired.
+  const short = !!period && dayShift(period[0], 31) >= period[1];
+  const [ranged, periodHealth] = await Promise.all([
+    period ? logRange(userId, period[0], period[1]) : null,
+    period ? (short ? healthFullIn(userId, period[0], period[1]) : healthLiteIn(userId, period[0], period[1])).catch(() => null) : null,
+  ]);
   const cells = ranged ? ranged.rows : (await readTab("workout_logs")).map((r) => r.cells);
   const input = cells
     .filter((cells) => cells[1].toLowerCase() === userId && !isRemovedLog(cells[4]))
@@ -640,10 +718,12 @@ async function linkedLogs(userId: string, alsoDate?: string, period?: [string, s
     if (alsoDate) days.add(alsoDate);
     const linkedIds = new Set(typed.flatMap((l) => l.healthLinks ?? []));
     // A period pairs from that period's Apple Health workouts (and any linked by hand), never every one.
-    const rows =
-      period && ranged && !ranged.whole
-        ? await healthFullByIds(userId, [...(await healthLiteIn(userId, period[0], period[1])).filter((r) => days.has(r[2].slice(0, 10))).map((r) => r[1]), ...linkedIds])
-        : await healthWorkoutsFull(userId, (r) => days.has(r[2].slice(0, 10)) || linkedIds.has(r[1]));
+    let rows: string[][];
+    if (period && ranged && !ranged.whole && periodHealth) {
+      const onDays = periodHealth.filter((r) => days.has(r[2].slice(0, 10))).map((r) => r[1]);
+      // Whole rows already in hand need no second call; only hand links outside them are fetched by id.
+      rows = await healthFullByIds(userId, [...onDays, ...linkedIds]);
+    } else rows = await healthWorkoutsFull(userId, (r) => days.has(r[2].slice(0, 10)) || linkedIds.has(r[1]));
     records = healthRecords(rows, userId);
   } catch {}
   if (!records.length) return { logs: input.map((i) => i.log), records, owner: new Map() };
@@ -872,11 +952,14 @@ export const sheetsStore: Store = {
 
   async listHealthDaily(userId, from, to) {
     let daily: HealthRows["daily"] = [];
+    let hand: Promise<LogEntry[]> | null = null;
     try {
       const cols = SCHEMA.health_daily as readonly string[];
+      // The hand-logged entries are asked for at the same time, not after.
+      hand = handEntries(userId);
       daily = (await healthRange("health_daily", userId, from, to)).map((cells) => Object.fromEntries(cols.slice(1).map((c, i) => [c, cells[i + 1]])));
     } catch {}
-    return [...daily, ...handRows(await handEntries(userId), daily, from, to)];
+    return [...daily, ...handRows(await (hand ?? handEntries(userId)), daily, from, to)];
   },
 
   async firstTypedDate(userId) {
