@@ -626,7 +626,7 @@ export function IndiaDash({ pairs, weight, open, openWeight, openRest, openSecti
   // Home meal has no target (view only, his Dec 31 call) but still shows in Daily goals.
   // Jan 1 (his words): "Just the four sections of daily goal, nutrition, cardio, and strengths." Cardio always shows
   // its three, with the week's distance where no goal or plan sets one; someone new sees only what they set up.
-  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "options" || (d.show && d.done > 0) || (d.group === "cardio" && (w?.target || !isNewPerson()))));
+  const g0 = (gs: string[]) => pairs.filter(({ d, w }) => gs.includes(d.group) && (d.target || d.kind === "options" || (d.show && d.done > 0) || (d.group === "cardio" && !isOwn(d) && (w?.target || !isNewPerson()))));
   const g = (gs: string[]) => (gs.some((x) => hide.includes(x === "workouts" ? "strength" : x === "calories" || x === "macros" ? "nutrition" : x)) ? [] : g0(gs));
   const daily = g(["daily"]);
   const cardio = g(["cardio"]);
