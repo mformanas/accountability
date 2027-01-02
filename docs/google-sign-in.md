@@ -15,7 +15,14 @@ data and read nothing. A link made before codes keeps working until the first sy
 2. If it asks to set up the Google Auth Platform first: app name (e.g. Accountability), support email, audience
    **External**, contact email, agree, Create.
 3. **Create client**: type **Web application**, any name.
-4. **Authorized JavaScript origins**: add `https://mformanas.github.io` (no path). Leave redirect URIs empty.
+4. **Authorized JavaScript origins**: add `https://mformanas.github.io` (no path; Google refuses a path here).
+   **Authorized redirect URIs**: add `https://mformanas.github.io/accountability/signin/`, exactly, with the last slash.
+   The button sends the whole page to Google and Google sends it back to that address with the sign-in in the
+   address's `#` part (OpenID Connect, `response_type=id_token`), which a static site can read. No popup: Google's
+   popup left a white page on a phone (Jan 2). A wrong or missing address shows Google's `Error 400:
+   redirect_uri_mismatch` after the press. The page checks a one-time nonce and state and takes the sign-in out of the
+   address at once; the script checks Google's signature, the client ID and the expiry as before, so this needed no
+   script change.
 5. Create, and copy the **Client ID** (ends in `.apps.googleusercontent.com`). No secret is needed.
 
 Sign in with Google asks only for name, email and profile picture, so no Google review is needed and it works
