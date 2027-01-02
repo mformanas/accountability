@@ -863,9 +863,16 @@ export function SetGoalsCalendar() {
             {/* Jan 2 (his call): "do mention somewhere that I will be able to see the details in the calendar tab." */}
             <p className={styles.note}>
               See each day&apos;s training in the{" "}
-              <button type="button" className={styles.noteLink} onClick={() => showCalendar(plan.first && plan.first > today ? plan.first : today)}>
+              <a
+                href="#calendar"
+                className={styles.noteLink}
+                onClick={(e) => {
+                  e.preventDefault();
+                  showCalendar(plan.first && plan.first > today ? plan.first : today);
+                }}
+              >
                 Calendar tab
-              </button>
+              </a>
               .
             </p>
             <button type="button" className={`text-button ${styles.start}`} onClick={addRace} hidden={editingRace !== null}>

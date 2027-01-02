@@ -183,7 +183,7 @@
 .raceCard[data-priority="C"] { border-left-color: var(--id-ride, #1fb89a); }
 /* The race form's two questions under its details, and a sport's race note over its own weekly distance (Jan 2). */
 .raceAsk { display: grid; gap: 8px; margin-top: 6px; padding-top: 14px; border-top: 1.5px solid color-mix(in srgb, var(--gs-line, var(--ink)) 35%, transparent); }
-:global(:root[data-demo][data-dtheme] .goals-page) .panel .noteLink.noteLink.noteLink.noteLink { display: inline; min-height: 0; padding: 4px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; font: inherit !important; font-weight: 800 !important; letter-spacing: 0 !important; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.noteLink { padding: 6px 0; color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 .sportRow { display: grid; gap: 6px; padding-bottom: 8px; }
 .raceFoot { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .raceFoot .note { flex: 1 1 12rem; }
