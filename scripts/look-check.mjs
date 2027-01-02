@@ -81,12 +81,14 @@ const ws = new WebSocket(wsUrl);
 await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
 let id = 0;
 const waiting = new Map(), heard = new Set();
+/** A page that asks before it is left ("unsaved changes") is let go, or nothing else on it would answer. */
+heard.add((m) => { if (m.method === "Page.javascriptDialogOpening") send("Page.handleJavaScriptDialog", { accept: true }, m.sessionId).catch(() => {}); });
 ws.onmessage = ({ data }) => {
   const m = JSON.parse(data);
   if (m.id) { const w = waiting.get(m.id); waiting.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); }
   else for (const h of heard) h(m);
 };
-const send = (method, params = {}, sessionId) => new Promise((ok, no) => { waiting.set(++id, [ok, no]); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+const send = (method, params = {}, sessionId) => new Promise((ok, no) => { const late = setTimeout(() => no(new Error(`${method} took too long`)), 60000); waiting.set(++id, [(r) => { clearTimeout(late); ok(r); }, (e) => { clearTimeout(late); no(e); }]); ws.send(JSON.stringify({ id, method, params, sessionId })); });
 
 /** In the page before anything else: the clock and the random numbers start the same every time. */
 const STILL = `(()=>{const D=Date,at=new D("${NOW}").getTime(),t0=D.now(),now=()=>at+(D.now()-t0);window.Date=class extends D{constructor(...a){a.length?super(...a):super(now())}static now(){return now()}};let s=7;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;

@@ -4,7 +4,7 @@
 # - The changed places go to the look-check branch (report.md and changed/), one commit a run.
 # - Every picture is in the run's "look-check" file, kept for two weeks.
 # - To compare with an older version instead of main, put a line "Look-before: <commit>" in the commit message.
-# - A run is never cut short by the next push; the newest push waits for it.
+# - Every push gets its own run, side by side with earlier ones.
 # - A line "Look-only: <words>" limits it to the pages whose name has those words.
 name: Look check
 
@@ -15,10 +15,6 @@ on:
 
 permissions:
   contents: write
-
-concurrency:
-  group: look-check
-  cancel-in-progress: false
 
 env:
   NEXT_PUBLIC_SITE: test
@@ -71,7 +67,7 @@ jobs:
   look:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -95,6 +91,7 @@ jobs:
 
   report:
     needs: [build, look]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -128,5 +125,9 @@ jobs:
           cp ../report/report.md ../report/report.json . && { cp -r ../report/changed . 2>/dev/null || true; }
           printf '\nBefore: %s\nAfter: %s\n' "$BEFORE" "$GITHUB_SHA" >> report.md
           git add -A
-          git -c user.name="Look check" -c user.email="noreply@github.com" commit -qm "Look check of ${GITHUB_SHA::7} against ${BEFORE::7}"
-          git push -q origin HEAD:refs/heads/look-check
+          git config user.name "Look check" && git config user.email "noreply@github.com"
+          for go in 1 2 3; do
+            git commit -qm "Look check of ${GITHUB_SHA::7} against ${BEFORE::7}"
+            git push -q origin HEAD:refs/heads/look-check && break
+            git fetch -q origin look-check && git reset -q --soft FETCH_HEAD
+          done
