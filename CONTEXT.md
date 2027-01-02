@@ -210,7 +210,7 @@ The script runs inside the owner's Google account. **Pushing to GitHub doesn't u
 | --- | --- | --- |
 | `apps-script/Code.gs` | Reads and writes rows, and takes Health Sync's data | Yes |
 | `apps-script/SignIn.gs` | Checks Google sign-in and limits each person to their own rows | Yes, with the client ID filled in |
-| `apps-script/SheetSize.gs` | Emails the owner when the Sheet is 90% full | Being added (on `test` first). See [Still open](#14-still-open). |
+| `apps-script/SheetSize.gs` | Emails the owner when the Sheet is 90% full | Yes. It runs by itself every Monday (set up Jan 2, 2027). In the repository it is on `test` only for now. |
 
 To change it:
 
@@ -441,10 +441,11 @@ As of Jan 2, 2027. Remove a line when it's settled.
 Waiting on the owner:
 
 - Build Health Sync again from Xcode. The latest Swift code has not been compiled by whoever wrote it. It adds stand hours, meals one by one, full history and the private code.
-- Turn on the 90% full email, once `SheetSize.gs` is pasted: run `setUpSheetSizeCheck` in the script editor and allow
-  sending email.
 - Decide: should weeks start on Sunday or Monday everywhere?
 - Decide: should two Apple Health recordings of the same run (watch and phone) count once? Today both count.
+
+Being worked on (see [docs/WORKING-ON.md](docs/WORKING-ON.md)): a start date for the training plan in the first-time setup,
+the full design system with a page of every component, and a clean-up of unused code.
 
 Known gaps:
 
