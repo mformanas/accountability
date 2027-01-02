@@ -4,6 +4,8 @@
 - **test** is where all new work goes. It builds the test site: https://mformanas.github.io/accountability/test/ ,
   on sample data only (never the Sheet, no Google sign-in). The Test box in the corner has New person, Empty and Refill.
 - A change reaches main only on Manas's word, by merging test into main.
+- Rule (Manas, Jan 2): the test site never asks for a Google sign-in, New person's walk-through included. Keep
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID empty in the test build (pages.yml).
 - Old ?demo=1 / ?demo=new / ?demo=empty addresses on the real app open the same page on the test site.
 - v1.0 is the version Manas approved on Jan 1, 2027 (demo and real matched). pre-switch-2027-01-01 is the earlier go-back point.
 
