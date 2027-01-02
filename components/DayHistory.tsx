@@ -342,9 +342,10 @@ export function DayHistory({
         save: (v) => {
           const x = num(v.v);
           const old = num(amt.replace(/,/g, ""));
-          updateLog(e.id, { detail: `${fmt(x)} ${unit}`, health: [{ metric: "water", value: Math.round(old > 0 ? (ml * x) / old : ml), unit: "mL" }] });
+          // Jan 2: through the store, so typed water on the real page changes in the Sheet (the demo keeps it in this tab).
+          return api.updateHandLog(e.id, { detail: `${fmt(x)} ${unit}`, health: [{ metric: "water", value: Math.round(old > 0 ? (ml * x) / old : ml), unit: "mL" }] });
         },
-        remove: () => removeLog(e.id),
+        remove: () => api.removeHandLog(e.id),
       });
     }
   }

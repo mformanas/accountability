@@ -177,10 +177,21 @@ function QuickLog() {
   // Jan 2 (his call, "Every section should have a way to add a new goal"): an own goal added under Nutrition is logged
   // on the Meal tab, so the real page shows that tab for those goals alone; the meal form stays on the demo.
   const [demo] = useState(() => isDemo());
+  // Jan 2 (his call, "Yes, let them type it"): water can be typed on the real page too. It's kept in the Sheet's
+  // quick_logs tab and adds to the day's water from Apple Health, as on the demo. The box shows only once the script
+  // has that tab, so nothing typed is lost; until then the card says water comes from Apple Health.
+  const [handOk, setHandOk] = useState(false);
+  const [hand, setHand] = useState<LogEntry[]>([]);
+  useEffect(() => {
+    if (!demo) api.canSaveHandLogs().then(setHandOk, () => setHandOk(false));
+  }, [demo]);
+  useEffect(() => {
+    if (!demo && handOk) api.handLogs(day, day).then((l) => setHand(l.filter((e) => e.kind === "water")), () => {});
+  }, [demo, handOk, day, rev]);
   const ownFood = custom.some((c) => c.section === "nutrition" && c.name.trim() && !isOff(c.off, day));
   const tabs = TABS.filter(([k]) => (demo || k !== "meal" || ownFood) && (!picks || picks.tabs[k] || k === opened));
   const tab = tabs.some(([k]) => k === asked) ? asked : tabs[0]?.[0] ?? "daily";
-  const ctx = { demo, day, today, cats, custom, movesOff, weighs, picks: picks ?? null, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
+  const ctx = { demo, handOk, day, today, cats, custom, movesOff, weighs, picks: picks ?? null, logs, workoutCat, done, fail, refreshLogs, say, editLog: null, endEdit, addCat: (c: Category) => setCats((p) => (p.some((x) => x.id === c.id) ? p : [...p, c])) };
   const pick = (d: string) => {
     setDay(d > today ? today : d);
     setEditLog(null);
@@ -233,7 +244,7 @@ function QuickLog() {
         today={today}
         tab={tab}
         cats={cats}
-        entries={entries}
+        entries={demo ? entries : [...entries.filter((e) => e.kind !== "water"), ...hand]}
         workoutCat={workoutCat}
         rev={rev}
         say={(m) => {
@@ -271,6 +282,8 @@ function QuickLog() {
 type Ctx = {
   /** The demo: water and meals can be logged (kept in this tab only). */
   demo: boolean;
+  /** The real page's Sheet can keep typed water (its script has the quick_logs tab). */
+  handOk: boolean;
   day: string;
   today: string;
   cats: Category[];
@@ -391,7 +404,7 @@ function optionSetsOf(cats: Category[], custom: CustomGoal[]): OptionSets {
   return out;
 }
 
-function DailyForm({ demo, day, today, cats, custom, weighs, picks, done, fail, addCat }: Ctx) {
+function DailyForm({ demo, handOk, day, today, cats, custom, weighs, picks, done, fail, addCat }: Ctx) {
   const [steps, setSteps] = useState("");
   const [water, setWater] = useState("");
   const [weight, setWeight] = useState("");
@@ -435,16 +448,22 @@ function DailyForm({ demo, day, today, cats, custom, weighs, picks, done, fail, 
       {(!picks || waterGoal) && (
       <section className={s.card}>
         <h2>Water</h2>
-        {demo ? (
+        {demo || handOk ? (
           <>
         <Field label="Add water" value={water} onChange={setWater} unit={waterUnit} />
         <button
           type="button"
           className="primary-button"
           disabled={!(num(water) > 0)}
-          onClick={() =>
-            run(async () => {}, { date: day, kind: "water", label: "Water", detail: `${fmt(num(water))} ${waterUnit}`, health: [{ metric: "water", value: Math.round(toMl(num(water))), unit: "mL" }] }, () => setWater(""))
-          }
+          onClick={() => {
+            const entry = { date: day, kind: "water" as const, label: "Water", detail: `${fmt(num(water))} ${waterUnit}`, health: [{ metric: "water", value: Math.round(toMl(num(water))), unit: "mL" }] };
+            if (demo) run(async () => {}, entry, () => setWater(""));
+            else
+              api.addHandLog(entry).then((e) => {
+                done(e);
+                setWater("");
+              }, fail);
+          }}
         >
           Log water
         </button>
