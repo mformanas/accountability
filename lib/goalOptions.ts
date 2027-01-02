@@ -1,6 +1,6 @@
 // Jan 1 (his call): "while setting up a new goal, it could be number tracking with custom unit (or no unit), yes or no
 // type, or option type just like home meal where i can create my own options". An options goal is a record, like Home
-// meal: each option shows as a box that fills when it's logged, and it counts in no score.
+// meal: each option shows as a box that fills when it's logged, and the goal counts once any option is logged (OPTIONS_COUNT below).
 //
 // What's logged on a day is one number on the goal's checklist item: each option has a fixed bit (the first 1, the
 // second 2, the third 4...), added up. Home meal is the options goal whose options are Breakfast, Lunch and Dinner, on

@@ -94,8 +94,8 @@ function customRow(c: CustomGoal, from: string, today: string, days: number, dat
   const options = isOptionsGoal(c);
   const cat = options ? optionsItem(data.categories, c, own) : data.categories.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
   // Dec 31 (his call): "for home meal, don't mark it as done or not... So it's view only." Jan 1 (his call): an options
-  // goal of their own works the same. A record of which options were logged on the day, with no target, so it counts in
-  // no score; its boxes show before anything is logged.
+  // goal of their own works the same: a record of which options were logged on the day. Jan 2 (his call, "Any meal"): it
+  // counts as one goal, done once any option is logged (OPTIONS_COUNT). Its boxes show before anything is logged.
   if (options) {
     const had = cat ? data.checkIns.filter((r) => r.categoryId === cat.id && inRange(r.date) && r.done) : [];
     const r = had[had.length - 1];

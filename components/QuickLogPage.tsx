@@ -299,9 +299,10 @@ function OptionsCard({ goal, own, cats, day, today, done, fail, addCat }: { goal
     setMask((m) => m | bit);
     try {
       const cat = item ?? (await api.addCategory(name));
-      if (!item) addCat(cat);
       const now = (await api.checkIns(day, day)).find((r) => r.categoryId === cat.id)?.value ?? 0;
       if (!(now & bit)) await api.setAmount(day, cat.id, now | bit, true);
+      // A new item joins the list only once its log is saved, so the card reads the day back with it.
+      if (!item) addCat(cat);
       done(addLog({ date: day, kind: meal ? "cooking" : "goal", label: `${name}: ${o.label}`, detail: o.label }));
     } catch (e) {
       setMask((m) => m & ~bit);

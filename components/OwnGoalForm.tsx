@@ -14,7 +14,7 @@ import styles from "./SetGoalsCalendar.module.css";
  * the fields: tracking asks for a daily amount and its unit, yes or no asks only for the name. A saved goal keeps its
  * type, because older entries were logged that way; to switch, delete it and add it again. Jan 1 (his call): "or option
  * type just like home meal where i can create my own options". A third type, Options: they name the choices, each logged
- * once a day as a box, in no score. Home meal is the options goal with Breakfast, Lunch and Dinner; its name stays, its
+ * once a day as a box, the goal done once any one is logged (Jan 2). Home meal is the options goal with Breakfast, Lunch and Dinner; its name stays, its
  * options can change. A saved option keeps what was logged under it: renaming keeps it under the new name, removing
  * (asked first) only stops it being offered.
  */
@@ -137,7 +137,7 @@ export function OwnGoalForm({ start, isNew, taken = [], onSave, onCancel }: { st
               Add option
             </button>
           )}
-          <p className={styles.note}>{sameOption ? "Two options have the same name." : "Each is logged once a day and shows as a box. Options count in no score."}</p>
+          <p className={styles.note}>{sameOption ? "Two options have the same name." : "Each is logged once a day and shows as a box. The goal is done for the day once any one is logged."}</p>
         </div>
       )}
       {twice && (

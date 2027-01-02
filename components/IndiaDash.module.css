@@ -225,7 +225,9 @@
 .reel { display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom; padding: 0 1px; margin: 0 -1px; }
 .strip { display: flex; flex-direction: column; transform: translateY(calc((10 + var(--d)) * -1.2em)); animation: slotSpin calc(0.7s + var(--i) * 0.09s) cubic-bezier(0.15, 0.8, 0.25, 1.06) both; }
 .strip > span { display: block; height: 1.2em; line-height: 1.2em; text-align: center; }
-@keyframes slotSpin { from { transform: translateY(0); filter: blur(1.5px); } 80% { filter: blur(0); } to { transform: translateY(calc((10 + var(--d)) * -1.2em)); filter: none; } }
+/* Jan 2: no blur while spinning. A blur on every small reel could paint as plain grey boxes over the banner and the
+   numbers while they spun (seen in a screenshot); only the number moves now. */
+@keyframes slotSpin { from { transform: translateY(0); } to { transform: translateY(calc((10 + var(--d)) * -1.2em)); } }
 @media (prefers-reduced-motion: reduce) { .strip { animation: none; } }
 /* The section cards always fill the row: 3, 2 or 1 cards stretch evenly instead of leaving a gap at the side. */
 @media (min-width: 1081px) {
