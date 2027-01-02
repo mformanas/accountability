@@ -153,6 +153,8 @@ class Tab {
   async shot() {
     await this.eval(`${TOOLS}window.__look.rest()`);
     const whole = await this.eval(`!window.__look.top()`);
+    // Charts take their card's width just after they appear; a picture before that shows a short chart.
+    await this.eval(`new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(ok,60))))`);
     const r = await this.do("Page.captureScreenshot", whole ? { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, scale: 1, ...(await this.eval(`({width:innerWidth,height:Math.min(9000,Math.max(innerHeight,document.documentElement.scrollHeight))})`)) } } : { format: "png" });
     return r.data;
   }
