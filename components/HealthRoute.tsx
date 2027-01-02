@@ -35,7 +35,7 @@ function ConnectHealth() {
         <Link href={back} className="back-icon" aria-label="Back to Goal progress">
           <span aria-hidden="true">←</span>
         </Link>
-        <h1 className="goals-page-title">Connect Apple Health</h1>
+        <h1 className="goals-page-title" data-long>Connect Apple Health</h1>
       </div>
       <div className={s.wrap} data-tab="health">
         <p className={s.connectLead}>

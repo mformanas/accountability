@@ -191,7 +191,7 @@ export function Welcome() {
             <span aria-hidden="true">←</span>
           </button>
         )}
-        <h1 className="goals-page-title">{title}</h1>
+        <h1 className="goals-page-title" data-long={title === "Connect Apple Health" || undefined}>{title}</h1>
       </div>
       <p className="visually-hidden" role="status">
         {goal ? `Goal ${n} of ${steps.length}: ${TITLE[goal]}` : title}. {say}

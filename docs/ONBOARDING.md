@@ -2,7 +2,7 @@
 
 What someone sees the first time they open the app (his calls, Dec 31 and Jan 1): their name, a race if one is coming,
 goals one habit at a time, goals of their own, Apple Health if they want it, then a short tour that ends on their
-dashboard. **Demo only** until he says to move it over.
+dashboard. On the demo and on the real page, with the same code (Jan 2, his call).
 
 Order: sign in with Google, name, race, run, bike, swim, steps, strength days, daily moves, weight, food, own goals, Apple Health, tour.
 
@@ -18,9 +18,10 @@ Try it: `?demo=new`, or **New person** in the demo box. It keeps its data beside
 | Food targets worked out from the weight goal | `lib/foodTargets.ts`, on the sum in `lib/weightGoal.ts` |
 | Daily moves (push-ups, pull-ups, squats, dead hang) | `components/WelcomeMoves.tsx`; the list and suggested amounts are `DAILY_MOVES` in `lib/goals.ts` |
 | Own goals | `components/WelcomeOwn.tsx`, with the form that Set goals uses, `components/OwnGoalForm.tsx` |
-| The tour | `components/GuidedTour.tsx`, `lib/guidedTour.ts`; also **Take the tour** in the demo's three-dot menu |
+| The tour | `components/GuidedTour.tsx`, `lib/guidedTour.ts`; also **Take the tour** in the three-dot menu |
 | Their order, and where someone got to (setting `onboarding`, per person) | `lib/onboarding.ts` |
 | Sends an unfinished new person to the setup from any page | `RequireUser` in `components/RequireUser.tsx` |
+| The real sign-in page while Google sign-in is off: type a name | `components/NameSignIn.tsx` |
 | The demo's new person | `isNewDemo()` in `lib/demo.ts`, `newcomer` in `lib/store/demo.ts` |
 | A dashboard with no goals | `NoGoalsYet` in `components/GoalProgressView.tsx` |
 
@@ -70,27 +71,32 @@ Rules it keeps:
   instead of drawing another, and the back button is in its final place from the start.
 - The first stop is about the whole dashboard, so nothing is ringed there.
 - The page behind takes no taps, so the tour logs nothing. Skip and Esc end it on the page that's up; the browser's Back
-  goes back a page in the tour; a refresh carries on. Someone with no goals gets five stops instead of six.
+  goes back a page in the tour; a refresh carries on. Someone with no goals gets four stops instead of six.
 - Running, biking and swimming are weekly distances (`runWeek`, `rideWeek`, `swimWeek` in meters for the swim). The
   dashboard's Cardio rows show them for the week; a race plan's own distances come first.
 - Links inside the demo use `demoParam()`, so a tap never switches from one kind of demo to another.
 
-Before the real page gets it:
-
-- Start the setup only when `enterName` makes a new person (save `onboarding` there). People who used the app before
-  have no such row and never see it. `needsWelcome()` is the one switch.
-- The sign-in has no password: typing a name that exists opens that person's goals and log.
-- Health Sync isn't in the App Store, so each person needs a Mac with Xcode to install it.
-- `runWeek`, `rideWeek` and `swimWeek` may hold old numbers in the Sheet (the swim in yards, from Dec 28).
-
 ## On the real page
 
-Built and **off**. One switch turns it on: `SETUP_ON_REAL` in `lib/setupOn.ts`. Google sign-in has to be on too.
+On for both: `SETUP_ON_REAL` in `lib/setupOn.ts` (`false` puts it back to the demo only). `needsWelcome` in
+`lib/onboarding.ts` decides who gets the setup, each time a page opens, from the Sheet's own answer:
 
-| Who signs in | What opens |
+| Who | What opens |
 | --- | --- |
-| A new Google account (the script gives it an id like `u-0123456789ab`) | The setup, then the tour. Leaving midway carries on from there. |
-| A new Google account that already has goals or anything logged | Their dashboard; the setup is marked done. |
-| Anyone from before Google sign-in, tied to their account in the Sheet | Their dashboard, with no extra look-ups. |
+| No goals, no plan, and nothing logged or saved themselves | The setup, then the tour. Leaving midway carries on from there. |
+| The setup finished or skipped through (setting `onboarding`, `done`) | Their dashboard, also when it is still empty. |
+| Any goal, plan, tick, weight, workout, favorite, water or meal of their own | Their dashboard. Never the setup. |
+| A read that failed | The page as it is. The setup never starts on a guess, and nothing is written. |
 
-With sign-in on and this switch still off, a new Google account lands on its dashboard: its name and the "No goals yet" card.
+- Not counted as data (`hasOwnData` in `lib/store/sheets.ts`): their name, the items everyone starts with, the
+  `health_from` row, other people's rows, removed logs, and what Apple Health sent, including the workouts it adds and
+  the Workout tick that comes with them.
+- It runs after the start-over check (`lib/store/healthFrom.ts`), so nothing an old browser kept can decide it or come
+  back in it. This device's mark (`setupMark` in `lib/session.ts`) only lets a page open at once; the Sheet has the last word.
+- To send someone through it again, their `onboarding` row has to go too, along with their goals and logs.
+- With Google sign-in off, people type a name, and the setup starts on the name screen. There is no password, so anyone who
+  types that name sees and can change that person's goals and log.
+- With Google sign-in on (docs/google-sign-in.md), it starts with Continue with Google. A new Google account has its own
+  empty place. Someone who set up under a typed name has to be tied to their Google address in the Sheet first, or they
+  start empty.
+- Health Sync isn't in the App Store, so each person needs a Mac with Xcode to install it.

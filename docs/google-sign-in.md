@@ -23,6 +23,9 @@ while the app is still in Testing, without adding test users.
 
 ## 2. Switch it on: web first, then the script
 
+First tie everyone who already uses the app to their Google address (section 3). Without that row they sign in as
+someone new, and the first-time setup starts.
+
 1. Web: in the repo, Settings > Secrets and variables > Actions > Variables, add `GOOGLE_CLIENT_ID` with the client
    ID, then re-run the Pages workflow and wait for it to finish. The page now has sign-in built in but keeps working
    the old way: on each load it asks the script once whether it checks sign-in, and the current script doesn't.

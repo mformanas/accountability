@@ -385,9 +385,12 @@
    done strength day, with a thicker ink edge; Woodblock fills it indigo like its other picks. */
 :root[data-demo][data-dtheme="poster"] .goals-page [data-split][data-split][data-split] button[type="button"][aria-pressed="true"][aria-pressed][aria-pressed][aria-pressed] { background: #f28cc6 !important; color: var(--poster-ink) !important; box-shadow: inset 0 0 0 1px var(--poster-ink) !important; }
 :root[data-demo][data-dtheme="wood"] .goals-page [data-split][data-split][data-split] button[type="button"][aria-pressed="true"][aria-pressed][aria-pressed][aria-pressed] { background: var(--wood-indigo) !important; color: var(--wood-paper) !important; }
-/* Jan 1: on a narrow phone the longest page title (Connect Apple Health) and the demo's three buttons ran off the edge. */
+/* On a phone the longest page title (Connect Apple Health) ran off the edge, so it alone gets smaller there. */
+@media (max-width: 484px) {
+  :root[data-demo][data-dtheme] .goals-page .goals-page-title.goals-page-title[data-long] { font-size: 4.1vw !important; }
+}
+/* Jan 1: on a narrow phone the demo's three buttons ran off the edge. */
 @media (max-width: 420px) {
-  :root[data-demo] .goals-page .goals-page-title.goals-page-title { font-size: min(1.5rem, 5.7vw) !important; }
   .demo-banner.demo-banner { gap: 4px; padding-inline: 4px; }
   .demo-banner.demo-banner button { padding-inline: 0.4rem; font-size: min(0.75rem, 3.1vw); white-space: nowrap; }
 }

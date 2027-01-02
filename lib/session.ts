@@ -6,6 +6,7 @@ import { useLive } from "./live";
 import { DEMO_USER, isDemo, isNewDemo, newDemoName, setNewDemoName, strengthDraftKey, workoutTabKey } from "./demo";
 import { withBase } from "./paths";
 import { getStore } from "./store";
+import { START_CHECKED } from "./store/healthFrom";
 import { clearPicks } from "./sessionPick";
 import { googleAccount, googleSignInOn, keepAccount, signOut } from "./googleAuth";
 
@@ -97,6 +98,8 @@ export function setupMark(): SetupMark | undefined {
   if (!id) return undefined;
   if (marks.has(id)) return marks.get(id);
   try {
+    // Nothing kept counts in a tab until the start-over check has run in it (lib/store/healthFrom.ts).
+    if (!sessionStorage.getItem(START_CHECKED)) return undefined;
     const v = localStorage.getItem(markKey(id));
     return v === "before" || v === "doing" || v === "done" ? v : undefined;
   } catch {
