@@ -341,8 +341,6 @@
 }
 .toast[hidden] { display: none; }
 .toast[data-kind="saved"] { background: var(--done, #1f9d55); color: #fff; }
-.toast[data-kind="error"] { background: var(--m-red, #c8102e); color: #fff; }
-.toast[data-kind="error"] :global(.text-button) { color: #fff; }
 
 /* Save and Cancel under a goal being changed. */
 .saveRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

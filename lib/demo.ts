@@ -65,6 +65,7 @@ export function isDemo(): boolean {
       if ((s?.getItem(EMPTY) === "1") !== wantEmpty) {
         // Switching between the sample and the empty demo: start afresh.
         s?.removeItem(DEMO_DATA_KEY);
+        dropUnsent(s);
         if (wantEmpty) s?.setItem(EMPTY, "1");
         else s?.removeItem(EMPTY);
       }
@@ -85,6 +86,14 @@ export function isDemo(): boolean {
   }
 }
 
+/** Demo goal changes not yet saved (lib/unsent.ts keeps them under this start) go with the demo's data. */
+function dropUnsent(s: Storage | undefined) {
+  if (!s) return;
+  const keys: string[] = [];
+  for (let i = 0; i < s.length; i++) if (s.key(i)?.startsWith("accountability:cache:unsent:")) keys.push(s.key(i)!);
+  for (const k of keys) s.removeItem(k);
+}
+
 /** Ends the demo in this tab and throws away its sample data. */
 export function leaveDemo() {
   const s = session();
@@ -93,6 +102,7 @@ export function leaveDemo() {
     s?.removeItem(EMPTY);
     s?.removeItem(DEMO_DATA_KEY);
     s?.removeItem(NEW);
+    dropUnsent(s);
   } catch {
     // Nothing stored.
   }
@@ -135,6 +145,7 @@ export function forgetNewPerson() {
     s?.removeItem(NEW_NAME);
     s?.removeItem(NEW_LOG);
     s?.removeItem(TOUR_KEY);
+    dropUnsent(s);
   } catch {
     // Nothing stored.
   }

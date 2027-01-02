@@ -12,6 +12,7 @@
 // Saved per person in the settings tab under "racePlan" (JSON).
 import { bumpData } from "./changes";
 import { getStore } from "./store";
+import { keepAndSend, keptSetting } from "./unsent";
 import { requireUser } from "./session";
 import { addDays, fromISO, todayISO, toISO } from "./dates";
 import { cleanWeight, type WeightGoal } from "./weightGoal";
@@ -770,11 +771,13 @@ export function cleanStore(raw: unknown): SavedPlan {
 }
 
 export async function loadRacePlan(): Promise<SavedPlan> {
-  return cleanStore(await getStore().getSetting(requireUser().id, KEY));
+  // A change not yet saved (kept on this device, lib/unsent.ts) wins over what the Sheet last had.
+  return cleanStore(keptSetting(KEY) ?? (await getStore().getSetting(requireUser().id, KEY)));
 }
 
+/** Kept on this device at once, so leaving the page mid-save loses nothing (Jan 2). */
 export async function saveRacePlan(p: SavedPlan): Promise<void> {
-  await getStore().setSetting(requireUser().id, KEY, JSON.stringify(cleanStore(p)));
+  await keepAndSend(KEY, JSON.stringify(cleanStore(p)));
   bumpData();
 }
 

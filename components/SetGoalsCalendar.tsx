@@ -105,23 +105,22 @@ function splitFromGoals(g: Goals): SplitDays {
 let lastTab: "setup" | "calendar" | null = null;
 let lastMonth: Month | null = null;
 
-/** Saves a moment after the last change. */
+/** Saves a moment after the last change. Leaving the page (or the tab) before that moment sends the change at once,
+ *  and every save is kept on this device until it lands (lib/unsent.ts), so nothing typed is lost (Jan 2). A save
+ *  that fails shows its own note with Try again, on whatever page is open. */
 function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>, off = false) {
   const [status, setStatus] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState(0);
   const first = useRef(true);
+  const timer = useRef<number | null>(null);
+  const latest = useRef(value);
   const run = (v: T) =>
     save(v).then(
       () => {
         setStatus("Saved");
-        setError(null);
         setSavedAt(Date.now());
       },
-      (e) => {
-        setStatus("");
-        setError((e as Error).message || "Something went wrong");
-      },
+      () => setStatus(""),
     );
   useEffect(() => {
     if (value === null || off) return;
@@ -130,20 +129,32 @@ function useAutosave<T>(value: T | null, save: (v: T) => Promise<void>, off = fa
       return;
     }
     setStatus("Saving…");
-    const t = setTimeout(() => run(value), 900);
-    return () => clearTimeout(t);
+    latest.current = value;
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      run(value);
+    }, 900);
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
-  const retry = () => {
-    if (value === null) return;
-    setStatus("Saving…");
-    setError(null);
-    run(value);
-  };
-  return { status, error, savedAt, retry };
+  useEffect(() => {
+    const now = () => {
+      if (timer.current === null) return;
+      clearTimeout(timer.current);
+      timer.current = null;
+      if (latest.current !== null) void save(latest.current).catch(() => {});
+    };
+    window.addEventListener("pagehide", now);
+    return () => {
+      window.removeEventListener("pagehide", now);
+      now();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return { status, savedAt };
 }
 
-/** A small note pinned to the bottom of the screen: Saving…, then Saved ✓ for a few seconds, or what went wrong. */
-function SaveToast({ saving, savedAt, error, onRetry }: { saving: boolean; savedAt: number; error: string | null; onRetry: () => void }) {
+/** A small note pinned to the bottom of the screen: Saving…, then Saved ✓ for a few seconds. A failed save has its
+ *  own note (lib/unsent.ts), so it shows on any page. */
+function SaveToast({ saving, savedAt }: { saving: boolean; savedAt: number }) {
   const [showSaved, setShowSaved] = useState(false);
   useEffect(() => {
     if (!savedAt) return;
@@ -152,17 +163,9 @@ function SaveToast({ saving, savedAt, error, onRetry }: { saving: boolean; saved
     return () => clearTimeout(t);
   }, [savedAt]);
   if (typeof document === "undefined") return null;
-  const kind = error ? "error" : saving ? "saving" : showSaved ? "saved" : null;
+  const kind = saving ? "saving" : showSaved ? "saved" : null;
   return createPortal(
-    <div className={styles.toast} data-kind={kind ?? undefined} hidden={!kind} role={error ? "alert" : "status"} aria-live="polite">
-      {kind === "error" && (
-        <>
-          <span>Couldn&apos;t save: {error}</span>
-          <button type="button" className="text-button" onClick={onRetry}>
-            Try again
-          </button>
-        </>
-      )}
+    <div className={styles.toast} data-kind={kind ?? undefined} hidden={!kind} role="status" aria-live="polite">
       {kind === "saving" && <span>Saving…</span>}
       {kind === "saved" && <span>Saved ✓</span>}
     </div>,
@@ -604,7 +607,6 @@ export function SetGoalsCalendar() {
   const editCount = Object.keys(store.edits).length;
   const pickedDay: PlanDay | undefined = picked ? plan.day(picked) : undefined;
   const saving = planSave.status === "Saving…" || goalsSave.status === "Saving…";
-  const saveError = planSave.error || goalsSave.error;
 
   return (
     <div className={styles.page}>
@@ -622,15 +624,7 @@ export function SetGoalsCalendar() {
           </a>
         </p>
       )}
-      <SaveToast
-        saving={saving}
-        savedAt={Math.max(planSave.savedAt, goalsSave.savedAt)}
-        error={saveError}
-        onRetry={() => {
-          if (planSave.error) planSave.retry();
-          if (goalsSave.error) goalsSave.retry();
-        }}
-      />
+      <SaveToast saving={saving} savedAt={Math.max(planSave.savedAt, goalsSave.savedAt)} />
       {/* Jan 1 (last list): the detail pages' tab buttons (small, framed), shared by Log a goal. */}
       <div className="range-switch page-tabs" role="tablist" aria-label="Goals views">
         <button type="button" role="tab" id="tab-setup" aria-selected={tab === "setup"} aria-controls="goals-setup" onClick={() => switchTab("setup")}>

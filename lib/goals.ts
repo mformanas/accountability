@@ -5,6 +5,7 @@
 // nutrients (calories, protein, carbs, fat). Saved per person in the settings tab under "goals" (JSON), beside the
 // older "minimums", which stay as they are.
 import { getStore } from "./store";
+import { keepAndSend, keptSetting } from "./unsent";
 import { isNewPerson, requireUser } from "./session";
 import { bumpData } from "./changes";
 import type { MoveKey } from "./racePlan";
@@ -77,12 +78,13 @@ export function cleanGoals(v: unknown): Goals {
 }
 
 export async function loadGoals(): Promise<{ goals: Goals; saved: boolean }> {
-  const raw = await getStore().getSetting(requireUser().id, "goals");
+  // A change not yet saved (kept on this device, lib/unsent.ts) wins over what the Sheet last had.
+  const raw = keptSetting("goals") ?? (await getStore().getSetting(requireUser().id, "goals"));
   return raw ? { goals: cleanGoals(raw), saved: true } : { goals: isNewPerson() ? {} : { ...GOAL_DEFAULTS }, saved: false };
 }
 
 export async function saveGoals(g: Goals): Promise<void> {
-  await getStore().setSetting(requireUser().id, "goals", JSON.stringify(cleanGoals(g)));
+  await keepAndSend("goals", JSON.stringify(cleanGoals(g)));
   bumpData();
 }
 

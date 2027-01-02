@@ -5,6 +5,7 @@ import { useLive } from "@/lib/live";
 import { WarningBox } from "./WarningBox";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { showProblem } from "@/lib/unsent";
 import { api } from "@/lib/api";
 import { demoParam, isDemo, strengthDraftKey, workoutTabKey } from "@/lib/demo";
 import { todayISO, fromISO } from "@/lib/dates";
@@ -134,7 +135,14 @@ function QuickLog() {
     setNote(msg);
   };
   const done = (e: LogEntry, msg?: string) => say(msg ?? `${e.label} logged${when} at ${timeOf(e.at)}.`);
-  const fail = (err: unknown) => setNote(`Couldn't log that. ${(err as Error).message ?? ""}`);
+  // Jan 2: a log still sends if the page is left mid-save; if it then fails, the note shows on whatever page is open.
+  const here = useRef(true);
+  useEffect(() => () => void (here.current = false), []);
+  const fail = (err: unknown) => {
+    const msg = `Couldn't log that. ${(err as Error).message ?? ""}`.trim();
+    if (here.current) setNote(msg);
+    else showProblem(`${msg} Open Log a goal to try again.`);
+  };
   const refreshLogs = () => workoutApi.logs(100).then(setLogs, () => {});
   // Dec 31 (his call): "When I'm editing any workout or anything, that editing should happen on the right panel."
   // The forms on the page only log; an edit opens the shared side panel. A tap outside never drops typed changes.

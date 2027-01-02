@@ -773,3 +773,13 @@ input[type="password"] {
 :root[data-theme] .trend-chart .tc-chart-figs.is-row-1 text.tc-chart-fig { font-weight: 600; fill: var(--muted); }
 :root[data-theme] .trend-chart text.tc-chart-fig-label { font-size: 10px; font-weight: 800; letter-spacing: 0.02em; }
 :root[data-theme] .trend-chart text.tc-chart-fig.is-on { font-weight: 900; }
+
+/* A save that didn't go through, on any page (lib/unsent.ts, Jan 2). Same shape as Set goals' Saving… note. */
+.save-note {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 70;
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px; max-width: calc(100vw - 32px);
+  border: 2px solid var(--m-ink, #141414); border-radius: 8px; box-shadow: 3px 3px 0 var(--m-ink, #141414);
+  background: var(--m-red, #c8102e); color: #fff; font-weight: 800;
+}
+.save-note[hidden] { display: none; }
+.save-note .text-button { color: #fff; white-space: nowrap; }
