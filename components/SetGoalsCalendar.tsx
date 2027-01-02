@@ -320,7 +320,8 @@ export function SetGoalsCalendar() {
     !!(store.weight?.target && store.weight?.date) ||
     (store.custom ?? []).some((c) => c.name.trim()) ||
     DAILY_MOVES.some((m) => goals[m.key] && !store.movesOff?.[m.key]) ||
-    DAILY.some((f) => goals[f.key]);
+    DAILY.some((f) => goals[f.key]) ||
+    WEEKLY.some((f) => goals[f.key]);
   if (tab === null) {
     // Setup until any goal is saved, then Calendar; within a visit, the tab he last picked.
     const hash = preview ? "" : lastTab ?? (typeof window !== "undefined" ? window.location.hash.slice(1) : "");
@@ -653,6 +654,8 @@ export function SetGoalsCalendar() {
     ...DAILY.filter((f) => goals[f.key]).map((f) => `${fmt(goals[f.key]!)} ${f.key === "steps" ? "steps" : f.unit === "kcal" ? "kcal" : `g ${f.label.toLowerCase()}`}`),
     ...custom.filter((c) => c.name.trim() && !c.section && (c.target || goalKind(c) === "check") && !isHomeMeal(c.name)).map((c) => (c.target ? `${c.name.trim()} ${fmt(c.target)}${c.unit.trim() ? ` ${c.unit.trim()}` : ""}` : c.name.trim())),
   ];
+  // Jan 2 (his report: a cardio change "affects my calendar"): the weekly distances show above the calendar too.
+  const weeklyLine = WEEKLY.filter((f) => goals[f.key]).map((f) => `${goals[f.key]!.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${f.unit} ${f.label.toLowerCase()}`);
   const editCount = Object.keys(store.edits).length;
   const pickedDay: PlanDay | undefined = picked ? plan.day(picked) : undefined;
   const saving = planSave.status === "Saving…" || goalsSave.status === "Saving…";
@@ -1192,9 +1195,10 @@ export function SetGoalsCalendar() {
         <h2 id="cal-title" className={styles.title}>
           Calendar
         </h2>
-        {(dailyLine.length > 0 || thisWeek.planned) && (
+        {(dailyLine.length > 0 || weeklyLine.length > 0 || thisWeek.planned) && (
           <div className={styles.summary}>
             {dailyLine.length > 0 && <p className={styles.note}>Daily goals: {dailyLine.join(" · ")}</p>}
+            {weeklyLine.length > 0 && <p className={styles.note}>Weekly goals{store.races.length ? ", in weeks without a race plan" : ""}: {weeklyLine.join(" · ")}</p>}
             {thisWeek.planned && <p className={styles.note}>This week&rsquo;s plan: {weekLine(thisWeek)}</p>}
           </div>
         )}
@@ -1220,7 +1224,7 @@ export function SetGoalsCalendar() {
                 </div>
               ))}
               <div className={`${styles.dow} ${styles.weekHead}`} role="columnheader">
-                Week
+                Week total
               </div>
               {monthWeeks(month).map((week) => {
                 const tot = weekTotals(plan, week[0]);
@@ -1275,7 +1279,7 @@ export function SetGoalsCalendar() {
                     );
                   }),
                   <div key={`w-${week[0]}`} className={styles.weekCell} role="gridcell" aria-label={`Week of ${short(week[0])}: ${bits.join(", ") || "nothing planned"}`}>
-                    <span className={styles.weekLabel}>Week</span>
+                    <span className={styles.weekLabel}>Week total</span>
                     {bits.length ? bits.map((b) => <span key={b}>{b}</span>) : <span className={styles.rest}>Nothing planned</span>}
                   </div>,
                 ];
