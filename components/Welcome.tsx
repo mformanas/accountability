@@ -5,7 +5,7 @@ import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, u
 import { ConnectHealthSteps } from "@/components/HealthRoute";
 import { PageLoader } from "@/components/PageLoader";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
-import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
+import { demoParam, isDemo } from "@/lib/demo";
 import { foodEstimate, type FoodAnswers, type FoodEstimate } from "@/lib/foodTargets";
 import { startTour } from "@/lib/guidedTour";
 import { cleanGoals, GOAL_FIELDS, loadGoals, saveGoals, type GoalKey, type Goals } from "@/lib/goals";
@@ -20,7 +20,7 @@ import log from "./QuickLogPage.module.css";
 import { RaceChoice, RaceDetails, RacePlanStep } from "./WelcomeRace";
 import { OwnGoals } from "./WelcomeOwn";
 import { MovesStep } from "./WelcomeMoves";
-import { SignInCard, WelcomeNinja } from "./SignInCard";
+import { WelcomeNinja } from "./SignInCard";
 import { Box, described, Pick, Step } from "./WelcomeStep";
 import goalsCss from "./SetGoalsCalendar.module.css";
 import css from "./Welcome.module.css";
@@ -121,15 +121,16 @@ export function Welcome() {
       if (!(await needsWelcome().catch(() => false))) return home();
       const state = await loadWelcome();
       if (getCurrentUser()) await load();
-      // On the real page they come here already signed in (components/SignInChoice.tsx).
-      const start = state?.at ?? (getCurrentUser() ? "name" : "signin");
+      // On the real page they come here already signed in (components/SignInChoice.tsx). On the test site nobody signs in
+      // (Jan 2, his rule): a new person starts at their name, with the made-up account.
+      const start = state?.at && state.at !== "signin" ? state.at : "name";
       window.history.replaceState(null, "", `#${start}`);
       setAt(start);
     })();
     // The browser's own Back and Forward move between the screens too.
     const onPop = () => {
       const s = WELCOME_STEPS.find((x) => x === window.location.hash.slice(1));
-      if (s && (s === "signin" ? isNewDemo() : s === "name" || getCurrentUser())) setAt(s);
+      if (s && s !== "signin" && (s === "name" || getCurrentUser())) setAt(s);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -215,13 +216,6 @@ export function Welcome() {
           </NinjaGuide>
         ) : (
           <WelcomeNinja hue={HUE[on]} />
-        )}
-        {at === "signin" && (
-          <SignInCard note={<p className={css.small}>On the demo nobody signs in, so this carries on with a made-up account.</p>}>
-            <button type="button" className="primary-button" onClick={() => go("name")}>
-              Continue with Google
-            </button>
-          </SignInCard>
         )}
         {at === "name" && (
           <NameStep
