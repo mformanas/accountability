@@ -21,8 +21,9 @@
 }
 .navArrow:disabled { opacity: 0.3; cursor: default; box-shadow: none; }
 .navArrow:focus-visible { box-shadow: inset 0 0 0 2px #141414; }
-/* Phone: the period controls sit above the chart instead of over its title. */
-@media (max-width: 640px) {
+/* Phone and narrow windows: the period controls sit above the chart instead of beside its title, where they would touch
+   the bar and line switch. */
+@media (max-width: 900px) {
   .block:not([data-block="tiles"]) > .blockFilter { position: static; margin: 0 0 8px; }
 }
 .navNow {

@@ -1,13 +1,42 @@
 # Design systems: Poster and Woodblock
 
-The app has exactly two design systems, **Poster** and **Woodblock**, the same on the demo (`?demo=1`) and the real
-page (Jan 2 freeze). They are picked in the dashboard's three-dot menu (Style) and restyle every page: the dashboard,
+The app has exactly two design systems, **Poster** and **Woodblock**, the same on the test site and the real app. They are picked in the dashboard's three-dot menu (Style) and restyle every page: the dashboard,
 the detail pages with their banners, KPI tiles and charts, the date pickers, the chart-point side panel, Log a goal,
-Set goals, Connect Apple Health and the menu itself. Lettering is Game HUD: Orbitron for titles and numbers, Exo 2
-for text, the only fonts the site loads.
+Set goals, Connect Apple Health and the menu itself. Every change to the look has to pass "The guard" below.
 
 Underneath both sits a shared base (`data-theme="manga"`, `app/theme-manga.css` on `app/globals.css`) that lays out
 cards, charts and controls. It is never shown on its own: the boot script sets a design system before the first paint.
+
+## Fonts
+
+Lettering is Game HUD in both styles: Orbitron for titles and numbers, Exo 2 for everything else. The exceptions are
+all here. Anything not in this table uses one of the first two.
+
+| Font | Where | Why |
+| --- | --- | --- |
+| Orbitron (`--ds-font-display`) | Titles on plates, KPI values, scores, stamps | Manas picked Game HUD (Dec 31) |
+| Exo 2 (`--ds-font-body`) | Body text, labels, buttons, tabs, fields, chart axes, dates | The same pick |
+| Bangers, with its digits from Luckiest Guy (`--ds-font-comic`, `"Comic Digits"`) | Only the dashboard's top row: the name, the day ("Today") and the done count | Manas wants them as they were: taken out with the old fonts, asked back on Jan 2. Bangers' own 1 and 7 look alike, so the digits come from Luckiest Guy. **Don't remove it as an unused or old font** |
+| Roboto | Inside Google's own sign-in button | Google's rules for that button |
+| The device's own font | The × on a compare chip | It is a sign, not lettering |
+
+## The guard
+
+Two checks, so a font, color or size never changes by mistake again. Both need nothing installed.
+
+1. **The design list** (`scripts/design-check.mjs`, `npm run check`). `docs/design-list.json` holds every font and the
+   rule that uses it, every color and every text size in the app. `npm run build` checks the code against it first and
+   stops when something is used that isn't in the list, or when something in the list is gone. Use what's in the list.
+   Only when Manas asked for the change: `node scripts/design-check.mjs --accept`, and commit the list with it.
+2. **The picture check** (`scripts/look-check.mjs`, run by `.github/workflows/look.yml` on every push to `test`). It
+   opens every page, pop-up, panel and form of the new version and of what the real app has, in both styles, at laptop
+   and phone width, and keeps a picture of every place that differs: before, after and what changed. The pictures and
+   `report.md` are on the `look-check` branch; the run's own file on GitHub has every page, changed or not.
+
+**Before anything goes to `main`: look at every picture in the report.** Each difference has to be something Manas asked
+for. Anything else goes back first. A removal is safe only when its pages look the same before and after.
+To compare with an older version, add a line `Look-before: <commit>` to the commit message. New pages, and steps that
+take several taps, are added to the list at the top of `scripts/look-check.mjs`.
 
 ## How a look is picked
 
@@ -31,6 +60,7 @@ All tokens live in **`app/design-tokens.css`**. They are defined both on `:root[
 | --- | --- | --- |
 | `--ds-font-display` | `"Orbitron", sans-serif` | Titles, numbers, labels on plates ("Game HUD") |
 | `--ds-font-body` | `"Exo 2", system-ui, sans-serif` | Body text |
+| `--ds-font-comic` | `"Comic Digits", "Bangers", Impact, …` | The dashboard's top row only (see Fonts) |
 
 The dashboard also sets `--font-display: "Orbitron", sans-serif` and `--font-body: "Exo 2", …` on
 `.dash[data-font="hud"]` (`components/IndiaDash.module.css`).

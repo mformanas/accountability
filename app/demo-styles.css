@@ -443,7 +443,7 @@
 
 /* Jan 1 (second look): KPI cards sit in even columns, so a last card never stretches across a row, and the row lines up
    with the panels under it (the old 5px room for a hard shadow is gone in both looks). Five or six cards make three
-   columns, seven or eight make four. */
+   columns, seven or eight make four; on a phone or in a narrow window there are two, so a title stays on one line. */
 :root[data-demo][data-dtheme] .habit-stats .habit-tiles { display: grid !important; grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr)); padding: 0 !important; }
 :root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="1"] { --kpi-cols: 1; }
 :root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="2"] { --kpi-cols: 2; }
@@ -451,7 +451,7 @@
 :root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="5"],
 :root[data-demo][data-dtheme] .habit-stats .habit-tiles[data-count="6"] { --kpi-cols: 3; }
 :root[data-demo][data-dtheme] .habit-stats .habit-tiles > div { flex: none !important; }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   :root[data-demo][data-dtheme] .habit-stats .habit-tiles:not([data-count="1"]) { --kpi-cols: 2 !important; }
 }
 

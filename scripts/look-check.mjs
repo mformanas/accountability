@@ -1,5 +1,6 @@
 // The before-and-after picture check (Jan 2, Manas: "Why are you making so many mistakes after creating a design system?").
-// Opens every page and every pop-up of two builds side by side, in Poster and Woodblock, at laptop and phone width, and
+// Opens every page and every pop-up of two builds side by side, in Poster and Woodblock, at laptop and phone width (and
+// the pages once more in between), and
 // keeps a picture of every place where the two look different. .github/workflows/look.yml runs it on every push to test,
 // against what the real app has, and docs/DESIGN-SYSTEMS.md says how to read it. It uses the Chrome that is already on
 // GitHub's machines and adds no package:
@@ -16,7 +17,7 @@ const [BEFORE, AFTER, OUT, BASE = ""] = process.argv.slice(2);
 const LANES = +(process.env.LOOK_LANES || 6);
 const ONLY = process.env.LOOK_ONLY ? new RegExp(process.env.LOOK_ONLY) : null;
 const NOW = "2027-01-02T15:30:00";
-const SIZES = { laptop: [1440, 900], phone: [390, 844] };
+const SIZES = { laptop: [1440, 900], phone: [390, 844], narrow: [768, 1024] };
 const VARIANTS = ["poster", "wood"].flatMap((style) => Object.keys(SIZES).map((size) => ({ style, size, key: `${style}-${size}` })));
 
 /** Every page. `then`: what to press first, by its words. `deep`: also press every control on it and keep each pop-up,
@@ -190,7 +191,8 @@ const full=new OffscreenCanvas(B.width,B.height);full.getContext("2d").drawImage
 if(n<25)return{n,after};x0=Math.max(0,x0-30);y0=Math.max(0,y0-30);x1=Math.min(W,x1+30);y1=Math.min(H,y1+30,y0+1600);const w=x1-x0,h=y1-y0,c=new OffscreenCanvas(w*3+32,h+22),x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#000";x.font="14px sans-serif";["before","after","what changed"].forEach((t,i)=>x.fillText(t,i*(w+16)+4,16));
 x.drawImage(A,x0,y0,w,h,0,22,w,h);x.drawImage(B,x0,y0,w,h,w+16,22,w,h);const M=new ImageData(w,h);for(let r=0;r<h;r++)for(let s=0;s<w;s++){const j=(y0+r)*W+x0+s,k=(r*w+s)*4,g=mark[j]?0:235;M.data[k]=mark[j]?220:g;M.data[k+1]=g;M.data[k+2]=g;M.data[k+3]=255}x.putImageData(M,2*(w+16),22);
 return{n,box:[x0,y0,w,h],after,pair:await web(c,.72)}}`;
-const jobs = views.flatMap((v) => VARIANTS.map((k) => ({ v, k }))), diffs = [];
+/** The width between a phone and a laptop: the pages as they open, without every pop-up. */
+const jobs = views.flatMap((v) => VARIANTS.filter((k) => k.size !== "narrow" || !v.press.length).map((k) => ({ v, k }))), diffs = [];
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
 const sheet = {};
 await pool(jobs, LANES, async ({ v, k }) => {
@@ -227,7 +229,7 @@ await pool(jobs, LANES, async ({ v, k }) => {
 /* 3. The report: report.md and report.json, a page of the changed places, and a page of everything. */
 diffs.sort((x, y) => x.view.localeCompare(y.view) || x.variant.localeCompare(y.variant));
 const byView = Object.groupBy(diffs, (d) => d.view);
-const md = [`# Look check`, ``, `${views.length} views, ${VARIANTS.length} ways each (${VARIANTS.map((v) => v.key).join(", ")}). ${diffs.length} of ${jobs.length} pictures differ, in ${Object.keys(byView).length} views. ${Math.round((Date.now() - t0) / 1000)}s.`, ``, ...Object.entries(byView).map(([v, l]) => `- **${v}**: ${l.map((d) => `[${d.variant}](${d.file}) ${d.pixels} px at ${d.box.join(",")}${d.onlyIn ? ` (only ${d.onlyIn})` : ""}`).join("; ")}`), ...(problems.length ? ["", "## Could not be checked", "", ...problems.map((p) => `- ${p}`)] : []), ""].join("\n");
+const md = [`# Look check`, ``, `${views.length} views, in both styles and ${Object.keys(SIZES).length} widths (${VARIANTS.map((v) => v.key).join(", ")}). ${diffs.length} of ${jobs.length} pictures differ, in ${Object.keys(byView).length} views. ${Math.round((Date.now() - t0) / 1000)}s.`, ``, ...Object.entries(byView).map(([v, l]) => `- **${v}**: ${l.map((d) => `[${d.variant}](${d.file}) ${d.pixels} px at ${d.box.join(",")}${d.onlyIn ? ` (only ${d.onlyIn})` : ""}`).join("; ")}`), ...(problems.length ? ["", "## Could not be checked", "", ...problems.map((p) => `- ${p}`)] : []), ""].join("\n");
 writeFileSync(join(OUT, "report.md"), md);
 writeFileSync(join(OUT, "report.json"), JSON.stringify({ views: views.map((v) => v.name), diffs, problems }, null, 1));
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), page = (t, b) => `<!doctype html><meta charset="utf-8"><title>${t}</title><style>body{font:14px system-ui;margin:16px}img{max-width:100%;border:1px solid #999}figure{margin:0 0 24px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}</style>${b}`;

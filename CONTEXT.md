@@ -73,12 +73,17 @@ NEXT_PUBLIC_SITE=test npm run dev
 Open http://localhost:3000. You get the test site with a year of sample data. The Test box in the corner has **New
 person** (the first-time setup), **Empty** and **Refill**.
 
-Before you push, run both of these. There is no test suite and no linter, so these and your own eyes are the checks:
+Before you push, run both of these. There is no test suite and no linter:
 
 ```bash
-NEXT_PUBLIC_SITE=test npm run build    # writes the static site to out/
+NEXT_PUBLIC_SITE=test npm run build    # checks the design list, then writes the static site to out/
 npm run typecheck
 ```
+
+**Every change has to pass the design guard** (docs/DESIGN-SYSTEMS.md, "The guard"). The build stops when a font, color
+or text size isn't in `docs/design-list.json`, or when one in it is gone (`npm run check` runs only that). Each push to
+`test` is also compared with the real app in pictures, every page and pop-up in both styles: read `report.md` and look at
+the pictures on the `look-check` branch before anything goes to `main`.
 
 In a fresh clone, build (or start `npm run dev`) first. That makes `next-env.d.ts`, which the type check needs.
 
