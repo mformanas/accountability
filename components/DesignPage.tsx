@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SessionList } from "@/components/HabitStatsView";
 import { HabitHero } from "@/components/HabitScene";
 import { IndiaDash } from "@/components/IndiaDash";
@@ -94,6 +94,36 @@ function Part({ id, name, use, form, children }: { id: string; name: string; use
   );
 }
 
+/** The dashboard marks <html> as its own (data-bannerdash), and its banners and page color follow that mark, so it's shown
+ *  in a frame: this same page with ?part=dashboard. */
+function DashboardPart() {
+  const [look, setLook] = useState<"poster" | "wood">("poster");
+  useEffect(() => {
+    setLook(demoStyle());
+    const root = document.documentElement;
+    root.setAttribute("data-manga-progress", "");
+    root.setAttribute("data-bannerdash", "");
+    return () => {
+      root.removeAttribute("data-manga-progress");
+      root.removeAttribute("data-bannerdash");
+    };
+  }, []);
+  return (
+    <div data-theme={look} className={css.alone}>
+      <IndiaDash pairs={PAIRS} weight={{ now: 174.7, start: 180, target: 168 }} open={nothing} openWeight={nothing} openRest={nothing} openPlan={nothing} openSection={nothing} />
+    </div>
+  );
+}
+function DashboardFrame({ look }: { look: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(520);
+  const fit = () => {
+    const main = frame.current?.contentDocument?.querySelector("main");
+    if (main) new ResizeObserver(() => setHeight(Math.ceil(main.getBoundingClientRect().bottom) + 12)).observe(main);
+  };
+  return <iframe key={look} ref={frame} className={css.frame} title="Dashboard sections" src="?part=dashboard" style={{ height }} onLoad={fit} />;
+}
+
 const PARTS: [string, string][] = [
   ["colors", "Colors"], ["fonts", "Fonts"], ["buttons", "Buttons"], ["icons", "Icon buttons"], ["titles", "Titles and panels"], ["tabs", "Tabs and switches"], ["dates", "Date pickers"],
   ["fields", "Fields"], ["lists", "Lists and tags"], ["dashboard", "Dashboard sections"], ["banners", "Detail banners"], ["kpis", "KPI cards"], ["charts", "Charts"],
@@ -101,6 +131,12 @@ const PARTS: [string, string][] = [
 ];
 
 export function DesignPage() {
+  const [alone, setAlone] = useState<boolean>();
+  useEffect(() => setAlone(new URLSearchParams(window.location.search).get("part") === "dashboard"), []);
+  return alone === undefined ? null : alone ? <DashboardPart /> : <AllParts />;
+}
+
+function AllParts() {
   const today = todayISO();
   const [look, setLook] = useState<"poster" | "wood">("poster");
   const [values, setValues] = useState<Record<string, string>>({});
@@ -256,9 +292,7 @@ export function DesignPage() {
       </Part>
 
       <Part id="dashboard" name="Dashboard sections" use={<>Banner, score, rings, goal rows with their progress bars, and the Done and Over stamps: <code>IndiaDash</code>. Over a limit says Over, never red.</>}>
-        <div className={css.wide}>
-          <IndiaDash pairs={PAIRS} weight={{ now: 174.7, start: 180, target: 168 }} open={nothing} openWeight={nothing} openRest={nothing} openPlan={nothing} openSection={nothing} />
-        </div>
+        <DashboardFrame look={look} />
       </Part>
 
       <Part id="banners" name="Detail banners" use={<>One drawing per goal, moving slowly, with the goal&apos;s name on its plate: <code>HabitHero</code>.</>}>
@@ -281,8 +315,8 @@ export function DesignPage() {
           <PerBlock kind="steps" blocks={[{ key: "steps", filter: true }]}>
             {(r) => <TrendChart title="Daily average steps" summary="Your steps in the period picked here." points={points(r)} kind="columns" format={(v) => `${Math.round(v).toLocaleString("en-US")} steps`} average={points(r).map(() => 8000)} averageLabel="Your daily minimum" seriesLabel="Steps" zeroBased columnLabel="Day" valueLabel="Steps" />}
           </PerBlock>
-          </div>
-          <div className={`habit-stats ${css.wide}`} data-kind="run">
+        </div>
+        <div className={`habit-stats ${css.wide}`} data-kind="run">
           <PerBlock kind="run" blocks={[{ key: "overtime", filter: false }]}>
             {() => <OverTime entries={Array.from({ length: 60 }, (_, i) => [addDays(today, -i), 2 + (i % 5)] as [string, number])} today={today} what="Distance (mi)" format={(v) => `${Math.round(v * 10) / 10} mi`} />}
           </PerBlock>
@@ -290,11 +324,11 @@ export function DesignPage() {
       </Part>
 
       <Part id="empty" name="Nothing to show" use={<>One message per page that says how to log the first one: <code>StatsEmpty</code>, <code>PeriodEmpty</code>, <code>NoGoalsCard</code>.</>}>
-        <div className={`habit-stats ${css.wide}`}>
+        <div className={`habit-stats ${css.wide}`} data-kind="run">
           <StatsEmpty how="Log a run from Log a goal and it shows here." />
           <PeriodEmpty within="this week" range="week" />
         </div>
-        <NoGoalsCard canLog line="Set a goal and it shows here, with how far along you are." />
+        <div className={`goals-page ${css.form} ${css.wide}`}><div className={log.wrap}><NoGoalsCard canLog line="Set a goal and it shows here, with how far along you are." /></div></div>
       </Part>
 
       <Part form id="popups" name="Pop-ups and side panel" use={<>A small pop-up asks before anything is deleted: <code>ConfirmDelete</code>. Editing and details open in the side panel, a sheet from the bottom on a phone: <code>SidePanel</code>.</>}>
