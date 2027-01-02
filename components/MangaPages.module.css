@@ -2,7 +2,6 @@
    menuLook). The Poster and Woodblock looks restyle them in app/demo-styles.css. */
 .wrap { display: grid; gap: 8px; }
 /* One row: his name, the day's count, and the date picker at the right end. */
-:global(:root[data-manga-progress]) main :global(.title-row) { display: none; }
 .head {
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   /* Lined up with the left edge of the pages, not the narrower column above them. */

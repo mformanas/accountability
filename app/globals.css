@@ -149,8 +149,6 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 }
 
 /* Page title with a compact back arrow on the same row */
-.title-row { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
-.title-row h1 { margin: 0; min-width: 0; }
 .back-icon {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; border-radius: 50%;
