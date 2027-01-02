@@ -1,7 +1,7 @@
 "use client";
 
 // The ninja's tour of the app (Jan 1, his call): "once the setup is done, the ninja should give a quick tour of the web
-// page, settings, detail page, logging options, and goal setup with calendar." Demo only for now. Where it is stays in
+// page, settings, detail page, logging options, and goal setup with calendar." Where it is stays in
 // this tab, so a refresh midway carries on. The screens are in components/GuidedTour.tsx.
 import { demoSessionStorage, TOUR_KEY } from "./demo";
 import { tourHere } from "./setupOn";
@@ -36,7 +36,7 @@ export function keepTour(spot: TourSpot | null, opens?: { to: string; count: str
   }
 }
 
-/** Starts the tour from its first step, from any page of the demo. */
+/** Starts the tour from its first step, from any page. */
 export function startTour() {
   keepTour({ at: 0, bare: false, goal: "" });
   window.dispatchEvent(new Event(EVENT));

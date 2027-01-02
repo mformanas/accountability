@@ -3,7 +3,7 @@ import { SectionDetail } from "@/components/SectionDetail";
 
 export const metadata = { title: "Goal progress · Accountability" };
 
-/** One section of Goal progress in full, opened by tapping its name on the Goal progress pages (demo for now). */
+/** One section of Goal progress in full, opened by tapping its name on the Goal progress pages. */
 export default function GoalSectionPage() {
   return (
     <div className="narrow">

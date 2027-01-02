@@ -822,6 +822,28 @@ export const sheetsStore: Store = {
     return out.sort((a, b) => a.date.localeCompare(b.date));
   },
 
+  async hasOwnData(userId) {
+    // A person always has a row here, so without it this isn't an answer about them.
+    if (!(await findUserRow(userId))) throw new Error("This person isn't in the Sheet.");
+    const own = (r: Row, col: number) => r.cells[col].toLowerCase() === userId;
+    const typed = quickLogRows().catch((e) => {
+      // A script from before quick_logs has none to read. Anything else is a failed read.
+      if (/Unknown tab/i.test(String(e))) return [];
+      throw e;
+    });
+    const [checkins, logs, favorites, quick, cats] = await Promise.all([readTab("checkins"), readTab("workout_logs"), readTab("favorite_workouts"), typed, readTab("categories")]);
+    const myLogs = logs.filter((r) => own(r, 1));
+    // Importing a workout from Apple Health also ticks Workout that day (lib/healthImport.ts).
+    const imported = new Set(myLogs.filter((r) => isHealthLog({ id: r.cells[0] })).map((r) => r.cells[2]));
+    const workout = new Set(cats.filter((r) => own(r, 1) && /^workout$/i.test(r.cells[2].trim())).map((r) => r.cells[0]));
+    return (
+      checkins.some((r) => own(r, 0) && r.cells[2] !== STEPS_ROW_ID && !/^(false|0)?$/i.test(r.cells[3].trim()) && !(workout.has(r.cells[2]) && imported.has(r.cells[1]))) ||
+      myLogs.some((r) => !isRemovedLog(r.cells[4]) && !isHealthLog({ id: r.cells[0] })) ||
+      favorites.some((r) => own(r, 1) && !bool(r.cells[6])) ||
+      quick.some((r) => own(r, 1) && !bool(r.cells[7]))
+    );
+  },
+
   async setWeight(userId, date, lb) {
     // The last cell is created_at. For a day that already has a row, the script keeps that row's
     // created_at (blank on rows older than the column), so only a new row takes this time.

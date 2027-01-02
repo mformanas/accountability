@@ -84,24 +84,72 @@ export function isNewAccount(): boolean {
   return googleSignInOn() && NEW_ACCOUNT.test(googleAccount()?.id ?? "");
 }
 
-/** Someone who sees only what they set up themselves: the demo's new person, or a new Google account. */
-export const isNewPerson = (): boolean => isNewDemo() || isNewAccount();
+/** Start of every key that holds a copy of someone's data on this device (see lib/localCache.ts). */
+export const CACHE_PREFIX = "accountability:cache:";
 
-/** The setup's name screen: the name came from Google, and this keeps the one they'd rather go by. */
+/** Where the person here stands with the first-time setup, as the Sheet last said (lib/onboarding.ts): from before it,
+ *  in the middle of it, or done with it. Kept on this device so a page can open at once; the Sheet is asked each time. */
+export type SetupMark = "before" | "doing" | "done";
+const marks = new Map<string, SetupMark>();
+const markKey = (id: string) => `${CACHE_PREFIX}v1:${id}:setup`;
+export function setupMark(): SetupMark | undefined {
+  const id = isDemo() ? undefined : getCurrentUser()?.id;
+  if (!id) return undefined;
+  if (marks.has(id)) return marks.get(id);
+  try {
+    const v = localStorage.getItem(markKey(id));
+    return v === "before" || v === "doing" || v === "done" ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+export function markSetup(mark: SetupMark) {
+  const id = isDemo() ? undefined : getCurrentUser()?.id;
+  if (!id) return;
+  marks.set(id, mark);
+  try {
+    localStorage.setItem(markKey(id), mark);
+  } catch {
+    // Storage blocked: kept until the page is reloaded.
+  }
+}
+
+/** Someone who sees only what they set up themselves: the demo's new person, a new Google account, or anyone who went
+ *  through the setup on the real page. */
+export const isNewPerson = (): boolean => isNewDemo() || isNewAccount() || setupMark() === "doing" || setupMark() === "done";
+
+/** The name someone types to get in, while Google sign-in is off. */
+export function typedName(): string {
+  if (isDemo() || googleSignInOn()) return "";
+  try {
+    const v = JSON.parse(localStorage.getItem(WHO_KEY) ?? "null");
+    return typeof v?.typed === "string" ? v.typed : "";
+  } catch {
+    return "";
+  }
+}
+
+/** The setup's name screen: the name came from Google or was typed to get in, and this keeps the one they'd rather go by. */
 export async function setMyName(raw: string): Promise<void> {
   if (isNewDemo()) return void (await enterName(raw));
   const name = cleanDisplayName(raw);
   const problem = nameProblem(name);
   if (problem) throw new Error(problem);
+  const typed = typedName();
+  if (typed) {
+    // Only the shown name changes: what they type to get in stays the same.
+    const me = getCurrentUser();
+    if (!me || name === me.name) return;
+    await getStore().setUserName(me.id, name);
+    localStorage.setItem(WHO_KEY, JSON.stringify({ typed, shown: name }));
+    return;
+  }
   const me = googleAccount();
   if (!me) throw new Error("Sign in with Google to continue.");
   if (name === me.name) return;
   await getStore().setUserName(me.id, name);
   keepAccount({ ...me, name });
 }
-
-/** Start of every key that holds a copy of someone's data on this device (see lib/localCache.ts). */
-export const CACHE_PREFIX = "accountability:cache:";
 
 /** The signed-in person, for data calls. Sends anyone without a name to the name page. */
 export function requireUser(): CurrentUser {

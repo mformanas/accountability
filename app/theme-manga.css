@@ -136,7 +136,7 @@
 }
 
 /* ---------- Panels ---------- */
-:root[data-theme="manga"] :is(.card, .onboarding) {
+:root[data-theme="manga"] :is(.card) {
   position: relative;
   background: var(--m-paper);
   border: 3px solid var(--m-ink);
@@ -328,7 +328,7 @@
   :root[data-theme="manga"] main > * { animation: m-page 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.05) both; }
 
   /* Panels drop in one after another, with a little overshoot. */
-  :root[data-theme="manga"] :is(.card, .onboarding) { animation: m-panel 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+  :root[data-theme="manga"] :is(.card) { animation: m-panel 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
   :root[data-theme="manga"] :is(.card):nth-child(2) { animation-delay: 0.06s; }
   :root[data-theme="manga"] :is(.card):nth-child(3) { animation-delay: 0.12s; }
   :root[data-theme="manga"] :is(.card):nth-child(4) { animation-delay: 0.18s; }
@@ -472,15 +472,15 @@
 :root[data-theme="manga"] body { background: transparent; }
 
 /* ---------- Panels: a section color for the caption and a second, colored shadow ---------- */
-:root[data-theme="manga"] :is(.card, .onboarding) {
+:root[data-theme="manga"] :is(.card) {
   --sec: var(--m-red);
   --sec-on: var(--on-red);
   background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 9%, var(--m-paper)) 0, var(--m-paper) 140px);
   box-shadow: 4px 4px 0 var(--m-ink), 9px 9px 0 var(--sec);
 }
-:root[data-theme="manga"] :is(.card, .onboarding):nth-child(4n+2) { --sec: var(--m-blue); --sec-on: var(--on-blue); }
-:root[data-theme="manga"] :is(.card, .onboarding):nth-child(4n+3) { --sec: var(--m-purple); --sec-on: var(--on-purple); }
-:root[data-theme="manga"] :is(.card, .onboarding):nth-child(4n+4) { --sec: var(--m-orange); --sec-on: #141414; }
+:root[data-theme="manga"] :is(.card):nth-child(4n+2) { --sec: var(--m-blue); --sec-on: var(--on-blue); }
+:root[data-theme="manga"] :is(.card):nth-child(4n+3) { --sec: var(--m-purple); --sec-on: var(--on-purple); }
+:root[data-theme="manga"] :is(.card):nth-child(4n+4) { --sec: var(--m-orange); --sec-on: #141414; }
 :root[data-theme="manga"] :is(.card) h2:not(.visually-hidden) {
   background: var(--sec);
   color: var(--sec-on);
@@ -533,7 +533,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* Panels fly in from the side with a hit, and their colored shadow lands after them. */
-  :root[data-theme="manga"] :is(.card, .onboarding) { animation-name: m-panel-hit; animation-duration: 0.5s; }
+  :root[data-theme="manga"] :is(.card) { animation-name: m-panel-hit; animation-duration: 0.5s; }
 
   /* A met goal glows with an energy aura. */
   :root[data-theme="manga"] .totals li.met {
@@ -1139,7 +1139,7 @@
 /* Gold means only a personal best, so the picked Day, Week, Month, Year is a black plate with white letters. */
 :root[data-theme="manga"][data-theme] .range-switch button[aria-pressed="true"] { background: var(--m-ink); color: var(--m-page); }
 /* Panels no longer cycle red, blue, purple, orange by position: ink shadows and black title plates. */
-:root[data-theme="manga"][data-theme] :is(.card, .onboarding):nth-child(n) { --sec: var(--m-ink); --sec-on: var(--m-page); }
+:root[data-theme="manga"][data-theme] :is(.card):nth-child(n) { --sec: var(--m-ink); --sec-on: var(--m-page); }
 :root[data-theme="manga"][data-theme] h1 { background-image: linear-gradient(90deg, var(--m-ink), var(--m-ink)); }
 :root[data-theme="manga"][data-theme] .tc-legend-key { background: var(--h3); border: 1px solid var(--m-ink); }
 :root[data-theme="manga"][data-theme] .tc-legend-key.is-dot { background: var(--h3); }

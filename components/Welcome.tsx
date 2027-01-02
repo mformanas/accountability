@@ -9,10 +9,10 @@ import { demoParam, isDemo, isNewDemo } from "@/lib/demo";
 import { foodEstimate, type FoodAnswers, type FoodEstimate } from "@/lib/foodTargets";
 import { startTour } from "@/lib/guidedTour";
 import { cleanGoals, GOAL_FIELDS, loadGoals, saveGoals, type GoalKey, type Goals } from "@/lib/goals";
-import { FOOD_STEPS, GOAL_STEPS, loadWelcome, needsWelcome, RACE_STEPS, saveWelcome, setupIsFor, WELCOME_STEPS, type FoodStep as FoodScreen, type GoalStep, type RaceStep, type WelcomeStep } from "@/lib/onboarding";
+import { FOOD_STEPS, GOAL_STEPS, loadWelcome, needsWelcome, RACE_STEPS, saveWelcome, WELCOME_STEPS, type FoodStep as FoodScreen, type GoalStep, type RaceStep, type WelcomeStep } from "@/lib/onboarding";
 import { loadRacePlan, RACES, saveRacePlan, type CustomGoal, type RaceEntry, type SavedPlan, type SplitDays } from "@/lib/racePlan";
 import { coveredByRaces, lookAt } from "@/lib/raceSetup";
-import { getCurrentUser, setMyName } from "@/lib/session";
+import { getCurrentUser, setMyName, typedName } from "@/lib/session";
 import { ACTIVITY, type Activity } from "@/lib/weightGoal";
 import { NinjaGuide } from "./NinjaGuide";
 import { DateField } from "./DateField";
@@ -116,15 +116,12 @@ export function Welcome() {
   };
 
   useEffect(() => {
-    if (!setupIsFor()) {
-      home();
-      return;
-    }
     (async () => {
-      if (!(await needsWelcome())) return home();
+      // Not for them, or the Sheet didn't answer: their dashboard opens, and nothing here can save over anything.
+      if (!(await needsWelcome().catch(() => false))) return home();
       const state = await loadWelcome();
       if (getCurrentUser()) await load();
-      // On the real page they come here already signed in with Google (components/GoogleSignIn.tsx).
+      // On the real page they come here already signed in (components/SignInChoice.tsx).
       const start = state?.at ?? (getCurrentUser() ? "name" : "signin");
       window.history.replaceState(null, "", `#${start}`);
       setAt(start);
@@ -324,8 +321,9 @@ const DEMO_GOOGLE_NAME = "Manas";
 /** Jan 1 (his call): with Google sign-in the name comes from there, so it's only checked, or changed, here. */
 function NameStep({ onNext }: { onNext: (name: string) => Promise<void> }) {
   const [name, setName] = useState(() => (getCurrentUser()?.name ?? DEMO_GOOGLE_NAME).slice(0, 40));
+  const [typed] = useState(typedName);
   return (
-    <Step title="Your name" line="This comes from your Google account. Change it if you go by something else." read={() => (name.trim() ? () => onNext(name) : "Type your name to continue.")}>
+    <Step title="Your name" line={typed ? `This is what your dashboard calls you. To sign in, keep typing ${typed}.` : "This comes from your Google account. Change it if you go by something else."} read={() => (name.trim() ? () => onNext(name) : "Type your name to continue.")}>
       {(ids) => <Box type="text" label="Name" value={name} onChange={setName} by={described(ids)} bad={!!ids.error} maxLength={40} />}
     </Step>
   );

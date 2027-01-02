@@ -110,6 +110,13 @@ export interface Store {
   /** Marks a hand entry removed (its row stays, marked). */
   removeHandLog?(userId: string, id: string): Promise<void>;
 
+  /**
+   * Whether the Sheet holds anything this person logged or saved themselves: ticks, weights, workouts, favorites, water
+   * and meals. What Apple Health sent doesn't count, nor do their name and the items everyone starts with. Throws when
+   * any of it can't be read, so an unreadable Sheet never looks empty. Optional: only the Sheet's store has it.
+   */
+  hasOwnData?(userId: string): Promise<boolean>;
+
   // People this person added to watch on their calendar. Each person keeps their own list.
   /** The people this person added, oldest first. */
   listWatching(userId: string): Promise<User[]>;

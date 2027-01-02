@@ -564,7 +564,7 @@ function GoalsMenu({ canLog }: { canLog: boolean }) {
               Sign out
             </button>
           )}
-          {/* Jan 1 (his call): the ninja's "quick tour of the web page", again whenever they like. Demo only for now. */}
+          {/* Jan 1 (his call): the ninja's "quick tour of the web page", again whenever they like. */}
           {tourHere() && (
             <button type="button" role="menuitem" onClick={() => { setMenu(false); startTour(); }}>
               Take the tour

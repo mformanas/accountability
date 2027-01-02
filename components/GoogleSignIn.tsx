@@ -1,14 +1,12 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { drawButton, keepAccount, scriptSignInGone, signOut } from "@/lib/googleAuth";
 import { withBase } from "@/lib/paths";
 import { googleWhoAmI } from "@/lib/store/sheets";
-import { SignInCard, WelcomeNinja } from "./SignInCard";
+import { SignInCard, SignInScreen } from "./SignInCard";
 import log from "./QuickLogPage.module.css";
 import css from "./Welcome.module.css";
-
-const HUE = "#ffa04a";
 
 /**
  * The sign-in page when Google sign-in is on: the first-time setup's welcome, with Google's own button. No name to type
@@ -45,30 +43,22 @@ export function GoogleSignIn() {
   }, []);
 
   return (
-    <div className={`goals-page ${css.page}`}>
-      <div className={css.column}>
-        <div className="goals-page-head visually-hidden">
-          <h1 className="goals-page-title">Welcome</h1>
-        </div>
-        <div className={`${log.wrap} ${css.wrap}`} style={{ "--title-hue": HUE } as CSSProperties}>
-          <WelcomeNinja hue={HUE} />
-          <SignInCard
-            note={
-              busy ? (
-                <p className={log.connectNote} role="status">
-                  Signing you in…
-                </p>
-              ) : error ? (
-                <p ref={errorRef} tabIndex={-1} className={`${log.err} ${css.err}`} role="alert">
-                  {error}
-                </p>
-              ) : null
-            }
-          >
-            <div ref={box} className={css.google} aria-busy={busy} />
-          </SignInCard>
-        </div>
-      </div>
-    </div>
+    <SignInScreen>
+      <SignInCard
+        note={
+          busy ? (
+            <p className={log.connectNote} role="status">
+              Signing you in…
+            </p>
+          ) : error ? (
+            <p ref={errorRef} tabIndex={-1} className={`${log.err} ${css.err}`} role="alert">
+              {error}
+            </p>
+          ) : null
+        }
+      >
+        <div ref={box} className={css.google} aria-busy={busy} />
+      </SignInCard>
+    </SignInScreen>
   );
 }

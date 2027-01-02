@@ -3,12 +3,12 @@
 // First-time setup (Jan 1, his call): "the experience for the person who is setting up or seeing this web app for the
 // first time." Name, then goals one habit at a time, then Apple Health if they want it, then the dashboard. Where they
 // got to is saved per person (the settings tab, under "onboarding"), so leaving midway and coming back carries on from
-// there. Only someone who started the setup has that row: a person who used the app before it never sees it.
+// there. Only someone who started the setup has that row.
 //
-// Demo only for now, as the demo's new person (?demo=new). The real page's part is built and off: one switch
-// (lib/setupOn.ts) shows it there to a brand-new Google account, and to nobody else. See docs/ONBOARDING.md.
-import { isNewDemo } from "./demo";
-import { getCurrentUser, isNewAccount } from "./session";
+// The demo's new person (?demo=new) gets it, and on the real page anyone with no goals and nothing logged
+// (needsWelcome). Someone with any of it never does. See docs/ONBOARDING.md.
+import { isDemo, isNewDemo } from "./demo";
+import { getCurrentUser, markSetup, setupMark, type SetupMark } from "./session";
 import { SETUP_ON_REAL } from "./setupOn";
 import { getStore } from "./store";
 
@@ -43,27 +43,55 @@ export async function loadWelcome(): Promise<WelcomeState | null> {
 
 export async function saveWelcome(state: WelcomeState): Promise<void> {
   const user = getCurrentUser();
-  if (user) await getStore().setSetting(user.id, KEY, JSON.stringify(state));
+  if (!user) return;
+  await getStore().setSetting(user.id, KEY, JSON.stringify(state));
+  markSetup(state.done ? "done" : "doing");
 }
 
-/** Whether this is someone the setup is for. Everyone else goes straight to their dashboard, with nothing to look up. */
-export const setupIsFor = (): boolean => isNewDemo() || (SETUP_ON_REAL && isNewAccount());
-
-/** A new Google account that was used before the setup came to the real page: it has goals or something logged. */
-async function usedBefore(id: string): Promise<boolean> {
-  const store = getStore();
-  const [goals, plan, workouts, days] = await Promise.all([store.getSetting(id, "goals"), store.getSetting(id, "racePlan"), store.listWorkoutLogs(id, 1), store.listCheckIns(id, "2000-01-01", "2100-01-01")]);
-  return !!goals || !!plan || workouts.length > 0 || days.length > 0;
+/** Whether a saved setting holds anything. One that can't be read counts as something, so it's never written over. */
+function holds(raw: string | null): boolean {
+  if (!raw?.trim()) return false;
+  const any = (v: unknown, key = ""): boolean =>
+    key === "swimUnit" || key === "askedRace" ? false : Array.isArray(v) ? v.some((x) => any(x)) : v && typeof v === "object" ? Object.entries(v).some(([k, x]) => any(x, k)) : !!v;
+  try {
+    return any(JSON.parse(raw));
+  } catch {
+    return true;
+  }
 }
 
-/** Whether the setup should show before the app. */
-export async function needsWelcome(): Promise<boolean> {
-  if (!setupIsFor()) return false;
+/** Where this person stands, from the Sheet (or the demo's data). Throws when it can't be read. */
+async function standing(): Promise<"setup" | SetupMark> {
   const user = getCurrentUser();
-  if (!user) return true;
+  if (!user) return isNewDemo() ? "setup" : "before";
+  if (isDemo() && !isNewDemo()) return "before";
   const state = await loadWelcome();
-  if (state) return !state.done;
-  if (isNewDemo() || !(await usedBefore(user.id))) return true;
-  await saveWelcome({ at: GOAL_STEPS[0], done: true });
-  return false;
+  if (state) return state.done ? "done" : "setup";
+  if (isNewDemo()) return "setup";
+  const store = getStore();
+  const [goals, plan] = await Promise.all([store.getSetting(user.id, "goals"), store.getSetting(user.id, "racePlan")]);
+  if (holds(goals) || holds(plan)) return "before";
+  // Only the Sheet can say that someone has nothing at all.
+  return !store.hasOwnData || (await store.hasOwnData(user.id)) ? "before" : "setup";
+}
+
+/**
+ * Whether the setup should show before the app (Jan 2, his call: "there should not be any data, I want to start from
+ * scratch"): for anyone with no goals and nothing logged, until they finish it. What this browser remembers never
+ * decides it, only the Sheet's own answer; a failed read throws, and the page then opens as it is.
+ */
+export async function needsWelcome(): Promise<boolean> {
+  if (!SETUP_ON_REAL && !isNewDemo()) return false;
+  const now = await standing();
+  if (now === "setup") markSetup("doing");
+  else markSetup(now);
+  return now === "setup";
+}
+
+/** What is known without asking the Sheet, so someone who has been here before never waits for it. */
+export function knownStanding(): "before" | "done" | undefined {
+  if (isNewDemo()) return undefined;
+  if (isDemo() || !SETUP_ON_REAL) return "before";
+  const m = setupMark();
+  return m === "doing" ? undefined : m;
 }

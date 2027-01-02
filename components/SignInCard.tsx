@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { NinjaGuide } from "./NinjaGuide";
 import log from "./QuickLogPage.module.css";
 import css from "./Welcome.module.css";
@@ -18,6 +18,25 @@ export function SignInCard({ children, note }: { children: ReactNode; note?: Rea
       {note}
       <div className={`${log.saveRow} ${css.actions}`}>{children}</div>
     </section>
+  );
+}
+
+const HUE = "#ffa04a";
+
+/** The real sign-in page around its card: the setup's first screen, with the ninja's welcome. */
+export function SignInScreen({ children }: { children: ReactNode }) {
+  return (
+    <div className={`goals-page ${css.page}`}>
+      <div className={css.column}>
+        <div className="goals-page-head visually-hidden">
+          <h1 className="goals-page-title">Welcome</h1>
+        </div>
+        <div className={`${log.wrap} ${css.wrap}`} style={{ "--title-hue": HUE } as CSSProperties}>
+          <WelcomeNinja hue={HUE} />
+          {children}
+        </div>
+      </div>
+    </div>
   );
 }
 
