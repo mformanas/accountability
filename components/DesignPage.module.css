@@ -1,0 +1,17 @@
+/* The design page (test site only, components/DesignPage.tsx): only its own layout. Everything shown on it is styled where
+   the app styles it. */
+.part { margin: 0 0 28px; }
+.name { margin: 0 0 4px; font-family: var(--ds-font-display); font-size: 1.2rem; }
+.use { margin: 0 0 12px; max-width: 72ch; }
+.use code { font-size: 0.85em; }
+.show { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.show > section, .wide { flex: 1 1 100%; min-width: 0; }
+.half { flex: 1 1 320px; min-width: 0; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.swatches li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; }
+.swatches i { width: 44px; height: 44px; border: 1.5px solid currentColor; }
+.swatches small { display: block; }
+.face { display: grid; gap: 2px; margin: 0 0 12px; }
+.face span { font-size: 1.5rem; line-height: 1.25; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 24px; padding: 0; list-style: none; }
+.toc a { color: inherit; font-weight: 700; }
