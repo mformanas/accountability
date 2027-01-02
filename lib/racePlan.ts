@@ -243,9 +243,10 @@ const weeksBetween = (fromMon: string, toMon: string) => Math.round((fromISO(toM
  * Taper: the race's usual taper weeks (one fewer when time is short). Before it, a ramp of up to the
  * recommended weeks less the taper grows the long sessions from the start level to the peak; any weeks before the
  * ramp hold the start level. Every fourth ramp week is easier (75%). The ramp's last fifth is Peak, the 35% before it
- * Build, the rest Base. After an earlier main race ("carry"), the start level is at least 70% of the peak.
+ * Build, the rest Base. The start comes from this race's own level, whatever other races are planned (Jan 2, his call:
+ * "if I have entered new to this distance, the plan should be according to that").
  */
-function buildBlock(s: RaceSettings, carry: boolean): Block {
+function buildBlock(s: RaceSettings): Block {
   const race = RACES[s.kind];
   const raceMon = mondayOf(s.date);
   const startMon = mondayOf(s.start <= s.date ? s.start : s.date);
@@ -254,9 +255,9 @@ function buildBlock(s: RaceSettings, carry: boolean): Block {
   const before = weeks - taper;
 
   const lv = LEVEL_I[s.level];
-  const share = carry ? Math.max(0.7, START_SHARE[s.level]) : START_SHARE[s.level];
+  const share = START_SHARE[s.level];
   // Someone who said what they do now starts there, up to 85% of the longest the plan gets to.
-  const now = !carry && s.now?.level === s.level ? longNow(s.kind, s.days, s.now) : null;
+  const now = s.now?.level === s.level ? longNow(s.kind, s.days, s.now) : null;
   const from = (top: number, has: number | undefined, least: number) => (has === undefined ? top * share : Math.min(top * 0.85, Math.max(least, has)));
   const start = {
     run: Math.max(2, from(race.run[lv], now?.run, 2)),
@@ -402,12 +403,12 @@ export function buildCalendar(store: RacePlanStore, split: SplitDays | null = nu
       warnings.push(`${raceTitle(m)} comes before your recovery from ${raceTitle(prev)} is over, so its plan is just its race week.`);
       s.start = raceMon;
     }
-    const b = buildBlock(s, !!prev);
+    const b = buildBlock(s);
     // Weeks are planned whole, Monday to Sunday, but nothing is planned before the day the plan starts.
     for (const [d, v] of b.days) if (d >= own.start) base.set(d, v);
     for (const p of b.phases) phases.push({ ...p, from: p.from < own.start && p.to >= own.start ? own.start : p.from, race: raceTitle(m) });
     if (prev && b.weeks < RACES[m.kind].minWeeks)
-      warnings.push(`${raceTitle(m)} has ${b.weeks} ${b.weeks === 1 ? "week" : "weeks"} after your recovery from ${raceTitle(prev)}, so it builds on that fitness with a short plan.`);
+      warnings.push(`${raceTitle(m)} has ${b.weeks} ${b.weeks === 1 ? "week" : "weeks"} after your recovery from ${raceTitle(prev)}, so its plan is a short one.`);
     else if (b.warning) warnings.push(`${raceTitle(m)}: ${b.warning}`);
     roles.push({ race: m, role: "main", weeks: b.weeks, promoted: promoted.has(m.id) });
 
