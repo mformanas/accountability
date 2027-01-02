@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { SessionList } from "@/components/HabitStatsView";
 import { HabitHero } from "@/components/HabitScene";
 import { IndiaDash } from "@/components/IndiaDash";
@@ -81,6 +81,8 @@ const PAIRS: { d: Row; w: Row }[] = [
 ].map((d) => ({ d, w: { ...d, done: d.done * 4, target: d.target && d.target * 7 } }));
 
 const nothing = () => {};
+/** A detail page takes its goal's color for the whole page; here each part has its own. */
+const hue = (kind: string) => ({ "--hc": `var(--id-${kind})`, "--tc": `var(--id-${kind})` }) as CSSProperties;
 
 /** `form`: shown as on Log a goal, Set goals and the setup (.goals-page); otherwise as on a detail page. */
 function Part({ id, name, use, form, children }: { id: string; name: string; use: ReactNode; form?: boolean; children: ReactNode }) {
@@ -150,6 +152,7 @@ function AllParts() {
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     setLook(demoStyle());
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, []);
   useEffect(() => {
     const c = getComputedStyle(document.documentElement);
@@ -277,7 +280,7 @@ function AllParts() {
       </Part>
 
       <Part id="lists" name="Lists and tags" use={<>Newest first, a tag for where it came from, and the pencil on what was typed: <code>SessionList</code>, <code>SourceTag</code>. A tap opens it in the side panel.</>}>
-        <div className={`habit-stats ${css.wide}`} data-kind="run">
+        <div className={`habit-stats ${css.wide}`} data-kind="run" style={hue("run")}>
           <section className="card stat-card">
             <h2>Your runs</h2>
             <SessionList
@@ -297,7 +300,7 @@ function AllParts() {
 
       <Part id="banners" name="Detail banners" use={<>One drawing per goal, moving slowly, with the goal&apos;s name on its plate: <code>HabitHero</code>.</>}>
         {[["steps", "Steps"], ["run", "Running"], ["protein", "Nutrition"]].map(([kind, name]) => (
-          <div key={kind} className={`habit-stats ${css.wide}`} data-kind={kind}>
+          <div key={kind} className={`habit-stats ${css.wide}`} data-kind={kind} style={hue(kind)}>
             <HabitHero kind={kind} noNumber />
             <dl className="stats visually-hidden"><div><dt>{name}</dt><dd>0/1</dd></div></dl>
           </div>
@@ -305,18 +308,18 @@ function AllParts() {
       </Part>
 
       <Part id="kpis" name="KPI cards" use={<>The numbers at the top of a detail page: <code>KpiTiles</code>. One with nothing to show drops out. Two across on a phone.</>}>
-        <div className={`habit-stats ${css.wide}`} data-kind="steps">
+        <div className={`habit-stats ${css.wide}`} data-kind="steps" style={hue("steps")}>
           <KpiTiles label="Steps" tiles={[{ label: "Total", value: "54,990" }, { label: "Daily average steps", value: "7,856", sub: "over 7 days logged" }, { label: "Best day", value: "10,620", sub: "Wed, Dec 30" }]} />
         </div>
       </Part>
 
       <Part id="charts" name="Charts" use={<>Each chart has its own period: <code>PerBlock</code>. Bars, dots or a line, picked with the icons beside the title, never an area: <code>TrendChart</code>. A dashed line for the goal or limit. <code>OverTime</code> lays this period over the last one and the average.</>}>
-        <div className={`habit-stats ${css.wide}`} data-kind="steps">
+        <div className={`habit-stats ${css.wide}`} data-kind="steps" style={hue("steps")}>
           <PerBlock kind="steps" blocks={[{ key: "steps", filter: true }]}>
-            {(r) => <TrendChart title="Daily average steps" summary="Your steps in the period picked here." points={points(r)} kind="columns" format={(v) => `${Math.round(v).toLocaleString("en-US")} steps`} average={points(r).map(() => 8000)} averageLabel="Your daily minimum" seriesLabel="Steps" zeroBased columnLabel="Day" valueLabel="Steps" />}
+            {(r) => <TrendChart title="Daily average steps" summary="Your steps in the period picked here." points={points(r)} kind="columns" format={(v) => `${Math.round(v).toLocaleString("en-US")} steps`} axisFormat={(v) => `${v / 1000}k`} average={points(r).map(() => 8000)} averageLabel="Your daily minimum" seriesLabel="Steps" zeroBased columnLabel="Day" valueLabel="Steps" />}
           </PerBlock>
         </div>
-        <div className={`habit-stats ${css.wide}`} data-kind="run">
+        <div className={`habit-stats ${css.wide}`} data-kind="run" style={hue("run")}>
           <PerBlock kind="run" blocks={[{ key: "overtime", filter: false }]}>
             {() => <OverTime entries={Array.from({ length: 60 }, (_, i) => [addDays(today, -i), 2 + (i % 5)] as [string, number])} today={today} what="Distance (mi)" format={(v) => `${Math.round(v * 10) / 10} mi`} />}
           </PerBlock>
@@ -324,7 +327,7 @@ function AllParts() {
       </Part>
 
       <Part id="empty" name="Nothing to show" use={<>One message per page that says how to log the first one: <code>StatsEmpty</code>, <code>PeriodEmpty</code>, <code>NoGoalsCard</code>.</>}>
-        <div className={`habit-stats ${css.wide}`} data-kind="run">
+        <div className={`habit-stats ${css.wide}`} data-kind="run" style={hue("run")}>
           <StatsEmpty how="Log a run from Log a goal and it shows here." />
           <PeriodEmpty within="this week" range="week" />
         </div>
@@ -352,7 +355,7 @@ function AllParts() {
       </Part>
 
       <Part id="loader" name="Loading" use={<>The same drawing everywhere. A whole page uses <code>PageLoader</code>, a part of a page <code>InkLoader</code>.</>}>
-        <InkLoader label="Loading" id="design" />
+        <div className={css.loader}><InkLoader label="Loading" id="design" /></div>
       </Part>
 
       <Part form id="setup" name="Sign-in and setup" use={<>One card per screen, at most 760px wide, with the ninja saying what the step is about: <code>NinjaGuide</code>, <code>Step</code>, <code>SignInCard</code>. Skip, then Next, at the right.</>}>

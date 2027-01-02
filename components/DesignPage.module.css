@@ -20,3 +20,5 @@
 .frame { flex: 1 1 100%; width: 100%; border: 0; display: block; }
 /* The dashboard alone, inside the frame: no Test box. */
 :global(body):has(.alone) :global(.demo-banner) { display: none; }
+.loader { flex: 1 1 100%; }
+.loader :global(.ink-loader) { min-height: 0 !important; padding: 8px 0 !important; justify-content: start; }
