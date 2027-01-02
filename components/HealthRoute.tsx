@@ -52,27 +52,50 @@ function ConnectHealth() {
 export function ConnectHealthSteps() {
   const user = useCurrentUser();
   const [link, setLink] = useState<string | null>(null);
+  const [problem, setProblem] = useState("");
+  const [tries, setTries] = useState(0);
+  // The id, not the person object: the object is made anew after the first render, which ran this twice (Jan 2).
+  const id = user === undefined ? undefined : (user?.id ?? "");
   useEffect(() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     // Health Sync reads the script link and user id from this; it adds count and date itself (apps-script/Code.gs doGet).
     // The demo shows a made-up link, so no real step counts go to the Sheet under the demo's name.
     const base = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
-    const make = (id: string, code: string) =>
-      `${base}?action=steps&user=${encodeURIComponent(id)}${code ? `&code=${encodeURIComponent(code)}` : ""}&tz=${encodeURIComponent(tz)}&count=`;
-    if (isDemo()) setLink(EXAMPLE_LINK);
-    else if (!user || !base || !tz) setLink(user === undefined ? null : "");
+    const make = (who: string, code: string) =>
+      `${base}?action=steps&user=${encodeURIComponent(who)}${code ? `&code=${encodeURIComponent(code)}` : ""}&tz=${encodeURIComponent(tz)}&count=`;
+    let gone = false;
+    const show = (l: string | null, why = "") => {
+      if (gone) return;
+      setLink(l);
+      setProblem(why);
+    };
+    if (isDemo()) show(EXAMPLE_LINK);
+    else if (id === undefined) show(null);
+    else if (!id) show("", "Sign in to see your link.");
+    else if (!base || !tz) show("", !base ? "This app has no Sheet address set up yet." : "Your browser didn't say which time zone you're in.");
     // Signed in with Google: the link carries the person's private code, which only the script hands out, and only
     // to them. Health Sync keeps it hidden; nobody types or sees it.
-    else
+    else {
+      show(null);
       checkScriptSignIn().then((on) =>
         on
           ? googleSyncCode().then(
-              (r) => setLink(r.code && r.id ? make(r.id, r.code) : ""),
-              () => setLink(""),
+              (r) => show(make(r.id, r.code)),
+              (err) =>
+                show(
+                  "",
+                  err instanceof TypeError
+                    ? "Your link couldn't be made because the Sheet didn't answer. Check the connection and try again."
+                    : `Your link couldn't be made. ${err instanceof Error ? err.message : "Please try again."}`,
+                ),
             )
-          : setLink(make(user.id, "")),
+          : show(make(id, "")),
       );
-  }, [user]);
+    }
+    return () => {
+      gone = true;
+    };
+  }, [id, tries]);
   const demo = link === EXAMPLE_LINK;
   return (
     <>
@@ -87,7 +110,18 @@ export function ConnectHealthSteps() {
             </div>
           </>
         ) : (
-          <p className={s.connectNote}>{link === null ? "Making your link…" : "Your link can't be made on this page. Sign in again and reload."}</p>
+          <>
+            <p className={s.connectNote} role={link === null ? "status" : "alert"}>
+              {link === null ? "Making your link…" : problem}
+            </p>
+            {link === "" && id && (
+              <div className={s.connectCopy}>
+                <button type="button" className="primary-button" onClick={() => setTries((n) => n + 1)}>
+                  Try again
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
       <section className={s.card} aria-labelledby="connect-steps">
