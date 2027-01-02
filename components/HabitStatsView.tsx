@@ -252,7 +252,7 @@ export function Card({ title, children, id }: { title: string; children: ReactNo
 const bucketWord = (b: Bucket[], w: Window) => (w.range === "day" || w.range === "week" || (w.range === "month" && b.length > 6) ? "day" : w.range === "month" ? "week" : b[0] && b[0].label.length === 4 ? "year" : "month");
 
 /** A newest-first list of sessions that opens each one in the details panel, ten at a time. */
-function SessionList<T>({
+export function SessionList<T>({
   items,
   title,
   empty,

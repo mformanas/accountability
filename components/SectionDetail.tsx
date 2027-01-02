@@ -2,13 +2,13 @@
 
 import { weighIns } from "@/lib/weighIns";
 import { EditEntry, SourceTag } from "@/components/SourceTag";
-import { editHref } from "@/lib/entrySource";
+import { editHref, type LogTabId } from "@/lib/entrySource";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Block, BLOCKS, PageDay, PerBlock, SportBlocks } from "@/components/BlockStats";
 import { INK, loadDayRows, num, type Row } from "@/components/GoalProgressView";
 import { HabitHero } from "@/components/HabitScene";
-import { AmountStats, BlockDay, Card as StatCard, DayStats, OnlyBlocks, useData, WorkoutStats } from "@/components/HabitStatsView";
+import { AmountStats, BlockDay, Card as StatCard, DayStats, OnlyBlocks, SessionList, useData, WorkoutStats } from "@/components/HabitStatsView";
 import { InkLoader } from "@/components/InkLoader";
 import { PeriodEmpty, StatsEmpty } from "@/components/StatsEmpty";
 import { PageLoader } from "@/components/PageLoader";
@@ -313,7 +313,9 @@ function Section({ id, day }: { id: string; day: string }) {
           {(r) => <DayStats category={c} checkIns={data.checkIns!} today={day} range={r} />}
         </PerBlock>
       );
-    const goalBody = (r: Row) => <GoalBlocks row={r} day={day} />;
+    // Jan 2 (his call, "With history."): an own goal's page lists every day it was logged, each with its edit icon.
+    const catOf = (r: Row) => (r.kind === "custom" ? cats.find((x) => x.name.trim().toLowerCase() === r.label.trim().toLowerCase())?.id : undefined);
+    const goalBody = (r: Row) => <GoalBlocks row={r} day={day} catId={catOf(r)} />;
     if (id === "cardio")
       for (const x of ["run", "ride", "swim"] as const)
         if ((pick === "all" || pick === x) && series.some((s) => s.row.id === x)) out.push({ key: x, label: SPORT_TITLE[x], body: <SportBlocks sport={x} logs={data.logs!} today={day} /> });
@@ -452,14 +454,15 @@ function Section({ id, day }: { id: string; day: string }) {
  * A goal with no habit page of its own (a strength goal like push days or squats, or water): its KPI cards and its
  * chart, each with its own period, dotted in the goal's color.
  */
-function GoalBlocks({ row, day, only }: { row: Row; day: string; only?: string[] }) {
+function GoalBlocks({ row, day, only, catId }: { row: Row; day: string; only?: string[]; catId?: string }) {
+  const keys = row.kind === "custom" ? ["tiles", "chart", "list"] : ["tiles", "chart"];
   return (
-    <PerBlock kind={row.group === "workouts" ? "workouts" : row.kind === "ring" ? row.id : row.kind} blocks={[{ key: "tiles", filter: true }, { key: "chart", filter: true }].filter((b) => !only || only.includes(b.key))}>
-      {(r) => <GoalStats row={row} day={day} range={r} />}
+    <PerBlock kind={row.group === "workouts" ? "workouts" : row.kind === "ring" ? row.id : row.kind} blocks={keys.filter((k) => !only || only.includes(k)).map((key) => ({ key, filter: true }))}>
+      {(r) => <GoalStats row={row} day={day} range={r} catId={catId} />}
     </PerBlock>
   );
 }
-function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range: StatsRange }) {
+function GoalStats({ row, day: dayProp, range, catId }: { row: Row; day: string; range: StatsRange; catId?: string }) {
   const day = useContext(BlockDay) ?? dayProp;
   const only = useContext(OnlyBlocks);
   // All starts at his first entry (Jan 1, his words: "access all the data available"), found once per visit.
@@ -571,6 +574,30 @@ function GoalStats({ row, day: dayProp, range }: { row: Row; day: string; range:
           wholeNumbers={days || u === "reps"}
           figures={grouped ? monthFigures(buckets.map((b) => (b.future ? null : monthOf(b))), row.fine) : undefined}
         />
+      )}
+      {show("list") && (
+        <StatCard title={`Every day ${w.within}`} id={`${row.id}-list`}>
+          <SessionList
+            items={pts.filter((p) => p.done > 0 && p.day >= w.start && p.day <= w.end).reverse()}
+            title={`${row.label} each day ${w.within}, newest first`}
+            empty={`Nothing logged ${w.within}.`}
+            row={(p) => ({
+              title: days ? `Done, ${weekdayDate(p.day)}` : `${num(p.done, row.fine)} ${u}, ${weekdayDate(p.day)}`,
+              meta: days ? "Marked done" : !p.target ? "Before this goal was set" : p.done >= p.target ? "Reached your goal" : `${num(p.target - p.done, row.fine)} ${u} short of your goal`,
+              src: "manual",
+              edit: catId ? editHref(p.day, LOG_TAB[row.group] ?? "daily", `c-${catId}`) : undefined,
+            })}
+            detail={(p) => ({
+              title: fromISO(p.day).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }),
+              rows: days
+                ? [{ label: row.label, value: "Done" }]
+                : [
+                    { label: row.label, value: `${num(p.done, row.fine)} ${u}` },
+                    ...(p.target ? [{ label: "Your goal", value: `${num(p.target, row.fine)} ${u}` }, { label: "Reached it", value: p.done >= p.target ? "Yes" : "No" }] : []),
+                  ],
+            })}
+          />
+        </StatCard>
       )}
     </>
   );
@@ -703,6 +730,9 @@ function WeightFor({ day: dayProp, range }: { day: string; range: StatsRange }) 
 }
 
 const short = (d: string) => fromISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const weekdayDate = (d: string) => fromISO(d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+/** Where an own goal's entry is edited in Log a goal, by the section it lives in. */
+const LOG_TAB: Partial<Record<Row["group"], LogTabId>> = { macros: "meal", calories: "meal", cardio: "cardio", workouts: "strength" };
 
 function WeightDetail({ list, range }: { list: WeightEntry[]; range: StatsRange }) {
   const [goal, setGoal] = useState<WeightGoal | null>(null);
