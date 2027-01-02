@@ -840,7 +840,7 @@ function OptionsStats({ goal, checkIns, day: dayProp, range }: { goal: CustomGoa
   const meal = isMealGoal(goal);
   const name = optionsName(goal);
   const all = allOptions(goal);
-  const sure = useSureEmpty();
+  const sure = useSureEmpty(!checkIns.length);
   if (!checkIns.length && !sure) return <InkLoader label="Adding it up" />;
   if (!checkIns.length) return <StatsEmpty how={meal ? "Log breakfast, lunch or dinner at home from Log a goal and your home meals show up here." : `Log ${name} from Log a goal and it shows up here.`} />;
   const first = checkIns.map((r) => r.date).sort()[0] ?? day;

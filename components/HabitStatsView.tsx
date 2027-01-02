@@ -120,10 +120,14 @@ export function useCovers(day: string | null): boolean {
   return ok;
 }
 
-/** Whether "nothing logged yet" can be said: the loaded days reach back to the first entry, or older ones are asked for. */
-export function useSureEmpty(): boolean {
+/**
+ * Whether "nothing logged yet" can be said of a goal with nothing in the loaded days: true once the loaded days reach
+ * back to the first entry. Older days are asked for only when `empty` is true, so a goal with numbers loads nothing more.
+ */
+export function useSureEmpty(empty: boolean): boolean {
   const span = useContext(DataSpan);
-  return useCovers(span ? span.first : null) || !span;
+  const covered = useCovers(empty && span ? span.first : null);
+  return !span || covered;
 }
 
 /** Asks for older days and renders nothing (for a figure found to reach past the loaded days). */
@@ -1158,9 +1162,9 @@ export function AmountStats({
   };
   const name = a.kind === "steps" ? "steps" : categoryName(category.name).toLowerCase();
   const span = useContext(DataSpan);
-  const sure = useSureEmpty();
+  const kcalDays = nutrients && health ? healthByDay(health, "dietary_energy") : new Map<string, number>();
+  const sure = useSureEmpty(!dates.length && !kcalDays.size);
   if (nutrients && !health) return <InkLoader label="Loading your nutrients" />;
-  const kcalDays = nutrients ? healthByDay(health, "dietary_energy") : new Map<string, number>();
   if (!dates.length && !kcalDays.size && !sure) return <InkLoader label="Adding it up" />;
   if (!dates.length && !kcalDays.size)
     return (
@@ -1356,7 +1360,7 @@ export function DayStats({ category, checkIns, today: todayProp, range }: { cate
   const noun = cooking ? "home-cooked day" : `day of ${category.name}`;
   const nouns = cooking ? "home-cooked days" : `days of ${category.name}`;
   const span = useContext(DataSpan);
-  const sure = useSureEmpty();
+  const sure = useSureEmpty(!dates.length);
   if (!dates.length && !sure) return <InkLoader label="Adding it up" />;
   if (!dates.length)
     return (
