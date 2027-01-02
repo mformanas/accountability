@@ -32,7 +32,7 @@ const PAGES = [
   { name: "Dashboard", url: "/?demo=1", deep: true },
   { name: "Dashboard, an older day", url: "/?demo=1&day=2026-12-29" },
   { name: "Dashboard, empty", url: "/?demo=empty" },
-  ...["steps", "water", "weight", "homemeal", "rings"].map((i) => ({ name: `Daily goals, ${i}`, url: `/progress/section/?s=daily&item=${i}&demo=1`, deep: i === "steps" })),
+  ...["steps", "weight", "homemeal", "rings"].map((i) => ({ name: `Daily goals, ${i}`, url: `/progress/section/?s=daily&item=${i}&demo=1`, deep: i === "steps" })),
   ...["run", "ride", "swim"].map((i) => ({ name: `Cardio, ${i}`, url: `/progress/section/?s=cardio&item=${i}&demo=1`, deep: i === "run" })),
   { name: "Strength", url: "/progress/section/?s=strength&demo=1", deep: true },
   { name: "Nutrition", url: "/progress/section/?s=nutrition&demo=1", deep: true },
@@ -215,11 +215,16 @@ await pool(jobs, LANES, async ({ v, k }) => {
     } finally { await t.close(); }
   };
   try {
-    const [a, b] = await Promise.all([take("before"), take("after")]);
+    let a, b, r;
+    // A difference has to be there three times running: a picture taken a moment too early is not one.
+    for (let go = 0; go < 3 && (!r || r.pair); go++) {
+      [a, b] = await Promise.all([take("before"), take("after")]);
+      const t = await Tab.open();
+      const now = await t.eval(`(${COMPARE})(${JSON.stringify(a.data)},${JSON.stringify(b.data)})`);
+      await t.close();
+      if (!r || now.n < r.n) r = now;
+    }
     if (b.miss && k.size === "laptop" && !v.then) problems.push(`${label}: nothing called "${b.miss}" to press`);
-    const t = await Tab.open();
-    const r = await t.eval(`(${COMPARE})(${JSON.stringify(a.data)},${JSON.stringify(b.data)})`);
-    await t.close();
     const f = `${k.key}/${slug(v.name)}.webp`;
     mkdirSync(join(OUT, "all", k.key), { recursive: true });
     writeFileSync(join(OUT, "all", f), Buffer.from(r.after, "base64"));

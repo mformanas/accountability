@@ -493,6 +493,6 @@
   "clamp(3.4rem, 12vw, 7rem)": "app/theme-manga.css",
   "drawing 46": "components/EggHero.tsx",
   "min(0.75rem, 3.1vw)": "app/demo-styles.css",
-  "min(clamp(1.7rem, 3vw, 2.3rem), calc(110cqi / max(var(--kpi-len, 7), 7)))": "app/demo-styles.css"
+  "min(clamp(1.7rem, 3vw, 2.3rem), 15cqi, calc(100cqi / var(--kpi-em, 4)))": "app/demo-styles.css"
  }
 }

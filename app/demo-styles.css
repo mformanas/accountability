@@ -229,13 +229,13 @@
 :root[data-demo] :is(.tc-chart-point, .tc-chart-dot) { animation-timing-function: ease-out !important; }
 
 /* Dec 31: on a phone, a long KPI value ("780,212 kcal", "365 of 365") wrapped onto one line and was cut off.
-   The value now breaks at its spaces and shrinks with its tile, so every digit stays in view. */
+   The value stays on one line and shrinks only when it would not fit its tile (KpiTiles.tsx), so every digit stays in view. */
 :root[data-demo] .habit-stats .habit-tiles > div { container-type: inline-size; }
 :root[data-demo] .habit-stats .habit-tiles dd:not(.stat-sub) {
   white-space: nowrap !important;
   overflow: visible !important;
   text-overflow: clip !important;
-  font-size: min(clamp(1.7rem, 3vw, 2.3rem), calc(110cqi / max(var(--kpi-len, 7), 7))) !important;
+  font-size: min(clamp(1.7rem, 3vw, 2.3rem), 15cqi, calc(100cqi / var(--kpi-em, 4))) !important;
 }
 
 /* Dec 31: on a phone the longest horizontal bar's value ("42 h 29 min · 66%") ran past the card's edge.
