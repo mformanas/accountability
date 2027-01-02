@@ -343,7 +343,8 @@
 .toast[data-kind="saved"] { background: var(--done, #1f9d55); color: #fff; }
 
 /* Save and Cancel under a goal being changed. */
-.saveRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* Cancel is as tall as Save beside it. */
+.saveRow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
 .editBox { display: grid; gap: 12px; border: 2px dashed var(--ink); border-radius: 6px; padding: 12px; }
 
 /* The tab you're on: solid red with halftone dots, so it stands out at a glance (Dec 29, his call). */
