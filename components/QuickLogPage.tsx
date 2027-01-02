@@ -180,10 +180,28 @@ function QuickLog() {
   // Jan 2 (his call, "Yes, let them type it"): water can be typed on the real page too. It's kept in the Sheet's
   // quick_logs tab and adds to the day's water from Apple Health, as on the demo. The box shows only once the script
   // has that tab, so nothing typed is lost; until then the card says water comes from Apple Health.
-  const [handOk, setHandOk] = useState(false);
+  // null until the Sheet has answered, so the card never shows the wrong line first. A failed check (a slow or
+  // dropped call) is asked again a few times before the card settles on Apple Health only.
+  const [handOk, setHandOk] = useState<boolean | null>(null);
   const [hand, setHand] = useState<LogEntry[]>([]);
   useEffect(() => {
-    if (!demo) api.canSaveHandLogs().then(setHandOk, () => setHandOk(false));
+    if (demo) return;
+    let live = true;
+    let timer = 0;
+    const ask = (left: number) =>
+      api.canSaveHandLogs().then(
+        (ok) => {
+          if (!live) return;
+          if (ok || left <= 0) setHandOk(ok);
+          else timer = window.setTimeout(() => ask(left - 1), 4000);
+        },
+        () => live && (left > 0 ? (timer = window.setTimeout(() => ask(left - 1), 4000)) : setHandOk(false)),
+      );
+    ask(2);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
   }, [demo]);
   useEffect(() => {
     if (!demo && handOk) api.handLogs(day, day).then((l) => setHand(l.filter((e) => e.kind === "water")), () => {});
@@ -282,8 +300,8 @@ function QuickLog() {
 type Ctx = {
   /** The demo: water and meals can be logged (kept in this tab only). */
   demo: boolean;
-  /** The real page's Sheet can keep typed water (its script has the quick_logs tab). */
-  handOk: boolean;
+  /** The real page's Sheet can keep typed water (its script has the quick_logs tab); null until it has answered. */
+  handOk: boolean | null;
   day: string;
   today: string;
   cats: Category[];
@@ -445,7 +463,7 @@ function DailyForm({ demo, handOk, day, today, cats, custom, weighs, picks, done
         </button>
       </section>
       )}
-      {(!picks || waterGoal) && (
+      {(!picks || waterGoal) && (demo || handOk !== null) && (
       <section className={s.card}>
         <h2>Water</h2>
         {demo || handOk ? (
