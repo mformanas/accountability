@@ -3,6 +3,7 @@ import {
   Category,
   CheckIn,
   DEFAULT_CATEGORIES,
+  type HealthRows,
   Store,
   User,
   categoryName,
@@ -805,6 +806,27 @@ export const sheetsStore: Store = {
     const [daily, workouts, sleep, hand] = await Promise.all([read("health_daily"), read("health_workouts"), read("health_sleep"), handEntries(userId)]);
     // Water and meals typed on Log a goal add to the day, a meal matched with an Apple Health meal once (handLogs.ts).
     return { daily: [...daily, ...handRows(hand, daily, from, to)], workouts, sleep };
+  },
+
+  async listHealthDaily(userId, from, to) {
+    let daily: HealthRows["daily"] = [];
+    try {
+      const cols = SCHEMA.health_daily as readonly string[];
+      daily = (await healthRange("health_daily", userId, from, to)).map((cells) => Object.fromEntries(cols.slice(1).map((c, i) => [c, cells[i + 1]])));
+    } catch {}
+    return [...daily, ...handRows(await handEntries(userId), daily, from, to)];
+  },
+
+  async firstTypedDate(userId) {
+    const ok = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+    let first = "";
+    const see = (d: string) => {
+      if (ok(d) && (!first || d < first)) first = d;
+    };
+    for (const { cells } of await readTab("checkins")) if (cells[0].toLowerCase() === userId) see(cells[1]);
+    for (const { cells } of await readTab("workout_logs")) if (cells[1].toLowerCase() === userId && !isRemovedLog(cells[4])) see(cells[2]);
+    for (const e of await handEntries(userId)) see(e.date);
+    return first || null;
   },
 
   async listHandLogs(userId, from, to) {

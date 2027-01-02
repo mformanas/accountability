@@ -1,33 +1,27 @@
 "use client";
 
 // Jan 1 (his words): "the webapp should be able to access all the data avaialble." All on every chart starts at his
-// first entry of any kind, with no fixed cut-off, and everything older than a fixed number of days is read too.
-import { weighIns } from "./weighIns";
+// first entry of any kind, with no fixed cut-off. Jan 2 (his call, once the full Apple Health history came): finding
+// that date reads no Apple Health rows, so it doesn't load years of them; only All, or an older period, does.
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { todayISO } from "./dates";
 import { isDemo } from "./demo";
-import { workoutApi } from "./workoutApi";
-
-/** Earlier than anything the app can hold: reads from here read everything. */
-export const EARLIEST = "2000-01-01";
 
 let kept: { demo: boolean; today: string; p: Promise<string> } | null = null;
 
-/** The date of his first entry (a check-in, a workout, a weigh-in or anything Apple Health sent). Found once and kept
+/** The date of his first entry (a check-in, a workout, a weigh-in, water, a meal or anything Apple Health sent). Found once and kept
  * until the browser is refreshed, as his Dec 27 rule asks. Today when there is nothing yet. */
 export function firstEntry(): Promise<string> {
   const demo = isDemo();
   const today = todayISO();
   if (kept && kept.demo === demo && kept.today === today) return kept.p;
-  const dates = (rows: { date?: string }[]) => rows.map((r) => r.date ?? "");
   const p = Promise.all([
-    api.checkIns(EARLIEST, today).then(dates, () => []),
+    // What he logged in the app itself (check-ins, weigh-ins, workouts, water and meals), read without Apple Health.
+    api.typedFirstDate().catch(() => null),
     // The oldest Health date comes from the script, so finding it doesn't load years of Health rows.
-    api.healthFirstDate().then((d) => (d ? [d] : []), () => []),
-    workoutApi.history().then(dates, () => []),
-    weighIns(EARLIEST, today).then(dates, () => []),
-  ]).then((lists) => lists.flat().reduce((m, d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < m ? d : m), today));
+    api.healthFirstDate().catch(() => null),
+  ]).then((ds) => ds.reduce<string>((m, d) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < m ? d : m), today));
   p.catch(() => (kept = null));
   kept = { demo, today, p };
   return p;

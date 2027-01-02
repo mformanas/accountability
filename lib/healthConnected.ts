@@ -21,9 +21,10 @@ export function useHealthConnected(): string | null | undefined {
     let gone = false;
     const today = todayISO();
     api
-      .healthRows(addDays(today, -30), today)
-      .then((r) => {
-        const days = [...r.daily.map((x) => x.date), ...r.workouts.map((x) => x.date)].map((d) => String(d ?? "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+      .healthDaily(addDays(today, -30), today)
+      .then((daily) => {
+        // Only what Apple Health sent: water or a meal typed by hand isn't a sign that Health Sync is connected.
+        const days = daily.filter((x) => x.source !== "manual").map((x) => String(x.date ?? "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
         if (!gone) setLatest(days.sort().pop() ?? null);
       })
       .catch(() => !gone && setLatest(null));

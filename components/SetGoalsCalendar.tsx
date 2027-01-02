@@ -44,7 +44,7 @@ import { DAILY_MOVES, GOAL_FIELDS, loadGoals, saveGoals, cleanGoals, type Goals,
 import { addDays, toISO, formatLong, fromISO, monthOf, shiftMonth, formatMonth, type Month } from "@/lib/dates";
 import { PageLoader } from "@/components/PageLoader";
 import { api } from "@/lib/api";
-import { EARLIEST } from "@/lib/firstEntry";
+import { latestDaily } from "@/lib/healthLatest";
 import { coveredByRaces, lookAt, suggestFor } from "@/lib/raceSetup";
 import { ACTIVITY, weightPlan, type WeightGoal } from "@/lib/weightGoal";
 import { DateField } from "./DateField";
@@ -219,17 +219,15 @@ export function SetGoalsCalendar() {
   };
   // Latest body numbers that Health Sync sent from Apple Health (weight and lean mass in kg, body fat in %).
   const [body, setBody] = useState<Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> | null | undefined>(undefined);
+  // Whether every year of Apple Health was looked through, so a number not found can be called "not yet".
+  const [bodyWhole, setBodyWhole] = useState(false);
   useEffect(() => {
-    const to = isoToday();
     if (["empty", "blank"].includes(new URLSearchParams(window.location.search).get("preview") ?? "")) return setBody(null);
-    api.healthRows(EARLIEST, to).then(
-      (h) => {
-        const out: Partial<Record<"weight" | "body_fat" | "bmi" | "lean_mass", { value: number; date: string }>> = {};
-        for (const key of ["weight", "body_fat", "bmi", "lean_mass"] as const) {
-          const rows = h.daily.filter((r) => r.metric === key && Number(r.value) > 0).sort((a, b) => (a.date < b.date ? 1 : -1));
-          if (rows[0]) out[key] = { value: Number(rows[0].value), date: rows[0].date };
-        }
-        setBody(out);
+    // The search back goes only as far as the latest weight; body fat, lean mass and BMI from those years come with it.
+    latestDaily(["weight", "body_fat", "bmi", "lean_mass"] as const, ["weight"] as const).then(
+      ({ found, whole }) => {
+        setBody(found);
+        setBodyWhole(whole);
       },
       () => setBody(null),
     );
@@ -965,10 +963,10 @@ export function SetGoalsCalendar() {
             {body && Object.keys(body).length
               ? `From Apple Health: ${[
                   body.weight ? `weight ${healthWeight!.lb} lb (${short(body.weight.date)})` : "no weight yet",
-                  body.body_fat ? `body fat ${Math.round(body.body_fat.value * 10) / 10}% (${short(body.body_fat.date)})` : "no body fat yet",
-                  body.lean_mass ? `lean mass ${Math.round(body.lean_mass.value * 22.0462) / 10} lb (${short(body.lean_mass.date)})` : "no lean mass yet",
-                  body.bmi ? `BMI ${Math.round(body.bmi.value * 10) / 10} (${short(body.bmi.date)})` : "no BMI yet",
-                ].join(" · ")}.${wv.current && healthWeight && wv.current !== healthWeight.lb ? " You typed a different current weight, so that one is used." : ""}`
+                  body.body_fat ? `body fat ${Math.round(body.body_fat.value * 10) / 10}% (${short(body.body_fat.date)})` : bodyWhole ? "no body fat yet" : "",
+                  body.lean_mass ? `lean mass ${Math.round(body.lean_mass.value * 22.0462) / 10} lb (${short(body.lean_mass.date)})` : bodyWhole ? "no lean mass yet" : "",
+                  body.bmi ? `BMI ${Math.round(body.bmi.value * 10) / 10} (${short(body.bmi.date)})` : bodyWhole ? "no BMI yet" : "",
+                ].filter(Boolean).join(" · ")}.${wv.current && healthWeight && wv.current !== healthWeight.lb ? " You typed a different current weight, so that one is used." : ""}`
               : "Apple Health hasn't sent a weight yet, so type yours."}
           </p>
         )}
