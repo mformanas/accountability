@@ -1,7 +1,8 @@
 # Context for anyone (or any AI agent) working on this app
 
 Read this whole file before you change anything. It holds what you can't see from the code alone: what the app is for,
-how it is published, the rules its owner set, what was dropped on purpose, and what is still open.
+how it is published, the rules its owner set, what was dropped on purpose, and what is still open. It describes how things
+work **now**. How they got here is in the commit messages.
 
 Last checked against the code: **Jan 2, 2027**. If this file and the code disagree, trust the code, then fix this file.
 
@@ -32,12 +33,12 @@ There are two sites, built from two branches:
 | Dashboard | `/` | The person's name, the day's done count, a date picker, a three-dot menu, and four sections: **Daily goals**, **Nutrition**, **Cardio**, **Strength**. A tap on a goal opens its detail page. | `components/GoalProgressView.tsx` (loads, adds up), `components/IndiaDash.tsx` (draws) |
 | Detail page | `/progress/section/?s=daily\|cardio\|strength\|nutrition&item=…&day=…` | One goal in full: banner, KPI cards, charts with their own period, and the list of entries. A switcher changes goal within the section. Nutrition shows its nutrients together. Move, Exercise and Stand share one page. | `components/SectionDetail.tsx`, `components/HabitStatsView.tsx` |
 | Log a goal | `/log/?day=…&tab=daily\|meal\|cardio\|strength` | Log or edit any past day or today: daily goals, a meal, a run, ride or swim, daily moves, and strength workouts with sets, reps, weight, effort and a note. | `components/QuickLogPage.tsx`, `components/DayHistory.tsx` |
-| Set goals | `/goals/` | Two tabs. **Setup**: Races, Weight goal (with nutrition targets), Daily goals, Cardio, Strength. **Calendar**: the training plan day by day, editable. | `components/SetGoalsCalendar.tsx` |
-| Connect Apple Health | `/health/` | Only the private sync link and the steps. | `components/HealthRoute.tsx` |
-| First-time setup | `/welcome/` | For anyone with no goals and nothing logged: name, race, goals one at a time, Apple Health, then a tour led by the ninja. See [docs/ONBOARDING.md](docs/ONBOARDING.md). | `components/Welcome.tsx`, `components/GuidedTour.tsx` |
+| Set goals | `/goals/` | Two tabs. **Setup**: Races, Weight goal (with nutrition targets), Daily goals, Cardio, Strength. Cardio says which of run, bike and swim a race plan already sets, and until when. **Calendar**: the training plan day by day, editable, with the weekly goals above it and each week's total. | `components/SetGoalsCalendar.tsx` |
+| Connect Apple Health | `/health/` | Only the private sync link and the steps. Once data is coming in, the page and its menu line read **Apple Health connected**, with the latest day that came. | `components/HealthRoute.tsx` |
+| First-time setup | `/welcome/` | For anyone with no goals and nothing logged: name, race (with every question Set goals asks about one), goals one at a time, Apple Health, then a tour led by the ninja. See [docs/ONBOARDING.md](docs/ONBOARDING.md). | `components/Welcome.tsx`, `components/GuidedTour.tsx` |
 | Sign in | `/signin/` | Continue with Google. | `components/SignInChoice.tsx`, `components/GoogleSignIn.tsx` |
 
-The three-dot menu holds, in order: Log a goal, Set goals, a divider, Connect Apple Health, Sign out (when signed in),
+The three-dot menu holds, in order: Log a goal, Set goals, a divider, Connect Apple Health (or Apple Health connected), Sign out (when signed in),
 Take the tour, and Style (Poster or Woodblock).
 
 Addresses also take `/?day=` (the dashboard on a past day), `/log/?edit=` (an entry open for editing) and
@@ -55,7 +56,7 @@ Addresses also take `/?day=` (the dashboard on a past day), `/log/?edit=` (an en
 - **His call**, with a date, in a comment: the owner asked for exactly this. Don't undo it without asking.
 
 Some comments are older than the code around them. They may still say "demo only" or "the real page keeps the old
-pages". Since Jan 2, 2027 both sites run the same code, apart from the test site's sample data.
+pages". Both sites run the same code, apart from the test site's sample data.
 
 ## 2. Start here
 
@@ -104,7 +105,8 @@ In a fresh clone, build (or start `npm run dev`) first. That makes `next-env.d.t
    The real app then stays as it was. Check that the run is green after each push.
 4. An edit to `pages.yml` itself does nothing until it is on `main`.
 
-A browser can keep an old page for about ten minutes after an update. `lib/staleFiles.ts` handles the mismatch.
+A browser can keep an old page for about ten minutes after an update. `lib/staleFiles.ts` handles the mismatch: a page that
+is still opening gets a fresh copy. One that is already open never reloads by itself; its next link opens as a whole new page.
 
 Other branches (`app-scaffold`, `fun-theme`, `journal-style`, `static-pages`) are left over from early versions. Ignore them.
 
@@ -140,6 +142,8 @@ Files worth knowing early:
 | --- | --- |
 | `lib/goals.ts` | The built-in goals (`GOAL_FIELDS`), how a workout is sorted into leg, push or pull, how totals are added up |
 | `lib/racePlan.ts` | Race plans, strength weekdays, own goals (`CustomGoal`) and what gets saved for them |
+| `lib/raceSetup.ts`, `components/RaceFields.tsx` | The questions about a race, shared by the first-time setup and Set goals. Change a question here, not in one of the two. |
+| `lib/healthConnected.ts` | Whether Apple Health counts as connected |
 | `lib/goalOptions.ts` | Options goals: each option has a fixed bit in the day's number. Never reuse a bit. |
 | `lib/picked.ts`, `lib/onboarding.ts` | What someone new sees, and who gets the first-time setup |
 | `lib/healthImport.ts`, `lib/healthLink.ts` | Turning Apple Health workouts into logs, and joining them with typed ones |
@@ -187,7 +191,7 @@ Keys in `settings`:
 | `goals` | The built-in goals, as JSON (`lib/goals.ts`) |
 | `racePlan` | Races, strength weekdays, own goals, the weight goal, hand edits to the calendar, and inactive daily moves (`lib/racePlan.ts`) |
 | `onboarding` | Where the person is in the first-time setup |
-| `health_from` | A start date: Apple Health rows before it don't count. Set by hand in the Sheet when someone starts over. |
+| `health_from` | Optional start date, set by hand in the Sheet when someone starts over. Apple Health rows before it don't count. Without the row, everything Apple Health sent counts. |
 | `minimums` | Older per-item minimums. Only read now, and `goals` wins over it. |
 
 Older rows may hold `workout_tab`, `workout_tab_order` or `hidden_totals`. Nothing uses them.
@@ -198,8 +202,11 @@ How the numbers work:
 - Weeks start on **Sunday** on the dashboard, charts and date pickers, and on **Monday** in the race plan and the Set
   goals calendar. This is known and still undecided.
 - Runs and rides are in miles, swims in meters, weights in pounds, water in liters on screen.
-- Health Sync sends the last 7 days each time, so old rows can come back after they were deleted. `health_from` is
-  what keeps them from counting.
+- **Apple Health history:** everything Health Sync sent counts, back to their first day, which can be years ago. That is how
+  the owner has it now: no `health_from` row. Setting one hides the older days without deleting them, and removing it brings
+  them back. Each browser clears what it kept the first time it sees a new date (`lib/store/healthFrom.ts`).
+- Health Sync sends the last 7 days each time, so deleted rows can come back. Only `health_from` keeps them from counting.
+- Apple Health is **connected** when something it sent is dated within the last 30 days. Copying the link isn't enough.
 - Once a page is loaded it doesn't fetch again by itself. A browser refresh does. Your own change shows at once
   (`lib/changes.ts`).
 - Apple Health tabs are read by date, never whole: the script narrows each read to the person and dates asked for,
@@ -214,6 +221,20 @@ How the numbers work:
   check reads every Apple Health workout without its details. Narrowing these needs a script change.
 - Two browser stores matter on the real app: unsent goal changes survive a reload, and so does a half-typed workout.
 
+How race plans work (`lib/racePlan.ts`):
+
+- **Each race has its own plan**, built from its own start date, level, days a week, long day and "the longest you do in one
+  go now" (one run, ride and swim). Nothing is carried over from another race. Nothing is planned before the start date.
+- The longest-now answers set where the plan starts, whatever the level. An empty one goes by the level, and 0 means not
+  started yet. Races saved with a usual week's totals instead (no `longest`) still read as before until they're edited.
+- **Weeks that two races train in are shared**, sport by sport: the longer session counts, and they're never added up
+  (`shareWeek`). Around a race, its own taper, race week and recovery decide that race's sports.
+- Priority A is a main race with a full plan. B (a tune-up) and C (training) are fitted into the main plans.
+- A far-off race keeps its distances level, then builds over the last weeks its distance calls for (`recWeeks`, 16 for a
+  half Ironman).
+- Days edited by hand are saved by date and win over the plan.
+- Own weekly run, bike and swim goals can sit beside a race. They count in weeks where the plan sets none of that sport.
+
 ## 6. The Sheet script
 
 The script runs inside the owner's Google account. **Pushing to GitHub doesn't update it.** The files here are copies.
@@ -222,7 +243,7 @@ The script runs inside the owner's Google account. **Pushing to GitHub doesn't u
 | --- | --- | --- |
 | `apps-script/Code.gs` | Reads and writes rows, and takes Health Sync's data | Yes |
 | `apps-script/SignIn.gs` | Checks Google sign-in and limits each person to their own rows | Yes, with the client ID filled in |
-| `apps-script/SheetSize.gs` | Emails the owner when the Sheet is 90% full | Yes. It runs by itself every Monday (set up Jan 2, 2027). In the repository it is on `test` only for now. |
+| `apps-script/SheetSize.gs` | Emails the owner when the Sheet is 90% full | Yes. It runs by itself every Monday. In the repository it is on `test` only for now. |
 
 To change it:
 
@@ -233,7 +254,7 @@ To change it:
    note at the top of `Code.gs` says "New deployment". That is only for a brand-new copy of the app.)
 4. Afterwards, check on the real app, looking only.
 
-To go back, pick the earlier version in the same place. Version 9 is the live one as of Jan 2, 2027.
+To go back, pick the earlier version in the same place. Version 9 is the live one.
 
 > **Careful with `SignIn.gs`.** In this repository `GOOGLE_CLIENT_ID` is empty. Pasting the file as it is and deploying
 > would switch sign-in off and open everyone's rows. Keep the client ID line from the live copy.
@@ -249,7 +270,7 @@ send many rows with `upsertMany`.
 
 ## 7. Google sign-in
 
-On since Jan 2, 2027, on the real app only. The page goes to Google and back with no popup, and the browser sends
+On, on the real app only. The page goes to Google and back with no popup, and the browser sends
 Google's ID token with every call. The script checks the token itself, so nobody can read data with the script's address alone.
 
 - A new Google account becomes a new person with an empty place, and goes to the first-time setup.
@@ -269,7 +290,8 @@ Apple Health has no web link, so there is no way around a phone app. [ios/README
 - Anyone else who wants it needs a Mac with Xcode too. TestFlight needs a paid Apple developer account.
 - It can only be built on a Mac. If you can't build it, say that your Swift change was never compiled.
 - Keep the bundle id (`com.mformanas.StepSync`, from its first name). Changing it installs a second app.
-- **Send all my history** sends everything in Apple Health. Rows from before the person's `health_from` still don't count.
+- **Send all my history** sends everything in Apple Health, oldest first. Sending it again makes no doubles. It counts from
+  the person's `health_from`, if they have one.
 
 Apple Health workouts become ordinary logs. A typed workout and an Apple Health one at about the same time are joined by
 a fixed rule on time and kind, and the person can link or unlink them by hand.
@@ -280,8 +302,10 @@ These are standing decisions. Follow them without being asked again.
 
 ### How to work
 
-- Work on `test`. `main` only on the owner's word. Every direct fix on `main` goes into `test` right after.
-- **The test site never asks for a Google sign-in.**
+- Work on `test`. Ask before putting anything live on the real app, each time: a yes covers only what was asked about.
+  Every direct fix on `main` goes into `test` right after.
+- Say so before anything goes live that would change or drop calendar days edited by hand.
+- **The test site never asks for a Google sign-in.** Call it "test", never "demo".
 - **Don't assume anything automatically.** The app doesn't fill in, add or mark things by itself, such as an extra set
   or a finished exercise. The same goes for you: when an ask could mean two things, ask.
 - **No AI inside the app.** Matching and sorting follow fixed rules the person can correct by hand.
@@ -297,6 +321,9 @@ These are standing decisions. Follow them without being asked again.
   design work. A page on the test site that shows every shared component is being built, and that file will link it.
 - Build from the shared components. The detail page is the standard for titles, panels and buttons.
 - Every page except the dashboard has its back arrow and title at the top left. The person's name shows only on the dashboard.
+- On the dashboard the name, "Today" and the done count are in the comic lettering (`--ds-font-comic`). Don't swap a font
+  while cleaning up: compare every page before and after.
+- The app looks the same in light and dark mode. No `prefers-color-scheme` rules.
 - The dashboard stays simple: name, date, and the four sections. No KPI row on top. Columns fill the full width.
 - Date pickers sit at the right, in the row of the tabs or title they belong to.
 - Edit and delete are always icons. On hover only the color changes, and delete turns red.
@@ -312,13 +339,14 @@ These are standing decisions. Follow them without being asked again.
 
 - When a date or filter changes, **only the numbers roll and the charts change.** Nothing else moves.
 - No bursts or comic words on a tap, and no zoom between pages.
-- One loading animation, then the whole page at once. No jump, no blank moment.
+- One loading animation, then the whole page at once. No jump, no blank moment, and an open page never reloads by itself.
 - Exceptions the owner asked for: the banner drawings, the slowly turning egg and dartboard, and what happens when the
   dashboard banners are tapped (veggies, darts, the ninja's run). On a phone the ninja stays in his own banner.
 
 ### Charts and numbers
 
-- Year is the default period. It means the last 12 months. **All** has no limit.
+- Year is the default period. It is the calendar year, January 1 to December 31, one bar a month, compared with the same
+  days a year before. Its picker lists the years back to the first one with data. **All** has no limit.
 - Charts come as bar, dot or line, picked with icons. No area charts. No "show as a table".
 - A pick stays until the browser is refreshed. The Style pick and the last used workout tab stay for good.
 - A KPI with nothing to show disappears.
@@ -332,11 +360,17 @@ These are standing decisions. Follow them without being asked again.
 - The page is called **Log a goal**. A finished goal says **Done**, nothing longer.
 - **Log** records that day. **Save** makes a reusable favorite. Don't mix the two words.
 - Runs, rides and swims are their own goals and never count as a workout.
+- **Races:** "the other race should not get affected" by one race's level. Races "should always share" the weeks they both
+  train in, and the "final plan should be total of everything": one calendar holding all of them. Each asks when its plan starts.
+- The first-time setup asks every question about a race that Set goals asks. Both say the days are in the **Calendar** tab.
+- Cardio in Set goals says when a race plan already sets running, biking or swimming, and until what date. It is for
+  information only: a weekly goal can still be added.
+- A change in Setup shows in the Calendar at once, without a refresh.
 - Every section can add an own goal: a number with any unit or none, a yes or no, or options. Each gets a detail page
   with history.
 - Home meal is one goal, done once any meal is logged. An own options goal can ask for any one or all.
 - Weight appears in Daily goals on the dashboard only when a weight goal is set. In Set goals it has its own section.
-- Move, Exercise and Stand rings show only once Apple Health has sent something.
+- Move, Exercise and Stand rings show only once Apple Health has sent something. Once it's connected, the app says so.
 - Someone new who set no goals sees **Set a goal**, and no logging.
 - Strength: weight comes before reps, and each set has **Mark done**. Logging a workout asks first, and warns when sets
   aren't marked done. Those sets are left out.
@@ -357,7 +391,9 @@ Don't bring these back or offer them again unless the owner asks.
 
 | Dropped | Why or what replaced it |
 | --- | --- |
-| Strava sync and its page | Removed Dec 27, 2026. Apple Health covers it. |
+| Strava sync and its page | Apple Health covers it |
+| An earlier race lifting a later one's first weeks | Each race has its own plan |
+| Year as the last 12 months | The calendar year |
 | The iPhone Shortcut, then the Step Sync app | Health Sync |
 | The comic look and the earlier themes, fonts and color choices | Poster and Woodblock |
 | The calendar home page, checklist, Categories, Habit stats, Visual library and Workout pages | The dashboard, detail pages and Log a goal |
@@ -448,26 +484,28 @@ More than one agent may be working here at the same time.
 
 ## 14. Still open
 
-As of Jan 2, 2027. Remove a line when it's settled.
+Remove a line when it's settled.
 
 Waiting on the owner:
 
-- Build Health Sync again from Xcode. The latest Swift code has not been compiled by whoever wrote it. It adds stand hours, meals one by one, full history and the private code.
 - Decide: should weeks start on Sunday or Monday everywhere?
 - Decide: should two Apple Health recordings of the same run (watch and phone) count once? Today both count.
+- Which change in Set goals didn't show in the Calendar until a refresh? Weekly goals now show there, but a race change that
+  needed one was never reproduced.
 
-Being worked on (see [docs/WORKING-ON.md](docs/WORKING-ON.md)): a start date for the training plan in the first-time setup,
-the full design system with a page of every component, and a clean-up of unused code.
+Being worked on (see [docs/WORKING-ON.md](docs/WORKING-ON.md)): loading one year of numbers at a time (section 5
+describes it; on `test`, not yet on `main`); the full design system with a page of every component; and a clean-up of
+unused code.
 
 Known gaps:
 
 - A meal typed here and also logged in a food app counts twice on days Health Sync sent no meal-by-meal list.
 - A typed 0.75 L of water shows as 0.8 L in the day's list. The total is right.
-- In dark mode, the Test box and the "Not found" page change color. The rest keeps its look.
 - In the first-time setup, **Remove it** on the race step removes the race without asking first
   (`components/WelcomeRace.tsx`). By the rules it should be the shared trash icon.
 - The page description in `app/layout.tsx` still says "cheer on friends".
 - A missing page under `/test/` shows the real site's "Not found" page.
+- With a long Apple Health history, the first load can take up to a minute until the one-year loading above is live.
 - The calorie estimate, race plans and workout matching have no automated tests.
 
 Leftovers that nothing uses, to remove on `test` after a search confirms it: the `three` and `@types/three` packages,
@@ -476,13 +514,20 @@ Leftovers that nothing uses, to remove on `test` after a search confirms it: the
 
 ## 15. Keeping this up to date
 
-This file is only useful while it's true. **Update it in the same push** when you:
+**This file is a snapshot of how things work now, not a log.** The owner asked for that, so it stays a few pages that
+anyone can read in one go.
 
-- add, remove or rename a page, a goal type, a Sheet tab, a settings key or a build setting
-- change how anything is published, deployed or signed in to
-- get a new standing rule from the owner, or a rule replaces an older one (replace the line, don't add a second)
-- drop a feature, finish something under "Still open", or find a new gap
+- **Each change updates it in the same piece of work**, and rewrites the lines it makes untrue. Don't add a dated note under
+  them. What changed, when and why goes in the commit message.
+- When a section starts to read like a history, rewrite it as the current state.
+- Two lists stay as they are: the owner's rules in section 9, in the owner's words (replace a rule that a newer one
+  overrules, don't add a second), and the short list in section 10, so nothing dropped is brought back.
+- Remove a line from section 14 once it's settled, and add a gap you find.
+- Keep one home for each fact: details live in `docs/`, and this file points there. `AGENTS.md` and `CLAUDE.md` only point here.
+- Several agents edit it. Pull and re-read it just before you edit, and keep the edit to your own part.
 
-Then change the "Last checked" date at the top. Keep one home for each fact: details live in `docs/`, and this file
-points there. `AGENTS.md` and `CLAUDE.md` only point here. Bring doc changes to `main` too when the owner has approved
-that work, since people who open the repository land on `main`.
+It needs a change whenever you add, remove or rename a page, a goal type, a Sheet tab, a settings key or a build setting;
+change how something works, is published, deployed or signed in to; or get a new standing rule from the owner.
+
+Then change the "Last checked" date at the top. Something only on `test` is described as such. Bring the file to `main`
+with the change it describes, once that change is live, since people who open the repository land there.
